@@ -4,7 +4,15 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 const API = process.env.PHARMACY_API_ORIGIN ?? "http://127.0.0.1:3100";
 const tokens = new Map<string, string>(); // one login per user: the API throttles sign-ins per e-mail
-const tokenOf = async (page: Page, email: string) => { if (!tokens.has(email)) { const r = await page.request.post(`${API}/api/v1/auth/login`, { data: { email, password: "Demo@12345" } }); tokens.set(email, (await r.json()).accessToken as string); } return tokens.get(email)!; };
+/** Fails loudly when the sign-in is refused. A missing token used to be stored as the text "undefined", the page then showed the sign-in screen and the failure looked like a web session bug. The users come from `npm run seed:all` (the solo pharmacy is created by seed:suite and seed:mobile). */
+const tokenOf = async (page: Page, email: string) => {
+  if (!tokens.has(email)) {
+    const r = await page.request.post(`${API}/api/v1/auth/login`, { data: { email, password: "Demo@12345" } });
+    expect(r.ok(), `sign-in of ${email} answered ${r.status()} on ${API}: seed the private database with "npm run seed:all" (users: seed:suite, seed:mobile) and raise SIGNIN_RATE_PER_IP_PER_MINUTE`).toBeTruthy();
+    const token = (await r.json()).accessToken as string | undefined; expect(token, `no accessToken for ${email}`).toBeTruthy(); tokens.set(email, token!);
+  }
+  return tokens.get(email)!;
+};
 const OWNER = { email: "owner@demo.kiorly.local" }, READER = { email: "cashier@demo.kiorly.local" }, SOLO = { email: "solo.owner@demo.kiorly.local" }; // owner: legacy-connected demo pharmacy; solo: never connected
 const spec = { feeType: "PERCENT", percentBps: 800, flatMinor: null, minMinor: 500, maxMinor: 9000, mode: null };
 const flatSpec = { feeType: "FLAT", percentBps: null, flatMinor: 2500, minMinor: null, maxMinor: null, mode: null };
@@ -34,7 +42,7 @@ const open = async (page: Page, who: { email: string }, lang: "en" | "ar" = "en"
 
 /** Growth & links web page (pharmacy) against the REAL dev stack (web :5192 with its API behind the Vite proxy); starts nothing.
  *   GROWTH_BASE_URL=http://localhost:5192 GROWTH_SHOTS_DIR=/path npx playwright test -c playwright.growth.config.ts
- * The API behaviour (roles, isolation, redirects) is proven in the API integration suite; this file proves what a person sees: not connected, create, QR, print, pause, resume, revoke, read-only roles, layout 360 to 2560, Arabic RTL, light and dark, axe. */
+ * Needs a database seeded with `npm run seed:all` (SOLO is created by seed:suite/seed:mobile). The API behaviour (roles, isolation, redirects) is proven in the API integration suite; this file proves what a person sees: not connected, create, QR, print, pause, resume, revoke, read-only roles, layout 360 to 2560, Arabic RTL, light and dark, axe. */
 test.describe("Growth & links (pharmacy)", () => {
   test("1 not connected (REAL standalone organisation): explains why, offers the Connect button, no links UI, axe-clean", async ({ page }) => {
     await open(page, SOLO);

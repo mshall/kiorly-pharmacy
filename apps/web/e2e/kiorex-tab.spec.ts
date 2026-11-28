@@ -5,13 +5,13 @@ import { join } from "node:path";
 import { API, apiLogin, DEMO_PASSWORD } from "./helpers";
 const tokens = new Map<string, string>(); // one login per user: the API throttles sign-ins per e-mail
 const signedIn = async (page: Page, email: string, lang: "en" | "ar") => {
-  if (!tokens.has(email)) { const r = await page.request.post(`${API}/api/v1/auth/login`, { data: { email, password: DEMO_PASSWORD } }); tokens.set(email, (await r.json()).accessToken as string); }
+  if (!tokens.has(email)) { const r = await page.request.post(`${API}/api/v1/auth/login`, { data: { email, password: DEMO_PASSWORD } }); expect(r.ok(), `sign-in of ${email} answered ${r.status()}: seed the private database with "npm run seed:all"`).toBeTruthy(); tokens.set(email, (await r.json()).accessToken as string); }
   const token = tokens.get(email)!;
   await page.addInitScript(([t, l]) => { try { localStorage.setItem("kiorly.token", t!); localStorage.setItem("kiorly.lang", l!); } catch { /* ignore */ } }, [token, lang]);
 };
 void apiLogin;
 
-/** The "Connect to Kiorex" nav item is a state-aware front door (ADR-040). NOT_CONNECTED (solo.owner), LIVE (owner, legacy-connected demo pharmacy), pause/resume and the per-user card dismissal run against the REAL dev stack; IN_PROGRESS, WAITING and ATTENTION are mocked on a real session because producing them would mutate shared demo data and need Kiorex ops decisions; backend flows: e2e/test/24-kiorex-front-door.e2e.ts in the workspace repo. */
+/** The "Connect to Kiorex" nav item is a state-aware front door (ADR-040). NOT_CONNECTED (solo.owner), LIVE (owner, legacy-connected demo pharmacy), pause/resume and the non-dismissible home card run against the REAL dev stack; IN_PROGRESS, WAITING and ATTENTION are mocked on a real session because producing them would mutate shared demo data and need Kiorex ops decisions; backend flows: e2e/test/24-kiorex-front-door.e2e.ts in the workspace repo. */
 const SHOTS = process.env.KIOREX_TAB_SHOTS_DIR;
 const shot = async (page: Page, name: string) => { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `pharmacy-${name}.png`), fullPage: true }); };
 const KEYS = ["subscription", "branch_optin", "catalogue", "hours_delivery", "licence", "payout", "terms", "request", "live"];
@@ -75,27 +75,18 @@ test.describe("Connect to Kiorex front door (pharmacy)", () => {
     await open(page, "ar", SOLO); await expect(page.locator("html")).toHaveAttribute("dir", "rtl"); await expect(page.getByRole("heading", { name: /اوصل إلى (عملاء|مرضى) أكثر مع كيوريكس/ })).toBeVisible();
     await noOverflow(page); await shot(page, `not_connected-ar-${theme}`); await axe(page);
   });
-  test("home card (REAL): dismissal is stored per user on the server, survives a fresh browser, returns only on request; an old browser flag is migrated once", async ({ page, browser }) => {
-    const token = async () => { await signedIn(page, SOLO, "en"); return tokens.get(SOLO)!; };
-    const keys = async () => ((await (await page.request.get(`${API}/api/v1/me/preferences/dismissed-cards`, { headers: { authorization: `Bearer ${await token()}` } })).json()) as { keys: string[] }).keys;
-    const put = async (k: string[]) => page.request.put(`${API}/api/v1/me/preferences/dismissed-cards`, { headers: { authorization: `Bearer ${await token()}` }, data: { keys: k } });
-    await put([]); await signedIn(page, SOLO, "en"); await page.goto("/");
+  test("home card (REAL): a pending action, it has no dismiss control and stays after a reload and for a fresh browser (founder decision, 28 Nov 2026)", async ({ page }) => {
+    await signedIn(page, SOLO, "en"); await page.goto("/");
     await expect(page.getByTestId("kiorex-home-card")).toBeVisible({ timeout: 60_000 }); await shot(page, "home-card"); await axe(page);
-    await page.getByTestId("home-card-dismiss").click(); await expect(page.getByTestId("kiorex-home-card")).toHaveCount(0);
-    await expect.poll(keys).toEqual(["kiorex-home"]);
-    // a brand new browser context (no localStorage) with the same user: still dismissed, because the server remembers it
-    const ctx = await browser.newContext({ baseURL: page.url().split("/").slice(0, 3).join("/") }); const p2 = await ctx.newPage();
-    await p2.addInitScript((t) => { try { localStorage.setItem("kiorly.token", t); localStorage.setItem("kiorly.lang", "en"); } catch { /* ignore */ } }, await token());
-    await p2.goto("/"); await p2.waitForLoadState("networkidle"); await expect(p2.getByTestId("kiorex-home-card")).toHaveCount(0); await ctx.close();
-    await page.goto("/kiorex-connect"); await page.getByTestId("home-card-show").click(); await expect.poll(keys).toEqual([]);
-    await page.goto("/"); await expect(page.getByTestId("kiorex-home-card")).toBeVisible();
-    // migration of the old per-browser flag: first load moves it to the server and clears it
-    const me = await (await page.request.get(`${API}/api/v1/auth/me`, { headers: { authorization: `Bearer ${await token()}` } })).json() as { user: { id: string } };
-    await page.addInitScript(([id]) => { try { localStorage.setItem(`kiorex.homeCard.dismissed.${id}`, "1"); } catch { /* ignore */ } }, [me.user.id]);
-    await page.goto("/"); await page.waitForLoadState("networkidle"); await expect(page.getByTestId("kiorex-home-card")).toHaveCount(0);
-    await expect.poll(keys).toEqual(["kiorex-home"]);
-    expect(await page.evaluate((id) => localStorage.getItem(`kiorex.homeCard.dismissed.${id}`), me.user.id)).toBeNull();
-    await put([]);
+    await expect(page.getByTestId("kiorex-home-card").getByRole("button")).toHaveCount(0);
+    await expect(page.getByTestId("home-card-dismiss")).toHaveCount(0);
+    await page.reload(); await expect(page.getByTestId("kiorex-home-card")).toBeVisible({ timeout: 60_000 });
+    await page.goto("/kiorex-connect"); await expect(page.getByTestId("home-card-show")).toHaveCount(0);
+    // a browser flag left by an older version, and no longer hides it
+    const me = await (await page.request.get(`${API}/api/v1/auth/me`, { headers: { authorization: `Bearer ${tokens.get(SOLO)!}` } })).json() as { user?: { id?: string }; id?: string };
+    const id = me.user?.id ?? me.id ?? ""; expect(id).not.toBe("");
+    await page.addInitScript(([i]) => { try { localStorage.setItem(`kiorex.homeCard.dismissed.${i}`, "1"); } catch { /* ignore */ } }, [id]);
+    await page.goto("/"); await expect(page.getByTestId("kiorex-home-card")).toBeVisible({ timeout: 60_000 });
   });
   test("live (REAL demo pharmacy): the whole listing can be paused and resumed; the tile row shows only real numbers", async ({ page }) => {
     await open(page); await expect(page.getByTestId("kiorex-live-dashboard")).toBeVisible();
