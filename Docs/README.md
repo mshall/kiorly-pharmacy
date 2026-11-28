@@ -33,3 +33,4 @@ Kiorly Pharmacy is a **complete pharmacy management system on its own** (custome
 Switch the mode in Settings > General (owner only) or `PATCH /api/v1/settings {mode}`; read it at `GET /api/v1/admin/mode`. Safety controls (ADR-025) are identical in both modes. Third-party providers (PSP, messaging, AI, storage) stay mock unless their `*_MODE=real` adapter is configured.
 
 - [UPGRADE_NOTES.md](UPGRADE_NOTES.md): dependency and toolchain upgrade log (Nov 2026), pins and what unblocks them
+- `REFERENCE_LIST.md`: national medicine list (read-only mirror, adopt, matches, supplier file) (ADR-063).
