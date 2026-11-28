@@ -33,8 +33,8 @@ export function FindMedicine() {
   const label = t("topbar.findMedicine");
   return (
     <>
-      <Button type="button" variant="outline" className="size-9 min-h-9 shrink-0 p-0 md:hidden" aria-label={label} onClick={() => setOpen(true)}><Search aria-hidden className="size-4" /></Button>
-      <button type="button" data-testid="find-medicine" className="hidden h-9 min-w-56 items-center gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 text-sm text-muted-foreground shadow-sm transition-colors hover:bg-muted md:inline-flex" onClick={() => setOpen(true)} title={t("topbar.shortcut")}>
+      <Button type="button" variant="outline" className="size-9 min-h-9 shrink-0 p-0 xl:hidden" aria-label={label} onClick={() => setOpen(true)}><Search aria-hidden className="size-4" /></Button>
+      <button type="button" data-testid="find-medicine" className="hidden h-9 min-w-56 items-center gap-2 rounded-lg border border-border/70 bg-muted/40 px-3 text-sm text-muted-foreground shadow-sm transition-colors hover:bg-muted xl:inline-flex" onClick={() => setOpen(true)} title={t("topbar.shortcut")}>
         <Search aria-hidden className="size-3.5 shrink-0" /><span className="truncate">{label}</span><kbd className="hidden rounded border border-border bg-card px-1.5 text-[10px] lg:inline-flex">⌘K</kbd>
       </button>
       <Modal open={open} onClose={close} title={t("topbar.dialogTitle")} wide>
