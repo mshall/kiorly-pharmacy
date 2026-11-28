@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ToastProvider } from "@/lib/toast";
 import { Layout } from "@/components/Layout";
+import { DeployVersionBanner } from "@/components/deploy-version-banner";
 import { Spinner } from "@/components/ui";
 import { registerServiceWorker } from "@/lib/offline";
 import { Login, Signup } from "@/pages/Login";
@@ -85,6 +86,7 @@ export function App() {
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            <DeployVersionBanner />
           </BrowserRouter>
         </AuthProvider>
       </ToastProvider>
