@@ -12,6 +12,8 @@ import { routeDeniedReason } from "@/lib/route-access";
 import { api } from "@/lib/api";
 import { SetupBar, SetupChecklist } from "@/setup/setup-core";
 import { homeUrlFromEnv, LOCAL_HOME_URL, switchWorkspaceHref } from "@/lib/kiorly-home";
+import { OrgIdentityBar } from "@/components/org-identity-bar";
+import { FindMedicine } from "@/components/find-medicine";
 import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
 import { BarChart3, Bell, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, Link2, Megaphone, PackagePlus, Pill, Settings, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
 
@@ -86,6 +88,8 @@ export function Layout() {
       <div className="min-w-0 flex-1">
         <header className="no-print z-20 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card/90 px-4 py-2 backdrop-blur-sm md:sticky md:top-0">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {me ? <OrgIdentityBar name={me.tenant.name} planLabel={t(`sub.ed_${me.tenant.edition}`, { defaultValue: me.tenant.edition })} className="max-w-[16rem] sm:max-w-sm" /> : null}
+            {can("catalogue.read") ? <FindMedicine /> : null}
             {me && me.branches.length > 1 && !me.user.branchId ? (
               <label className="flex items-center gap-2 text-sm">{t("common.branch")}
                 <Select aria-label={t("common.branch")} value={branchId ?? ""} onChange={(e) => setBranchId(e.target.value)} className="w-44">{me.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>

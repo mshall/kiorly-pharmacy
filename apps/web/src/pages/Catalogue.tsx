@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -146,7 +147,8 @@ type CatFilter = "" | "rx" | "controlled" | "cold" | "otc";
 export function Catalogue() {
   const { t } = useTranslation();
   const { can, branchId } = useAuth();
-  const [q, setQ] = useState(""); const [filter, setFilter] = useState<CatFilter>(""); const [page, setPage] = useState(1);
+  const [sp] = useSearchParams();
+  const [q, setQ] = useState(sp.get("q") ?? ""); const [filter, setFilter] = useState<CatFilter>(""); const [page, setPage] = useState(1);
   const [price, setPrice] = useState<Drug | null>(null); const [add, setAdd] = useState(false);
   const [sel, setSel] = useState<string[]>([]); const [view, setView] = useState("drugs");
   const query: Record<string, string | number | undefined> = { q: q || undefined, page, pageSize: 25, ...(filter === "rx" ? { rxOnly: "true" } : filter === "controlled" ? { controlled: "true" } : filter === "cold" ? { coldChain: "true" } : filter === "otc" ? { otc: "true" } : {}) };
