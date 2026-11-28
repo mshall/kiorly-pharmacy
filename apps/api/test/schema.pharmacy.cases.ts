@@ -14,7 +14,8 @@ export const schemaSmoke = {
   /** Child/reference tables that inherit tenancy through a parent FK. */
   unscoped: [
     "Tenant", "SubstitutionGroup", "PurchaseOrderLine", "StockCountLine", "PrescriptionLine", "DispensingLine",
-    "SafetyCheckResult", "SaleLine", "SalePayment", "SaleReturn", "FlagSnapshotCache", "RfqLine", "RfqQuote", "RfqQuoteLine", "GoodsReceiptLine", "StockTransferLine", "KiorexOrderLine", "InboundEvent", "ProviderWebhookEvent", "PassportRevocation", "LogoutTokenSeen", "HandoffCode", "RateLimitBucket", "PlanPrice", "DemoMarker"
+    "SafetyCheckResult", "SaleLine", "SalePayment", "SaleReturn", "FlagSnapshotCache", "RfqLine", "RfqQuote", "RfqQuoteLine", "GoodsReceiptLine", "StockTransferLine", "KiorexOrderLine", "InboundEvent", "ProviderWebhookEvent", "PassportRevocation", "LogoutTokenSeen", "HandoffCode", "RateLimitBucket", "PlanPrice", "DemoMarker",
+    "ReferenceCatalogueState", "ReferenceDrug", // national reference list mirror: tenant-agnostic by design (ADR-063); ReferenceMatch carries orgId
   ],
   async invariants(prisma: PrismaClient) {
     const seed = async (tx: Prisma.TransactionClient, lot: { status?: "AVAILABLE" | "QUARANTINE" | "RECALLED"; expiry: Date }) => {

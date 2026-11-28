@@ -6,7 +6,7 @@ export interface Me {
   permissions: string[];
   flags: Record<string, boolean>;
 }
-export interface Drug { id: string; brandName: string; brandNameAr: string | null; activeIngredient: string; strength: string; dosageForm: string; packSize: string; gtin: string | null; rxOnly: boolean; controlledSchedule: string; coldChain: boolean; otc: boolean }
+export interface Drug { id: string; brandName: string; brandNameAr: string | null; activeIngredient: string; strength: string; dosageForm: string; packSize: string; gtin: string | null; rxOnly: boolean; controlledSchedule: string; coldChain: boolean; otc: boolean; origin?: "REFERENCE" | "OWN" | "LEGACY_SEED"; referenceItemId?: string | null; edaRegNo?: string | null }
 export interface Page<T> { items: T[]; total: number; page?: number; pageSize?: number }
 export interface Lot { id: string; branchId: string; drugId: string; lotNumber: string; expiryDate: string; status: string; qtyOnHand: number; qtyReserved: number; available: number; daysToExpiry: number; blockReason: string | null; blockedReason: string | null; unitCost: string; drug: { brandName: string; brandNameAr: string | null; strength: string; dosageForm: string; coldChain: boolean; controlledSchedule: string } }
 export interface StockRow { drugId: string; brandName: string; brandNameAr: string | null; strength: string; dosageForm: string; rxOnly: boolean; controlledSchedule: string; onHand: number; reserved: number; sellable: number; blocked: number; nextExpiry: string | null; minQty: number | null; maxQty: number | null; low: boolean }

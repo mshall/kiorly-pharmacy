@@ -2,7 +2,7 @@ import { Body, Controller, Get, Header, Inject, Param, Patch, Post, Query } from
 import { DomainError } from "../../common/errors";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsNumberString, IsOptional, IsString, MinLength, ValidateNested } from "class-validator";
+import { ArrayMaxSize, IsArray, IsBoolean, IsDateString, IsIn, IsNumberString, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from "class-validator";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { CatalogueService } from "./catalogue.service";
@@ -34,6 +34,7 @@ export class DrugDto {
   @IsOptional() @IsNumberString() vatRate?: string;
   @IsOptional() @IsString() category?: string;
   @IsOptional() @IsString() baseUnit?: string;
+  @IsOptional() @IsString() @MaxLength(40) edaRegNo?: string;
 }
 class DrugPatchDto {
   @IsOptional() @IsString() brandName?: string;
@@ -51,6 +52,7 @@ class DrugPatchDto {
   @IsOptional() @IsNumberString() vatRate?: string;
   @IsOptional() @IsString() category?: string;
   @IsOptional() @IsString() baseUnit?: string;
+  @IsOptional() @IsString() @MaxLength(40) edaRegNo?: string;
 }
 class ImportDto {
   @IsArray() @ArrayMaxSize(5000) @ValidateNested({ each: true }) @Type(() => DrugDto) drugs!: DrugDto[];

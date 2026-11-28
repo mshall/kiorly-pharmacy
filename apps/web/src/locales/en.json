@@ -320,6 +320,105 @@
     "baseUnit": "Base unit",
     "priceSince": "Price since"
   },
+  "ref": {
+    "tab": "National list",
+    "title": "National medicine list",
+    "readOnly": "Read-only",
+    "sourceEda": "Source: Egyptian Drug Authority",
+    "asOf": "As of",
+    "snapshot": "Snapshot",
+    "licence": {
+      "PENDING": "Permission pending",
+      "EDA_WRITTEN_PERMISSION": "EDA written permission",
+      "TEST_FIXTURE": "TEST data, not the national list"
+    },
+    "edaSearch": "Check on the official EDA search",
+    "searchHint": "Search by name, Arabic name, ingredient, registration number or barcode",
+    "allForms": "All forms",
+    "stateFilter": "State",
+    "active": "Active",
+    "withdrawn": "Withdrawn by source",
+    "adoptFilter": "In my catalogue",
+    "inMyCatalogue": "In my catalogue",
+    "notAdopted": "Not yet in my catalogue",
+    "col": {
+      "regNo": "Reg. no.",
+      "state": "State"
+    },
+    "loadMore": "Load more",
+    "noMatch": "No entry matches these filters.",
+    "adopt": "Adopt",
+    "adopted": "Added to your catalogue",
+    "adoptTitle": "Adopt into my catalogue",
+    "adoptNote": "This copies the entry into your own catalogue. The name, ingredient, strength and form stay as the list states them. The price and the stock are yours: adopting never changes stock.",
+    "legalClass": "Dispensing class",
+    "legalClassHint": "You confirm this. It is not taken from the list.",
+    "choose": "Choose...",
+    "rx": "Prescription only (Rx)",
+    "otc": "Over the counter",
+    "yourPrice": "Your selling price (optional)",
+    "yourPriceHint": "Typed by you. Official prices are on the pack and in the EDA systems.",
+    "missingHint": "The list leaves this empty: enter it.",
+    "demo": "DEMO",
+    "fromList": "National list",
+    "sync": {
+      "never": "Not synced yet",
+      "last": "Last synced {{when}}",
+      "failed": "The last update failed.",
+      "keptFrom": "Showing the version of {{when}}.",
+      "now": "Update now",
+      "done": "Updated",
+      "updated": "Updated",
+      "unchanged": "Already up to date",
+      "throttled": "Updated a moment ago, try again shortly",
+      "failedToast": "Update failed",
+      "not-configured": "The connection to the list is not set up"
+    },
+    "empty": {
+      "licensing": {
+        "title": "The national list is being licensed",
+        "hint": "No national medicine list has been approved yet. You can still add your own items, import your supplier file, and use the link above to check any product on the official EDA search."
+      },
+      "notConfigured": {
+        "title": "The national list is not connected",
+        "hint": "This pharmacy system is not connected to the list yet. Your own items work as usual. Ask your Kiorly contact to connect it."
+      },
+      "failed": {
+        "title": "The national list could not be loaded",
+        "hint": "The last attempt to load the list failed. Your own items are not affected. It tries again automatically."
+      }
+    },
+    "matches": {
+      "title": "Matches with my items",
+      "scan": "Find matches",
+      "scanned": "{{count}} new suggestions",
+      "hint": "Suggestions by registration number, then barcode. Nothing is linked until you confirm, and a link never changes your price or stock.",
+      "none": "No suggestions. Add a registration number to your own items to match them.",
+      "confirm": "Link",
+      "dismiss": "Not the same",
+      "by": {
+        "EDA_REG_NO": "Registration number",
+        "GTIN": "Barcode"
+      }
+    },
+    "changes": {
+      "title": "The list changed",
+      "hint": "These items of yours follow a list entry that was updated or withdrawn by the source. Accepting updates the names and pack details only, never your price or stock.",
+      "accept": "Accept update"
+    },
+    "supplier": {
+      "open": "Import supplier file",
+      "title": "Import my supplier file",
+      "intro": "Add your own items from the price list or catalogue your supplier gave you (CSV or Excel). Your items stay yours; this does not touch the national list.",
+      "file": "File",
+      "hint": "Columns: name, active ingredient, strength, form, pack size, barcode, price, supplier code. Rows with errors are listed and skipped.",
+      "rows": "{{valid}} of {{total}} rows are ready",
+      "errors": "{{count}} errors",
+      "row": "Row {{n}}",
+      "apply": "Import",
+      "done": "{{created}} added, {{updated}} updated"
+    }
+  },
   "inv": {
     "title": "Inventory",
     "tabStock": "Stock",

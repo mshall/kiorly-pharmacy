@@ -26,7 +26,14 @@ export interface DrugInput {
   vatRate?: string | null;
   category?: string | null;
   baseUnit?: string | null;
+  /** Registration number of the Egyptian Drug Authority, when the pharmacy (or the national list) states it. */
+  edaRegNo?: string | null;
+  /** Reference link columns set by an adoption (origin, referenceItemId, referenceVersionAtAdoption); never taken from a request body. */
+  extra?: { origin?: "REFERENCE" | "OWN" | "LEGACY_SEED"; referenceItemId?: string | null; referenceVersionAtAdoption?: number | null };
 }
+
+/** Fields that come from the national list on an adopted drug: a pharmacy never edits them (DRUG_REFERENCE_LOCKED). Its own flags, category, VAT, base unit, price and stock stay its own. */
+export const REFERENCE_LOCKED_FIELDS = ["brandName", "brandNameAr", "activeIngredient", "strength", "dosageForm", "packSize", "gtin", "manufacturer", "edaRegNo"] as const;
 
 export interface DrugSearch { category?: string; q?: string; rxOnly?: boolean; controlled?: boolean; coldChain?: boolean; otc?: boolean; skip: number; take: number }
 
@@ -57,6 +64,7 @@ export class CatalogueService {
           packSize: r.packSize, gtin: r.gtin ?? null, manufacturer: r.manufacturer ?? null, rxOnly: rxOnly || controlled !== "NONE", controlledSchedule: controlled,
           coldChain: r.coldChain ?? false, otc, marketCodes: (r.marketCodes ?? undefined) as Prisma.InputJsonValue | undefined, vatRate: r.vatRate ?? null, substitutionGroupId,
           ...(r.category !== undefined ? { category: r.category } : {}), ...(r.baseUnit ? { baseUnit: r.baseUnit } : {}),
+          ...(r.edaRegNo !== undefined ? { edaRegNo: r.edaRegNo ? r.edaRegNo.trim() : null } : {}), ...(orgId === null ? { origin: "LEGACY_SEED" as const } : {}), ...(r.extra ?? {}),
         };
         // tenant imports are namespaced by org so two pharmacies can import the same dataset ids; the global seed uses the raw dataset key
         const key = r.sourceKey ? (orgId ? `${orgId}:${r.sourceKey}` : r.sourceKey) : r.gtin ? `${orgId ?? "global"}:gtin:${r.gtin}` : undefined;
@@ -83,6 +91,7 @@ export class CatalogueService {
   async search(orgId: string, s: DrugSearch): Promise<{ items: Array<Record<string, unknown>>; total: number }> {
     const q = s.q?.trim().toLowerCase();
     const filters: Prisma.Sql[] = [Prisma.sql`d.active = true`, Prisma.sql`(d."orgId" IS NULL OR d."orgId" = ${orgId})`];
+    if (process.env.CATALOGUE_HIDE_LEGACY_SEED === "true") filters.push(Prisma.sql`d.origin <> 'LEGACY_SEED'`); // production switch: the synthetic demo rows of the shared seed are never offered
     if (s.rxOnly != null) filters.push(Prisma.sql`d."rxOnly" = ${s.rxOnly}`);
     if (s.controlled != null) filters.push(s.controlled ? Prisma.sql`d."controlledSchedule" <> 'NONE'` : Prisma.sql`d."controlledSchedule" = 'NONE'`);
     if (s.coldChain != null) filters.push(Prisma.sql`d."coldChain" = ${s.coldChain}`);
@@ -136,13 +145,17 @@ export class CatalogueService {
   async update(orgId: string, actorId: string, id: string, patch: Partial<DrugInput>) {
     const d = await this.prisma.drug.findFirst({ where: { id, orgId } });
     if (!d) throw new DomainError("DRUG_READONLY", "Only tenant-local drugs can be edited; global seed rows are read-only", 403);
+    if (d.origin === "REFERENCE") {
+      const touched = REFERENCE_LOCKED_FIELDS.filter((f) => (patch as Record<string, unknown>)[f] !== undefined && (patch as Record<string, unknown>)[f] !== (d as unknown as Record<string, unknown>)[f]);
+      if (touched.length) throw new DomainError("DRUG_REFERENCE_LOCKED", `These fields come from the national list and cannot be edited: ${touched.join(", ")}. Add your own item instead, or accept the list's update.`, 403);
+    }
     const merged = { activeIngredient: patch.activeIngredient ?? d.activeIngredient, strength: patch.strength ?? d.strength, dosageForm: patch.dosageForm ?? d.dosageForm };
     const controlled = patch.controlledSchedule ?? d.controlledSchedule;
     const rxOnly = (patch.rxOnly ?? d.rxOnly) || controlled !== "NONE";
     const res = await this.prisma.$transaction(async (tx) => {
       const substitutionGroupId = await this.ensureGroup(tx, merged);
-      const { price: _price, sourceKey: _sk, marketCodes, baseUnit, ...rest } = patch;
-      const out = await tx.drug.update({ where: { id }, data: { ...rest, ...(baseUnit ? { baseUnit } : {}), ...merged, rxOnly, controlledSchedule: controlled, otc: controlled !== "NONE" || rxOnly ? false : patch.otc ?? d.otc, substitutionGroupId, ...(marketCodes ? { marketCodes: marketCodes as Prisma.InputJsonValue } : {}) } });
+      const { price: _price, sourceKey: _sk, marketCodes, baseUnit, extra: _extra, edaRegNo, ...rest } = patch;
+      const out = await tx.drug.update({ where: { id }, data: { ...rest, ...(baseUnit ? { baseUnit } : {}), ...(edaRegNo !== undefined ? { edaRegNo: edaRegNo ? edaRegNo.trim() : null } : {}), ...merged, rxOnly, controlledSchedule: controlled, otc: controlled !== "NONE" || rxOnly ? false : patch.otc ?? d.otc, substitutionGroupId, ...(marketCodes ? { marketCodes: marketCodes as Prisma.InputJsonValue } : {}) } });
       await tx.auditLog.create({ data: { orgId, actorId, action: "catalogue.update", entityType: "Drug", entityId: id, meta: { fields: Object.keys(patch) } } });
       return out;
     });

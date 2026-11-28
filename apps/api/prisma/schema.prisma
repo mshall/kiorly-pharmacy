@@ -52,6 +52,12 @@ enum StaffRole {
   ASSISTANT
 }
 
+enum DrugOrigin {
+  REFERENCE
+  OWN
+  LEGACY_SEED
+}
+
 enum ControlledSchedule {
   NONE
   SCHEDULE_1
@@ -400,6 +406,13 @@ model Drug {
   sourceKey           String?            @unique
   active              Boolean            @default(true)
   createdAt           DateTime           @default(now())
+  /// REFERENCE = adopted from the national list (reference fields come from it, price and stock are the pharmacy's own); OWN = added by the pharmacy; LEGACY_SEED = synthetic demo row of the shared seed (orgId null), never the national list.
+  origin              DrugOrigin         @default(OWN)
+  /// itemKey of the national list entry this drug was adopted from or matched to (confirmed by a person); never edited by a tenant.
+  referenceItemId     String?
+  referenceVersionAtAdoption Int?
+  /// Egyptian Drug Authority registration number (from the national list, from the pharmacy's own entry, or the legacy marketCodes.EG.edaCode).
+  edaRegNo            String?
 
   substitutionGroup SubstitutionGroup? @relation(fields: [substitutionGroupId], references: [id])
   prices            PriceBookEntry[]
@@ -2279,4 +2292,74 @@ model DemoMarker {
 
   @@id([tableName, rowId])
   @@index([dataClass, tableName])
+}
+
+// ───────────── National reference list (ADR-063): read-only mirror of the Kiorex platform feed. Tenant-agnostic: no orgId, no tenant data in or out. ─────────────
+
+/// One row per catalogue kind this product mirrors (DRUG_EG). Sync status shown to every pharmacy.
+model ReferenceCatalogueState {
+  kind            String    @id
+  name            String
+  nameAr          String?
+  licenceCode     String?
+  attributionText String
+  exportAllowed   Boolean   @default(false)
+  snapshotSeq     Int       @default(0) // sequence the mirror holds
+  asOf            DateTime? @db.Date
+  sourceName      String?
+  sourceVersion   String?
+  itemCount       Int       @default(0)
+  lastSyncAt      DateTime? // last successful sync
+  lastAttemptAt   DateTime?
+  lastStatus      String    @default("NEVER") // NEVER | OK | FAILED
+  lastError       String?
+  updatedAt       DateTime  @updatedAt
+}
+
+/// Mirror of the national medicine list. Written ONLY by the sync (database trigger refuses any other writer); never edited, never deleted.
+model ReferenceDrug {
+  itemKey       String   @id
+  version       Int
+  status        String // ACTIVE | WITHDRAWN (withdrawn by the source: a tombstone)
+  edaRegNo      String
+  nameEn        String
+  nameAr        String?
+  genericName   String?
+  strength      String?
+  dosageForm    String?
+  packDetails   String?
+  gtin          String?
+  applicant     String?
+  manufacturer  String?
+  productType   String?
+  registrationStatus String?
+  sortKey       String
+  searchText    String
+  payload       Json
+  snapshotSeq   Int
+  sourceName    String
+  sourceAsOf    DateTime @db.Date
+  sourceVersion String?
+  licenceCode   String
+  syncedAt      DateTime @default(now())
+
+  @@index([edaRegNo])
+  @@index([gtin])
+  @@index([sortKey, itemKey], map: "ReferenceDrug_sort_idx")
+}
+
+/// A suggested link between a pharmacy's own drug and a national list entry (by registration number, then GTIN). Only a person confirms it; a link never changes price or stock.
+model ReferenceMatch {
+  id          String    @id @default(cuid())
+  orgId       String
+  drugId      String
+  itemKey     String
+  matchedBy   String // EDA_REG_NO | GTIN
+  status      String    @default("PROPOSED") // PROPOSED | CONFIRMED | DISMISSED
+  decidedBy   String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([orgId, drugId, itemKey])
+  @@index([orgId, status])
 }

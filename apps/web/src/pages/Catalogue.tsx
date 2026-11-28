@@ -13,6 +13,7 @@ import { drugName, fmtDate, fmtMoney } from "@/lib/format";
 import { printHtml } from "@/lib/print";
 import { useToast } from "@/lib/toast";
 import type { Drug, Page } from "@/lib/types";
+import { NationalList, SupplierImport } from "@/features/reference/NationalList";
 
 interface PricePoint { id: string; price: string; effectiveFrom: string; effectiveTo: string | null; branchId: string | null }
 
@@ -150,7 +151,7 @@ export function Catalogue() {
   const [sp] = useSearchParams();
   const [q, setQ] = useState(sp.get("q") ?? ""); const [filter, setFilter] = useState<CatFilter>(""); const [page, setPage] = useState(1);
   const [price, setPrice] = useState<Drug | null>(null); const [add, setAdd] = useState(false);
-  const [sel, setSel] = useState<string[]>([]); const [view, setView] = useState("drugs");
+  const [sel, setSel] = useState<string[]>([]); const [view, setView] = useState(sp.get("q") || sp.get("view") === "drugs" ? "drugs" : sp.get("view") === "pricebook" ? "pricebook" : "national"); const [supplier, setSupplier] = useState(false);
   const query: Record<string, string | number | undefined> = { q: q || undefined, page, pageSize: 25, ...(filter === "rx" ? { rxOnly: "true" } : filter === "controlled" ? { controlled: "true" } : filter === "cold" ? { coldChain: "true" } : filter === "otc" ? { otc: "true" } : {}) };
   const res = useQuery({ queryKey: ["drugs", query], queryFn: () => api<Page<Drug>>("/catalogue/drugs", { query }), placeholderData: (p) => p });
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -159,10 +160,11 @@ export function Catalogue() {
   return (
     <>
       <PageHeader title={t("cat.title")} subtitle={t("cat.subtitle")} actions={<>
+        {can("catalogue.write") && <Button variant="outline" onClick={() => setSupplier(true)} data-testid="open-supplier-import">{t("ref.supplier.open")}</Button>}
         {can("catalogue.write") && <Button onClick={() => setAdd(true)}><Plus aria-hidden className="size-4" />{t("cat.addDrug")}</Button>}
       </>} />
-      <Tabs value={view} onChange={setView} tabs={[{ id: "drugs", label: t("cat.tabDrugs") }, { id: "pricebook", label: t("cat.tabPriceBook") }]} />
-      {view === "pricebook" ? <div className="mt-3"><PriceBook onOpen={(id) => void api<Drug>(`/catalogue/drugs/${id}`).then(setPrice)} /></div> : <>
+      <Tabs value={view} onChange={setView} tabs={[{ id: "national", label: t("ref.tab") }, { id: "drugs", label: t("cat.tabDrugs") }, { id: "pricebook", label: t("cat.tabPriceBook") }]} />
+      {view === "national" ? <NationalList /> : view === "pricebook" ? <div className="mt-3"><PriceBook onOpen={(id) => void api<Drug>(`/catalogue/drugs/${id}`).then(setPrice)} /></div> : <>
       <Toolbar>
         <SearchInput label={t("common.search")} placeholder={t("cat.searchHint")} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="w-full sm:w-80" />
         <Segmented<CatFilter> label={t("cat.filter")} value={filter} onChange={(v) => { setFilter(v); setPage(1); }} options={[{ id: "", label: t("common.all") }, { id: "rx", label: "Rx" }, { id: "controlled", label: t("cat.controlled") }, { id: "cold", label: t("cat.coldChain") }, { id: "otc", label: "OTC" }]} />
@@ -181,7 +183,7 @@ export function Catalogue() {
             {res.data?.items.map((d) => (
               <tr key={d.id} className="kx-row-click" onClick={(e) => { if (!(e.target as HTMLElement).closest("input,button,a")) setPrice(d); }}>
                 <Td className="w-10"><input type="checkbox" className="size-4 accent-[hsl(var(--primary))]" aria-label={t("cat.selectLabel", { name: d.brandName })} checked={sel.includes(d.id)} onChange={() => toggle(d.id)} /></Td>
-                <Td><div className="font-medium leading-tight">{drugName(d)}</div><div className="mt-0.5 text-xs text-muted-foreground"><bdi>{d.strength}</bdi> · <bdi>{d.dosageForm}</bdi> · <bdi>{d.packSize}</bdi><span className="sm:hidden"> · <bdi>{d.activeIngredient}</bdi></span></div><div className="mt-1.5 flex flex-wrap gap-1 sm:hidden">{d.rxOnly && <Badge tone="info">Rx</Badge>}{d.controlledSchedule !== "NONE" && <Badge tone="bad"><ShieldAlert aria-hidden className="me-1 size-3" />{t("cat.controlled")}</Badge>}{d.coldChain && <Badge tone="warn"><Snowflake aria-hidden className="me-1 size-3" />{t("cat.coldChain")}</Badge>}{d.otc && <Badge>OTC</Badge>}</div></Td>
+                <Td><div className="font-medium leading-tight">{drugName(d)} {d.origin === "LEGACY_SEED" && <Badge tone="warn">{t("ref.demo")}</Badge>} {d.origin === "REFERENCE" && <Badge tone="info">{t("ref.fromList")}</Badge>}</div><div className="mt-0.5 text-xs text-muted-foreground"><bdi>{d.strength}</bdi> · <bdi>{d.dosageForm}</bdi> · <bdi>{d.packSize}</bdi><span className="sm:hidden"> · <bdi>{d.activeIngredient}</bdi></span></div><div className="mt-1.5 flex flex-wrap gap-1 sm:hidden">{d.rxOnly && <Badge tone="info">Rx</Badge>}{d.controlledSchedule !== "NONE" && <Badge tone="bad"><ShieldAlert aria-hidden className="me-1 size-3" />{t("cat.controlled")}</Badge>}{d.coldChain && <Badge tone="warn"><Snowflake aria-hidden className="me-1 size-3" />{t("cat.coldChain")}</Badge>}{d.otc && <Badge>OTC</Badge>}</div></Td>
                 <Td className="text-muted-foreground">{d.activeIngredient}</Td>
                 <Td><div className="flex flex-wrap gap-1">{d.rxOnly && <Badge tone="info">Rx</Badge>}{d.controlledSchedule !== "NONE" && <Badge tone="bad"><ShieldAlert aria-hidden className="me-1 size-3" />{t("cat.controlled")}</Badge>}{d.coldChain && <Badge tone="warn"><Snowflake aria-hidden className="me-1 size-3" />{t("cat.coldChain")}</Badge>}{d.otc && <Badge>OTC</Badge>}</div></Td>
                 <Td className="font-mono text-xs text-muted-foreground">{d.gtin ?? "—"}</Td>
@@ -198,6 +200,7 @@ export function Catalogue() {
       </>}
       <PriceModal drug={price} onClose={() => setPrice(null)} />
       <AddDrug open={add} onClose={() => setAdd(false)} />
+      <SupplierImport open={supplier} onClose={() => setSupplier(false)} />
     </>
   );
 }
