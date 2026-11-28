@@ -165,12 +165,13 @@ describe("national reference list in Kiorly Pharmacy", () => {
     process.env.CATALOGUE_HIDE_LEGACY_SEED = "true"; try { assert.equal((await t.http.get("/api/v1/catalogue/drugs?q=TEST DEMO SEED").set(owner())).body.items.length, 0); } finally { delete process.env.CATALOGUE_HIDE_LEGACY_SEED; }
   });
 
-  it("syncs with the platform credential pair shared for plan prices when the product has no product key; with neither it is not configured", async () => {
+  it("syncs with its DEDICATED reference feed credential when the product has no product key; the plan-price pair is never used; with neither it is not configured", async () => {
     feed.publish([drug("TEST-REG-9")]); await t.prisma.$executeRawUnsafe(`UPDATE "ReferenceCatalogueState" SET "lastAttemptAt" = NULL`);
-    feed.envShared();
-    try { const r = await sync(); assert.equal(r.status, "updated"); assert.ok((await get("/drugs?q=TEST-REG-9")).items.some((x: { itemKey: string }) => x.itemKey === "TEST-REG-9"), "pulled with the shared pair");
+    feed.envClient();
+    try { const r = await sync(); assert.equal(r.status, "updated"); assert.ok((await get("/drugs?q=TEST-REG-9")).items.some((x: { itemKey: string }) => x.itemKey === "TEST-REG-9"), "pulled with the dedicated reference feed credential");
       feed.wrongSecret = true; await t.prisma.$executeRawUnsafe(`UPDATE "ReferenceCatalogueState" SET "lastAttemptAt" = NULL`); feed.publish([drug("TEST-REG-10")]); assert.equal((await sync()).status, "failed"); feed.wrongSecret = false;
-      delete process.env.KIOREX_PLANS_ADMIN_CLIENT_SECRET; assert.equal((await t.app.get(ReferenceSyncService).syncOnce("schedule")).status, "not-configured");
-    } finally { delete process.env.KIOREX_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIOREX_PLANS_ADMIN_CLIENT_SECRET; feed.env(); }
+      delete process.env.KIOREX_REFERENCE_FEED_CLIENT_SECRET; assert.equal((await t.app.get(ReferenceSyncService).syncOnce("schedule")).status, "not-configured");
+      process.env.KIOREX_PLANS_ADMIN_CLIENT_KEY = feed.clientKey; process.env.KIOREX_PLANS_ADMIN_CLIENT_SECRET = feed.clientSecret; assert.equal((await t.app.get(ReferenceSyncService).syncOnce("schedule")).status, "not-configured", "no fallback to the plan-price pair");
+    } finally { delete process.env.KIOREX_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIOREX_PLANS_ADMIN_CLIENT_SECRET; delete process.env.KIOREX_REFERENCE_FEED_CLIENT_KEY; delete process.env.KIOREX_REFERENCE_FEED_CLIENT_SECRET; feed.env(); }
   });
 });
