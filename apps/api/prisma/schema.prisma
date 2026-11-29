@@ -799,6 +799,10 @@ model Prescription {
   supersededByRef         String?
   needsReview             Boolean   @default(false)
   reviewReason            String?
+  /// eRx needs-review queue: a pharmacist resolves the flag with a note (the flag is cleared, the history stays here and in the audit log).
+  reviewNote              String?
+  reviewResolvedAt        DateTime?
+  reviewResolvedBy        String?
   refillsAllowed          Int       @default(0)
   refillsUsed             Int       @default(0)
   refillIntervalDays      Int?
@@ -825,6 +829,7 @@ model Prescription {
   @@index([orgId, patientId])
   @@index([orgId, nextRefillDueAt])
   @@index([orgId, sourceRxRef])
+  @@index([orgId, needsReview])
 }
 
 model PrescriptionLine {

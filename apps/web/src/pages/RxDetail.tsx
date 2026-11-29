@@ -10,6 +10,7 @@ import { Badge, Button, Card, ErrorNote, Field, Input, Modal, OUTCOME_TONE, Page
 import { useAction, useForm } from "@/lib/hooks";
 import { Printer, Repeat, Send } from "lucide-react";
 import { RX_TONE } from "@/pages/RxQueue";
+import { LifecycleBanner } from "@/pages/RxReview";
 import { drugName, fmtDate, fmtMoney } from "@/lib/format";
 import { printHtml } from "@/lib/print";
 import { useToast } from "@/lib/toast";
@@ -241,6 +242,7 @@ export function RxDetail() {
   return (
     <>
       <PageHeader title={t("rx.detail")} subtitle={rx.patient?.displayName} actions={<Badge tone={RX_TONE[rx.status] ?? "neutral"}>{t(`rxStatus.${rx.status}`)}</Badge>} />
+      <LifecycleBanner rx={rx} />
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="space-y-4">
           <Card title={t("rx.items")}>

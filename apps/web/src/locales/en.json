@@ -2433,5 +2433,55 @@
       "colMessage": "Message",
       "apply": "Import changes ({{count}})"
     }
+  },
+  "rxReview": {
+    "tab": "Needs review",
+    "intro": "Prescriptions the prescriber cancelled or replaced after something was already dispensed or prepared. Nothing is changed for you: a pharmacist reviews each one, releases any reservation and records a note.",
+    "filter": "Show",
+    "filterOpen": "Open",
+    "filterResolved": "Resolved",
+    "why": "Why it needs review",
+    "state": "Prescriber action",
+    "dispensedCol": "Dispensed",
+    "empty": "Nothing needs review.",
+    "emptyResolved": "No resolved reviews yet.",
+    "stateCancelled": "Cancelled by the prescriber",
+    "stateSuperseded": "Replaced by a newer version",
+    "stateNone": "Flagged",
+    "dispensedOf": "{{dispensed}} of {{prescribed}} units dispensed",
+    "openRx": "Open prescription",
+    "review": "Review",
+    "resolveTitle": "Resolve review",
+    "openHeading": "Open dispensings",
+    "openHint": "Release each reservation first. This cancels the dispensing and frees the stock. Nothing already handed over is changed.",
+    "release": "Release reservation",
+    "released": "Reservation released.",
+    "noneOpen": "No open dispensings or reservations.",
+    "note": "Note for the record",
+    "noteHint": "What you checked and what you did, for example whether the patient was contacted. 3 to 500 characters.",
+    "resolve": "Mark as reviewed",
+    "resolvedToast": "Review recorded.",
+    "resolvedNote": "Resolved: {{note}}",
+    "bannerCancelled": "The prescriber cancelled this prescription. Nothing more can be dispensed from it.",
+    "bannerSuperseded": "The prescriber replaced this prescription with a newer version. Dispense from the new one.",
+    "issuerReason": "Reason from the prescriber: {{reason}}",
+    "reason": {
+      "ERX_CANCELLED_AFTER_DISPENSE": "Cancelled after medicine was already dispensed",
+      "ERX_SUPERSEDED_AFTER_DISPENSE": "Replaced after medicine was already dispensed",
+      "ERX_CANCELLED_AFTER_TRANSFER": "Cancelled after the prescription was transferred out",
+      "ERX_SUPERSEDED_AFTER_TRANSFER": "Replaced after the prescription was transferred out",
+      "ERX_OPEN_DISPENSING_BLOCKED": "Withdrawn while a dispensing was open: release its reservation",
+      "UNKNOWN": "Flagged for pharmacist review"
+    },
+    "issuer": {
+      "ISSUED_IN_ERROR": "Issued in error",
+      "CLINICAL_CHANGE": "Clinical change",
+      "PATIENT_REQUEST": "Patient request",
+      "SAFETY": "Safety concern",
+      "OTHER": "Other",
+      "AMENDED": "Amended by the prescriber",
+      "UNKNOWN": "Not stated"
+    },
+    "openCount": "Open dispensings still holding a reservation: {{count}}"
   }
 }

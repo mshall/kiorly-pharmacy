@@ -13,6 +13,7 @@ import { drugName, fmtDate, fmtDateTime } from "@/lib/format";
 import { printHtml } from "@/lib/print";
 import { useToast } from "@/lib/toast";
 import type { Customer, Drug, Page, Rx } from "@/lib/types";
+import { ReviewTab } from "@/pages/RxReview";
 
 export const RX_TONE: Record<string, Tone> = { RECEIVED: "info", VALIDATING: "warn", VALIDATED: "good", PARTIALLY_DISPENSED: "warn", DISPENSED: "neutral", REJECTED: "bad", CANCELLED: "neutral", EXPIRED: "bad", TRANSFERRED_OUT: "neutral", SUPERSEDED: "neutral" };
 
@@ -158,12 +159,13 @@ export function RxQueue() {
   const { t } = useTranslation();
   const { can } = useAuth();
   const [tab, setTab] = useState("queue"); const [add, setAdd] = useState(false);
+  const reviewCount = useQuery({ queryKey: ["rx-review", "count"], queryFn: () => api<Page<unknown>>("/prescriptions/needs-review", { query: { pageSize: 1 } }), refetchInterval: 30_000 });
   const counts = useQuery({ queryKey: ["rx-queue", "count"], queryFn: () => api<{ total: number }>("/prescriptions/verification-queue"), refetchInterval: 30_000 });
   return (
     <>
       <PageHeader title={t("rx.title")} subtitle={t("rx.subtitle")} actions={can("rx.intake") && <Button onClick={() => setAdd(true)}><Plus aria-hidden className="size-4" />{t("rx.newManual")}</Button>} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "queue", label: t("rx.tabQueue"), count: counts.data?.total }, { id: "all", label: t("rx.tabAll") }, { id: "refills", label: t("rx.tabRefills") }, { id: "partial", label: t("rx.tabPartial") }, { id: "transfers", label: t("rx.tabTransfers") }, { id: "prescribers", label: t("rx.tabPrescribers") }]} />
-      <Card className="mt-3">{tab === "queue" ? <VerificationTab /> : tab === "all" ? <AllTab /> : tab === "refills" ? <RefillsTab /> : tab === "partial" ? <PartialTab /> : tab === "transfers" ? <TransfersTab /> : <PrescribersTab />}</Card>
+      <Tabs value={tab} onChange={setTab} tabs={[{ id: "queue", label: t("rx.tabQueue"), count: counts.data?.total }, { id: "review", label: t("rxReview.tab"), count: reviewCount.data?.total }, { id: "all", label: t("rx.tabAll") }, { id: "refills", label: t("rx.tabRefills") }, { id: "partial", label: t("rx.tabPartial") }, { id: "transfers", label: t("rx.tabTransfers") }, { id: "prescribers", label: t("rx.tabPrescribers") }]} />
+      <Card className="mt-3">{tab === "queue" ? <VerificationTab /> : tab === "review" ? <ReviewTab /> : tab === "all" ? <AllTab /> : tab === "refills" ? <RefillsTab /> : tab === "partial" ? <PartialTab /> : tab === "transfers" ? <TransfersTab /> : <PrescribersTab />}</Card>
       <NewRx open={add} onClose={() => setAdd(false)} />
     </>
   );

@@ -226,6 +226,65 @@ export class PrescriptionsService {
     }
   }
 
+  /**
+   * eRx needs-review queue (pharmacist screen). `open` = flagged and not yet resolved; `resolved` = flag cleared by a pharmacist (history).
+   * Each row says why, what was dispensed (completed dispensings, quantities against the Rx lines) and what is still open (drafted, reserved or signed-off
+   * dispensings whose reservations a pharmacist must release explicitly with the existing cancel route). No clinical content beyond what the Rx screen shows.
+   */
+  async needsReviewQueue(orgId: string, q: { branchId?: string; resolved?: boolean; skip: number; take: number }) {
+    const where: Prisma.PrescriptionWhereInput = q.resolved
+      ? { orgId, needsReview: false, reviewResolvedAt: { not: null }, ...(q.branchId ? { branchId: q.branchId } : {}) }
+      : { orgId, needsReview: true, ...(q.branchId ? { branchId: q.branchId } : {}) };
+    const [rows, total] = await Promise.all([
+      this.prisma.prescription.findMany({
+        where,
+        orderBy: q.resolved ? { reviewResolvedAt: "desc" } : { erxStateAt: "desc" },
+        skip: q.skip, take: q.take,
+        include: {
+          patient: { select: { id: true, displayName: true, customerNo: true } },
+          lines: { select: { id: true, activeIngredient: true, strength: true, dosageForm: true, quantity: true, qtyDispensed: true, drug: { select: { brandName: true, brandNameAr: true } } } },
+          dispensings: { where: { status: { in: ["DRAFT", "VALIDATED", "RESERVED", "SIGNED_OFF", "DISPENSED"] } }, select: { id: true, status: true, dispensedAt: true, createdAt: true, lines: { select: { quantity: true, prescriptionLineId: true } } }, orderBy: { createdAt: "asc" } },
+        },
+      }),
+      this.prisma.prescription.count({ where }),
+    ]);
+    const items = rows.map((r) => {
+      const dispensed = r.dispensings.filter((d) => d.status === "DISPENSED");
+      const open = r.dispensings.filter((d) => d.status !== "DISPENSED");
+      return {
+        id: r.id, branchId: r.branchId, status: r.status, source: r.source, patient: r.patient,
+        erxState: r.erxState, erxStateAt: r.erxStateAt, erxReasonCode: r.erxReasonCode, supersededByRef: r.supersededByRef,
+        needsReview: r.needsReview, reviewReason: r.reviewReason,
+        reviewNote: r.reviewNote, reviewResolvedAt: r.reviewResolvedAt, reviewResolvedBy: r.reviewResolvedBy,
+        lines: r.lines,
+        dispensed: dispensed.map((d) => ({ id: d.id, dispensedAt: d.dispensedAt, quantity: d.lines.reduce((n, l) => n + l.quantity, 0) })),
+        openDispensings: open.map((d) => ({ id: d.id, status: d.status, quantity: d.lines.reduce((n, l) => n + l.quantity, 0) })),
+      };
+    });
+    return { items, total };
+  }
+
+  /**
+   * A pharmacist clears the needs-review flag with a note. It never touches stock and never rewrites a dispense. While an open dispensing still holds
+   * a reservation the answer is 409 REVIEW_OPEN_DISPENSINGS: the pharmacist cancels each one first (the existing `dispensings/:id/cancel` route, which
+   * releases the reservation and is audited). Idempotent: resolving an already resolved Rx changes nothing.
+   */
+  async resolveReview(user: AuthUser, id: string, note: string) {
+    const text = (note ?? "").trim();
+    if (text.length < 3 || text.length > 500) throw new DomainError("REVIEW_NOTE_REQUIRED", "A note of 3 to 500 characters is required to resolve a review", 400);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Prescription" WHERE id = ${id} AND "orgId" = ${user.orgId} FOR UPDATE`;
+      const rx = await tx.prescription.findFirst({ where: { id, orgId: user.orgId }, select: { id: true, needsReview: true, reviewReason: true } });
+      if (!rx) throw notFound("Prescription", id);
+      if (!rx.needsReview) return { resolved: true, already: true, id };
+      const open = await tx.dispensing.findMany({ where: { orgId: user.orgId, prescriptionId: id, status: { in: ["DRAFT", "VALIDATED", "RESERVED", "SIGNED_OFF"] } }, select: { id: true, status: true } });
+      if (open.length > 0) throw new DomainError("REVIEW_OPEN_DISPENSINGS", "Cancel the open dispensings first so their reservations are released", 409, { openDispensings: open });
+      await tx.prescription.update({ where: { id }, data: { needsReview: false, reviewNote: text, reviewResolvedAt: new Date(), reviewResolvedBy: user.userId } });
+      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "rx.review_resolved", entityType: "Prescription", entityId: id, meta: { reviewReason: rx.reviewReason, note: text } } });
+      return { resolved: true, already: false, id };
+    });
+  }
+
   async list(orgId: string, q: { branchId?: string; status?: RxStatus; source?: string; prescriberId?: string; patientId?: string; q?: string; skip: number; take: number }) {
     const where: Prisma.PrescriptionWhereInput = {
       orgId, ...(q.branchId ? { branchId: q.branchId } : {}), ...(q.status ? { status: q.status } : {}), ...(q.source ? { source: q.source as never } : {}), ...(q.prescriberId ? { prescriberId: q.prescriberId } : {}), ...(q.patientId ? { patientId: q.patientId } : {}),

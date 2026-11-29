@@ -56,6 +56,7 @@ class ManualRxDto {
 }
 class AnnotateDto { @IsOptional() @IsIn(["NORMAL", "URGENT"]) priority?: "NORMAL" | "URGENT"; @IsOptional() @IsString() verificationNotes?: string; @IsOptional() @IsString() @MaxLength(80) prescriberLicenceNo?: string; }
 class LineQuantityDto { @IsInt() @Min(1) @Max(100000) quantity!: number; }
+class ResolveReviewDto { @IsString() @MinLength(3) @MaxLength(500) note!: string; }
 class RefillDto { @IsOptional() @IsString() @MinLength(3) earlyReason?: string; }
 class CounterpartyDto { @IsString() @MinLength(2) name!: string; @IsOptional() @IsString() phone?: string; @IsOptional() @IsString() pharmacist?: string; @IsOptional() @IsString() licenceNo?: string; }
 class TransferOutDto { @ValidateNested() @Type(() => CounterpartyDto) counterparty!: CounterpartyDto; @IsOptional() @IsString() reason?: string; }
@@ -101,6 +102,12 @@ export class PrescriptionsController {
 
   @Get("verification-queue") @Perm("rx.read")
   queue(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.svc.verificationQueue(u.orgId, branchFilter(u, branchId).branchId); }
+
+  @Get("needs-review") @Perm("rx.read")
+  needsReview(@CurrentUser() u: AuthUser, @Query() q: { branchId?: string; resolved?: string; page?: string; pageSize?: string }) {
+    const { skip, take } = pageArgs(q);
+    return this.svc.needsReviewQueue(u.orgId, { branchId: branchFilter(u, q.branchId).branchId, resolved: q.resolved === "true", skip, take });
+  }
 
   @Get("partial") @Perm("rx.read")
   partial(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.svc.partialFills(u.orgId, branchFilter(u, branchId).branchId); }
@@ -149,6 +156,9 @@ export class PrescriptionsController {
 
   @Patch(":id") @Perm("rx.validate")
   annotate(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: AnnotateDto) { return this.svc.annotate(u, id, d); }
+
+  @Post(":id/review/resolve") @Perm("rx.validate")
+  resolveReview(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: ResolveReviewDto) { return this.svc.resolveReview(u, id, d.note); }
 
   @Post(":id/validate") @Perm("rx.validate")
   validate(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.validate(u, id); }
