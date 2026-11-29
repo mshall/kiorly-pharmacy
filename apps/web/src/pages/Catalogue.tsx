@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { ArrowRight, Printer, Plus, Snowflake, ShieldAlert, Tag, X } from "lucide-react";
+import { ArrowRight, Printer, Plus, RotateCcw, Snowflake, ShieldAlert, Tag, Upload, X } from "lucide-react";
 import { Badge, Button, Card, Empty, ErrorNote, ExpiryChip, Field, Input, Modal, PageHeader, SearchInput, Segmented, Select, Table, Tabs, Td, Toolbar } from "@/components/ui";
 import { useAction, useForm } from "@/lib/hooks";
 import { TableSkeleton } from "@/brand/ui-kit";
@@ -13,7 +13,10 @@ import { drugName, fmtDate, fmtMoney } from "@/lib/format";
 import { printHtml } from "@/lib/print";
 import { useToast } from "@/lib/toast";
 import type { Drug, Page } from "@/lib/types";
-import { NationalList, SupplierImport } from "@/features/reference/NationalList";
+import { NationalList } from "@/features/reference/NationalList";
+import { ImportCatalogueWizard } from "@/features/catalogue-maintenance/ImportCatalogueWizard";
+import { ResetCatalogueDialog, UndoBanner, useResetSummary } from "@/features/catalogue-maintenance/ResetCatalogueDialog";
+import { undoable } from "@/features/catalogue-maintenance/maintenance.logic";
 
 interface PricePoint { id: string; price: string; effectiveFrom: string; effectiveTo: string | null; branchId: string | null }
 
@@ -151,7 +154,8 @@ export function Catalogue() {
   const [sp] = useSearchParams();
   const [q, setQ] = useState(sp.get("q") ?? ""); const [filter, setFilter] = useState<CatFilter>(""); const [page, setPage] = useState(1);
   const [price, setPrice] = useState<Drug | null>(null); const [add, setAdd] = useState(false);
-  const [sel, setSel] = useState<string[]>([]); const [view, setView] = useState(sp.get("q") || sp.get("view") === "drugs" ? "drugs" : sp.get("view") === "pricebook" ? "pricebook" : "national"); const [supplier, setSupplier] = useState(false);
+  const [sel, setSel] = useState<string[]>([]); const [view, setView] = useState(sp.get("q") || sp.get("view") === "drugs" ? "drugs" : sp.get("view") === "pricebook" ? "pricebook" : "national"); const [importOpen, setImportOpen] = useState(false); const [resetOpen, setResetOpen] = useState(false);
+  const resetSum = useResetSummary(can("catalogue.reset")); const undoBatch = undoable(resetSum.data);
   const query: Record<string, string | number | undefined> = { q: q || undefined, page, pageSize: 25, ...(filter === "rx" ? { rxOnly: "true" } : filter === "controlled" ? { controlled: "true" } : filter === "cold" ? { coldChain: "true" } : filter === "otc" ? { otc: "true" } : {}) };
   const res = useQuery({ queryKey: ["drugs", query], queryFn: () => api<Page<Drug>>("/catalogue/drugs", { query }), placeholderData: (p) => p });
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -160,9 +164,11 @@ export function Catalogue() {
   return (
     <>
       <PageHeader title={t("cat.title")} subtitle={t("cat.subtitle")} actions={<>
-        {can("catalogue.write") && <Button variant="outline" onClick={() => setSupplier(true)} data-testid="open-supplier-import">{t("ref.supplier.open")}</Button>}
+        {can("catalogue.reset") && <Button variant="outline" onClick={() => setResetOpen(true)} data-testid="open-reset" className="text-[hsl(var(--danger-text))]"><RotateCcw aria-hidden className="size-4" />{t("catm.reset.open")}</Button>}
+        {can("catalogue.write") && <Button variant="outline" onClick={() => setImportOpen(true)} data-testid="open-import"><Upload aria-hidden className="size-4" />{t("catm.imp.open")}</Button>}
         {can("catalogue.write") && <Button onClick={() => setAdd(true)}><Plus aria-hidden className="size-4" />{t("cat.addDrug")}</Button>}
       </>} />
+      {undoBatch && <UndoBanner batch={undoBatch} />}
       <Tabs value={view} onChange={setView} tabs={[{ id: "national", label: t("ref.tab") }, { id: "drugs", label: t("cat.tabDrugs") }, { id: "pricebook", label: t("cat.tabPriceBook") }]} />
       {view === "national" ? <NationalList /> : view === "pricebook" ? <div className="mt-3"><PriceBook onOpen={(id) => void api<Drug>(`/catalogue/drugs/${id}`).then(setPrice)} /></div> : <>
       <Toolbar>
@@ -200,7 +206,8 @@ export function Catalogue() {
       </>}
       <PriceModal drug={price} onClose={() => setPrice(null)} />
       <AddDrug open={add} onClose={() => setAdd(false)} />
-      <SupplierImport open={supplier} onClose={() => setSupplier(false)} />
+      <ImportCatalogueWizard open={importOpen} onClose={() => setImportOpen(false)} />
+      <ResetCatalogueDialog open={resetOpen} onClose={() => setResetOpen(false)} />
     </>
   );
 }

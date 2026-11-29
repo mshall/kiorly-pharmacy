@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ExternalLink, Link2, Lock, RefreshCw, Upload } from "lucide-react";
-import { api, uploadFile } from "@/lib/api";
+import { ExternalLink, Link2, Lock, RefreshCw } from "lucide-react";
+import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/lib/toast";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, Select, Table, Td, Toolbar, SearchInput } from "@/components/ui";
@@ -69,30 +69,6 @@ function AdoptForm({ row, onClose }: { row: RefRow; onClose: () => void }) {
         <div className="sm:col-span-2"><ErrorNote error={m.error} /></div>
         <div className="flex justify-end gap-2 sm:col-span-2"><Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button><Button type="submit" disabled={m.isPending || bad} data-testid="adopt-submit">{t("ref.adopt")}</Button></div>
     </form>
-  );
-}
-
-export function SupplierImport({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation(); const qc = useQueryClient(); const toast = useToast();
-  const [file, setFile] = useState<File | null>(null);
-  const pv = useMutation({ mutationFn: (f: File) => uploadFile<{ valid: number; errorCount: number; warningCount: number; rowCount: number; issues: Array<{ rowNo: number | null; code: string; message: string; severity: string }>; unmapped: string[] }>("/catalogue/reference/supplier-import", f, { mode: "preview" }) });
-  const ap = useMutation({ mutationFn: (f: File) => uploadFile<{ created: number; updated: number }>("/catalogue/reference/supplier-import", f, { mode: "apply" }), onSuccess: (r) => { toast(t("ref.supplier.done", { created: r.created, updated: r.updated })); void qc.invalidateQueries({ queryKey: ["drugs"] }); onClose(); } });
-  const r = pv.data;
-  return (
-    <Modal open={open} onClose={onClose} title={t("ref.supplier.title")} wide>
-      <div className="space-y-3" data-testid="supplier-import">
-        <p className="text-sm text-muted-foreground">{t("ref.supplier.intro")}</p>
-        <Field label={t("ref.supplier.file")} hint={t("ref.supplier.hint")}>{(id) => <input id={id} type="file" accept=".csv,.tsv,.txt,.xlsx" data-testid="supplier-file" onChange={(e) => { const f = e.target.files?.[0] ?? null; setFile(f); pv.reset(); if (f) pv.mutate(f); }} className="text-sm" />}</Field>
-        <ErrorNote error={pv.error || ap.error} />
-        {r && (
-          <div className="space-y-2" data-testid="supplier-report">
-            <p className="text-sm">{t("ref.supplier.rows", { valid: r.valid, total: r.rowCount })} · <span className={r.errorCount ? "font-semibold text-[hsl(var(--danger-text))]" : ""}>{t("ref.supplier.errors", { count: r.errorCount })}</span></p>
-            {r.issues.length > 0 && <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">{r.issues.slice(0, 50).map((x, i) => <li key={i}><bdi>{x.rowNo ? t("ref.supplier.row", { n: x.rowNo }) : t("ref.supplier.file")}</bdi> · <bdi>{x.code}</bdi> · {x.message}</li>)}</ul>}
-          </div>
-        )}
-        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button><Button disabled={!file || !r || r.errorCount > 0 || r.valid === 0 || ap.isPending} onClick={() => file && ap.mutate(file)} data-testid="supplier-apply"><Upload aria-hidden className="size-4" />{t("ref.supplier.apply")}</Button></div>
-      </div>
-    </Modal>
   );
 }
 

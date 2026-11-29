@@ -1258,6 +1258,591 @@
         ]
       }
     },
+    "/api/v1/catalogue/reference/status": {
+      "get": {
+        "operationId": "ReferenceController_status",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/forms": {
+      "get": {
+        "operationId": "ReferenceController_forms",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/drugs": {
+      "get": {
+        "operationId": "ReferenceController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/drugs/{itemKey}": {
+      "get": {
+        "operationId": "ReferenceController_get",
+        "parameters": [
+          {
+            "name": "itemKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/drugs/{itemKey}/adopt": {
+      "post": {
+        "operationId": "ReferenceController_adopt",
+        "parameters": [
+          {
+            "name": "itemKey",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdoptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/sync": {
+      "post": {
+        "operationId": "ReferenceController_syncNow",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/matches": {
+      "get": {
+        "operationId": "ReferenceController_matches",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/matches/scan": {
+      "post": {
+        "operationId": "ReferenceController_scan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/matches/{id}/confirm": {
+      "post": {
+        "operationId": "ReferenceController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/matches/{id}/dismiss": {
+      "post": {
+        "operationId": "ReferenceController_dismiss",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/changes": {
+      "get": {
+        "operationId": "ReferenceController_changes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/changes/{drugId}/accept": {
+      "post": {
+        "operationId": "ReferenceController_accept",
+        "parameters": [
+          {
+            "name": "drugId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reference/supplier-import": {
+      "put": {
+        "operationId": "ReferenceController_supplierImport",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reference"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reset/summary": {
+      "get": {
+        "operationId": "CatalogueResetController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reset"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reset/backup.csv": {
+      "get": {
+        "operationId": "CatalogueResetController_backup",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reset"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reset": {
+      "post": {
+        "operationId": "CatalogueResetController_reset",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reset"
+        ]
+      }
+    },
+    "/api/v1/catalogue/reset/{batchId}/undo": {
+      "post": {
+        "operationId": "CatalogueResetController_undo",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-reset"
+        ]
+      }
+    },
+    "/api/v1/catalogue/import/template": {
+      "get": {
+        "operationId": "CatalogueImportController_template",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-import"
+        ]
+      }
+    },
+    "/api/v1/catalogue/import/preview": {
+      "put": {
+        "operationId": "CatalogueImportController_preview",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mapping",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-import"
+        ]
+      }
+    },
+    "/api/v1/catalogue/import/apply": {
+      "put": {
+        "operationId": "CatalogueImportController_apply",
+        "parameters": [
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mapping",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "skipInvalid",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-import"
+        ]
+      }
+    },
+    "/api/v1/catalogue/import/runs/by-key/{key}": {
+      "get": {
+        "operationId": "CatalogueImportController_byKey",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-import"
+        ]
+      }
+    },
+    "/api/v1/catalogue/import/runs/{id}": {
+      "get": {
+        "operationId": "CatalogueImportController_run",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue-import"
+        ]
+      }
+    },
     "/api/v1/inventory/lots": {
       "get": {
         "operationId": "InventoryController_lots",
@@ -6955,6 +7540,51 @@
         ]
       }
     },
+    "/api/v1/growth/commission-statement/{period}/print": {
+      "get": {
+        "operationId": "ProviderLinksController_commissionStatementPrint",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "print",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "COM-3: printable settlement statement of one period (HTML; print or Save as PDF; audited)",
+        "tags": [
+          "growth"
+        ]
+      }
+    },
     "/api/v1/growth/performance": {
       "get": {
         "operationId": "ProviderLinksController_performance",
@@ -7057,6 +7687,55 @@
           }
         ],
         "summary": "Create a link (plan link limits apply)",
+        "tags": [
+          "mobile"
+        ]
+      }
+    },
+    "/api/v1/mobile/growth/commission-rate": {
+      "get": {
+        "operationId": "GrowthMobileController_commissionRate",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "COM-2: the Kiorex commission rate, read only (owner, branch manager, chain operations)",
+        "tags": [
+          "mobile"
+        ]
+      }
+    },
+    "/api/v1/mobile/growth/commission-statement": {
+      "get": {
+        "operationId": "GrowthMobileController_commissionStatement",
+        "parameters": [
+          {
+            "name": "period",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "COM-3: settlement statement of one period YYYY-MM, read only (owner, branch manager, chain operations)",
         "tags": [
           "mobile"
         ]
@@ -9789,6 +10468,14 @@
         "properties": {}
       },
       "BulkPriceDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AdoptDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ResetDto": {
         "type": "object",
         "properties": {}
       },

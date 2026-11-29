@@ -4,13 +4,12 @@ import { Prisma } from "../../../generated/prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { DomainError, notFound } from "../../../common/errors";
 import { CatalogueService, type DrugInput } from "../catalogue.service";
-import { buildSupplierRows } from "./supplier-import";
-import { readTable, TableReadError } from "./table-reader";
+import { randomUUID } from "node:crypto";
+import { CatalogueImportService } from "../maintenance/catalogue-import.service";
 import { KIND, ReferenceSyncService } from "./reference-sync";
 
 type Row = Record<string, any>;
 const MAX_PAGE = 100;
-export const MAX_SUPPLIER_ROWS = 5000;
 
 export interface ReferenceFilters { q?: string; form?: string; status?: string; adopted?: string; hasArabic?: string; cursor?: string; limit?: string }
 export interface AdoptInput {
@@ -29,7 +28,7 @@ const LOCKED_TO_COLUMNS = (r: Row) => ({
 
 @Injectable()
 export class ReferenceService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(CatalogueService) private readonly catalogue: CatalogueService, @Inject(ReferenceSyncService) private readonly sync: ReferenceSyncService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(CatalogueService) private readonly catalogue: CatalogueService, @Inject(ReferenceSyncService) private readonly sync: ReferenceSyncService, @Inject(CatalogueImportService) private readonly imports: CatalogueImportService) {}
 
   /** What the screen needs to say the right thing: mirror state, sync result, whether the feed is configured. Never an error when empty. */
   async status() {
@@ -181,19 +180,15 @@ export class ReferenceService {
 
   // ───────────── the pharmacy's own supplier file ─────────────
 
+  /** The older "import supplier file" route, now a thin wrapper over the unified catalogue import (same reader, same validation, same matching): add and update, own items only. */
   async supplierImport(orgId: string, actorId: string, file: { name: string; body: Buffer }, mode: "preview" | "apply") {
-    if (!file.body.length) throw new DomainError("EMPTY_FILE", "The file is empty", 400);
-    let table;
-    try { table = readTable(file.body, file.name); } catch (e) { if (e instanceof TableReadError) throw new DomainError(e.code, e.message, 400); throw e; }
-    const built = buildSupplierRows(table.headers, table.rows);
-    const report = { format: table.format, rowCount: table.rows.length, valid: built.rows.length, errorCount: built.errorCount, warningCount: built.warningCount, issues: built.issues, unmapped: built.unmapped, sample: built.rows.slice(0, 5).map((r) => ({ brandName: r.brandName, activeIngredient: r.activeIngredient, strength: r.strength, dosageForm: r.dosageForm, price: r.price })) };
+    const pv = await this.imports.preview(orgId, file, "ADD_AND_UPDATE");
+    const report = { format: pv.format, rowCount: pv.rowCount, valid: pv.validRows, errorCount: pv.errorCount, warningCount: pv.warningCount, issues: pv.issues.slice(0, 500), unmapped: pv.unmapped, sample: [] as Array<Record<string, unknown>> };
     if (mode === "preview") return { applied: false, ...report };
-    if (built.errorCount > 0) throw new DomainError("FILE_HAS_ERRORS", "Fix the errors in the file first (rows with errors are not imported)", 409, { errorCount: built.errorCount });
-    if (built.rows.length === 0) throw new DomainError("EMPTY_FILE", "The file has no rows", 400);
-    if (built.rows.length > MAX_SUPPLIER_ROWS) throw new DomainError("TOO_MANY_ROWS", `At most ${MAX_SUPPLIER_ROWS} rows per file`, 400);
-    const res = await this.catalogue.importDrugs(orgId, built.rows.map(({ rowNo: _r, ...r }) => r), actorId);
-    await this.prisma.auditLog.create({ data: { orgId, actorId, action: "catalogue.supplier_import", entityType: "Drug", entityId: "bulk", meta: { ...res, rows: built.rows.length } } });
-    return { applied: true, ...report, ...res };
+    if (pv.errorRowCount > 0) throw new DomainError("FILE_HAS_ERRORS", "Fix the errors in the file first (rows with errors are not imported)", 409, { errorCount: pv.errorCount });
+    if (pv.validRows === 0) throw new DomainError("EMPTY_FILE", "The file has no rows", 400);
+    const res = await this.imports.apply(orgId, actorId, file, { mode: "ADD_AND_UPDATE", idempotencyKey: `legacy-${randomUUID()}` });
+    return { applied: true, ...report, created: res.created, updated: res.updated };
   }
 }
 

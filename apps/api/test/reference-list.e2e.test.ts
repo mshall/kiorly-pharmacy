@@ -149,7 +149,7 @@ describe("national reference list in Kiorly Pharmacy", () => {
     assert.equal((await put(csv, "apply")).body.code, "FILE_HAS_ERRORS");
     const ok = ["Name,Active Ingredient,Strength,Dosage Form,Pack Size,Price,Supplier Code,Rx", "TEST SUPPLIER ITEM A,TEST-GENERIC,10 mg,tablet,30,12.50,S-1,no", "TEST SUPPLIER ITEM B,TEST-GENERIC,20 mg,tablet,30,9.00,S-2,yes"].join("\n");
     const ap = await put(ok, "apply"); assert.equal(ap.status, 200); assert.deepEqual([ap.body.created, ap.body.updated], [2, 0]);
-    const again = await put(ok.replace("12.50", "13.00"), "apply"); assert.deepEqual([again.body.created, again.body.updated], [0, 2]);
+    const again = await put(ok.replace("12.50", "13.00"), "apply"); assert.deepEqual([again.body.created, again.body.updated], [0, 1]); // only the item whose price changed is updated (the unified import counts real changes)
     const rows = await t.prisma.drug.findMany({ where: { orgId: a.orgId, brandName: { startsWith: "TEST SUPPLIER" } } }); assert.equal(rows.length, 2); assert.ok(rows.every((r) => r.origin === "OWN" && r.referenceItemId === null));
     assert.equal(await t.prisma.referenceDrug.count(), 5, "the national list is untouched");
     assert.equal((await t.http.put("/api/v1/catalogue/reference/supplier-import?mode=apply").set(cashier()).set("Content-Type", "application/octet-stream").send(Buffer.from(ok))).status, 403);

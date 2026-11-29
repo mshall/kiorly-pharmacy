@@ -51,10 +51,10 @@ export async function fetchBlob(path: string, query?: Record<string, string | un
 export const newKey = (): string => (crypto.randomUUID ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
 /** Uploads a file as raw bytes (supplier price lists: CSV or XLSX). The name travels in the query, never the bytes in JSON. */
-export async function uploadFile<T = unknown>(path: string, file: File, query: Record<string, string> = {}): Promise<T> {
+export async function uploadFile<T = unknown>(path: string, file: File, query: Record<string, string> = {}, extraHeaders: Record<string, string> = {}): Promise<T> {
   const url = new URL(`${BASE}${path}`, window.location.origin);
   for (const [k, v] of Object.entries({ ...query, name: file.name })) url.searchParams.set(k, v);
-  const headers: Record<string, string> = { "Content-Type": "application/octet-stream" };
+  const headers: Record<string, string> = { "Content-Type": "application/octet-stream", ...extraHeaders };
   const token = getToken(); if (token) headers.Authorization = `Bearer ${token}`;
   let res: Response;
   try { res = await fetch(url, { method: "PUT", headers, body: await file.arrayBuffer() }); } catch { throw new ApiError(0, "NETWORK", "Network unavailable"); }

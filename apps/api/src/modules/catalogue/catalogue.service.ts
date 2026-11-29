@@ -41,7 +41,7 @@ export interface DrugSearch { category?: string; q?: string; rxOnly?: boolean; c
 export class CatalogueService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PriceService) private readonly prices: PriceService) {}
 
-  private async ensureGroup(tx: Prisma.TransactionClient, d: Pick<DrugInput, "activeIngredient" | "strength" | "dosageForm">) {
+  async ensureGroup(tx: Prisma.TransactionClient, d: Pick<DrugInput, "activeIngredient" | "strength" | "dosageForm">) {
     const k = groupKey(d);
     const g = await tx.substitutionGroup.upsert({ where: { activeIngredient_strength_dosageForm: k }, create: k, update: {} });
     return g.id;

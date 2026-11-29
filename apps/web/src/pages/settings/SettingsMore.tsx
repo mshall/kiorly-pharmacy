@@ -124,13 +124,14 @@ export function RegionalTab() {
   );
 }
 
-const KINDS = ["drugs", "stock", "customers", "suppliers"] as const;
+/** Medicines are imported from the Catalogue (one engine: template, mapping, dry run, undoable replace); this card keeps stock, customers and suppliers. */
+const KINDS = ["stock", "customers", "suppliers"] as const;
 interface Report { total: number; ok: number; skipped: number; errors: number; created?: number; updated?: number; rows: Array<{ row: number; status: string; message?: string }> }
 const ENTITIES = ["customers", "drugs", "stock", "sales", "prescriptions", "suppliers", "expenses", "audit", "controlled-register"];
 
 export function DataTab() {
   const { t } = useTranslation(); const { can, branchId, me } = useAuth(); const toast = useToast();
-  const [kind, setKind] = useState<(typeof KINDS)[number]>("drugs"); const [csv, setCsv] = useState(""); const [name, setName] = useState(""); const [report, setReport] = useState<Report | null>(null); const [branch, setBranch] = useState(branchId ?? "");
+  const [kind, setKind] = useState<(typeof KINDS)[number]>("stock"); const [csv, setCsv] = useState(""); const [name, setName] = useState(""); const [report, setReport] = useState<Report | null>(null); const [branch, setBranch] = useState(branchId ?? "");
   const file = useRef<HTMLInputElement>(null);
   const run = useAction((dryRun: boolean) => api<Report>(`/admin/import/${kind}`, { body: { csv, dryRun, branchId: branch || undefined } }), ["stock", "drugs", "customers", "suppliers"], { silent: true, onDone: setReport });
   const apply = useAction(() => api<Report>(`/admin/import/${kind}`, { body: { csv, dryRun: false, branchId: branch || undefined } }), ["stock", "drugs", "customers", "suppliers", "price-book"], { silent: true, onDone: (r) => { setReport(r); toast(t("set.imp.done")); } });
@@ -144,6 +145,7 @@ export function DataTab() {
         <div className="grid gap-3 sm:grid-cols-3"><Field label={t("set.imp.kind")}>{(id) => <Select id={id} value={kind} onChange={(e) => { setKind(e.target.value as never); setReport(null); }}>{KINDS.map((k) => <option key={k} value={k}>{t(`set.imp.${k}`)}</option>)}</Select>}</Field>
           {kind === "stock" && me && me.branches.length > 1 && <Field label={t("set.imp.stockBranch")}>{(id) => <Select id={id} value={branch} onChange={(e) => setBranch(e.target.value)}>{me.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>}</Field>}
           <Field label={t("set.imp.file")}>{(id) => <input id={id} ref={file} type="file" accept=".csv,text/csv,text/plain" onChange={(e) => onFile(e.target.files?.[0])} className="min-h-10 text-sm" />}</Field></div>
+        <p className="mt-2 text-xs text-muted-foreground">{t("catm.settingsNote")}</p>
         <div className="mt-3 flex flex-wrap gap-2"><Button variant="outline" onClick={tpl}><Download aria-hidden className="size-4" />{t("set.imp.template")}</Button><Button variant="outline" disabled={!csv || run.isPending} onClick={() => run.mutate(true)}><Upload aria-hidden className="size-4" />{t("set.imp.check")}</Button><Button disabled={!csv || !report || report.errors > 0 || apply.isPending} onClick={() => apply.mutate()}>{t("set.imp.apply")}</Button>{name && <span className="self-center text-sm text-muted-foreground">{name}</span>}</div>
         <div className="mt-2"><ErrorNote error={run.error || apply.error} /></div>
         {report && <div className="mt-4 space-y-2"><p className="text-sm font-medium">{t("set.imp.result", { ok: report.ok, skipped: report.skipped, errors: report.errors })}{report.created != null && !report.errors ? ` · +${report.created}` : ""}</p>{report.errors > 0 && <p className="text-sm text-[hsl(var(--danger-text))]">{t("set.imp.fix")}</p>}
