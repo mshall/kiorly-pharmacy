@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Header, Inject, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, Min, MinLength, ValidateNested } from "class-validator";
+import { ArrayMinSize, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNumber, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import type { RxStatus } from "../../generated/prisma/client";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
@@ -54,7 +54,8 @@ class ManualRxDto {
   @IsOptional() @IsString() scanDataUrl?: string;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => RxLineDto) lines!: RxLineDto[];
 }
-class AnnotateDto { @IsOptional() @IsIn(["NORMAL", "URGENT"]) priority?: "NORMAL" | "URGENT"; @IsOptional() @IsString() verificationNotes?: string; }
+class AnnotateDto { @IsOptional() @IsIn(["NORMAL", "URGENT"]) priority?: "NORMAL" | "URGENT"; @IsOptional() @IsString() verificationNotes?: string; @IsOptional() @IsString() @MaxLength(80) prescriberLicenceNo?: string; }
+class LineQuantityDto { @IsInt() @Min(1) @Max(100000) quantity!: number; }
 class RefillDto { @IsOptional() @IsString() @MinLength(3) earlyReason?: string; }
 class CounterpartyDto { @IsString() @MinLength(2) name!: string; @IsOptional() @IsString() phone?: string; @IsOptional() @IsString() pharmacist?: string; @IsOptional() @IsString() licenceNo?: string; }
 class TransferOutDto { @ValidateNested() @Type(() => CounterpartyDto) counterparty!: CounterpartyDto; @IsOptional() @IsString() reason?: string; }
@@ -154,6 +155,9 @@ export class PrescriptionsController {
 
   @Post(":id/reject") @Perm("rx.validate")
   reject(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: RejectDto) { return this.svc.reject(u, id, d.reason); }
+
+  @Put(":id/lines/:lineId/quantity") @Perm("rx.validate")
+  lineQuantity(@CurrentUser() u: AuthUser, @Param("id") id: string, @Param("lineId") lineId: string, @Body() d: LineQuantityDto) { return this.svc.confirmLineQuantity(u, id, lineId, d.quantity); }
 
   @Put(":id/lines/:lineId/drug") @Perm("rx.validate")
   lineDrug(@CurrentUser() u: AuthUser, @Param("id") id: string, @Param("lineId") lineId: string, @Body() d: LineDrugDto) { return this.svc.setLineDrug(u, id, lineId, d.drugId); }

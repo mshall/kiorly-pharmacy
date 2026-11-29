@@ -5210,6 +5210,52 @@
         ]
       }
     },
+    "/api/v1/prescriptions/{id}/lines/{lineId}/quantity": {
+      "put": {
+        "operationId": "PrescriptionsController_lineQuantity",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lineId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineQuantityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "prescriptions"
+        ]
+      }
+    },
     "/api/v1/prescriptions/{id}/lines/{lineId}/drug": {
       "put": {
         "operationId": "PrescriptionsController_lineDrug",
@@ -10672,6 +10718,10 @@
         "properties": {}
       },
       "RejectDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "LineQuantityDto": {
         "type": "object",
         "properties": {}
       },

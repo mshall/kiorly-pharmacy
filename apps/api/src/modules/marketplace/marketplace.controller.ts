@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumberString, IsObject, IsOptional, IsString, Max, Min, MinLength, ValidateNested } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsNumberString, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
 import { CurrentUser, Perm, Public } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { RequiresFlag, RequiresFlagGuard } from "../../feature-flags/requires-flag.guard";
@@ -72,6 +72,13 @@ export class KiorexOrdersController {
 
 class IngestLineDto { @IsString() sku!: string; @IsInt() @Min(1) quantity!: number; @IsNumberString() unitPrice!: string; }
 class CustomerDto { @IsOptional() @IsString() name?: string; @IsOptional() @IsString() phone?: string; @IsOptional() @IsString() address?: string; }
+class SignedRxLineDto {
+  @IsString() @MinLength(1) @MaxLength(300) name!: string;
+  @IsOptional() @IsString() activeIngredient?: string; @IsOptional() @IsString() strength?: string; @IsOptional() @IsString() form?: string; @IsOptional() @IsString() route?: string;
+  @IsOptional() @IsString() dose?: string; @IsOptional() @IsString() frequency?: string; @IsOptional() @IsInt() durationDays?: number;
+  @IsOptional() @IsNumber() quantity?: number; @IsOptional() @IsString() quantityUnit?: string; @IsOptional() @IsInt() refills?: number;
+  @IsOptional() @IsIn(["PRESCRIBER", "DERIVED", "UNSPECIFIED"]) quantitySource?: "PRESCRIBER" | "DERIVED" | "UNSPECIFIED";
+}
 class PrescriptionDto {
   @IsOptional() @IsString() patientRef?: string;
   @IsOptional() @IsString() recordRef?: string;
@@ -80,6 +87,11 @@ class PrescriptionDto {
   @IsOptional() @IsString() prescriberLicenceNo?: string;
   @IsOptional() @IsString() issuedAt?: string;
   @IsOptional() @IsString() scanRef?: string;
+  /** P0-6 (contracts 1.15.0): the signed prescription as the Kiorex vault holds it. */
+  @IsOptional() @IsString() validUntil?: string;
+  @IsOptional() @IsString() source?: string;
+  @IsOptional() @IsObject() prescriber?: Record<string, unknown>;
+  @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => SignedRxLineDto) lines?: SignedRxLineDto[];
 }
 class DeliveryDto { @IsIn(["PICKUP", "DELIVERY"]) method!: "PICKUP" | "DELIVERY"; @IsOptional() @IsObject() address?: Record<string, unknown>; }
 class PaymentDto { @IsOptional() @IsString() reference?: string; @IsOptional() @IsInt() totalMinor?: number; @IsOptional() @IsString() currency?: string; }

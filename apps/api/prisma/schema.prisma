@@ -779,6 +779,12 @@ model Prescription {
   validUntil              DateTime?
   scanStorageKey          String?
   prescriberRef           String?
+  /// P0-5: issuing facility name from the event (null for paper / legacy events).
+  prescriberFacility      String?
+  /// P0-5: the rest of the event's prescriber block (nameAr, profession, specialty, licenceVerified, facility id and nameAr).
+  prescriberMeta          Json?
+  /// P0-5: EVENT (validUntil stated), EVENT_DAYS (validityDays stated) or MARKET_DEFAULT (nothing stated; the pharmacy's default window was applied).
+  validUntilSource        String?
   /// Prescriber directory entry (standalone: the doctors this pharmacy knows).
   prescriberId            String?
   /// Repeat / refill tracking: refills authorised on top of the first fill.
@@ -819,6 +825,10 @@ model PrescriptionLine {
   dosageForm       String?
   quantity         Int
   qtyDispensed     Int     @default(0)
+  /// P0-5: where `quantity` comes from: PRESCRIBER | DERIVED | UNSPECIFIED (placeholder, a pharmacist must confirm it before the Rx validates) | LEGACY (event older than contracts 1.15.0) | null (paper or manual entry).
+  quantitySource   String?
+  quantityConfirmedAt DateTime?
+  quantityConfirmedBy String?
   drugName         String?
   controlled       Boolean @default(false)
   /// Free-text sig as written (dose, frequency, duration).

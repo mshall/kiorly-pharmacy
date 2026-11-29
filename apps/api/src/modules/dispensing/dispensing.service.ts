@@ -98,6 +98,7 @@ export class DispensingService {
       if (rx && !line) throw new DomainError("DRUG_NOT_PRESCRIBED", `${drug.brandName} does not match any prescription line`, 409, { drugId: drug.id });
       let substitution: { fromDrugId: string; consent: boolean; decidedBy: string } | null = null;
       if (line) {
+        if (line.quantitySource === "UNSPECIFIED" && !line.quantityConfirmedAt) throw new DomainError("QUANTITY_UNCONFIRMED", "The prescriber stated no quantity on this line; a pharmacist must confirm it first", 409, { lineId: line.id });
         if (line.quantity - line.qtyDispensed < it.quantity) throw new DomainError("EXCEEDS_PRESCRIBED", `Only ${line.quantity - line.qtyDispensed} remaining on the prescription line`, 409, { lineId: line.id });
         if (line.activeIngredient && groupKey({ activeIngredient: drug.activeIngredient, strength: drug.strength, dosageForm: drug.dosageForm }).activeIngredient !== groupKey({ activeIngredient: line.activeIngredient, strength: drug.strength, dosageForm: drug.dosageForm }).activeIngredient)
           throw new DomainError("INGREDIENT_MISMATCH", `${drug.brandName} does not contain the prescribed ingredient`, 409);
@@ -134,6 +135,8 @@ export class DispensingService {
 
     const at = new Date();
     return this.prisma.$transaction(async (tx) => {
+      // P0-3: re-check the remaining balance under a row lock on the Rx lines, summed per line (two items bound to one line count together)
+      await this.assertBalanceLocked(tx, bound.filter((b) => b.line).map((b) => ({ lineId: b.line!.id, quantity: b.it.quantity })));
       const disp = await tx.dispensing.create({ data: { orgId, branchId: input.branchId, prescriptionId: rx?.id, patientId: patient?.id, status: "VALIDATED", createdBy: user.userId, kiorexOrderRef: input.kiorexOrderId, safetyChecksRunAt: at, partialReason: input.partialReason } });
       await tx.safetyCheckResult.createMany({ data: results.map((r) => ({ dispensingId: disp.id, kind: r.kind, outcome: r.outcome, detail: r.detail, overridable: r.overridable })) });
       // KPINV02 FEFO reservation across lots (all-or-nothing)
@@ -301,6 +304,8 @@ export class DispensingService {
 
     try {
       const out = await this.prisma.$transaction(async (tx) => {
+        // P0-3: serialise completions per prescription before anything else is touched (also gives a stable lock order: Rx, then lots)
+        if (d.prescriptionId) await tx.$queryRaw`SELECT id FROM "Prescription" WHERE id = ${d.prescriptionId} FOR UPDATE`;
         const fresh = await tx.dispensing.findUniqueOrThrow({ where: { id } });
         if (fresh.status !== "SIGNED_OFF") throw new DomainError("BAD_STATE", `Dispensing is ${fresh.status}`, 409);
         // stock: free the reservation then post DISPENSE (the DB trigger re-checks lot status/expiry and the pharmacist sign-off)
@@ -330,7 +335,13 @@ export class DispensingService {
         }
         // Rx progress
         if (d.prescriptionId) {
-          for (const l of d.lines) if (l.prescriptionLineId) await tx.prescriptionLine.update({ where: { id: l.prescriptionLineId }, data: { qtyDispensed: { increment: l.quantity } } });
+          // P0-3: atomic conditional increment (never exceeds the authorised quantity; the DB CHECK is the last line of defence)
+          const perLine = new Map<string, number>();
+          for (const l of d.lines) if (l.prescriptionLineId) perLine.set(l.prescriptionLineId, (perLine.get(l.prescriptionLineId) ?? 0) + l.quantity);
+          for (const [lineId, qty] of perLine) {
+            const n = await tx.$executeRaw`UPDATE "PrescriptionLine" SET "qtyDispensed" = "qtyDispensed" + ${qty} WHERE id = ${lineId} AND "qtyDispensed" + ${qty} <= quantity`;
+            if (n !== 1) throw new DomainError("EXCEEDS_PRESCRIBED", "The prescription line no longer has this quantity remaining (it was dispensed in the meantime)", 409, { lineId });
+          }
           const lines = await tx.prescriptionLine.findMany({ where: { prescriptionId: d.prescriptionId } });
           const done = lines.every((x) => x.qtyDispensed >= x.quantity);
           const rxNow = await tx.prescription.findUniqueOrThrow({ where: { id: d.prescriptionId }, select: { refillsAllowed: true, refillsUsed: true, refillIntervalDays: true } });
@@ -346,6 +357,19 @@ export class DispensingService {
     } catch (e) {
       for (const p of payments) if (p.reference && p.method !== "CASH") await this.psp.refund({ orgId: user.orgId, reference: p.reference, amount: money(p.amount), idempotencyKey: `${input.idempotencyKey}:compensate` }).catch(() => undefined);
       throw e;
+    }
+  }
+
+  /** P0-3: lock the Rx lines (FOR UPDATE) and refuse when the committed remaining balance cannot cover the requested quantities. */
+  private async assertBalanceLocked(tx: Prisma.TransactionClient, wanted: Array<{ lineId: string; quantity: number }>) {
+    if (!wanted.length) return;
+    const perLine = new Map<string, number>();
+    for (const w of wanted) perLine.set(w.lineId, (perLine.get(w.lineId) ?? 0) + w.quantity);
+    const ids = [...perLine.keys()].sort();
+    const rows = await tx.$queryRaw<Array<{ id: string; quantity: number; qtyDispensed: number }>>`SELECT id, quantity, "qtyDispensed" FROM "PrescriptionLine" WHERE id IN (${Prisma.join(ids)}) ORDER BY id FOR UPDATE`;
+    for (const r of rows) {
+      const remaining = r.quantity - r.qtyDispensed;
+      if (remaining < (perLine.get(r.id) ?? 0)) throw new DomainError("EXCEEDS_PRESCRIBED", `Only ${Math.max(remaining, 0)} remaining on the prescription line`, 409, { lineId: r.id });
     }
   }
 

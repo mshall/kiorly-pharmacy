@@ -13,7 +13,7 @@ import { InventoryService } from "../inventory/inventory.service";
 import { KERNEL, type SettlementPort } from "../../kernel-adapter/ports";
 import { isKiorexExposable } from "../catalogue/kiorex-projection";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
-import { DEFAULT_RX_VALIDITY_DAYS } from "../prescriptions/prescriptions.service";
+import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, skuCoveredBySignedLines, type ErxPrescriberIn, type SignedRxLine } from "../prescriptions/erx-intake.core";
 import { PriceService } from "../catalogue/price.service";
 import { dosageFormAr, projectDrugForKiorex } from "../catalogue/kiorex-projection";
 import { seal } from "../../common/secret-box";
@@ -33,7 +33,11 @@ export interface IngestOrderInput {
   delivery?: { method: "PICKUP" | "DELIVERY"; address?: Record<string, unknown> };
   payment?: { reference?: string; totalMinor?: number; currency?: string };
   /** Either a Kiorex e-Rx (recordRef + verificationToken, verified with Kiorex) or an uploaded scan (prescriberName + scanRef). */
-  prescription?: { patientRef?: string; recordRef?: string; verificationToken?: string; prescriberName?: string; prescriberLicenceNo?: string; issuedAt?: string; scanRef?: string };
+  prescription?: {
+    patientRef?: string; recordRef?: string; verificationToken?: string; prescriberName?: string; prescriberLicenceNo?: string; issuedAt?: string; scanRef?: string;
+    /** P0-6 (contracts 1.15.0): what the SIGNED prescription says; the Rx lines are built from `lines`, never from the ordered SKUs. */
+    validUntil?: string; prescriber?: ErxPrescriberIn; source?: string; lines?: SignedRxLine[];
+  };
   /** GRW-P4-B2 optional Kiorex acquisition block (contracts 1.12.0 `ProductAcquisitionBlock`); an invalid or foreign block is ignored, never an error. */
   acquisition?: unknown;
 }
@@ -126,6 +130,14 @@ export class MarketplaceService implements OnModuleInit {
     const hasRx = input.lines.some((l) => dm.get(l.sku)!.rxOnly);
     const erx = input.prescription?.verificationToken && input.prescription.recordRef;
     if (hasRx && !input.prescription?.prescriberName && !erx) throw new DomainError("PRESCRIPTION_REQUIRED", "Rx items need a Kiorex prescription (recordRef + verificationToken) or prescription details", 422);
+    // P0-6: when the order intent carries the lines of the signed prescription, every ordered Rx-only product must be covered by one of them
+    const signedLines = (input.prescription?.lines ?? []).filter((l) => l && typeof l.name === "string");
+    if (hasRx && signedLines.length) {
+      for (const l of input.lines) {
+        const d = dm.get(l.sku)!;
+        if (d.rxOnly && !skuCoveredBySignedLines(d, signedLines)) throw new DomainError("SKU_NOT_ON_PRESCRIPTION", `${d.brandName} is not on the signed prescription`, 422, { sku: l.sku });
+      }
+    }
     const orderValue = sum(input.lines.map((l) => D(l.unitPrice).mul(l.quantity)));
     const created = await this.prisma.$transaction(async (tx) => {
       let prescriptionId: string | undefined;
@@ -133,17 +145,31 @@ export class MarketplaceService implements OnModuleInit {
         const p = input.prescription!;
         const patient = await tx.patientRef.create({ data: { orgId, externalId: p.patientRef ?? input.patientRef, displayName: input.customer?.name ?? "Kiorex patient", phone: input.customer?.phone } });
         const issued = p.issuedAt ? new Date(p.issuedAt) : new Date();
+        // P0-5/P0-6: a prescription block from contracts 1.15.0 (lines, validUntil or prescriber) is the signed copy: header and lines come from it.
+        // An older intent keeps the previous behaviour (header placeholders, lines from the ordered SKUs).
+        const signed = signedLines.length > 0 || !!p.prescriber || !!p.validUntil;
+        const header = signed
+          ? { ...mapPrescriber(p.prescriber ?? (p.prescriberName || p.prescriberLicenceNo ? { name: p.prescriberName, licenceNo: p.prescriberLicenceNo } : undefined), { name: "Kiorex e-Rx (clinic prescriber)", licenceNo: null, badge: false }), ...mapValidity({ validUntil: p.validUntil }, issued) }
+          : { prescriberName: p.prescriberName ?? "Kiorex e-Rx (clinic prescriber)", prescriberLicenceNo: p.prescriberLicenceNo ?? (erx ? "KIOREX-ERX" : undefined), validUntil: new Date(issued.getTime() + DEFAULT_RX_VALIDITY_DAYS * 86_400_000) };
+        const { prescriberMeta, ...headerRest } = header as typeof header & { prescriberMeta?: Record<string, unknown> | null };
         const rx = await tx.prescription.create({
           data: {
             orgId, branchId: input.branchId, source: "KIOREX_UPLOAD", patientId: patient.id,
-            // e-Rx from the Kiorex vault: the prescriber is the issuing clinic (Kiorex /rx/verify returns no clinician); the pharmacist still validates (KPMKT04)
-            prescriberName: p.prescriberName ?? "Kiorex e-Rx (clinic prescriber)", prescriberLicenceNo: p.prescriberLicenceNo ?? (erx ? "KIOREX-ERX" : undefined),
-            issuedAt: issued, validUntil: new Date(issued.getTime() + DEFAULT_RX_VALIDITY_DAYS * 86_400_000), sourceRxRef: p.recordRef ?? p.scanRef, kiorexOrderId: input.orderId,
+            ...headerRest, ...(prescriberMeta ? { prescriberMeta: prescriberMeta as Prisma.InputJsonValue } : {}),
+            issuedAt: issued, sourceRxRef: p.recordRef ?? p.scanRef, kiorexOrderId: input.orderId,
           },
         });
-        for (const l of input.lines.filter((x) => dm.get(x.sku)!.rxOnly)) {
-          const d = dm.get(l.sku)!;
-          await tx.prescriptionLine.create({ data: { prescriptionId: rx.id, drugId: d.id, activeIngredient: d.activeIngredient, strength: d.strength, dosageForm: d.dosageForm, drugName: d.brandName, quantity: l.quantity, controlled: false } });
+        if (signedLines.length) {
+          for (const l of signedLines) {
+            const q = mapQuantity(l.quantity, l.quantitySource ?? "PRESCRIBER");
+            const byName = l.activeIngredient ? null : await tx.drug.findFirst({ where: { OR: [{ orgId: null }, { orgId }], brandName: { equals: l.name, mode: "insensitive" }, active: true } });
+            await tx.prescriptionLine.create({ data: { prescriptionId: rx.id, drugId: byName?.id ?? null, activeIngredient: l.activeIngredient ?? byName?.activeIngredient, strength: l.strength ?? byName?.strength, dosageForm: l.form ?? byName?.dosageForm, drugName: l.name, ...q, directions: directionsOf(l), controlled: false } });
+          }
+        } else {
+          for (const l of input.lines.filter((x) => dm.get(x.sku)!.rxOnly)) {
+            const d = dm.get(l.sku)!;
+            await tx.prescriptionLine.create({ data: { prescriptionId: rx.id, drugId: d.id, activeIngredient: d.activeIngredient, strength: d.strength, dosageForm: d.dosageForm, drugName: d.brandName, quantity: l.quantity, controlled: false } });
+          }
         }
         prescriptionId = rx.id;
       }
@@ -394,7 +420,9 @@ export class MarketplaceService implements OnModuleInit {
 
   private async verifyWithKiorex(orgId: string, token: string): Promise<{ valid: boolean; status?: string; clinicId?: string; signedAt?: string } | null> {
     try {
-      const res = await fetch(`${await this.kiorexBase(orgId)}/api/v1/rx/verify?t=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(5000) });
+      // P0-6: kxrx2 order tokens may be bound to one pharmacy; present our own id (the one Kiorex knows us by) as p
+      const pharmacyId = await this.pharmacyId(this.prisma, orgId);
+      const res = await fetch(`${await this.kiorexBase(orgId)}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(pharmacyId)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as { valid: boolean; status?: string; clinicId?: string; signedAt?: string }) : null;
     } catch {
       return null; // Kiorex unreachable: stay PENDING, the pharmacist can verify manually

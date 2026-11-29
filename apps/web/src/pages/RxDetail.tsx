@@ -196,6 +196,22 @@ function RepeatCard({ rx }: { rx: Rx }) {
   );
 }
 
+/** P0-5: the prescriber stated no quantity (placeholder 1): the pharmacist enters the real one before the Rx can validate. */
+function QuantityConfirm({ rxId, line, canEdit, onDone }: { rxId: string; line: RxLine; canEdit: boolean; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [q, setQ] = useState(String(line.quantity));
+  const m = useMutation({ mutationFn: () => api(`/prescriptions/${rxId}/lines/${line.id}/quantity`, { method: "PUT", body: { quantity: Number(q) } }), onSuccess: onDone });
+  if (line.quantitySource !== "UNSPECIFIED") return <>{line.qtyDispensed}/{line.quantity}</>;
+  if (line.quantityConfirmedAt) return <>{line.qtyDispensed}/{line.quantity} <Badge tone="good">{t("rx.qtyConfirmed")}</Badge></>;
+  return (
+    <div className="space-y-1">
+      <Badge tone="warn">{t("rx.qtyUnstated")}</Badge>
+      {canEdit && <div className="flex items-center gap-1"><Input aria-label={t("inv.qty")} type="number" min={1} className="w-20" value={q} onChange={(e) => setQ(e.target.value)} /><Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !(Number(q) >= 1)}>{t("rx.qtyConfirm")}</Button></div>}
+      <ErrorNote error={m.error} />
+    </div>
+  );
+}
+
 export function RxDetail() {
   const { id = "" } = useParams();
   const { t } = useTranslation();
@@ -231,7 +247,7 @@ export function RxDetail() {
             <dl className="mb-3 grid grid-cols-2 gap-2 text-sm"><dt className="text-muted-foreground">{t("rx.source")}</dt><dd>{t(`rxSource.${rx.source}`)}</dd><dt className="text-muted-foreground">{t("rx.prescriber")}</dt><dd>{rx.prescriberName} {rx.prescriberVerifiedBadge && "✔"}</dd><dt className="text-muted-foreground">{t("rx.validUntil")}</dt><dd>{fmtDate(rx.validUntil)}</dd>
               {!!rx.patient?.allergies?.length && <><dt className="text-muted-foreground">{t("rx.allergies")}</dt><dd className="text-danger">{rx.patient.allergies.join(", ")}</dd></>}</dl>
             <Table numeric={[1]} head={[t("common.product"), t("inv.qty"), t("rx.directions")]}>
-              {rx.lines.map((l) => <tr key={l.id}><Td className="font-medium">{l.drugName ?? l.activeIngredient} <span className="text-xs text-muted-foreground">{l.strength}</span></Td><Td>{l.qtyDispensed}/{l.quantity}</Td><Td>{l.directions ?? "—"}</Td></tr>)}
+              {rx.lines.map((l) => <tr key={l.id}><Td className="font-medium">{l.drugName ?? l.activeIngredient} <span className="text-xs text-muted-foreground">{l.strength}</span></Td><Td><QuantityConfirm rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED'].includes(rx.status)} onDone={refresh} /></Td><Td>{l.directions ?? "—"}</Td></tr>)}
             </Table>
             {issues && <ul className="mt-3 space-y-1" aria-label={t("rx.issues")}>{issues.map((i, k) => <li key={k} className="flex items-center gap-2 text-sm"><Badge tone={i.severity === "ERROR" ? "bad" : "warn"}>{i.severity === "ERROR" ? t("rx.error") : t("rx.warning")}</Badge>{i.message}</li>)}</ul>}
             <ErrorNote error={validate.error || reject.error} />

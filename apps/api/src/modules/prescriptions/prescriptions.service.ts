@@ -14,8 +14,9 @@ import { PriceService } from "../catalogue/price.service";
 import { PrescribersService } from "./prescribers.service";
 import { nextCustomerNo, normPhone } from "../customers/customer-registry.service";
 
-/** NEEDS_HUMAN default: an Rx is valid for 30 days from issue unless the prescription states otherwise. */
-export const DEFAULT_RX_VALIDITY_DAYS = 30;
+import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, type ErxPrescriberIn } from "./erx-intake.core";
+/** NEEDS_HUMAN default: an Rx is valid for 30 days from issue only when the prescription states no validity (kept exported for the callers that import it from here). */
+export { DEFAULT_RX_VALIDITY_DAYS };
 
 export interface PaperRxInput {
   branchId: string;
@@ -125,7 +126,7 @@ export class PrescriptionsService {
   async intakeEvent(orgId: string, branchId: string, envelope: unknown): Promise<{ status: "created" | "duplicate"; prescriptionId: string }> {
     const v = validateEvent("PrescriptionIssued", envelope);
     if (!v.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", "PrescriptionIssued does not match @kiorex/contracts", 422, v.errors);
-    const ev = v.event as { eventId: string; data: { prescriptionId: string; clinicId: string; patientRef: string; prescriberId: string; consentToken: string; issuedAt: string; items: Array<{ activeIngredient: string; drugName?: string; strength?: string; dose?: string; quantity: number; controlled?: boolean }> } };
+    const ev = v.event as { eventId: string; data: { prescriptionId: string; clinicId: string; patientRef: string; prescriberId: string; consentToken: string; issuedAt: string; validUntil?: string; validityDays?: number; prescriber?: ErxPrescriberIn; items: Array<{ activeIngredient: string; drugName?: string; strength?: string; dose?: string; quantity: number; controlled?: boolean; form?: string; route?: string; frequency?: string; durationDays?: number; quantitySource?: string }> } };
 
     const dup = await this.prisma.prescription.findUnique({ where: { orgId_sourceEventId: { orgId, sourceEventId: ev.eventId } } });
     if (dup) return { status: "duplicate", prescriptionId: dup.id };
@@ -143,14 +144,15 @@ export class PrescriptionsService {
           data: {
             orgId, branchId, source: "KIORLY_E_RX", patientId: patient.id, sourceEventId: ev.eventId, sourceRxRef: ev.data.prescriptionId, clinicRef: ev.data.clinicId, prescriberRef: ev.data.prescriberId,
             consentTokenHash: createHash("sha256").update(ev.data.consentToken).digest("hex"), consentVerifiedAt: new Date(), consentExpiresAt: consent.expiresAt,
-            // A PrescriptionIssued event only exists for a Kiorly-verified clinician (badge); name/licence stay with the issuing clinic.
-            prescriberName: `Clinic prescriber ${ev.data.prescriberId.slice(-6)}`, prescriberLicenceNo: `KIORLY:${ev.data.prescriberId}`, prescriberVerifiedBadge: true,
-            issuedAt, validUntil: new Date(issuedAt.getTime() + DEFAULT_RX_VALIDITY_DAYS * 86_400_000),
+            // P0-5: the prescriber identity, facility and validity are the issuer's own (contracts 1.15.0). Events without a prescriber block (older Clinics) keep the labelled placeholder.
+            ...(({ prescriberMeta, ...h }) => ({ ...h, prescriberMeta: (prescriberMeta ?? undefined) as Prisma.InputJsonValue | undefined }))(mapPrescriber(ev.data.prescriber, { name: `Clinic prescriber ${ev.data.prescriberId.slice(-6)}`, licenceNo: `KIORLY:${ev.data.prescriberId}`, badge: true })),
+            issuedAt, ...mapValidity(ev.data, issuedAt),
           },
         });
         for (const it of ev.data.items) {
           const match = await tx.drug.findFirst({ where: { OR: [{ orgId: null }, { orgId }], activeIngredient: { equals: it.activeIngredient, mode: "insensitive" }, ...(it.strength ? { strength: { equals: it.strength, mode: "insensitive" } } : {}), active: true }, orderBy: { brandName: "asc" } });
-          await tx.prescriptionLine.create({ data: { prescriptionId: created.id, drugId: null, activeIngredient: it.activeIngredient, strength: it.strength ?? match?.strength, dosageForm: match?.dosageForm, drugName: it.drugName, quantity: Math.max(1, Math.ceil(it.quantity)), directions: it.dose, controlled: it.controlled ?? false } });
+          const q = mapQuantity(it.quantity, it.quantitySource);
+          await tx.prescriptionLine.create({ data: { prescriptionId: created.id, drugId: null, activeIngredient: it.activeIngredient, strength: it.strength ?? match?.strength, dosageForm: it.form ?? match?.dosageForm, drugName: it.drugName, ...q, directions: directionsOf(it), controlled: it.controlled ?? false } });
         }
         await tx.auditLog.create({ data: { orgId, action: "rx.intake", entityType: "Prescription", entityId: created.id, meta: { source: "KIORLY_E_RX", eventId: ev.eventId, items: ev.data.items.length } } });
         return created;
@@ -194,11 +196,26 @@ export class PrescriptionsService {
     return { total: items.length, urgent: items.filter((i) => i.priority === "URGENT").length, items };
   }
 
-  async annotate(user: AuthUser, id: string, d: { priority?: "NORMAL" | "URGENT"; verificationNotes?: string }) {
-    await this.get(user.orgId, id);
-    const r = await this.prisma.prescription.update({ where: { id }, data: { ...(d.priority ? { priority: d.priority } : {}), ...(d.verificationNotes !== undefined ? { verificationNotes: d.verificationNotes } : {}) } });
+  async annotate(user: AuthUser, id: string, d: { priority?: "NORMAL" | "URGENT"; verificationNotes?: string; prescriberLicenceNo?: string }) {
+    const rx = await this.get(user.orgId, id);
+    if (d.prescriberLicenceNo !== undefined && ["DISPENSED", "PARTIALLY_DISPENSED", "CANCELLED", "REJECTED"].includes(rx.status)) throw new DomainError("RX_CLOSED", `Prescription is ${rx.status}`, 409);
+    const r = await this.prisma.prescription.update({ where: { id }, data: { ...(d.priority ? { priority: d.priority } : {}), ...(d.verificationNotes !== undefined ? { verificationNotes: d.verificationNotes } : {}), ...(d.prescriberLicenceNo !== undefined ? { prescriberLicenceNo: d.prescriberLicenceNo.trim() || null } : {}) } });
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "rx.annotate", entityType: "Prescription", entityId: id, meta: { fields: Object.keys(d) } } });
     return r;
+  }
+
+  /** P0-5: a pharmacist confirms (or corrects) the quantity of a line whose quantity the prescriber did not state. Never below what was already dispensed. */
+  async confirmLineQuantity(user: AuthUser, id: string, lineId: string, quantity: number) {
+    const rx = await this.get(user.orgId, id);
+    if (["DISPENSED", "CANCELLED", "REJECTED", "TRANSFERRED_OUT"].includes(rx.status)) throw new DomainError("RX_CLOSED", `Prescription is ${rx.status}`, 409);
+    const line = rx.lines.find((l) => l.id === lineId);
+    if (!line) throw notFound("Prescription line", lineId);
+    if (!Number.isInteger(quantity) || quantity < 1) throw new DomainError("INVALID_QUANTITY", "Quantity must be a positive whole number", 400);
+    if (line.quantitySource && line.quantitySource !== "UNSPECIFIED" && line.quantitySource !== "LEGACY") throw new DomainError("QUANTITY_FROM_PRESCRIBER", "The prescriber stated this quantity; it cannot be changed here", 409);
+    if (quantity < line.qtyDispensed) throw new DomainError("BELOW_DISPENSED", `${line.qtyDispensed} already dispensed on this line`, 409);
+    const out = await this.prisma.prescriptionLine.update({ where: { id: lineId }, data: { quantity, quantityConfirmedAt: new Date(), quantityConfirmedBy: user.userId } });
+    await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "rx.line_quantity_confirm", entityType: "Prescription", entityId: id, meta: { lineId, from: line.quantity, to: quantity, source: line.quantitySource } } });
+    return out;
   }
 
   /** Partial fills: what has been dispensed and what is still owed per line. */
@@ -262,6 +279,8 @@ export class PrescriptionsService {
     if (!rx.lines.length) issues.push({ code: "NO_LINES", severity: "ERROR", message: "No prescription lines" });
     for (const l of rx.lines) {
       if (!Number.isInteger(l.quantity) || l.quantity <= 0) issues.push({ code: "QUANTITY_INVALID", severity: "ERROR", message: "Quantity must be a positive whole number", lineId: l.id });
+      if (l.quantitySource === "UNSPECIFIED" && !l.quantityConfirmedAt) issues.push({ code: "QUANTITY_UNCONFIRMED", severity: "ERROR", message: "The prescriber did not state a quantity; confirm the quantity to dispense before validating", lineId: l.id });
+      else if (l.quantitySource === "LEGACY" && l.quantity === 1 && !l.quantityConfirmedAt) issues.push({ code: "QUANTITY_LEGACY_PLACEHOLDER", severity: "WARN", message: "Quantity 1 may be the old Clinic placeholder; check it against the prescription", lineId: l.id });
       if (!l.directions) issues.push({ code: "DOSE_MISSING", severity: "WARN", message: "Directions (dose/frequency/duration) not stated", lineId: l.id });
       if (!l.drugId && !l.activeIngredient) issues.push({ code: "DRUG_MISSING", severity: "ERROR", message: "Drug or active ingredient required", lineId: l.id });
     }
