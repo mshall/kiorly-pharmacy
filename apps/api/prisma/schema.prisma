@@ -1419,6 +1419,21 @@ model ErxLifecycleEvent {
   @@index([orgId, sourceRxRef])
 }
 
+/// eRx P3-2: the Kiorex verification token that came with a marketplace order's prescription (sealed, AES-GCM like integration secrets). It lets the pharmacy ask Kiorex again at sign-off and at completion
+/// whether the prescription was withdrawn since the order was validated. One row per prescription; the token is an opaque bearer string bound to this pharmacy, never shown in any API.
+model KiorexRxToken {
+  id             String    @id @default(cuid())
+  orgId          String
+  prescriptionId String    @unique
+  tokenEnc       String
+  checks         Int       @default(0)
+  lastStatus     String? // ACTIVE | REVOKED | EXPIRED | UNKNOWN | UNREACHABLE
+  lastCheckedAt  DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([orgId])
+}
+
 model InboundEvent {
   id         String   @id @default(cuid())
   eventId    String

@@ -1,0 +1,67 @@
+import { Inject, Injectable } from "@nestjs/common";
+import type { Prisma } from "../../generated/prisma/client";
+import { PrismaService } from "../../prisma/prisma.service";
+import { DomainError } from "../../common/errors";
+import { open, seal } from "../../common/secret-box";
+import { decideLifecycle } from "../prescriptions/erx-lifecycle.core";
+import { decideRecheck, needsRecheck, type KiorexVerdict, type RecheckStage } from "./kiorex-rx-recheck.core";
+
+/**
+ * eRx P3-2: claim-before-dispense for marketplace orders, first half. The Kiorex verification token that arrived with the order is kept (sealed) and presented to Kiorex again at
+ * pharmacist sign-off and again right before completion, so a prescription the clinic cancelled or replaced (or the patient un-shared) after the order was validated can no longer
+ * be signed off or dispensed. Fail closed. A withdrawn answer is recorded on the Rx exactly like a signed PrescriptionCancelled (same `erxState`, same guards, same needs-review flag
+ * when something was already dispensed), so every later step refuses without asking Kiorex again.
+ */
+@Injectable()
+export class KiorexRxRecheck {
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  /** Remember the token of a marketplace prescription (idempotent; keeps the newest token). */
+  async remember(db: Pick<Prisma.TransactionClient, "kiorexRxToken">, orgId: string, prescriptionId: string, token: string | undefined | null) {
+    if (!token) return;
+    const tokenEnc = seal(token);
+    await db.kiorexRxToken.upsert({ where: { prescriptionId }, create: { orgId, prescriptionId, tokenEnc }, update: { tokenEnc } });
+  }
+
+  /** Throws a DomainError when the step must not proceed. Resolves silently when the Rx is not a marketplace one, has no stored token, or Kiorex says ACTIVE. */
+  async check(orgId: string, prescriptionId: string, stage: RecheckStage): Promise<void> {
+    const rx = await this.prisma.prescription.findFirst({ where: { id: prescriptionId, orgId }, select: { id: true, source: true, erxState: true } });
+    if (!rx) return;
+    const row = await this.prisma.kiorexRxToken.findUnique({ where: { prescriptionId } });
+    if (!needsRecheck(rx, !!row)) return;
+    const verdict = await this.ask(orgId, open(row!.tokenEnc));
+    const decision = decideRecheck(verdict);
+    await this.prisma.kiorexRxToken.update({ where: { id: row!.id }, data: { checks: { increment: 1 }, lastStatus: decision.allow ? "ACTIVE" : decision.recordStatus, lastCheckedAt: new Date() } }).catch(() => undefined);
+    if (decision.allow) return;
+    if (decision.withdrawn) await this.recordWithdrawn(orgId, rx.id, stage);
+    throw new DomainError(decision.code, decision.message, decision.httpStatus, { stage });
+  }
+
+  /** Same effect as a signed PrescriptionCancelled for this Rx (row-locked, a completed dispense is never rewritten and is flagged for review). */
+  private async recordWithdrawn(orgId: string, id: string, stage: RecheckStage) {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Prescription" WHERE id = ${id} AND "orgId" = ${orgId} FOR UPDATE`;
+      const rx = await tx.prescription.findFirstOrThrow({ where: { id, orgId }, include: { lines: { select: { qtyDispensed: true } } } });
+      const [done, open_] = await Promise.all([
+        tx.dispensing.count({ where: { orgId, prescriptionId: id, status: "DISPENSED" } }),
+        tx.dispensing.count({ where: { orgId, prescriptionId: id, status: { in: ["DRAFT", "VALIDATED", "RESERVED", "SIGNED_OFF"] } } }),
+      ]);
+      const d = decideLifecycle({ status: rx.status, erxState: rx.erxState, anyDispensed: done > 0 || rx.lines.some((l) => l.qtyDispensed > 0), openDispensings: open_ }, "CANCELLED");
+      if (d.action === "NOOP") return;
+      await tx.prescription.update({ where: { id }, data: { erxState: d.erxState, erxStateAt: new Date(), erxStateEventId: `kiorex-recheck:${stage}`, erxReasonCode: "KIOREX_TOKEN_REVOKED", ...(d.status ? { status: d.status } : {}), ...(d.needsReview ? { needsReview: true, reviewReason: d.reviewReason } : { needsReview: true, reviewReason: "ERX_KIOREX_WITHDRAWN_AT_" + stage }) } });
+      await tx.auditLog.create({ data: { orgId, action: "rx.kiorex_recheck_withdrawn", entityType: "Prescription", entityId: id, meta: { stage, openDispensings: open_, statusKept: !d.status } } });
+    });
+  }
+
+  private async ask(orgId: string, token: string): Promise<KiorexVerdict | null> {
+    try {
+      const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
+      const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
+      const base = (client?.kiorexBaseUrl ?? process.env.KIOREX_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+      const res = await fetch(`${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(tenant.externalOrgId ?? tenant.id)}`, { signal: AbortSignal.timeout(5000) });
+      return res.ok ? ((await res.json()) as KiorexVerdict) : null;
+    } catch {
+      return null;
+    }
+  }
+}

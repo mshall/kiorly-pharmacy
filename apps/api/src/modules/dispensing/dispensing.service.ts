@@ -18,6 +18,7 @@ import { roleHas } from "../../auth/permissions";
 import { renderRxLabelsHtml } from "./rx-label-template";
 import { ClinicalKnowledge } from "../clinical/knowledge";
 import { lifecycleBlock } from "../prescriptions/erx-lifecycle.core";
+import { KiorexRxRecheck } from "./kiorex-rx-recheck.service";
 
 /**
  * SAFETY PATH (KPRX03-06, ADR-025: NEVER behind a feature flag and not switchable).
@@ -57,6 +58,7 @@ export class DispensingService {
     @Inject(KERNEL.marketPacks) private readonly packs: MarketPackPort,
     @Inject(DispenseHooks) private readonly hooks: DispenseHooks,
     @Inject(ClinicalKnowledge) private readonly kb: ClinicalKnowledge,
+    @Inject(KiorexRxRecheck) private readonly recheck: KiorexRxRecheck,
   ) {}
 
   // ----------------------------------------------------------------------------------------------- create (validate, check, reserve)
@@ -215,6 +217,7 @@ export class DispensingService {
     if (!isPharmacist(user)) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist can sign off a dispensing", 403);
     const d = await this.get(user.orgId, id);
     if (d.prescriptionId) await this.assertRxNotWithdrawn(this.prisma, user.orgId, d.prescriptionId);
+    if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "SIGN_OFF"); // P3-2: marketplace orders ask Kiorex again (withdrawn since validation?)
     if (d.status !== "RESERVED") throw new DomainError("BAD_STATE", `Dispensing must be RESERVED to sign off (is ${d.status})`, 409);
     if (!d.safetyChecksRunAt) throw new DomainError("SAFETY_CHECKS_NOT_RUN", "Safety checks have not run", 409);
     const kinds = new Set(d.safetyChecks.map((c) => c.kind));
@@ -296,6 +299,7 @@ export class DispensingService {
       return { dispensing: d, sale, replayed: true };
     }
     if (d.status !== "SIGNED_OFF" || !d.pharmacistId || !d.signedOffAt) throw new DomainError("SIGNOFF_REQUIRED", "A pharmacist must sign off before dispensing", 409);
+    if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "COMPLETE"); // P3-2: before any payment is captured or stock leaves
     const controlledLines = d.lines.filter((l) => l.drug && l.drug.controlledSchedule !== "NONE");
     if (controlledLines.length && !d.controlledIdCaptured) throw new DomainError("CONTROLLED_ID_REQUIRED", "Controlled medicine: patient ID capture required", 409);
 

@@ -17,6 +17,7 @@ import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, map
 import { PriceService } from "../catalogue/price.service";
 import { dosageFormAr, projectDrugForKiorex } from "../catalogue/kiorex-projection";
 import { seal } from "../../common/secret-box";
+import { KiorexRxRecheck } from "../dispensing/kiorex-rx-recheck.service";
 import { acquisitionColumns, creditLinkOnce, parseAcquisitionBlock } from "../growth/acquisition-fact";
 import { randomBytes } from "node:crypto";
 
@@ -53,6 +54,7 @@ export class MarketplaceService implements OnModuleInit {
     @Inject(KERNEL.settlement) private readonly settlement: SettlementPort,
     @Inject(NotificationsService) private readonly notify: NotificationsService,
     @Inject(PriceService) private readonly prices: PriceService,
+    @Inject(KiorexRxRecheck) private readonly recheck: KiorexRxRecheck,
     @Optional() @Inject(PushService) private readonly push?: PushService,
   ) {}
 
@@ -171,6 +173,7 @@ export class MarketplaceService implements OnModuleInit {
             await tx.prescriptionLine.create({ data: { prescriptionId: rx.id, drugId: d.id, activeIngredient: d.activeIngredient, strength: d.strength, dosageForm: d.dosageForm, drugName: d.brandName, quantity: l.quantity, controlled: false } });
           }
         }
+        await this.recheck.remember(tx, orgId, rx.id, p.verificationToken); // P3-2: kept sealed so sign-off and completion can ask Kiorex again
         prescriptionId = rx.id;
       }
       const block = parseAcquisitionBlock(input.acquisition, "PHARMACY");
@@ -451,6 +454,7 @@ export class MarketplaceService implements OnModuleInit {
       }
       return { status: "INVALID", reason: `RX_${verdict.status ?? "INVALID"}` };
     }
+    await this.recheck.remember(this.prisma, orgId, order.prescriptionId, b.verificationToken); // P3-2: an order taken before this release gets its token kept now
     const rx = await this.prisma.prescription.update({ where: { id: order.prescriptionId }, data: { clinicRef: verdict.clinicId ?? undefined, ...(verdict.signedAt ? { issuedAt: new Date(verdict.signedAt) } : {}) } });
     return rx.status === "VALIDATED" && rx.validatedBy ? { status: "VALID" } : { status: "PENDING", reason: "PHARMACIST_VALIDATION_REQUIRED" };
   }

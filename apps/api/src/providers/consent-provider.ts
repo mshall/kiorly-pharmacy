@@ -20,7 +20,7 @@ export interface ConsentRegistry {
 const h = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
 /**
- * Deterministic fake. Tokens look like `ct_<id>`; `ct_revoked*` are revoked, `ct_expired*` are expired. Grants get a stable id from the idempotency key.
+ * Deterministic fake. Tokens look like `ct_<id>` (or the Clinic's `rsc_<mac>`); `ct_revoked*` are revoked, `ct_expired*` are expired. Grants get a stable id from the idempotency key.
  */
 export class MockConsentRegistry implements ConsentRegistry {
   readonly mode = "mock" as const;
@@ -30,7 +30,9 @@ export class MockConsentRegistry implements ConsentRegistry {
   async revoke(r: ConsentRevokeRequest): Promise<ConsentRevokeResult> { return { providerRef: r.providerRef, status: "REVOKED" }; }
   async introspect(token: string | undefined | null, _ctx?: { patientRef: string; clinicId?: string }): Promise<ConsentIntrospection> {
     if (!token) return { valid: false, reason: "MISSING" };
-    if (!/^ct_[A-Za-z0-9_-]{4,}$/.test(token)) return { valid: false, reason: "MALFORMED" };
+    // `ct_` = the registry's own token shape (contract example); `rsc_` = what Kiorly Clinic really puts on PrescriptionIssued (its record-share consent token). The real registry decides in production;
+    // accepting both here lets the real Clinic -> Kiorex relay -> Pharmacy flow run end to end on a mock-provider stack (found by the eRx relay e2e, 30 Nov 2026).
+    if (!/^(ct|rsc)_[A-Za-z0-9_-]{4,}$/.test(token)) return { valid: false, reason: "MALFORMED" };
     if (token.startsWith("ct_revoked")) return { valid: false, reason: "REVOKED" };
     if (token.startsWith("ct_expired")) return { valid: false, reason: "EXPIRED" };
     return { valid: true, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() };
