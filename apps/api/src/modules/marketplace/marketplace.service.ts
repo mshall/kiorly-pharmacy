@@ -433,6 +433,24 @@ export class MarketplaceService implements OnModuleInit {
   }
 
   /**
+   * eRx hand-off state for Kiorex (patient changes pharmacy): READ ONLY. Per prescription id (the id the Clinic put on PrescriptionIssued): whether this pharmacy holds it, whether anything was
+   * dispensed (a quantity above zero or a DISPENSED dispensing: the hand-off can no longer be withdrawn) and whether a dispensing is in progress (reserved or signed off). Ids and flags only.
+   */
+  async erxHandoffState(orgId: string, ids: string[]): Promise<{ items: Array<{ prescriptionId: string; found: boolean; status?: string; dispensed: boolean; inProgress: boolean }> }> {
+    const want = [...new Set(ids.filter((x) => typeof x === "string" && x.length > 0 && x.length <= 200))].slice(0, 20);
+    const rows = want.length ? await this.prisma.prescription.findMany({ where: { orgId, source: "KIORLY_E_RX", sourceRxRef: { in: want } }, select: { sourceRxRef: true, status: true, lines: { select: { qtyDispensed: true } }, dispensings: { select: { status: true } } } }) : [];
+    return {
+      items: want.map((prescriptionId) => {
+        const r = rows.filter((x) => x.sourceRxRef === prescriptionId);
+        if (!r.length) return { prescriptionId, found: false, dispensed: false, inProgress: false };
+        const dispensed = r.some((x) => x.lines.some((l) => l.qtyDispensed > 0) || x.dispensings.some((d) => d.status === "DISPENSED"));
+        const inProgress = r.some((x) => x.dispensings.some((d) => ["DRAFT", "VALIDATED", "RESERVED", "SIGNED_OFF"].includes(d.status)));
+        return { prescriptionId, found: true, status: r[0]!.status, dispensed, inProgress };
+      }),
+    };
+  }
+
+  /**
    * POST /prescriptions/validate (KPMKT04). The pharmacy checks the opaque token with Kiorex (GET /api/v1/rx/verify): an unknown or
    * revoked token => INVALID and the order is rejected (OrderRejected => Kiorex full refund). A valid token still needs the
    * pharmacist's validation (safety control, never auto): answer PENDING until a pharmacist validated, VALID afterwards.

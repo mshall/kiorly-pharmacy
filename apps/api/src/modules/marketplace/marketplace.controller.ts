@@ -116,6 +116,7 @@ class QuoteDto {
   @IsOptional() @ValidateNested() @Type(() => QuoteDeliveryDto) delivery?: QuoteDeliveryDto;
 }
 class RxValidateDto { @IsString() orderId!: string; @IsString() prescriptionRef!: string; @IsString() verificationToken!: string; @IsOptional() @IsString() patientRef?: string; }
+class HandoffStateDto { @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @IsString({ each: true }) prescriptionIds!: string[]; }
 class CancelDto { @IsOptional() @IsString() reason?: string; }
 
 /** Kiorex -> pharmacy machine API at /marketplace/v1 (outside the /api/v1 prefix, like Kiorly's marketplace API). HMAC-authenticated; the client key addresses the tenant. Contract: kiorex-contracts openapi/kiorly-pharmacy.v1.openapi.json. */
@@ -151,6 +152,10 @@ export class MarketplaceMachineController {
 
   @Post("prescriptions/validate") @HttpCode(200)
   validateRx(@Req() req: { tenant: { id: string } }, @Body() d: RxValidateDto) { return this.svc.validatePrescription(req.tenant.id, d); }
+
+  /** eRx (patient changes pharmacy): read-only hand-off state per prescription id; Kiorex refuses the change when anything was dispensed. */
+  @Post("erx/handoff-state") @HttpCode(200)
+  erxHandoffState(@Req() req: { tenant: { id: string } }, @Body() d: HandoffStateDto) { return this.svc.erxHandoffState(req.tenant.id, d.prescriptionIds); }
 
   @Post("orders/:orderId/cancel")
   cancel(@Req() req: { tenant: { id: string } }, @Param("orderId") orderId: string, @Body() _d: CancelDto) { return this.svc.cancelByKiorex(req.tenant.id, orderId); }
