@@ -739,7 +739,8 @@
     "REJECTED": "مرفوضة",
     "CANCELLED": "ملغاة",
     "EXPIRED": "منتهية",
-    "TRANSFERRED_OUT": "محولة لصيدلية أخرى"
+    "TRANSFERRED_OUT": "محولة لصيدلية أخرى",
+    "SUPERSEDED": "استُبدلت بنسخة أحدث"
   },
   "rxSource": {
     "PAPER_SCAN": "ورقية",

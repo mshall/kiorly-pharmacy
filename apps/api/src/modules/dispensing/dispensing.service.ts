@@ -17,6 +17,7 @@ import { hasUnresolvedBlock, runSafetyChecks, type EngineItem } from "../prescri
 import { roleHas } from "../../auth/permissions";
 import { renderRxLabelsHtml } from "./rx-label-template";
 import { ClinicalKnowledge } from "../clinical/knowledge";
+import { lifecycleBlock } from "../prescriptions/erx-lifecycle.core";
 
 /**
  * SAFETY PATH (KPRX03-06, ADR-025: NEVER behind a feature flag and not switchable).
@@ -70,6 +71,8 @@ export class DispensingService {
       : null;
     if (input.prescriptionId && !rx) throw notFound("Prescription", input.prescriptionId);
     if (rx) {
+      const withdrawn = lifecycleBlock(rx);
+      if (withdrawn) throw new DomainError(withdrawn.code, withdrawn.message, 409, { erxState: rx.erxState, supersededByRef: rx.supersededByRef });
       if (!["VALIDATED", "PARTIALLY_DISPENSED"].includes(rx.status)) throw new DomainError("RX_NOT_VALIDATED", `Prescription must be validated by a pharmacist first (status ${rx.status})`, 409);
       if (rx.source === "KIORLY_E_RX" && (!rx.consentVerifiedAt || (rx.consentExpiresAt && rx.consentExpiresAt < new Date()))) throw new DomainError("CONSENT_INVALID", "Patient consent for this e-Rx is missing or expired", 409);
     }
@@ -211,6 +214,7 @@ export class DispensingService {
   async signOff(user: AuthUser, id: string, counsellingNotes?: string) {
     if (!isPharmacist(user)) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist can sign off a dispensing", 403);
     const d = await this.get(user.orgId, id);
+    if (d.prescriptionId) await this.assertRxNotWithdrawn(this.prisma, user.orgId, d.prescriptionId);
     if (d.status !== "RESERVED") throw new DomainError("BAD_STATE", `Dispensing must be RESERVED to sign off (is ${d.status})`, 409);
     if (!d.safetyChecksRunAt) throw new DomainError("SAFETY_CHECKS_NOT_RUN", "Safety checks have not run", 409);
     const kinds = new Set(d.safetyChecks.map((c) => c.kind));
@@ -260,6 +264,13 @@ export class DispensingService {
     return this.get(user.orgId, id);
   }
 
+  /** eRx P3-1: the issuing clinic cancelled or replaced the prescription (PrescriptionCancelled / PrescriptionSuperseded): no further sign-off or completion. */
+  private async assertRxNotWithdrawn(db: Pick<Prisma.TransactionClient, "prescription">, orgId: string, prescriptionId: string) {
+    const rx = await db.prescription.findFirst({ where: { id: prescriptionId, orgId }, select: { erxState: true, status: true, supersededByRef: true } });
+    const withdrawn = rx ? lifecycleBlock(rx) : null;
+    if (withdrawn) throw new DomainError(withdrawn.code, withdrawn.message, 409, { erxState: rx!.erxState, supersededByRef: rx!.supersededByRef });
+  }
+
   private async releaseReservation(tx: Prisma.TransactionClient, user: AuthUser, branchId: string, lotId: string, quantity: number, dispensingId: string) {
     // releasing a reservation is always allowed (even on a now-blocked lot): it only frees quantity
     await this.ledger.post(tx, { orgId: user.orgId, branchId, lotId, type: "RELEASE_RESERVATION", quantity, performedBy: user.userId, refType: "Dispensing", refId: dispensingId });
@@ -305,7 +316,11 @@ export class DispensingService {
     try {
       const out = await this.prisma.$transaction(async (tx) => {
         // P0-3: serialise completions per prescription before anything else is touched (also gives a stable lock order: Rx, then lots)
-        if (d.prescriptionId) await tx.$queryRaw`SELECT id FROM "Prescription" WHERE id = ${d.prescriptionId} FOR UPDATE`;
+        if (d.prescriptionId) {
+          await tx.$queryRaw`SELECT id FROM "Prescription" WHERE id = ${d.prescriptionId} FOR UPDATE`;
+          // P3-1: re-read AFTER the lock: a cancellation or replacement that committed first wins, nothing leaves the shop
+          await this.assertRxNotWithdrawn(tx, user.orgId, d.prescriptionId);
+        }
         const fresh = await tx.dispensing.findUniqueOrThrow({ where: { id } });
         if (fresh.status !== "SIGNED_OFF") throw new DomainError("BAD_STATE", `Dispensing is ${fresh.status}`, 409);
         // stock: free the reservation then post DISPENSE (the DB trigger re-checks lot status/expiry and the pharmacist sign-off)

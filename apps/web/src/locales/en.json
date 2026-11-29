@@ -739,7 +739,8 @@
     "REJECTED": "Rejected",
     "CANCELLED": "Cancelled",
     "EXPIRED": "Expired",
-    "TRANSFERRED_OUT": "Transferred out"
+    "TRANSFERRED_OUT": "Transferred out",
+    "SUPERSEDED": "Replaced by a newer version"
   },
   "rxSource": {
     "PAPER_SCAN": "Paper",

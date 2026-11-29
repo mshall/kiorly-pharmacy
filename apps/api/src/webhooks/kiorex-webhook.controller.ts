@@ -12,7 +12,7 @@ import { TenantModeService } from "../tenancy/tenant-mode.service";
 
 /**
  * Inbound Kiorex events (Kiorex -> pharmacy), signed with the webhook scheme (X-Kiorly-Timestamp seconds + X-Kiorly-Signature sha256=HMAC(ts.body)).
- * Handles PrescriptionIssued (KPRX01). At-least-once delivery: de-duplicated on eventId. Unknown types are acknowledged (forward compatibility).
+ * Handles PrescriptionIssued (KPRX01) and, from contracts 1.16.0, PrescriptionCancelled and PrescriptionSuperseded (eRx P3-1). At-least-once delivery: de-duplicated on eventId. Unknown types are acknowledged (forward compatibility).
  * Addressing (NH-PH-024 resolved, kiorex-contracts 1.4.0): Kiorex sends X-Kiorly-Client-Key (the tenant's integration client key), which
  * selects the tenant AND the per-tenant webhook secret; the branch is optional via X-Kiorex-Branch-Id (default: first active branch).
  */
@@ -38,6 +38,12 @@ export class KiorexWebhookController {
     const type = String(req.body.type ?? "");
     const eventId = String(req.body.eventId ?? "");
     if (!eventId) throw new BadRequestException({ statusCode: 400, code: "EVENT_ID_REQUIRED", message: "eventId required" });
+    if (type === "PrescriptionCancelled" || type === "PrescriptionSuperseded") {
+      // eRx P3-1 (contracts 1.16.0): the issuing clinic withdrew or replaced a prescription. Needs no consent token (it only removes the right to dispense).
+      if (!(await this.prisma.tenant.findUnique({ where: { id: client.orgId }, select: { id: true } }))) throw new DomainError("UNKNOWN_ORG", "client key is not bound to a pharmacy tenant", 404);
+      const done = await this.rx.applyLifecycleEvent(client.orgId, type, req.body);
+      return { accepted: true, ...(done.status === "duplicate" ? { duplicate: true } : {}), ...done };
+    }
     if (type !== "PrescriptionIssued") {
       return { accepted: true, ignored: true, type };
     }

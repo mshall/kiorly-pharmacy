@@ -139,6 +139,8 @@ enum RxStatus {
   EXPIRED
   /// Remaining quantity sent to another pharmacy (RxTransfer OUT).
   TRANSFERRED_OUT
+  /// eRx P3-1: the issuing clinic replaced it with a newer version before anything was dispensed (PrescriptionSuperseded).
+  SUPERSEDED
 }
 
 enum DispensingStatus {
@@ -788,6 +790,15 @@ model Prescription {
   /// Prescriber directory entry (standalone: the doctors this pharmacy knows).
   prescriberId            String?
   /// Repeat / refill tracking: refills authorised on top of the first fill.
+  /// eRx P3-1 (contracts 1.16.0): set by PrescriptionCancelled / PrescriptionSuperseded from the issuing clinic. null = valid. While set, nothing more can be validated, drafted, signed off or completed on this Rx.
+  /// When something was already dispensed the status is NOT rewritten (history stays as it was); needsReview asks a pharmacist to look at it.
+  erxState                String?
+  erxStateAt              DateTime?
+  erxStateEventId         String?
+  erxReasonCode           String?
+  supersededByRef         String?
+  needsReview             Boolean   @default(false)
+  reviewReason            String?
   refillsAllowed          Int       @default(0)
   refillsUsed             Int       @default(0)
   refillIntervalDays      Int?
@@ -813,6 +824,7 @@ model Prescription {
   @@index([orgId, prescriberId])
   @@index([orgId, patientId])
   @@index([orgId, nextRefillDueAt])
+  @@index([orgId, sourceRxRef])
 }
 
 model PrescriptionLine {
@@ -1385,6 +1397,23 @@ model IntegrationClient {
 }
 
 /// Inbound webhook de-duplication (Kiorex dedups on eventId; so do we).
+/// eRx P3-1: a PrescriptionCancelled / PrescriptionSuperseded received from the issuing clinic (duplicate protection, audit, late-arrival memory). Ids and a closed code only.
+model ErxLifecycleEvent {
+  id              String   @id @default(cuid())
+  orgId           String
+  eventId         String
+  kind            String // CANCELLED | SUPERSEDED
+  sourceRxRef     String
+  supersededByRef String?
+  reasonCode      String?
+  occurredAt      DateTime
+  receivedAt      DateTime @default(now())
+  matched         Int      @default(0)
+
+  @@unique([orgId, eventId])
+  @@index([orgId, sourceRxRef])
+}
+
 model InboundEvent {
   id         String   @id @default(cuid())
   eventId    String

@@ -14,6 +14,7 @@ import { PriceService } from "../catalogue/price.service";
 import { PrescribersService } from "./prescribers.service";
 import { nextCustomerNo, normPhone } from "../customers/customer-registry.service";
 
+import { decideLifecycle, lifecycleBlock, type LifecycleKind } from "./erx-lifecycle.core";
 import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, type ErxPrescriberIn } from "./erx-intake.core";
 /** NEEDS_HUMAN default: an Rx is valid for 30 days from issue only when the prescription states no validity (kept exported for the callers that import it from here). */
 export { DEFAULT_RX_VALIDITY_DAYS };
@@ -155,6 +156,13 @@ export class PrescriptionsService {
           await tx.prescriptionLine.create({ data: { prescriptionId: created.id, drugId: null, activeIngredient: it.activeIngredient, strength: it.strength ?? match?.strength, dosageForm: it.form ?? match?.dosageForm, drugName: it.drugName, ...q, directions: directionsOf(it), controlled: it.controlled ?? false } });
         }
         await tx.auditLog.create({ data: { orgId, action: "rx.intake", entityType: "Prescription", entityId: created.id, meta: { source: "KIORLY_E_RX", eventId: ev.eventId, items: ev.data.items.length } } });
+        // P3-1: its cancellation or replacement may have arrived first (events are at-least-once and unordered): it is born withdrawn, never validatable.
+        const earlier = await tx.erxLifecycleEvent.findMany({ where: { orgId, sourceRxRef: ev.data.prescriptionId }, orderBy: { occurredAt: "asc" } });
+        if (earlier.length) {
+          const kind: LifecycleKind = earlier.some((e) => e.kind === "CANCELLED") ? "CANCELLED" : "SUPERSEDED";
+          const e = earlier.filter((x) => x.kind === kind).at(-1)!;
+          return tx.prescription.update({ where: { id: created.id }, data: { status: kind, erxState: kind, erxStateAt: e.occurredAt, erxStateEventId: e.eventId, erxReasonCode: e.reasonCode, supersededByRef: e.supersededByRef } });
+        }
         return created;
       });
       await this.consents.recordErxConsent(orgId, { patientRef: ev.data.patientRef, patientId: rx.patientId ?? undefined, token: ev.data.consentToken, expiresAt: consent.expiresAt });
@@ -165,6 +173,55 @@ export class PrescriptionsService {
         const again = await this.prisma.prescription.findUnique({ where: { orgId_sourceEventId: { orgId, sourceEventId: ev.eventId } } });
         if (again) return { status: "duplicate", prescriptionId: again.id };
       }
+      throw e;
+    }
+  }
+
+  /**
+   * eRx P3-1: PrescriptionCancelled / PrescriptionSuperseded from the issuing clinic (envelope already HMAC-verified by the webhook controller).
+   * - duplicate protection: `InboundEvent` (orgId, eventId) is inserted inside the same transaction, so a replay or a race is a no-op;
+   * - idempotent: the same state twice changes nothing, CANCELLED is never downgraded to SUPERSEDED (see `decideLifecycle`);
+   * - row locking: every matching Rx is locked FOR UPDATE, the same lock `DispensingService.complete` takes, so a completion either lands before this
+   *   (and is then flagged for review, never rewritten) or after it (and is refused);
+   * - a completed dispense is never rewritten: status and quantities of an Rx with anything dispensed stay as they were, `needsReview` is raised;
+   * - an event for an Rx that has not arrived yet is remembered and applied when `PrescriptionIssued` shows up.
+   * No consent token is needed: the event only ever removes the right to dispense.
+   */
+  async applyLifecycleEvent(orgId: string, type: "PrescriptionCancelled" | "PrescriptionSuperseded", envelope: unknown): Promise<{ status: "applied" | "duplicate" | "stored"; matched: number; changed: number }> {
+    const v = validateEvent(type, envelope);
+    if (!v.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", `${type} does not match @kiorex/contracts`, 422, v.errors);
+    const ev = v.event as { eventId: string; data: { prescriptionId: string; supersededBy?: string; reasonCode?: string; cancelledAt?: string; supersededAt?: string } };
+    const kind: LifecycleKind = type === "PrescriptionCancelled" ? "CANCELLED" : "SUPERSEDED";
+    const occurredAt = new Date((kind === "CANCELLED" ? ev.data.cancelledAt : ev.data.supersededAt) ?? Date.now());
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await tx.inboundEvent.create({ data: { eventId: ev.eventId, type, orgId } });
+        const ids = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Prescription" WHERE "orgId" = ${orgId} AND "sourceRxRef" = ${ev.data.prescriptionId} AND source::text = 'KIORLY_E_RX' ORDER BY id FOR UPDATE`;
+        let changed = 0;
+        for (const { id } of ids) {
+          const rx = await tx.prescription.findUniqueOrThrow({ where: { id }, include: { lines: { select: { qtyDispensed: true } } } });
+          const [done, open] = await Promise.all([
+            tx.dispensing.count({ where: { orgId, prescriptionId: id, status: "DISPENSED" } }),
+            tx.dispensing.count({ where: { orgId, prescriptionId: id, status: { in: ["DRAFT", "VALIDATED", "RESERVED", "SIGNED_OFF"] } } }),
+          ]);
+          const decision = decideLifecycle({ status: rx.status, erxState: rx.erxState, anyDispensed: done > 0 || rx.lines.some((l) => l.qtyDispensed > 0), openDispensings: open }, kind);
+          if (decision.action === "NOOP") continue;
+          await tx.prescription.update({
+            where: { id },
+            data: {
+              erxState: decision.erxState, erxStateAt: occurredAt, erxStateEventId: ev.eventId, erxReasonCode: ev.data.reasonCode ?? null, supersededByRef: ev.data.supersededBy ?? rx.supersededByRef,
+              ...(decision.status ? { status: decision.status } : {}),
+              ...(decision.needsReview ? { needsReview: true, reviewReason: decision.reviewReason } : {}),
+            },
+          });
+          await tx.auditLog.create({ data: { orgId, action: `rx.erx_${kind.toLowerCase()}`, entityType: "Prescription", entityId: id, meta: { eventId: ev.eventId, reasonCode: ev.data.reasonCode ?? null, statusKept: !decision.status, needsReview: !!decision.needsReview, openDispensings: open } } });
+          changed++;
+        }
+        await tx.erxLifecycleEvent.create({ data: { orgId, eventId: ev.eventId, kind, sourceRxRef: ev.data.prescriptionId, supersededByRef: ev.data.supersededBy ?? null, reasonCode: ev.data.reasonCode ?? null, occurredAt, matched: ids.length } });
+        return { status: ids.length ? ("applied" as const) : ("stored" as const), matched: ids.length, changed };
+      }, { timeout: 30_000 });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { status: "duplicate", matched: 0, changed: 0 };
       throw e;
     }
   }
@@ -207,7 +264,7 @@ export class PrescriptionsService {
   /** P0-5: a pharmacist confirms (or corrects) the quantity of a line whose quantity the prescriber did not state. Never below what was already dispensed. */
   async confirmLineQuantity(user: AuthUser, id: string, lineId: string, quantity: number) {
     const rx = await this.get(user.orgId, id);
-    if (["DISPENSED", "CANCELLED", "REJECTED", "TRANSFERRED_OUT"].includes(rx.status)) throw new DomainError("RX_CLOSED", `Prescription is ${rx.status}`, 409);
+    if (["DISPENSED", "CANCELLED", "SUPERSEDED", "REJECTED", "TRANSFERRED_OUT"].includes(rx.status)) throw new DomainError("RX_CLOSED", `Prescription is ${rx.status}`, 409);
     const line = rx.lines.find((l) => l.id === lineId);
     if (!line) throw notFound("Prescription line", lineId);
     if (!Number.isInteger(quantity) || quantity < 1) throw new DomainError("INVALID_QUANTITY", "Quantity must be a positive whole number", 400);
@@ -269,6 +326,8 @@ export class PrescriptionsService {
   /** KPRX02: prescriber, patient, dose and quantity validation. Pharmacist marks VALIDATED only when there are no ERROR issues. */
   async validate(user: AuthUser, id: string) {
     const rx = await this.get(user.orgId, id);
+    const withdrawn = lifecycleBlock(rx);
+    if (withdrawn) throw new DomainError(withdrawn.code, withdrawn.message, 409);
     if (rx.status === "DISPENSED" || rx.status === "CANCELLED") throw new DomainError("RX_CLOSED", `Prescription is ${rx.status}`, 409);
     const issues: ValidationIssue[] = [];
     if (!rx.prescriberName || !rx.prescriberLicenceNo) issues.push({ code: "PRESCRIBER_MISSING", severity: "ERROR", message: "Prescriber name and licence number are required" });

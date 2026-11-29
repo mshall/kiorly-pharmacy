@@ -177,7 +177,7 @@ function RepeatCard({ rx }: { rx: Rx }) {
   const out = useAction(() => api<{ id: string }>(`/prescriptions/${rx.id}/transfer-out`, { body: { counterparty: { name: f.name, phone: f.phone || undefined, pharmacist: f.pharmacist || undefined }, reason: f.reason || undefined } }), ["rx", "rx-list", "rx-transfers"], { ok: t("rx.transferDone"), onDone: (r) => { setXfer(false); void printHtml(`/prescriptions/transfers/${r.id}/note.html`, { lang: document.documentElement.lang }); } });
   const annotate = useAction((b: { priority?: string; verificationNotes?: string }) => api(`/prescriptions/${rx.id}`, { method: "PATCH", body: b }), ["rx", "rx-queue"]);
   const tooEarly = refill.error && (refill.error as { code?: string }).code === "REFILL_TOO_EARLY";
-  const open = !["DISPENSED", "CANCELLED", "REJECTED", "EXPIRED", "TRANSFERRED_OUT"].includes(rx.status) && !rx.lines.some((l) => l.controlled);
+  const open = !["DISPENSED", "CANCELLED", "REJECTED", "EXPIRED", "TRANSFERRED_OUT", "SUPERSEDED"].includes(rx.status) && !rx.lines.some((l) => l.controlled);
   return (
     <Card title={t("rx.balance")}>
       <Table dense numeric={[1, 2, 3]} head={[t("common.product"), t("rx.prescribedQty"), t("rx.dispensedQty"), t("rx.owed")]}>{bal.data?.lines.map((l) => <tr key={l.lineId}><Td>{l.drugName}</Td><Td className="kx-num text-end">{l.prescribed}</Td><Td className="kx-num text-end">{l.dispensed}</Td><Td className="kx-num text-end font-semibold">{l.remaining}</Td></tr>)}</Table>

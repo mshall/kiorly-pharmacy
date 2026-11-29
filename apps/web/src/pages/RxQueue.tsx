@@ -14,7 +14,7 @@ import { printHtml } from "@/lib/print";
 import { useToast } from "@/lib/toast";
 import type { Customer, Drug, Page, Rx } from "@/lib/types";
 
-export const RX_TONE: Record<string, Tone> = { RECEIVED: "info", VALIDATING: "warn", VALIDATED: "good", PARTIALLY_DISPENSED: "warn", DISPENSED: "neutral", REJECTED: "bad", CANCELLED: "neutral", EXPIRED: "bad", TRANSFERRED_OUT: "neutral" };
+export const RX_TONE: Record<string, Tone> = { RECEIVED: "info", VALIDATING: "warn", VALIDATED: "good", PARTIALLY_DISPENSED: "warn", DISPENSED: "neutral", REJECTED: "bad", CANCELLED: "neutral", EXPIRED: "bad", TRANSFERRED_OUT: "neutral", SUPERSEDED: "neutral" };
 
 interface NewLine { key: string; drug: Drug; quantity: string; directions: string }
 const csv = (s: string) => s.split(/[,،]/).map((x) => x.trim()).filter(Boolean);
