@@ -846,6 +846,10 @@ model PrescriptionLine {
   quantitySource   String?
   quantityConfirmedAt DateTime?
   quantityConfirmedBy String?
+  /// eRx follow-up (30 Nov 2026): the issuer sent a free-text drug with NO ingredient (never guessed). A pharmacist must identify the medicine (drugId) before the Rx can validate or be dispensed.
+  needsIdentification Boolean @default(false)
+  identifiedAt     DateTime?
+  identifiedBy     String?
   drugName         String?
   controlled       Boolean @default(false)
   /// Free-text sig as written (dose, frequency, duration).

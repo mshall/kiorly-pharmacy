@@ -9,6 +9,7 @@ import type { AuthUser } from "../../auth/auth-user";
 import { ConsentVerifier } from "../../platform/adapters/consent.adapter";
 import { StorageAdapter } from "../../platform/adapters/storage.adapter";
 import { ConsentService } from "../../platform/adapters/consent.service";
+import { roleHas } from "../../auth/permissions";
 import { groupKey } from "../catalogue/normalize";
 import { PriceService } from "../catalogue/price.service";
 import { PrescribersService } from "./prescribers.service";
@@ -151,9 +152,11 @@ export class PrescriptionsService {
           },
         });
         for (const it of ev.data.items) {
-          const match = await tx.drug.findFirst({ where: { OR: [{ orgId: null }, { orgId }], activeIngredient: { equals: it.activeIngredient, mode: "insensitive" }, ...(it.strength ? { strength: { equals: it.strength, mode: "insensitive" } } : {}), active: true }, orderBy: { brandName: "asc" } });
+          // Fail-safe: an EMPTY ingredient means the issuer had no catalogue ingredient (free-text drug). Never guess one: the line keeps the text (drugName) and needs a pharmacist to identify the medicine.
+          const unidentified = !it.activeIngredient?.trim();
+          const match = unidentified ? null : await tx.drug.findFirst({ where: { OR: [{ orgId: null }, { orgId }], activeIngredient: { equals: it.activeIngredient, mode: "insensitive" }, ...(it.strength ? { strength: { equals: it.strength, mode: "insensitive" } } : {}), active: true }, orderBy: { brandName: "asc" } });
           const q = mapQuantity(it.quantity, it.quantitySource);
-          await tx.prescriptionLine.create({ data: { prescriptionId: created.id, drugId: null, activeIngredient: it.activeIngredient, strength: it.strength ?? match?.strength, dosageForm: it.form ?? match?.dosageForm, drugName: it.drugName, ...q, directions: directionsOf(it), controlled: it.controlled ?? false } });
+          await tx.prescriptionLine.create({ data: { prescriptionId: created.id, drugId: null, activeIngredient: unidentified ? null : it.activeIngredient, needsIdentification: unidentified, strength: it.strength ?? match?.strength, dosageForm: it.form ?? match?.dosageForm, drugName: it.drugName, ...q, directions: directionsOf(it), controlled: it.controlled ?? false } });
         }
         await tx.auditLog.create({ data: { orgId, action: "rx.intake", entityType: "Prescription", entityId: created.id, meta: { source: "KIORLY_E_RX", eventId: ev.eventId, items: ev.data.items.length } } });
         // P3-1: its cancellation or replacement may have arrived first (events are at-least-once and unordered): it is born withdrawn, never validatable.
@@ -400,7 +403,8 @@ export class PrescriptionsService {
       if (l.quantitySource === "UNSPECIFIED" && !l.quantityConfirmedAt) issues.push({ code: "QUANTITY_UNCONFIRMED", severity: "ERROR", message: "The prescriber did not state a quantity; confirm the quantity to dispense before validating", lineId: l.id });
       else if (l.quantitySource === "LEGACY" && l.quantity === 1 && !l.quantityConfirmedAt) issues.push({ code: "QUANTITY_LEGACY_PLACEHOLDER", severity: "WARN", message: "Quantity 1 may be the old Clinic placeholder; check it against the prescription", lineId: l.id });
       if (!l.directions) issues.push({ code: "DOSE_MISSING", severity: "WARN", message: "Directions (dose/frequency/duration) not stated", lineId: l.id });
-      if (!l.drugId && !l.activeIngredient) issues.push({ code: "DRUG_MISSING", severity: "ERROR", message: "Drug or active ingredient required", lineId: l.id });
+      if (!l.drugId && l.needsIdentification) issues.push({ code: "MEDICINE_NOT_IDENTIFIED", severity: "ERROR", message: "The prescriber sent a free-text medicine with no ingredient: a pharmacist must identify the medicine first", lineId: l.id });
+      else if (!l.drugId && !l.activeIngredient) issues.push({ code: "DRUG_MISSING", severity: "ERROR", message: "Drug or active ingredient required", lineId: l.id });
     }
     const hasError = issues.some((i) => i.severity === "ERROR");
     const status: RxStatus = hasError ? "VALIDATING" : "VALIDATED";
@@ -423,6 +427,20 @@ export class PrescriptionsService {
     if (!line) throw notFound("Prescription line", lineId);
     const d = await this.prisma.drug.findFirst({ where: { id: drugId, OR: [{ orgId: null }, { orgId: user.orgId }] } });
     if (!d) throw notFound("Drug", drugId);
+    const withdrawn = lifecycleBlock(rx);
+    if (withdrawn) throw new DomainError(withdrawn.code, withdrawn.message, 409);
+    if (line.needsIdentification) {
+      // Identifying a free-text medicine is a clinical decision: licensed pharmacist only, never a controlled product, never after a dispense, audited.
+      if (!roleHas(user.role, "dispense.signoff") || !user.pharmacistLicenceNo) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist can identify the medicine of a free-text prescription line", 403);
+      if (["DISPENSED", "CANCELLED", "REJECTED", "EXPIRED", "SUPERSEDED", "TRANSFERRED_OUT"].includes(rx.status) || line.qtyDispensed > 0) throw new DomainError("RX_CLOSED", "The medicine cannot be changed once the prescription is closed or anything was dispensed", 409);
+      if (d.controlledSchedule !== "NONE" || line.controlled) throw new DomainError("CONTROLLED_NOT_ALLOWED", "A free-text line cannot be identified as a controlled medicine", 409);
+      const updated = await this.prisma.$transaction(async (tx) => {
+        const u = await tx.prescriptionLine.update({ where: { id: lineId }, data: { drugId, identifiedAt: new Date(), identifiedBy: user.userId, strength: line.strength ?? d.strength, dosageForm: line.dosageForm ?? d.dosageForm } });
+        await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "rx.line_identified", entityType: "Prescription", entityId: id, meta: { lineId, drugId, previousDrugId: line.drugId ?? null } } });
+        return u;
+      });
+      return updated;
+    }
     if (line.activeIngredient && groupKey({ activeIngredient: d.activeIngredient, strength: d.strength, dosageForm: d.dosageForm }).activeIngredient !== groupKey({ activeIngredient: line.activeIngredient, strength: d.strength, dosageForm: d.dosageForm }).activeIngredient) {
       throw new DomainError("INGREDIENT_MISMATCH", "Chosen product does not contain the prescribed active ingredient", 409);
     }

@@ -103,6 +103,7 @@ export class DispensingService {
       if (rx && !line) throw new DomainError("DRUG_NOT_PRESCRIBED", `${drug.brandName} does not match any prescription line`, 409, { drugId: drug.id });
       let substitution: { fromDrugId: string; consent: boolean; decidedBy: string } | null = null;
       if (line) {
+        if (line.needsIdentification && !line.drugId) throw new DomainError("MEDICINE_NOT_IDENTIFIED", "The prescriber sent a free-text medicine with no ingredient: a pharmacist must identify the medicine on this line first", 409, { lineId: line.id });
         if (line.quantitySource === "UNSPECIFIED" && !line.quantityConfirmedAt) throw new DomainError("QUANTITY_UNCONFIRMED", "The prescriber stated no quantity on this line; a pharmacist must confirm it first", 409, { lineId: line.id });
         if (line.quantity - line.qtyDispensed < it.quantity) throw new DomainError("EXCEEDS_PRESCRIBED", `Only ${line.quantity - line.qtyDispensed} remaining on the prescription line`, 409, { lineId: line.id });
         if (line.activeIngredient && groupKey({ activeIngredient: drug.activeIngredient, strength: drug.strength, dosageForm: drug.dosageForm }).activeIngredient !== groupKey({ activeIngredient: line.activeIngredient, strength: drug.strength, dosageForm: drug.dosageForm }).activeIngredient)

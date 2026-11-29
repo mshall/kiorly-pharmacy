@@ -33,7 +33,9 @@ function LinePicker({ line, branchId, value, onChange }: { line: RxLine; branchI
       <Td className="font-medium">{line.drugName ?? line.activeIngredient}<div className="text-xs text-muted-foreground">{line.strength} · {line.directions}</div>{line.controlled && <Badge tone="bad">{t("cat.controlled")}</Badge>}</Td>
       <Td>{remaining}/{line.quantity}</Td>
       <Td>
-        {line.drugId ? (
+        {line.needsIdentification && !line.drugId ? (
+          <span className="text-xs text-warn">{t("rx.needsId")}</span>
+        ) : line.drugId ? (
           <Select aria-label={t("rx.chooseProduct")} value={value.drugId} onChange={(e) => onChange({ ...value, drugId: e.target.value, consent: false })}>
             <option value={line.drugId}>{drugName(prescribed ?? { brandName: line.drugName ?? "" })} ({t("rx.prescribed")})</option>
             {alts.data?.map((a) => <option key={a.drugId} value={a.drugId}>{drugName(a)} — {a.available} {t("inv.available")}</option>)}
@@ -197,6 +199,31 @@ function RepeatCard({ rx }: { rx: Rx }) {
   );
 }
 
+/** eRx follow-up: the prescriber sent a free-text medicine with no ingredient. Never guessed: a licensed pharmacist picks the product (server enforces licence, no controlled products, audit). */
+function IdentifyMedicine({ rxId, line, canEdit, onDone }: { rxId: string; line: RxLine; canEdit: boolean; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [q, setQ] = useState(line.drugName ?? "");
+  const [drugId, setDrugId] = useState("");
+  const found = useQuery({ queryKey: ["identify", line.id, q], queryFn: () => api<Page<Drug>>("/catalogue/drugs", { query: { q, pageSize: 12 } }), enabled: canEdit && q.trim().length >= 2 });
+  const m = useMutation({ mutationFn: () => api(`/prescriptions/${rxId}/lines/${line.id}/drug`, { method: "PUT", body: { drugId } }), onSuccess: onDone });
+  if (!line.needsIdentification) return null;
+  if (line.drugId) return <span data-testid="rx-line-identified"><Badge tone="good">{t("rx.idDone")}</Badge></span>;
+  return (
+    <div className="mt-1 space-y-1" data-testid="rx-line-needs-id">
+      <Badge tone="warn">{t("rx.needsId")}</Badge>
+      <p className="text-xs text-muted-foreground">{t("rx.idHelp")}</p>
+      {canEdit ? (
+        <div className="space-y-1">
+          <Input aria-label={t("common.search")} type="search" placeholder={t("rx.searchProduct")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Select aria-label={t("rx.idChoose")} value={drugId} onChange={(e) => setDrugId(e.target.value)}><option value="">—</option>{found.data?.items.map((d) => <option key={d.id} value={d.id}>{drugName(d)} · {d.strength}</option>)}</Select>
+          <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !drugId}>{t("rx.idConfirm")}</Button>
+          <ErrorNote error={m.error} />
+        </div>
+      ) : <p className="text-xs">{t("rx.idPharmacistOnly")}</p>}
+    </div>
+  );
+}
+
 /** P0-5: the prescriber stated no quantity (placeholder 1): the pharmacist enters the real one before the Rx can validate. */
 function QuantityConfirm({ rxId, line, canEdit, onDone }: { rxId: string; line: RxLine; canEdit: boolean; onDone: () => void }) {
   const { t } = useTranslation();
@@ -249,7 +276,7 @@ export function RxDetail() {
             <dl className="mb-3 grid grid-cols-2 gap-2 text-sm"><dt className="text-muted-foreground">{t("rx.source")}</dt><dd>{t(`rxSource.${rx.source}`)}</dd><dt className="text-muted-foreground">{t("rx.prescriber")}</dt><dd>{rx.prescriberName} {rx.prescriberVerifiedBadge && "✔"}</dd><dt className="text-muted-foreground">{t("rx.validUntil")}</dt><dd>{fmtDate(rx.validUntil)}</dd>
               {!!rx.patient?.allergies?.length && <><dt className="text-muted-foreground">{t("rx.allergies")}</dt><dd className="text-danger">{rx.patient.allergies.join(", ")}</dd></>}</dl>
             <Table numeric={[1]} head={[t("common.product"), t("inv.qty"), t("rx.directions")]}>
-              {rx.lines.map((l) => <tr key={l.id}><Td className="font-medium">{l.drugName ?? l.activeIngredient} <span className="text-xs text-muted-foreground">{l.strength}</span></Td><Td><QuantityConfirm rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED'].includes(rx.status)} onDone={refresh} /></Td><Td>{l.directions ?? "—"}</Td></tr>)}
+              {rx.lines.map((l) => <tr key={l.id}><Td className="font-medium">{l.drugName ?? l.activeIngredient} <span className="text-xs text-muted-foreground">{l.strength}</span><IdentifyMedicine rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED', 'EXPIRED', 'SUPERSEDED'].includes(rx.status)} onDone={refresh} /></Td><Td><QuantityConfirm rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED'].includes(rx.status)} onDone={refresh} /></Td><Td>{l.directions ?? "—"}</Td></tr>)}
             </Table>
             {issues && <ul className="mt-3 space-y-1" aria-label={t("rx.issues")}>{issues.map((i, k) => <li key={k} className="flex items-center gap-2 text-sm"><Badge tone={i.severity === "ERROR" ? "bad" : "warn"}>{i.severity === "ERROR" ? t("rx.error") : t("rx.warning")}</Badge>{i.message}</li>)}</ul>}
             <ErrorNote error={validate.error || reject.error} />
