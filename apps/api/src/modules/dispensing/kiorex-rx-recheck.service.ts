@@ -4,7 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
 import { open, seal } from "../../common/secret-box";
 import { decideLifecycle } from "../prescriptions/erx-lifecycle.core";
-import { decideRecheck, needsRecheck, type KiorexVerdict, type RecheckStage } from "./kiorex-rx-recheck.core";
+import { decideRecheck, needsRecheck, type KiorexVerdict, type RecheckStage, type TrustCheck } from "./kiorex-rx-recheck.core";
 
 /**
  * eRx P3-2: claim-before-dispense for marketplace orders, first half. The Kiorex verification token that arrived with the order is kept (sealed) and presented to Kiorex again at
@@ -30,11 +30,21 @@ export class KiorexRxRecheck {
     const row = await this.prisma.kiorexRxToken.findUnique({ where: { prescriptionId } });
     if (!needsRecheck(rx, !!row)) return;
     const verdict = await this.ask(orgId, open(row!.tokenEnc));
-    const decision = decideRecheck(verdict);
+    const decision = decideRecheck(verdict, await this.trustCheck(orgId));
     await this.prisma.kiorexRxToken.update({ where: { id: row!.id }, data: { checks: { increment: 1 }, lastStatus: decision.allow ? "ACTIVE" : decision.recordStatus, lastCheckedAt: new Date() } }).catch(() => undefined);
     if (decision.allow) return;
     if (decision.withdrawn) await this.recordWithdrawn(orgId, rx.id, stage);
     throw new DomainError(decision.code, decision.message, decision.httpStatus, { stage });
+  }
+
+  /** D-1: off unless `ERX_TRUST_ENFORCE` is set. The policy is ops-managed deploy config (`ERX_TRUST_POLICY`, JSON); an unreadable value means the product default, never a weaker rule. */
+  private async trustCheck(orgId: string): Promise<TrustCheck> {
+    const enforced = ["1", "true", "on"].includes((process.env.ERX_TRUST_ENFORCE ?? "").trim().toLowerCase());
+    if (!enforced) return { enforced: false };
+    let policy: unknown;
+    try { policy = process.env.ERX_TRUST_POLICY ? JSON.parse(process.env.ERX_TRUST_POLICY) : undefined; } catch { policy = undefined; }
+    const t = await this.prisma.tenant.findUnique({ where: { id: orgId }, select: { marketCode: true } });
+    return { enforced: true, policy, market: t?.marketCode ?? null, drugClass: "STANDARD" };
   }
 
   /** Same effect as a signed PrescriptionCancelled for this Rx (row-locked, a completed dispense is never rewritten and is flagged for review). */

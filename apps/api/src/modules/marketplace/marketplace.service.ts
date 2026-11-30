@@ -13,7 +13,7 @@ import { InventoryService } from "../inventory/inventory.service";
 import { KERNEL, type SettlementPort } from "../../kernel-adapter/ports";
 import { isKiorexExposable } from "../catalogue/kiorex-projection";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
-import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, skuCoveredBySignedLines, type ErxPrescriberIn, type SignedRxLine } from "../prescriptions/erx-intake.core";
+import { directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, skuCoveredBySignedLines, type ErxPrescriberIn, type SignedRxLine } from "../prescriptions/erx-intake.core";
 import { PriceService } from "../catalogue/price.service";
 import { dosageFormAr, projectDrugForKiorex } from "../catalogue/kiorex-projection";
 import { seal } from "../../common/secret-box";
@@ -145,14 +145,15 @@ export class MarketplaceService implements OnModuleInit {
       let prescriptionId: string | undefined;
       if (hasRx) {
         const p = input.prescription!;
+        const orgSettings = (await tx.tenant.findUnique({ where: { id: orgId }, select: { settings: true } }))?.settings;
         const patient = await tx.patientRef.create({ data: { orgId, externalId: p.patientRef ?? input.patientRef, displayName: input.customer?.name ?? "Kiorex patient", phone: input.customer?.phone } });
         const issued = p.issuedAt ? new Date(p.issuedAt) : new Date();
         // P0-5/P0-6: a prescription block from contracts 1.15.0 (lines, validUntil or prescriber) is the signed copy: header and lines come from it.
         // An older intent keeps the previous behaviour (header placeholders, lines from the ordered SKUs).
         const signed = signedLines.length > 0 || !!p.prescriber || !!p.validUntil;
         const header = signed
-          ? { ...mapPrescriber(p.prescriber ?? (p.prescriberName || p.prescriberLicenceNo ? { name: p.prescriberName, licenceNo: p.prescriberLicenceNo } : undefined), { name: "Kiorex e-Rx (clinic prescriber)", licenceNo: null, badge: false }), ...mapValidity({ validUntil: p.validUntil }, issued) }
-          : { prescriberName: p.prescriberName ?? "Kiorex e-Rx (clinic prescriber)", prescriberLicenceNo: p.prescriberLicenceNo ?? (erx ? "KIOREX-ERX" : undefined), validUntil: new Date(issued.getTime() + DEFAULT_RX_VALIDITY_DAYS * 86_400_000) };
+          ? { ...mapPrescriber(p.prescriber ?? (p.prescriberName || p.prescriberLicenceNo ? { name: p.prescriberName, licenceNo: p.prescriberLicenceNo } : undefined), { name: "Kiorex e-Rx (clinic prescriber)", licenceNo: null, badge: false }), ...mapValidity({ validUntil: p.validUntil }, issued, rxValidityDaysFor(orgSettings)) }
+          : { prescriberName: p.prescriberName ?? "Kiorex e-Rx (clinic prescriber)", prescriberLicenceNo: p.prescriberLicenceNo ?? (erx ? "KIOREX-ERX" : undefined), validUntil: new Date(issued.getTime() + rxValidityDaysFor(orgSettings) * 86_400_000) };
         const { prescriberMeta, ...headerRest } = header as typeof header & { prescriberMeta?: Record<string, unknown> | null };
         const rx = await tx.prescription.create({
           data: {

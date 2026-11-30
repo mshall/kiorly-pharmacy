@@ -1,3 +1,4 @@
+import { FAILSAFE_DEFAULTS, resolveValidityDays } from "@kiorex/erx-core";
 /**
  * eRx P0-5 / P0-6 pure mapping (no I/O, unit tested): what a PrescriptionIssued event (contracts 1.15.0) or a Kiorex order intent
  * `prescription` block says becomes the Rx header and lines the pharmacist validates. Legacy events (no prescriber, no validity,
@@ -5,7 +6,19 @@
  */
 
 /** NEEDS_HUMAN default (market policy): applied only when the issuer stated no validity at all. */
-export const DEFAULT_RX_VALIDITY_DAYS = 30;
+/** Founder 30 Nov 2026: the default validity is 14 days (was 30) and is configurable per organisation (`Tenant.settings.erxValidityDays`, 1 to 90). */
+export const DEFAULT_RX_VALIDITY_DAYS: number = FAILSAFE_DEFAULTS.validityDays;
+
+/** Validity in days for an organisation: its own setting, else the default. A bad stored value is ignored (never longer than the bounds). */
+export function rxValidityDaysFor(settings: unknown): number {
+  const orgDays = settings && typeof settings === "object" ? (settings as Record<string, unknown>).erxValidityDays : undefined;
+  return resolveValidityDays({ orgDays, marketDays: platformDefaultDays() }).days;
+}
+/** Optional deploy-level default set by platform ops (env `ERX_VALIDITY_DAYS_DEFAULT`, 1 to 90); unset or invalid means the built-in default. */
+function platformDefaultDays(env: NodeJS.ProcessEnv = process.env): number | undefined {
+  const n = Number(env.ERX_VALIDITY_DAYS_DEFAULT);
+  return Number.isInteger(n) && n >= 1 && n <= 90 ? n : undefined;
+}
 const DAY = 86_400_000;
 
 export type QuantitySource = "PRESCRIBER" | "DERIVED" | "UNSPECIFIED" | "LEGACY";

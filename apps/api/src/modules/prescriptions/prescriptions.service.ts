@@ -16,7 +16,7 @@ import { PrescribersService } from "./prescribers.service";
 import { nextCustomerNo, normPhone } from "../customers/customer-registry.service";
 
 import { decideLifecycle, lifecycleBlock, type LifecycleKind } from "./erx-lifecycle.core";
-import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, type ErxPrescriberIn } from "./erx-intake.core";
+import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, type ErxPrescriberIn } from "./erx-intake.core";
 /** NEEDS_HUMAN default: an Rx is valid for 30 days from issue only when the prescription states no validity (kept exported for the callers that import it from here). */
 export { DEFAULT_RX_VALIDITY_DAYS };
 
@@ -99,10 +99,11 @@ export class PrescriptionsService {
         ? await tx.prescriber.findFirst({ where: { id: input.prescriberId, orgId: user.orgId, active: true } })
         : input.prescriberLicenceNo ? await this.prescribers.ensure(tx, user.orgId, { name: input.prescriberName!, licenceNo: input.prescriberLicenceNo }) : null;
       if (input.prescriberId && !prescriber) throw notFound("Prescriber", input.prescriberId);
+      const orgSettings = (await tx.tenant.findUnique({ where: { id: user.orgId }, select: { settings: true } }))?.settings;
       const rx = await tx.prescription.create({
         data: {
           orgId: user.orgId, branchId: input.branchId, source: input.source ?? (input.scanDataUrl ? "PAPER_SCAN" : "MANUAL_ENTRY"), patientId: patient.id, prescriberId: prescriber?.id, prescriberName: prescriber?.name ?? input.prescriberName, prescriberLicenceNo: prescriber?.licenceNo,
-          prescriberVerifiedBadge: prescriber?.verified ?? false, issuedAt: issued, validUntil: new Date(issued.getTime() + (input.validDays ?? DEFAULT_RX_VALIDITY_DAYS) * 86_400_000), receivedBy: user.userId,
+          prescriberVerifiedBadge: prescriber?.verified ?? false, issuedAt: issued, validUntil: new Date(issued.getTime() + (input.validDays ?? rxValidityDaysFor(orgSettings)) * 86_400_000), receivedBy: user.userId,
           refillsAllowed: input.refillsAllowed ?? 0, refillIntervalDays: input.refillIntervalDays ?? ((input.refillsAllowed ?? 0) > 0 ? 30 : null), priority: input.priority ?? "NORMAL",
         },
       });
@@ -148,7 +149,7 @@ export class PrescriptionsService {
             consentTokenHash: createHash("sha256").update(ev.data.consentToken).digest("hex"), consentVerifiedAt: new Date(), consentExpiresAt: consent.expiresAt,
             // P0-5: the prescriber identity, facility and validity are the issuer's own (contracts 1.15.0). Events without a prescriber block (older Clinics) keep the labelled placeholder.
             ...(({ prescriberMeta, ...h }) => ({ ...h, prescriberMeta: (prescriberMeta ?? undefined) as Prisma.InputJsonValue | undefined }))(mapPrescriber(ev.data.prescriber, { name: `Clinic prescriber ${ev.data.prescriberId.slice(-6)}`, licenceNo: `KIORLY:${ev.data.prescriberId}`, badge: true })),
-            issuedAt, ...mapValidity(ev.data, issuedAt),
+            issuedAt, ...mapValidity(ev.data, issuedAt, rxValidityDaysFor((await tx.tenant.findUnique({ where: { id: orgId }, select: { settings: true } }))?.settings)),
           },
         });
         for (const it of ev.data.items) {

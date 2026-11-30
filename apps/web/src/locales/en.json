@@ -1462,6 +1462,8 @@
     "maxDiscount": "Cashier discount limit (% of subtotal)",
     "costTolerance": "Cost variance tolerance at receiving (%)",
     "refillDays": "Refill reminder lead (days)",
+    "erxValidity": "Prescription validity (days)",
+    "erxValidityHint": "Days a prescription can be dispensed, 1 to 90. Leave blank for the 14 day default.",
     "creditDays": "Customer credit period (days)",
     "loyaltyTitle": "Loyalty program",
     "loyaltyEnabled": "Loyalty enabled",

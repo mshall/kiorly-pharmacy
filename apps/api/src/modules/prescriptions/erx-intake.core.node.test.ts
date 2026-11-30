@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, skuCoveredBySignedLines } from "./erx-intake.core";
+import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, skuCoveredBySignedLines } from "./erx-intake.core";
 
 const fb = { name: "Clinic prescriber abc123", licenceNo: "KIORLY:clin_1", badge: true };
 const issued = new Date("2026-11-01T10:00:00Z");
@@ -50,5 +50,33 @@ describe("eRx intake mapping (P0-5 / P0-6)", () => {
     assert.equal(skuCoveredBySignedLines({ activeIngredient: "amoxicillin", strength: "1 g" }, lines), false);
     assert.equal(skuCoveredBySignedLines({ activeIngredient: "warfarin", strength: "5 mg" }, lines), false);
     assert.equal(skuCoveredBySignedLines({ activeIngredient: "warfarin", strength: "5 mg" }, [{ name: "unnamed" }]), true, "cannot prove a mismatch without ingredients");
+  });
+});
+
+describe("configurable validity (default 14, founder 30 Nov 2026)", () => {
+  it("default is 14 days; an organisation setting wins; bad values are ignored", () => {
+    assert.equal(DEFAULT_RX_VALIDITY_DAYS, 14);
+    assert.equal(rxValidityDaysFor(undefined), 14);
+    assert.equal(rxValidityDaysFor({ erxValidityDays: 5 }), 5);
+    assert.equal(rxValidityDaysFor({ erxValidityDays: 0 }), 14);
+    assert.equal(rxValidityDaysFor({ erxValidityDays: 91 }), 14);
+    assert.equal(rxValidityDaysFor({ erxValidityDays: "7" }), 14);
+    assert.equal(rxValidityDaysFor({ erxValidityDays: null }), 14);
+  });
+  it("an event without validity gets the organisation window, marked as the market default", () => {
+    const issued = new Date("2026-12-01T00:00:00Z");
+    const m = mapValidity({}, issued, rxValidityDaysFor({ erxValidityDays: 7 }));
+    assert.equal(m.validUntil.getTime(), issued.getTime() + 7 * 86_400_000);
+    assert.equal(m.validUntilSource, "MARKET_DEFAULT");
+  });
+  it("platform ops can set the deploy default by env (1 to 90 only)", () => {
+    const prev = process.env.ERX_VALIDITY_DAYS_DEFAULT;
+    try {
+      process.env.ERX_VALIDITY_DAYS_DEFAULT = "10";
+      assert.equal(rxValidityDaysFor(undefined), 10);
+      assert.equal(rxValidityDaysFor({ erxValidityDays: 3 }), 3);
+      process.env.ERX_VALIDITY_DAYS_DEFAULT = "500";
+      assert.equal(rxValidityDaysFor(undefined), 14);
+    } finally { if (prev === undefined) delete process.env.ERX_VALIDITY_DAYS_DEFAULT; else process.env.ERX_VALIDITY_DAYS_DEFAULT = prev; }
   });
 });

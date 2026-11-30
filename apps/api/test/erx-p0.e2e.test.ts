@@ -108,6 +108,19 @@ describe("eRx P0-5: intake keeps the issuer's identity, quantity and validity", 
     assert.equal(v.body.validated, true, JSON.stringify(v.body));
   });
 
+  it("an event with no validity gets 14 days by default; the organisation setting (owner, audited, 1 to 90) changes it; bad values are refused", async () => {
+    const owner = auth(f.users.owner.token);
+    const days = async () => { const r = await post(event({})); const rx = await t.prisma.prescription.findUniqueOrThrow({ where: { id: r.body.prescriptionId } }); assert.equal(rx.validUntilSource, "MARKET_DEFAULT"); return Math.round((rx.validUntil!.getTime() - rx.issuedAt!.getTime()) / 86_400_000); };
+    assert.equal(await days(), 14);
+    for (const bad of [0, 91, 1.5, "7"]) assert.equal((await t.http.patch("/api/v1/settings").set(owner).send({ erxValidityDays: bad })).status, 400, `rejects ${JSON.stringify(bad)}`);
+    assert.equal((await t.http.patch("/api/v1/settings").set(pharm()).send({ erxValidityDays: 5 })).status, 403, "a pharmacist cannot change it");
+    assert.equal((await t.http.patch("/api/v1/settings").set(owner).send({ erxValidityDays: 5 })).status, 200);
+    assert.equal(await days(), 5);
+    assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "settings.erx_validity" } }), "the change is audited");
+    assert.equal((await t.http.patch("/api/v1/settings").set(owner).send({ erxValidityDays: null })).status, 200);
+    assert.equal(await days(), 14);
+  });
+
   it("validityDays is honoured when no validUntil is sent", async () => {
     const r = await post(event({ validityDays: 90 }));
     const rx = await t.prisma.prescription.findUniqueOrThrow({ where: { id: r.body.prescriptionId } });
@@ -153,7 +166,7 @@ describe("eRx P0-5: intake keeps the issuer's identity, quantity and validity", 
     assert.match(rx.prescriberName!, /^Clinic prescriber /);
     assert.match(rx.prescriberLicenceNo!, /^KIORLY:/);
     assert.equal(rx.validUntilSource, "MARKET_DEFAULT");
-    assert.equal(Math.round((rx.validUntil!.getTime() - rx.issuedAt!.getTime()) / 86_400_000), 30);
+    assert.equal(Math.round((rx.validUntil!.getTime() - rx.issuedAt!.getTime()) / 86_400_000), 14); // default changed 30 to 14 by the founder on 30 Nov 2026
     assert.equal(rx.lines[0]!.quantity, 1);
     assert.equal(rx.lines[0]!.quantitySource, "LEGACY");
     const v = await t.http.post(`/api/v1/prescriptions/${rx.id}/validate`).set(pharm());

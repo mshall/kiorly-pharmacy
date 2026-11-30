@@ -22,4 +22,18 @@ describe("eRx P3-2 re-check rules", () => {
     assert.equal(needsRecheck({ source: "KIOREX_UPLOAD" }, false), false);
     assert.equal(needsRecheck({ source: "KIORLY_E_RX" }, true), false);
   });
+  it("D-1 trust level: off by default; when enforced it fails closed on a missing or low level, passes L2 and above", () => {
+    assert.deepEqual(decideRecheck({ valid: true, status: "ACTIVE" }, { enforced: false }), { allow: true });
+    const enforced = { enforced: true, market: "EG" };
+    for (const v of [{ valid: true }, { valid: true, trustLevel: "L1" }, { valid: true, trustLevel: "bogus" }]) {
+      const d = decideRecheck(v, enforced); assert.ok(!d.allow && d.code === "RX_TRUST_LEVEL_TOO_LOW" && d.httpStatus === 409 && !d.withdrawn);
+    }
+    assert.equal(decideRecheck({ valid: true, trustLevel: "L2" }, enforced).allow, true);
+    assert.equal(decideRecheck({ valid: true, trustLevel: "L3" }, { ...enforced, policy: { markets: { EG: { STANDARD: "L3" } } } }).allow, true);
+    assert.equal(decideRecheck({ valid: true, trustLevel: "L2" }, { ...enforced, policy: { markets: { EG: { STANDARD: "L3" } } } }).allow, false);
+    assert.equal(decideRecheck({ valid: true, trustLevel: "L4" }, { ...enforced, drugClass: "CONTROLLED" }).allow, false);
+  });
+  it("a revoked or unreachable answer is decided before trust is looked at", () => {
+    const d = decideRecheck({ valid: false, status: "REVOKED", trustLevel: "L4" }, { enforced: true }); assert.ok(!d.allow && d.code === "RX_CANCELLED");
+  });
 });
