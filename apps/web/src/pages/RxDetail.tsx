@@ -100,6 +100,11 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
   const controlled = d.lines.some((l) => l.drug && l.drug.controlledSchedule !== "NONE");
   const isPharm = !!me?.user.isPharmacist && can("dispense.signoff");
   const cid = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/controlled-id`, { body: nid }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
+  const [rc, setRc] = useState({ kind: (d.recipientKind ?? "PATIENT") as "PATIENT" | "COLLECTOR" | "DELIVERY_RECIPIENT", name: d.collectorName ?? "", rel: d.collectorRelationship ?? "", idType: "NATIONAL_ID" as "NATIONAL_ID" | "PASSPORT", idNo: "" });
+  const recipient = useMutation({
+    mutationFn: () => api(`/dispensings/${d.id}/recipient`, { method: "PUT", body: rc.kind === "PATIENT" ? { recipientKind: "PATIENT" } : { recipientKind: rc.kind, collectorName: rc.name, collectorRelationship: rc.rel, ...(rc.idNo.trim() ? { collectorIdType: rc.idType, collectorIdNumber: rc.idNo } : {}) } }),
+    onSuccess: () => { toast(t("common.saved")); setRc((x) => ({ ...x, idNo: "" })); refresh(); },
+  });
   const sign = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/signoff`, { body: { counsellingNotes: notes || undefined } }), onSuccess: () => { toast(t("disp.signedOff")); refresh(); } });
   const repick = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/repick`, { method: "POST" }), onSuccess: refresh });
   const cancel = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/cancel`, { body: { reason: "cancelled at counter" } }), onSuccess: refresh });
@@ -129,6 +134,28 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
             </form>
           )}
           <ErrorNote error={cid.error} />
+        </Card>
+      )}
+      {["RESERVED", "VALIDATED", "SIGNED_OFF"].includes(d.status) && (
+        <Card title={t("disp.recipient.title")}>
+          <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); recipient.mutate(); }}>
+            <fieldset className="flex flex-wrap gap-4"><legend className="sr-only">{t("disp.recipient.title")}</legend>
+              {(["PATIENT", "COLLECTOR", "DELIVERY_RECIPIENT"] as const).map((k) => (
+                <label key={k} className="flex items-center gap-2 text-sm"><input type="radio" name={`recipient-${d.id}`} checked={rc.kind === k} onChange={() => setRc({ ...rc, kind: k })} />{t(k === "PATIENT" ? "disp.recipient.patient" : k === "COLLECTOR" ? "disp.recipient.collector" : "disp.recipient.delivery")}</label>
+              ))}
+            </fieldset>
+            {rc.kind !== "PATIENT" && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label={t("disp.recipient.name")}>{(id) => <Input id={id} required minLength={2} value={rc.name} onChange={(e) => setRc({ ...rc, name: e.target.value })} />}</Field>
+                <Field label={t("disp.recipient.relationship")} hint={t("disp.recipient.relationshipHint")}>{(id) => <Input id={id} required minLength={2} value={rc.rel} onChange={(e) => setRc({ ...rc, rel: e.target.value })} />}</Field>
+                <Field label={t("disp.recipient.idType")}>{(id) => <Select id={id} value={rc.idType} onChange={(e) => setRc({ ...rc, idType: e.target.value as "NATIONAL_ID" | "PASSPORT" })}><option value="NATIONAL_ID">{t("disp.recipient.idNational")}</option><option value="PASSPORT">{t("disp.recipient.idPassport")}</option></Select>}</Field>
+                <Field label={t("disp.recipient.idNumber")} hint={controlled ? t("disp.recipient.needId") : t("disp.recipient.idHint")}>{(id) => <Input id={id} dir="ltr" autoComplete="off" required={controlled && !d.collectorIdLast4} value={rc.idNo} onChange={(e) => setRc({ ...rc, idNo: e.target.value })} />}</Field>
+                {d.collectorIdLast4 && <p className="text-xs text-muted-foreground sm:col-span-2">{t("disp.recipient.idKept", { last4: d.collectorIdLast4 })}</p>}
+              </div>
+            )}
+            <ErrorNote error={recipient.error} />
+            <Button type="submit" size="sm" disabled={recipient.isPending}>{t("disp.recipient.save")}</Button>
+          </form>
         </Card>
       )}
       {d.status === "RESERVED" && (

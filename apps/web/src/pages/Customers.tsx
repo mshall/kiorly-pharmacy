@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GitMerge, Plus, UserRound } from "lucide-react";
@@ -6,6 +6,8 @@ import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction, useForm } from "@/lib/hooks";
 import { PossibleExistingCustomers } from "@/components/possible-existing-customers";
+import { PassportScanPanel } from "@/components/passport-scan-panel";
+import { draftToForm } from "@/lib/kiorex-passport-scan";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, SearchInput, Segmented, Select, Table, Tabs, Td, Textarea } from "@/components/ui";
 import { StatCard, TableSkeleton } from "@/brand/ui-kit";
 import { drugName, fmtDate, fmtDateTime, fmtMoney, fmtNum } from "@/lib/format";
@@ -18,17 +20,21 @@ export function TierBadge({ tier }: { tier: string }) { const { t } = useTransla
 
 function CustomerForm({ open, onClose, edit, onSaved }: { open: boolean; onClose: () => void; edit?: Customer | null; onSaved?: (c: Customer) => void }) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const blank = { displayName: "", phone: "", email: "", gender: "", dateOfBirth: "", address: "", nationalId: "", allergies: "", chronicConditions: "", medicalNotes: "", weightKg: "", pregnant: false, lactating: false, renalImpairment: false, hepaticImpairment: false };
   const init = edit ? { ...blank, displayName: edit.displayName, phone: edit.phone ?? "", email: edit.email ?? "", gender: edit.gender ?? "", dateOfBirth: edit.dateOfBirth?.slice(0, 10) ?? "", address: edit.address ?? "", allergies: edit.allergies.join(", "), chronicConditions: edit.chronicConditions.join(", "), medicalNotes: edit.medicalNotes ?? "", weightKg: edit.weightKg ?? "", pregnant: edit.pregnant, lactating: edit.lactating, renalImpairment: edit.renalImpairment, hepaticImpairment: edit.hepaticImpairment } : blank;
   const [f, set, bind] = useForm<typeof blank>(init);
   const [force, setForce] = useState(false);
+  const [passportRef, setPassportRef] = useState<string | null>(null);
   const body = () => ({ displayName: f.displayName, phone: f.phone || undefined, email: f.email || undefined, gender: f.gender || undefined, dateOfBirth: f.dateOfBirth || undefined, address: f.address || undefined, nationalId: f.nationalId || undefined, allergies: list(f.allergies), chronicConditions: list(f.chronicConditions), medicalNotes: f.medicalNotes || undefined, weightKg: f.weightKg || undefined, pregnant: f.pregnant, lactating: f.lactating, renalImpairment: f.renalImpairment, hepaticImpairment: f.hepaticImpairment });
-  const save = useAction((force: boolean) => edit ? api<Customer>(`/customers/${edit.id}`, { method: "PATCH", body: body() }) : api<Customer>("/customers", { body: { ...body(), consentDataProcessing: true, force } }), ["customers", "customer"], { onDone: (c) => { onSaved?.(c); setForce(false); onClose(); } });
+  const save = useAction((force: boolean) => edit ? api<Customer>(`/customers/${edit.id}`, { method: "PATCH", body: body() }) : passportRef ? api<Customer>("/customers/identity/passport/confirm", { body: { action: "CREATE", kiorexPatientRef: passportRef, draft: body(), force } }).then((r) => ({ id: (r as unknown as { customerId: string }).customerId }) as Customer) : api<Customer>("/customers", { body: { ...body(), consentDataProcessing: true, force } }), ["customers", "customer"], { onDone: (c) => { onSaved?.(c); setForce(false); onClose(); } });
   const dup = save.error instanceof ApiError && save.error.code === "DUPLICATE_CUSTOMER" ? (save.error.details as { candidates: Array<{ id: string; displayName: string; customerNo: string }> }) : null;
   const chk = (k: "pregnant" | "lactating" | "renalImpairment" | "hepaticImpairment", label: string) => <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f[k]} onChange={(e) => set({ [k]: e.target.checked } as never)} />{label}</label>;
   return (
     <Modal open={open} onClose={onClose} title={edit ? t("cus.edit") : t("cus.new")} wide>
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); save.mutate(force); }}>
+        {!edit && <PassportScanPanel onCreate={(d, ref) => { set(draftToForm(d)); setPassportRef(ref); }} onLinked={(id) => { void qc.invalidateQueries({ queryKey: ["customers"] }); onSaved?.({ id } as Customer); onClose(); }} />}
+        {passportRef && <p className="rounded-lg bg-muted/60 p-2 text-xs sm:col-span-2" role="status">{t("cus.passport.fill")}</p>}
         <Field label={t("cus.name")}>{(id) => <Input id={id} required minLength={2} {...bind("displayName")} />}</Field>
         <Field label={t("cus.phone")}>{(id) => <Input id={id} inputMode="tel" dir="ltr" {...bind("phone")} />}</Field>
         <Field label={t("cus.email")}>{(id) => <Input id={id} type="email" dir="ltr" {...bind("email")} />}</Field>

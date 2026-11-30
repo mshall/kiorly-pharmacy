@@ -676,6 +676,8 @@ model PatientRef {
   /// Egyptian national ID captured for controlled dispensing (KPRX05): store hash + last4 only.
   nationalIdHash  String?
   nationalIdLast4 String?
+  /// Kiorex Digital Health Passport: the per-provider pseudonymous kiorexPatientRef (kxpr_...) of the person this customer was linked to by a patient-approved scan. Never a name, phone or id; unique per tenant. Separate from `externalId` (the Kiorex order identity) so the two never collide.
+  kiorexPassportRef String?
   /// Active ingredients the patient is allergic to (KPRX03). Captured at the counter or from consented Rx context.
   allergies       String[]
   /// Chronic conditions (free text, lower-case keys like "diabetes", "hypertension").
@@ -706,6 +708,7 @@ model PatientRef {
   customerAccount CustomerAccount?
 
   @@unique([orgId, customerNo])
+  @@unique([orgId, kiorexPassportRef])
   @@index([orgId, phone])
   @@index([orgId, externalId])
   @@index([orgId, displayName])
@@ -880,6 +883,11 @@ model Dispensing {
   kiorexOrderRef       String?
   /// Controlled substances: ID captured (KPRX05).
   controlledIdCaptured Boolean          @default(false)
+  /// Who physically received the medicine: PATIENT (default when null), COLLECTOR (someone collecting at the counter) or DELIVERY_RECIPIENT (someone receiving a delivery). A controlled medicine handed to anyone but the patient needs the collector's name, relationship and ID (last 4 only is stored).
+  recipientKind        String?
+  collectorName        String?
+  collectorRelationship String?
+  collectorIdLast4     String?
   /// Why less than the prescribed quantity was dispensed (partial fill).
   partialReason        String?
   counsellingTopics    String[]

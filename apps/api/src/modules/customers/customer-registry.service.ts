@@ -35,7 +35,7 @@ export class CustomerRegistryService {
 
   private view<T extends { nationalIdHash?: unknown }>(p: T) { const { nationalIdHash: _h, ...rest } = p; return rest; }
 
-  async create(u: AuthUser, d: CustomerInput & { displayName: string }, opts: { force?: boolean } = {}) {
+  async create(u: AuthUser, d: CustomerInput & { displayName: string }, opts: { force?: boolean; passportRef?: string } = {}) {
     const nid = d.nationalId ? validateNationalIdOrThrow(d.nationalId) : null;
     if (nid) d = { ...d, nationalId: nid.nid };
     const phone = normPhone(d.phone);
@@ -51,7 +51,7 @@ export class CustomerRegistryService {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         return await this.prisma.$transaction(async (tx) => {
-          const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId }) as Prisma.PatientRefUncheckedCreateInput });
+          const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId, ...(opts.passportRef ? { kiorexPassportRef: opts.passportRef } : {}) }) as Prisma.PatientRefUncheckedCreateInput });
           await this.audit(tx, u, "customer.create", p.id, { customerNo: p.customerNo });
           await this.identity.auditSharedPhone(tx, u.orgId, u.userId, p.id, sharedPhoneWith, "counter");
           return this.view(p);

@@ -26,6 +26,14 @@ class CreateDto {
 }
 class OverrideDto { @IsString() @MinLength(5) reason!: string; }
 class ControlledIdDto { @IsString() nationalId!: string; @IsString() @MinLength(2) patientName!: string; }
+class RecipientDto {
+  @IsIn(["PATIENT", "COLLECTOR", "DELIVERY_RECIPIENT"]) recipientKind!: "PATIENT" | "COLLECTOR" | "DELIVERY_RECIPIENT";
+  @IsOptional() @IsString() @MinLength(2) collectorName?: string;
+  @IsOptional() @IsString() @MinLength(2) collectorRelationship?: string;
+  @IsOptional() @IsIn(["NATIONAL_ID", "PASSPORT"]) collectorIdType?: "NATIONAL_ID" | "PASSPORT";
+  /** Never stored: only its last 4 characters are kept. */
+  @IsOptional() @IsString() collectorIdNumber?: string;
+}
 class SignoffDto { @IsOptional() @IsString() counsellingNotes?: string; }
 class CounsellingDto { @IsString() @MinLength(3) notes!: string; @IsOptional() @IsArray() @IsString({ each: true }) topics?: string[]; }
 class CancelDto { @IsString() @MinLength(3) reason!: string; }
@@ -57,6 +65,9 @@ export class DispensingController {
 
   @Post("dispensings/:id/controlled-id") @Perm("dispense.create")
   controlledId(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: ControlledIdDto) { return this.svc.captureControlledId(u, id, d); }
+
+  @Put("dispensings/:id/recipient") @Perm("dispense.create")
+  recipient(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: RecipientDto) { return this.svc.setRecipient(u, id, d); }
 
   @Post("dispensings/:id/signoff") @Perm("dispense.signoff")
   signoff(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: SignoffDto) { return this.svc.signOff(u, id, d.counsellingNotes); }

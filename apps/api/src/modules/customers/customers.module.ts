@@ -1,6 +1,12 @@
 import { Module } from "@nestjs/common";
 import { CustomersController } from "./customers.controller";
 import { CustomerRegistryService } from "./customer-registry.service";
+import { PassportScanController } from "./passport-scan.controller";
+import { PASSPORT_CLIENT, PassportScanService, passportClientFactory } from "./passport-scan.service";
 
-@Module({ controllers: [CustomersController], providers: [CustomerRegistryService], exports: [CustomerRegistryService] })
+@Module({
+  controllers: [CustomersController, PassportScanController],
+  providers: [CustomerRegistryService, PassportScanService, { provide: PASSPORT_CLIENT, useFactory: passportClientFactory }],
+  exports: [CustomerRegistryService, PassportScanService],
+})
 export class CustomersModule {}

@@ -19,6 +19,7 @@ import { renderRxLabelsHtml } from "./rx-label-template";
 import { ClinicalKnowledge } from "../clinical/knowledge";
 import { lifecycleBlock } from "../prescriptions/erx-lifecycle.core";
 import { KiorexRxRecheck } from "./kiorex-rx-recheck.service";
+import { RECIPIENT_KINDS, collectorViolation, passportLast4, type RecipientKind } from "./collector.core";
 
 /**
  * SAFETY PATH (KPRX03-06, ADR-025: NEVER behind a feature flag and not switchable).
@@ -212,6 +213,35 @@ export class DispensingService {
     return this.get(user.orgId, id);
   }
 
+  // ----------------------------------------------------------------------------------------------- collector / representative at hand-over
+  /** Records who receives the medicine. PATIENT clears any collector. A collector's identity document is stored as its last 4 characters only. */
+  async setRecipient(user: AuthUser, id: string, input: { recipientKind: RecipientKind; collectorName?: string; collectorRelationship?: string; collectorIdType?: "NATIONAL_ID" | "PASSPORT"; collectorIdNumber?: string }) {
+    if (!(RECIPIENT_KINDS as readonly string[]).includes(input.recipientKind)) throw new DomainError("RECIPIENT_KIND_INVALID", "recipientKind must be PATIENT, COLLECTOR or DELIVERY_RECIPIENT", 400);
+    const d = await this.get(user.orgId, id);
+    if (!["RESERVED", "VALIDATED", "SIGNED_OFF"].includes(d.status)) throw new DomainError("BAD_STATE", `Dispensing is ${d.status}`, 409);
+    let data: Prisma.DispensingUncheckedUpdateInput;
+    if (input.recipientKind === "PATIENT") data = { recipientKind: "PATIENT", collectorName: null, collectorRelationship: null, collectorIdLast4: null };
+    else {
+      let last4 = d.collectorIdLast4;
+      if (input.collectorIdNumber?.trim()) {
+        if (input.collectorIdType === "PASSPORT") { last4 = passportLast4(input.collectorIdNumber); if (!last4) throw new DomainError("COLLECTOR_ID_INVALID", "The collector's passport number is not valid", 400); }
+        else last4 = validateNationalIdOrThrow(input.collectorIdNumber).nid.slice(-4);
+      }
+      data = { recipientKind: input.recipientKind, collectorName: input.collectorName?.trim() || d.collectorName, collectorRelationship: input.collectorRelationship?.trim() || d.collectorRelationship, collectorIdLast4: last4 };
+    }
+    // a pharmacist may have signed off before the collector was recorded: the rule is re-checked at complete(), so no sign-off is invalidated here
+    await this.prisma.$transaction(async (tx) => {
+      await tx.dispensing.update({ where: { id }, data });
+      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "dispense.recipient", entityType: "Dispensing", entityId: id, meta: { recipientKind: input.recipientKind, idCaptured: input.recipientKind !== "PATIENT" && !!(data as { collectorIdLast4?: string | null }).collectorIdLast4 } } });
+    });
+    return this.get(user.orgId, id);
+  }
+
+  private assertCollector(d: { recipientKind: string | null; collectorName: string | null; collectorRelationship: string | null; collectorIdLast4: string | null }, controlled: boolean) {
+    const v = collectorViolation(controlled, d);
+    if (v) throw new DomainError(v, v === "COLLECTOR_ID_REQUIRED" ? "Controlled medicine handed to someone other than the patient: capture the collector's ID" : "Record the collector's name and relationship to the patient", 409);
+  }
+
   // ----------------------------------------------------------------------------------------------- pharmacist sign-off (KPRX06)
   async signOff(user: AuthUser, id: string, counsellingNotes?: string) {
     if (!isPharmacist(user)) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist can sign off a dispensing", 403);
@@ -225,6 +255,7 @@ export class DispensingService {
     if (hasUnresolvedBlock(d.safetyChecks)) throw new DomainError("SAFETY_BLOCK_UNRESOLVED", "Resolve or override every BLOCK before sign-off", 409, { blocks: d.safetyChecks.filter((c) => c.outcome === "BLOCK").map((c) => ({ id: c.id, kind: c.kind, detail: c.detail })) });
     const controlled = d.lines.some((l) => l.drug && l.drug.controlledSchedule !== "NONE");
     if (controlled && !d.controlledIdCaptured) throw new DomainError("CONTROLLED_ID_REQUIRED", "Capture the patient ID before signing off a controlled medicine", 409);
+    this.assertCollector(d, controlled);
     // the lots reserved earlier must still be sellable (recall / quarantine / expiry may have happened since)
     const blocked: Array<{ lotId: string; reason: string }> = [];
     for (const l of d.lines) { try { assertSellable({ id: l.lotId, status: l.lot.status, expiryDate: l.lot.expiryDate }); } catch (e) { blocked.push({ lotId: l.lotId, reason: (e as DomainError).message }); } }
@@ -302,6 +333,7 @@ export class DispensingService {
     if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "COMPLETE"); // P3-2: before any payment is captured or stock leaves
     const controlledLines = d.lines.filter((l) => l.drug && l.drug.controlledSchedule !== "NONE");
     if (controlledLines.length && !d.controlledIdCaptured) throw new DomainError("CONTROLLED_ID_REQUIRED", "Controlled medicine: patient ID capture required", 409);
+    this.assertCollector(d, controlledLines.length > 0);
 
     const priced: PricedLine[] = d.lines.map((l) => ({ drugId: l.drugId, lotId: l.lotId, quantity: l.quantity, unitPrice: l.unitPrice, discount: D(0), vatRate: l.vatRate, vatAmount: this.vat(l.unitPrice.mul(l.quantity), l.vatRate), negative: false }));
     const totals = this.sales.totals(priced);
