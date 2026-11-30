@@ -142,7 +142,7 @@ export class PrescriptionsService {
     const dup = await this.prisma.prescription.findUnique({ where: { orgId_sourceEventId: { orgId, sourceEventId: ev.eventId } } });
     if (dup) return { status: "duplicate", prescriptionId: dup.id };
 
-    const consent = await this.consent.verify(ev.data.consentToken, { patientRef: ev.data.patientRef, clinicId: ev.data.clinicId });
+    const consent = await this.consent.verify(ev.data.consentToken, { patientRef: ev.data.patientRef, clinicId: ev.data.clinicId, orgId });
     if (!consent.valid && consent.reason === "REGISTRY_UNAVAILABLE") throw new DomainError("CONSENT_REGISTRY_UNAVAILABLE", "Consent registry unreachable: the e-Rx is not stored without verified consent; the clinic will retry", 503, { reason: consent.reason });
     if (!consent.valid) throw new DomainError("CONSENT_INVALID", `Patient consent token rejected: ${consent.reason}`, 422, { reason: consent.reason });
 

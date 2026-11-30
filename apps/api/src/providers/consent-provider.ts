@@ -3,6 +3,7 @@ import { providerRequest, type FetchLike } from "./http";
 import { providerConfig, type ProviderConfig } from "./provider-env";
 import type { CanonicalEvent, ConsentGrantRequest, ConsentGrantResult, ConsentIntrospection, ConsentPurpose, ConsentQueryResult, ConsentRevokeRequest, ConsentRevokeResult } from "./provider-types";
 import { consentMapping as M } from "./mapping/consent.mapping";
+import { KiorexConsentRegistry, type KiorexConn } from "./kiorex-consent-registry";
 
 /** Port: external consent registry. */
 export interface ConsentRegistry {
@@ -13,7 +14,7 @@ export interface ConsentRegistry {
   query(subjectRef: string, purpose: ConsentPurpose): Promise<ConsentQueryResult>;
   revoke(r: ConsentRevokeRequest): Promise<ConsentRevokeResult>;
   /** Introspect the consent token delivered with a PrescriptionIssued event. */
-  introspect(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string }): Promise<ConsentIntrospection>;
+  introspect(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string; orgId?: string }): Promise<ConsentIntrospection>;
   parseWebhook(json: unknown): CanonicalEvent[];
 }
 
@@ -55,7 +56,12 @@ export class HttpConsentRegistry implements ConsentRegistry {
   parseWebhook(json: unknown): CanonicalEvent[] { return M.parseWebhook(json); }
 }
 
-export function consentRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: FetchLike): ConsentRegistry {
+/**
+ * CONSENT_MODE=mock (default) | real. In real mode `CONSENT_REGISTRY` picks the adapter: `generic` (default, the gateway shape of mapping/consent.mapping.ts) or `kiorex` (Kiorex itself answers
+ * for the tokens it relayed, see kiorex-consent-registry.ts; needs `deps.kiorexConn` to find the organisation's integration client).
+ */
+export function consentRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: FetchLike, deps: { kiorexConn?: (orgId: string | undefined) => Promise<KiorexConn | null> } = {}): ConsentRegistry {
   const cfg = providerConfig("CONSENT", env);
-  return cfg.mode === "real" ? new HttpConsentRegistry(cfg, fetchImpl) : new MockConsentRegistry();
+  if (cfg.mode !== "real") return new MockConsentRegistry();
+  return env.CONSENT_REGISTRY === "kiorex" ? new KiorexConsentRegistry(deps.kiorexConn ?? (async () => null)) : new HttpConsentRegistry(cfg, fetchImpl);
 }

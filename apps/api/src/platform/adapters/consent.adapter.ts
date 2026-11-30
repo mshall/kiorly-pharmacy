@@ -1,4 +1,7 @@
-import { Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { PrismaService } from "../../prisma/prisma.service";
+import { open } from "../../common/secret-box";
+import type { KiorexConn } from "../../providers/kiorex-consent-registry";
 import { ProviderError, type FetchLike } from "../../providers/http";
 import { consentRegistry } from "../../providers/consent-provider";
 
@@ -13,9 +16,19 @@ export interface ConsentCheck { valid: boolean; reason?: "MISSING" | "MALFORMED"
 export class ConsentVerifier {
   /** Test seam for the real HTTP registry. */
   static fetchImpl?: FetchLike;
-  async verify(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string }): Promise<ConsentCheck> {
+  constructor(@Optional() @Inject(PrismaService) private readonly prisma?: PrismaService) {}
+
+  /** CONSENT_REGISTRY=kiorex: this organisation's own Kiorex integration client (the credentials that sign the outbox). */
+  private kiorexConn = async (orgId: string | undefined): Promise<KiorexConn | null> => {
+    if (!orgId || !this.prisma) return null;
+    const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
+    if (!c?.webhookSecretEnc) return null;
+    return { baseUrl: c.kiorexBaseUrl ?? process.env.KIOREX_BASE_URL ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
+  };
+
+  async verify(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string; orgId?: string }): Promise<ConsentCheck> {
     try {
-      const r = await consentRegistry(process.env, ConsentVerifier.fetchImpl).introspect(token, ctx);
+      const r = await consentRegistry(process.env, ConsentVerifier.fetchImpl, { kiorexConn: this.kiorexConn }).introspect(token, ctx);
       return { valid: r.valid, reason: r.reason, expiresAt: r.expiresAt ? new Date(r.expiresAt) : undefined };
     } catch (e) {
       if (e instanceof ProviderError) return { valid: false, reason: "REGISTRY_UNAVAILABLE" };

@@ -100,6 +100,7 @@ export function validateProviderConfig(env: Env = process.env, kinds: ProviderKi
   for (const kind of kinds) {
     const c = providerConfig(kind, env);
     if (c.mode !== "real") continue;
+    if (kind === "CONSENT" && env.CONSENT_REGISTRY === "kiorex") continue; // Kiorex itself answers (providers/kiorex-consent-registry.ts): it needs this organisation's integration client, not a gateway URL or key
     const need = (name: string, v: string | undefined) => { if (!v) problems.push(`${kind}_MODE=real but ${name} is not set`); };
     if (kind === "PUSH" && !c.apiUrl) { problems.push(...pushProblems(env).map((p) => p.replace("PUSH_MODE=real needs", "PUSH_MODE=real (or MOBILE_PUSH_MODE) needs"))); continue; } // FCM v1 / Expo from PUSH_* credentials; PUSH_API_URL only for a custom gateway
     need(`${kind}_API_URL`, c.apiUrl); // native vendors have a default base (Meta / Twilio / Paymob / Fawry); SES needs its regional URL
