@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { DispensingController } from "./dispensing.controller";
 import { DispensingService } from "./dispensing.service";
+import { ErxSignatureModule } from "../prescriptions/erx-signature.module";
 import { KiorexRxRecheck } from "./kiorex-rx-recheck.service";
 import { InventoryModule } from "../inventory/inventory.module";
 import { CatalogueModule } from "../catalogue/catalogue.module";
@@ -8,5 +9,5 @@ import { PosModule } from "../pos/pos.module";
 import { ClinicalModule } from "../clinical/clinical.module";
 
 /** SAFETY PATH (ADR-025): pharmacist sign-off, Rx safety checks, controlled-substance log. No feature-flag references allowed here. */
-@Module({ imports: [InventoryModule, CatalogueModule, PosModule, ClinicalModule], controllers: [DispensingController], providers: [DispensingService, KiorexRxRecheck], exports: [DispensingService, KiorexRxRecheck] })
+@Module({ imports: [ErxSignatureModule, InventoryModule, CatalogueModule, PosModule, ClinicalModule], controllers: [DispensingController], providers: [DispensingService, KiorexRxRecheck], exports: [DispensingService, KiorexRxRecheck] })
 export class DispensingModule {}

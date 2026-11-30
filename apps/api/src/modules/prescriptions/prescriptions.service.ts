@@ -17,6 +17,7 @@ import { PrescribersService } from "./prescribers.service";
 import { nextCustomerNo, normPhone } from "../customers/customer-registry.service";
 
 import { decideLifecycle, lifecycleBlock, type LifecycleKind } from "./erx-lifecycle.core";
+import { ErxSignatureService } from "./erx-signature.service";
 import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, type ErxPrescriberIn } from "./erx-intake.core";
 /** NEEDS_HUMAN default: an Rx is valid for 30 days from issue only when the prescription states no validity (kept exported for the callers that import it from here). */
 export { DEFAULT_RX_VALIDITY_DAYS };
@@ -54,6 +55,7 @@ export class PrescriptionsService {
     @Inject(PriceService) private readonly prices: PriceService,
     @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
     @Optional() @Inject(PushService) private readonly push?: PushService,
+    @Optional() @Inject(ErxSignatureService) private readonly signatures?: ErxSignatureService,
   ) {}
 
   /** Kiorly: mock push to pharmacists/managers (fire-and-forget; never affects intake). */
@@ -144,6 +146,9 @@ export class PrescriptionsService {
     if (!consent.valid && consent.reason === "REGISTRY_UNAVAILABLE") throw new DomainError("CONSENT_REGISTRY_UNAVAILABLE", "Consent registry unreachable: the e-Rx is not stored without verified consent; the clinic will retry", 503, { reason: consent.reason });
     if (!consent.valid) throw new DomainError("CONSENT_INVALID", `Patient consent token rejected: ${consent.reason}`, 422, { reason: consent.reason });
 
+    // ADR-066: verify the Clinic's detached signature against the content received (off unless ERX_SIGNATURE_VERIFY is on; never fails the intake, the trust gate decides at sign-off and completion).
+    const sigData = ev.data as unknown as Record<string, unknown>;
+    const sigOutcome = this.signatures ? await this.signatures.evaluate(sigData) : null;
     try {
       const rx = await this.prisma.$transaction(async (tx) => {
         await tx.inboundEvent.create({ data: { eventId: ev.eventId, type: "PrescriptionIssued", orgId } });
@@ -156,6 +161,7 @@ export class PrescriptionsService {
             // P0-5: the prescriber identity, facility and validity are the issuer's own (contracts 1.15.0). Events without a prescriber block (older Clinics) keep the labelled placeholder.
             ...(({ prescriberMeta, ...h }) => ({ ...h, prescriberMeta: (prescriberMeta ?? undefined) as Prisma.InputJsonValue | undefined }))(mapPrescriber(ev.data.prescriber, { name: `Clinic prescriber ${ev.data.prescriberId.slice(-6)}`, licenceNo: `KIORLY:${ev.data.prescriberId}`, badge: true })),
             issuedAt, ...mapValidity(ev.data, issuedAt, rxValidityDaysFor((await tx.tenant.findUnique({ where: { id: orgId }, select: { settings: true } }))?.settings)),
+            ...ErxSignatureService.columns(sigData, sigOutcome),
           },
         });
         for (const it of ev.data.items) {

@@ -800,6 +800,18 @@ model Prescription {
   erxStateEventId         String?
   erxReasonCode           String?
   supersededByRef         String?
+  /// eRx JWS check (contracts 1.22/1.24, ADR-066): what the issuing Clinic sent and what this pharmacy concluded. Off unless the ERX verify flag is on (see ADR-066); without it these stay null (= level L1, nothing checked).
+  /// erxSigStatus: VERIFIED (valid for the content received) | UNSIGNED (none sent) | INVALID (bad, mismatched or dev key) | UNVERIFIABLE (key set not trusted or not reachable). erxTrustLevel is what the pharmacy computed, never what the sender claimed.
+  erxSigJws               String?
+  erxSigKid               String?
+  erxSigDigest            String?
+  erxSigContent           String?
+  erxSigIssuer            String?
+  erxSigVersion           Int?
+  erxSigStatus            String?
+  erxSigReason            String?
+  erxTrustLevel           String?
+  erxSigCheckedAt         DateTime?
   needsReview             Boolean   @default(false)
   reviewReason            String?
   /// eRx needs-review queue: a pharmacist resolves the flag with a note (the flag is cleared, the history stays here and in the audit log).

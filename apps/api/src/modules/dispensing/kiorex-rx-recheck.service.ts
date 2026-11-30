@@ -3,6 +3,7 @@ import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
 import { open, seal } from "../../common/secret-box";
+import { ErxSignatureService } from "../prescriptions/erx-signature.service";
 import { decideLifecycle } from "../prescriptions/erx-lifecycle.core";
 import { decideRecheck, needsRecheck, type KiorexVerdict, type RecheckStage, type TrustCheck } from "./kiorex-rx-recheck.core";
 
@@ -14,7 +15,7 @@ import { decideRecheck, needsRecheck, type KiorexVerdict, type RecheckStage, typ
  */
 @Injectable()
 export class KiorexRxRecheck {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(ErxSignatureService) private readonly signatures: ErxSignatureService) {}
 
   /** Remember the token of a marketplace prescription (idempotent; keeps the newest token). */
   async remember(db: Pick<Prisma.TransactionClient, "kiorexRxToken">, orgId: string, prescriptionId: string, token: string | undefined | null) {
@@ -27,6 +28,8 @@ export class KiorexRxRecheck {
   async check(orgId: string, prescriptionId: string, stage: RecheckStage): Promise<void> {
     const rx = await this.prisma.prescription.findFirst({ where: { id: prescriptionId, orgId }, select: { id: true, source: true, erxState: true } });
     if (!rx) return;
+    // ADR-066: an e-Rx hand-off (not a marketplace order) is checked against the signature trust level its intake recorded. Off unless ERX_TRUST_ENFORCE is on.
+    await this.signatures.assertTrust(orgId, prescriptionId, stage);
     const row = await this.prisma.kiorexRxToken.findUnique({ where: { prescriptionId } });
     if (!needsRecheck(rx, !!row)) return;
     const verdict = await this.ask(orgId, open(row!.tokenEnc));

@@ -755,7 +755,14 @@
     "unverified": "Not verified",
     "prescriberRx": "Prescriptions",
     "prescribersEmpty": "No prescribers yet — they are added as you enter prescriptions.",
-    "search": "Search patient, prescriber or Rx no."
+    "search": "Search patient, prescriber or Rx no.",
+    "signature": "Electronic signature",
+    "sig": {
+      "VERIFIED": "Verified",
+      "UNSIGNED": "Not signed",
+      "INVALID": "Does not verify: do not rely on it",
+      "UNVERIFIABLE": "Could not be checked"
+    }
   },
   "rxStatus": {
     "RECEIVED": "Received",
