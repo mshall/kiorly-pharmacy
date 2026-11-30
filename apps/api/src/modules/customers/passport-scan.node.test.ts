@@ -55,6 +55,7 @@ describe("Kiorex passport client (real mode)", () => {
     const r = await new RealKiorexPassportClient(fake(202, { status: "PENDING_PATIENT_APPROVAL", approvalId: "ap1", pollAfterSeconds: 3 }, seen)).redeem("o", conn, { token: "kxhp1.a.b" });
     assert.equal(r.kind, "PENDING"); assert.equal(seen.url, "http://kiorex.test/api/v1/partner/passport/redeem");
     const h = seen.init!.headers as Record<string, string>; assert.equal(h["X-Kiorly-Client-Key"], "k1"); assert.ok(h["X-Kiorly-Signature"]); assert.ok(h["X-Kiorly-Nonce"]);
+    assert.equal(h["X-Kiorly-Client-Secret"], undefined, "the client secret is never sent");
     assert.equal(JSON.parse(String(seen.init!.body)).providerProduct, "PHARMACY");
     const g = await new RealKiorexPassportClient(fake(200, { status: "GRANTED", kiorexPatientRef: "kxpr_abcdefgh", grantedFields: ["name"], notGrantedFields: [], fields: { name: { en: "A B" } } })).approval("o", conn, "ap1");
     assert.equal(g.kind, "GRANTED");
