@@ -365,3 +365,22 @@ Conventional Commits with requirement IDs (for example `feat(pos): KPPOS02 split
 Palette, typography and logo come from the shared Kiorex brand kit (`_brand/` in the workspace), vendored into `apps/web/src/brand` (tokens, Tailwind preset, `KiorexLogo`, shared primitives in `ui-kit.tsx`: PageHeader, StatCard, StatusChip, EmptyState, FormField, Stepper, Skeleton, ThemeToggle). The product line is `KIORLY_PRODUCT = "pharmacy"`: Pharmacy Green `#16A34A` recolours the right chevron, the Y of KIORLY and the whole word Pharmacy; Indigo stays the primary action colour. `brand-bridge.css` maps the shadcn-style HSL variables onto the brand tokens (light and designed dark; theme = light/dark/system via `kx-theme`). Jost and IBM Plex Sans Arabic are bundled with `@fontsource`. Never redraw the logo. Before and after screenshots: `_docs/ui-review/` (`node apps/web/scripts/ui-shots.mjs before|after`).
 
 <div align="center"><sub>Private repository. Part of Kiorex v2: <img src="Docs/assets/kiorex-lockup.svg" alt="Kiorex" height="14"></sub></div>
+
+
+---
+
+## Status and documentation (1 Dec 2026)
+
+Kiorly Pharmacy (NestJS, Prisma, React).
+
+| Area | Status |
+|---|---|
+| eRx intake, signature verification, trust gate | **BUILT**, **OFF** (`ERX_SIGNATURE_VERIFY`, `ERX_TRUST_ENFORCE`); verifies against `ERX_TRUSTED_JWKS_URLS` or a pinned JWKS; controlled medicines never pass |
+| Validity default 14 days, per-tenant setting | **BUILT** (`ERX_VALIDITY_DAYS_DEFAULT`, `settings.erx_validity`) |
+| Consent registry adapter | **BUILT**, `CONSENT_MODE=real` with `CONSENT_REGISTRY=kiorex`; double is a local HTTP server, **UNVERIFIED** against live Kiorex |
+| Patient identity, passport scan | **BUILT**; shared phone no longer attaches a different person |
+| Tests (last reported) | unit 366, e2e 338, web 112 (30 Nov) |
+
+Run and test: see the sections above.
+
+Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). Nothing is deployed from this programme. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorex-v2/_docs/architecture/SYSTEM_DIAGRAMS.md`. Handoff and remaining work: `kiorex-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorex-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.
