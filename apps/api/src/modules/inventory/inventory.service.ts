@@ -146,7 +146,7 @@ export class InventoryService {
       where: { orgId, ...(branchId ? { branchId } : {}), qtyOnHand: { gt: 0 }, status: { in: ["AVAILABLE", "RESERVED", "QUARANTINE", "EXPIRED"] }, expiryDate: { lte: new Date(startOfTodayUtc().getTime() + 90 * 86_400_000) } },
       include: { drug: { select: { brandName: true, brandNameAr: true } } }, orderBy: { expiryDate: "asc" },
     });
-    const today = new Date();
+    const today = startOfTodayUtc(); // same day boundary as the expiry sweep and the staff app: a lot expiring today is still in date today
     const mk = (l: (typeof lots)[number]) => ({ lotId: l.id, branchId: l.branchId, drugId: l.drugId, brandName: l.drug.brandName, brandNameAr: l.drug.brandNameAr, lotNumber: l.lotNumber, expiryDate: l.expiryDate, qtyOnHand: l.qtyOnHand, daysToExpiry: daysBetween(l.expiryDate, today), supplierId: l.supplierId, unitCost: money(l.unitCost), status: l.status });
     const items = lots.map(mk);
     return { expired: items.filter((i) => i.daysToExpiry < 0), d30: items.filter((i) => i.daysToExpiry >= 0 && i.daysToExpiry <= 30), d60: items.filter((i) => i.daysToExpiry > 30 && i.daysToExpiry <= 60), d90: items.filter((i) => i.daysToExpiry > 60) };
