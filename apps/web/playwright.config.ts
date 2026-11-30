@@ -22,7 +22,7 @@ export default defineConfig({
   use: { baseURL, trace: "retain-on-failure", ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}) },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
-    { command: "npm run start:swc -w api", cwd: "../..", url: `http://127.0.0.1:${API_PORT}/api/v1/health/ready`, reuseExistingServer: true, timeout: 120_000, env: { PORT: API_PORT, SWAGGER_ENABLED: "false", NODE_ENV: "development" } },
+    { command: "npm run start:swc -w api", cwd: "../..", url: `http://127.0.0.1:${API_PORT}/api/v1/health/ready`, reuseExistingServer: true, timeout: 120_000, env: { PORT: API_PORT, SWAGGER_ENABLED: "false", NODE_ENV: "development", CATALOGUE_RESET_PER_HOUR: "1000" /* the product limit is 3 per hour; the catalogue spec resets 8 times per run */ } },
     { command: "npm run dev -w web", cwd: "../..", url: baseURL, reuseExistingServer: true, timeout: 60_000 },
   ],
 });
