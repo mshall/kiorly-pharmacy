@@ -1,3 +1,4 @@
+import { PatientIdentityService } from "../customers/patient-identity";
 import { listingPause } from "./kiorex-front-door.core";
 import { PushService } from "../mobile/push.service";
 import { Optional, Inject, Injectable, OnModuleInit } from "@nestjs/common";
@@ -54,6 +55,7 @@ export class MarketplaceService implements OnModuleInit {
     @Inject(KERNEL.settlement) private readonly settlement: SettlementPort,
     @Inject(NotificationsService) private readonly notify: NotificationsService,
     @Inject(PriceService) private readonly prices: PriceService,
+    @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
     @Inject(KiorexRxRecheck) private readonly recheck: KiorexRxRecheck,
     @Optional() @Inject(PushService) private readonly push?: PushService,
   ) {}
@@ -146,7 +148,10 @@ export class MarketplaceService implements OnModuleInit {
       if (hasRx) {
         const p = input.prescription!;
         const orgSettings = (await tx.tenant.findUnique({ where: { id: orgId }, select: { settings: true } }))?.settings;
-        const patient = await tx.patientRef.create({ data: { orgId, externalId: p.patientRef ?? input.patientRef, displayName: input.customer?.name ?? "Kiorex patient", phone: input.customer?.phone } });
+        const ext = p.patientRef ?? input.patientRef;
+        const resolved = await this.identity.resolveExisting(tx, orgId, { externalId: ext, phone: input.customer?.phone, name: input.customer?.name });
+        const patient = resolved.patient ?? await tx.patientRef.create({ data: { orgId, externalId: ext, displayName: input.customer?.name ?? "Kiorex patient", phone: input.customer?.phone } });
+        if (!resolved.patient) await this.identity.auditSharedPhone(tx, orgId, null, patient.id, resolved.sharedPhoneWith, "kiorex_order");
         const issued = p.issuedAt ? new Date(p.issuedAt) : new Date();
         // P0-5/P0-6: a prescription block from contracts 1.15.0 (lines, validUntil or prescriber) is the signed copy: header and lines come from it.
         // An older intent keeps the previous behaviour (header placeholders, lines from the ordered SKUs).

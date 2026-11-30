@@ -27,7 +27,7 @@ describe("Customer registry, loyalty, merge (standalone: no Kiorly needed)", () 
     await mk({ displayName: "Ali Samir", phone: "01012345678" });
     const dup = await t.http.post("/api/v1/customers").set(owner()).send({ displayName: "Ali S.", phone: "01012345678" });
     assert.equal(dup.status, 409); assert.equal(dup.body.code, "DUPLICATE_CUSTOMER");
-    const forced = await t.http.post("/api/v1/customers").set(owner()).send({ displayName: "Ali S.", phone: "01012345678", force: true, nationalId: "30001010000777" });
+    const forced = await t.http.post("/api/v1/customers").set(owner()).send({ displayName: "Ali S.", phone: "01012345678", force: true, nationalId: "30001010100777" });
     assert.equal(forced.status, 201);
     assert.equal((await t.http.get("/api/v1/customers?q=samir").set(owner())).body.total, 1);
     assert.equal((await t.http.get("/api/v1/customers?q=0101234").set(owner())).body.total, 2);

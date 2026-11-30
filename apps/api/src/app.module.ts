@@ -24,6 +24,7 @@ import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { WebhooksModule } from "./webhooks/kiorex-webhook.controller";
 import { JobsModule } from "./jobs/jobs.module";
 import { CustomersModule } from "./modules/customers/customers.module";
+import { PatientIdentityModule } from "./modules/customers/patient-identity.module";
 import { ClinicalModule } from "./modules/clinical/clinical.module";
 import { ControlledModule } from "./modules/controlled/controlled.module";
 import { PurchasingModule } from "./modules/purchasing/purchasing.module";
@@ -39,7 +40,7 @@ import { PlanPricesModule } from "./plan-prices/plan-prices.module";
 @Module({
   imports: [
     PrismaModule, HooksModule, AuditModule, OutboxModule, KernelAdapterModule, PlatformModule, FeatureFlagsModule, AuthModule, MobileModule, ApprovalModule, HealthModule, TenancyModule,
-    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule,
+    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule,
   ],
 })
 export class AppModule {}

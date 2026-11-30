@@ -165,6 +165,7 @@
       "SUBSTITUTION_REQUIRES_PHARMACIST": "Only a pharmacist can decide a substitution.",
       "CONSENT_INVALID": "The patient consent is missing or expired.",
       "DUPLICATE_CUSTOMER": "A customer with this phone number already exists.",
+      "NATIONAL_ID_INVALID": "This is not a valid Egyptian National ID (14 digits: century, birth date, governorate).",
       "INSUFFICIENT_POINTS": "Not enough loyalty points.",
       "STANDALONE_MODE": "This feature needs Kiorex integration, which is off in standalone mode.",
       "WITNESS_REQUIRED": "A witness (second staff member) must countersign.",
@@ -1624,7 +1625,7 @@
     "mergeConfirm": "Merge {{source}} into {{target}}? References move over; this cannot be undone.",
     "reasonPHONE": "Same phone",
     "reasonNAME": "Same name and birth year",
-    "duplicate": "A customer with this phone already exists",
+    "duplicate": "A customer with this phone or national ID already exists",
     "createAnyway": "Create anyway",
     "useExisting": "Open existing",
     "inactive": "Inactive",
@@ -1632,7 +1633,25 @@
     "activate": "Activate",
     "empty": "No customers yet",
     "emptyHint": "Add your first customer or attach one at the till.",
-    "available": "Available"
+    "available": "Available",
+    "pe": {
+      "title": "Possible existing customers",
+      "hint": "Check before creating a new record. A shared phone number alone is not the same person.",
+      "outcome": {
+        "VERIFIED_EXISTING": "Same person",
+        "POSSIBLE_MATCH": "Possible match",
+        "CONFLICT": "Conflicting details",
+        "NO_MATCH": "No match",
+        "INSUFFICIENT_INFO": "Not enough details"
+      },
+      "attr": {
+        "nationalId": "National ID",
+        "mobile": "Phone",
+        "name": "Name",
+        "dob": "Date of birth",
+        "sex": "Sex"
+      }
+    }
   },
   "ctl": {
     "title": "Controlled-substance register",

@@ -4,6 +4,7 @@ import { IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsNumberString,
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { CustomerRegistryService } from "./customer-registry.service";
+import { PatientIdentityService } from "./patient-identity";
 import { pageArgs } from "../../common/pagination";
 
 class CustomerDto {
@@ -44,6 +45,16 @@ class CustomerPatchDto {
   @IsOptional() @IsString() nationalId?: string;
   @IsOptional() @IsBoolean() active?: boolean;
 }
+class IdentityMatchDto {
+  @IsOptional() @IsString() name?: string;
+  @IsOptional() @IsString() phone?: string;
+  @IsOptional() @IsString() nationalId?: string;
+  @IsOptional() @IsDateString() dateOfBirth?: string;
+  @IsOptional() @IsIn(["F", "M"]) gender?: string;
+  @IsOptional() @IsString() customerNo?: string;
+  @IsOptional() @IsString() externalId?: string;
+  @IsOptional() @IsIn(["retail_otc", "prescription_dispense", "emergency"]) workflow?: string;
+}
 class NoteDto { @IsString() @MinLength(1) body!: string; @IsOptional() @IsIn(["NOTE", "COUNSELLING", "COMPLAINT"]) kind?: string; }
 class FamilyDto { @IsString() relatedPatientId!: string; @IsString() @MinLength(2) relation!: string; }
 class ConsentDto { @IsBoolean() dataProcessing!: boolean; @IsBoolean() marketing!: boolean; }
@@ -55,7 +66,7 @@ class MergeDto { @IsString() sourceId!: string; }
 @ApiBearerAuth()
 @Controller("customers")
 export class CustomersController {
-  constructor(@Inject(CustomerRegistryService) private readonly svc: CustomerRegistryService) {}
+  constructor(@Inject(CustomerRegistryService) private readonly svc: CustomerRegistryService, @Inject(PatientIdentityService) private readonly identity: PatientIdentityService) {}
 
   @Get() @Perm("customer.read")
   list(@CurrentUser() u: AuthUser, @Query() q: { q?: string; page?: string; pageSize?: string; inactive?: string; credit?: string; allergies?: string }) {
@@ -64,6 +75,9 @@ export class CustomersController {
   }
   @Post() @Perm("customer.write")
   create(@CurrentUser() u: AuthUser, @Body() d: CustomerDto) { const { force, ...rest } = d; return this.svc.create(u, rest, { force }); }
+  /** Possible existing customers for a new-customer form: org scoped, indexed, ranked by the shared identity engine, identifiers masked. */
+  @Post("identity/match") @Perm("customer.read")
+  identityMatch(@CurrentUser() u: AuthUser, @Body() d: IdentityMatchDto) { return this.identity.match(u, d); }
   @Get("duplicates") @Perm("customer.merge")
   duplicates(@CurrentUser() u: AuthUser) { return this.svc.duplicates(u.orgId); }
   @Get(":id") @Perm("customer.read")

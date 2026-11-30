@@ -1,5 +1,5 @@
+import { nidHash, validateNationalIdOrThrow } from "../customers/patient-identity";
 import { Inject, Injectable } from "@nestjs/common";
-import { createHmac } from "node:crypto";
 import { Prisma, type PaymentMethod } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
@@ -45,7 +45,6 @@ export interface CreateDispensingInput {
 }
 
 const isPharmacist = (u: AuthUser) => roleHas(u.role, "dispense.signoff") && !!u.pharmacistLicenceNo;
-const nidHash = (orgId: string, nid: string) => createHmac("sha256", process.env.NATIONAL_ID_PEPPER ?? "dev-only-pepper").update(`${orgId}:${nid}`).digest("hex");
 
 @Injectable()
 export class DispensingService {
@@ -200,7 +199,7 @@ export class DispensingService {
 
   // ----------------------------------------------------------------------------------------------- controlled ID capture (KPRX05)
   async captureControlledId(user: AuthUser, id: string, input: { nationalId: string; patientName: string }) {
-    if (!/^\d{14}$/.test(input.nationalId)) throw new DomainError("INVALID_NATIONAL_ID", "National ID must be 14 digits", 400);
+    input = { ...input, nationalId: validateNationalIdOrThrow(input.nationalId).nid };
     const d = await this.get(user.orgId, id);
     if (!["RESERVED", "VALIDATED", "SIGNED_OFF"].includes(d.status)) throw new DomainError("BAD_STATE", `Dispensing is ${d.status}`, 409);
     const patientId = d.patientId;

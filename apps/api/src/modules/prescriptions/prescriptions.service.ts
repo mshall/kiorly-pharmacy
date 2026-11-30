@@ -1,3 +1,4 @@
+import { PatientIdentityService } from "../customers/patient-identity";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { PushService } from "../mobile/push.service";
 import { createHash } from "node:crypto";
@@ -51,6 +52,7 @@ export class PrescriptionsService {
     @Inject(ConsentService) private readonly consents: ConsentService,
     @Inject(PrescribersService) private readonly prescribers: PrescribersService,
     @Inject(PriceService) private readonly prices: PriceService,
+    @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
     @Optional() @Inject(PushService) private readonly push?: PushService,
   ) {}
 
@@ -59,14 +61,18 @@ export class PrescriptionsService {
     void this.push?.sendTemplate(orgId, "rx.awaiting", {}, { roles: ["PHARMACIST", "OWNER", "BRANCH_MANAGER"], branchId }, { rxId });
   }
 
+  /** Reuses an existing customer only on externalId, national-id equality or phone AND the same full name (never phone or name alone); else a new record. */
   private async upsertPatient(tx: Prisma.TransactionClient, orgId: string, p: NonNullable<PaperRxInput["patient"]>) {
     const phone = normPhone(p.phone);
-    const existing = p.externalId ? await tx.patientRef.findFirst({ where: { orgId, externalId: p.externalId } }) : phone ? await tx.patientRef.findFirst({ where: { orgId, phone, active: true, mergedIntoId: null }, orderBy: { createdAt: "asc" } }) : null;
+    const r = await this.identity.resolveExisting(tx, orgId, { externalId: p.externalId, phone: p.phone, name: p.displayName, birthYear: p.birthYear });
+    const existing = r.patient;
     if (existing) {
       const allergies = [...new Set([...existing.allergies, ...(p.allergies ?? []).map((a) => a.toLowerCase().trim())])];
       return tx.patientRef.update({ where: { id: existing.id }, data: { allergies } });
     }
-    return tx.patientRef.create({ data: { orgId, customerNo: await nextCustomerNo(tx, orgId), externalId: p.externalId, displayName: p.displayName, phone, allergies: (p.allergies ?? []).map((a) => a.toLowerCase().trim()), birthYear: p.birthYear } });
+    const created = await tx.patientRef.create({ data: { orgId, customerNo: await nextCustomerNo(tx, orgId), externalId: p.externalId, displayName: p.displayName, phone, allergies: (p.allergies ?? []).map((a) => a.toLowerCase().trim()), birthYear: p.birthYear } });
+    await this.identity.auditSharedPhone(tx, orgId, null, created.id, r.sharedPhoneWith, "rx_intake");
+    return created;
   }
 
   private async resolveDrug(tx: Prisma.TransactionClient, orgId: string, l: { activeIngredient?: string; strength?: string; dosageForm?: string; drugId?: string }) {

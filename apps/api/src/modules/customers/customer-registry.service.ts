@@ -1,5 +1,4 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { createHmac } from "node:crypto";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
@@ -7,6 +6,7 @@ import { D, money } from "../../common/money";
 import type { AuthUser } from "../../auth/auth-user";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { ConsentService } from "../../platform/adapters/consent.service";
+import { PatientIdentityService, nidHash, validateNationalIdOrThrow, phoneVariants } from "./patient-identity";
 import { adjustPoints, loyaltyConfig, pointsValue } from "../../common/loyalty";
 
 export interface CustomerInput {
@@ -23,12 +23,11 @@ export async function nextCustomerNo(tx: Prisma.TransactionClient, orgId: string
 
 const norm = (xs: string[] | undefined) => [...new Set((xs ?? []).map((x) => x.toLowerCase().trim()).filter(Boolean))];
 export const normPhone = (p?: string | null) => (p ? p.replace(/[^\d+]/g, "") : null);
-const nidHash = (orgId: string, nid: string) => createHmac("sha256", process.env.NATIONAL_ID_PEPPER ?? "dev-only-pepper").update(`${orgId}:${nid}`).digest("hex");
 
 /** Customer registry (works with no Kiorly / Kiorex at all). PatientRef is the single person record shared by Rx, dispensing, POS, loyalty and credit. */
 @Injectable()
 export class CustomerRegistryService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(TenantModeService) private readonly modes: TenantModeService, @Inject(ConsentService) private readonly consents: ConsentService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(TenantModeService) private readonly modes: TenantModeService, @Inject(ConsentService) private readonly consents: ConsentService, @Inject(PatientIdentityService) private readonly identity: PatientIdentityService) {}
 
   private audit(tx: Prisma.TransactionClient | PrismaService, u: AuthUser, action: string, id: string, meta?: Prisma.InputJsonValue) {
     return tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType: "Customer", entityId: id, meta } });
@@ -37,16 +36,24 @@ export class CustomerRegistryService {
   private view<T extends { nationalIdHash?: unknown }>(p: T) { const { nationalIdHash: _h, ...rest } = p; return rest; }
 
   async create(u: AuthUser, d: CustomerInput & { displayName: string }, opts: { force?: boolean } = {}) {
+    const nid = d.nationalId ? validateNationalIdOrThrow(d.nationalId) : null;
+    if (nid) d = { ...d, nationalId: nid.nid };
     const phone = normPhone(d.phone);
-    if (phone && !opts.force) {
-      const dup = await this.prisma.patientRef.findMany({ where: { orgId: u.orgId, active: true, phone }, select: { id: true, displayName: true, customerNo: true }, take: 5 });
-      if (dup.length) throw conflict("DUPLICATE_CUSTOMER", "A customer with this phone number already exists", { candidates: dup });
+    const orgScope = { orgId: u.orgId, active: true, mergedIntoId: null } as const;
+    const phones = phone ? [...new Set([phone, ...phoneVariants(d.phone)])] : [];
+    const byPhone = phones.length ? await this.prisma.patientRef.findMany({ where: { ...orgScope, phone: { in: phones } }, select: { id: true, displayName: true, customerNo: true }, take: 5 }) : [];
+    const byNid = nid ? await this.prisma.patientRef.findMany({ where: { ...orgScope, nationalIdHash: nidHash(u.orgId, nid.nid) }, select: { id: true, displayName: true, customerNo: true }, take: 5 }) : [];
+    if ((byPhone.length || byNid.length) && !opts.force) {
+      const candidates = [...byNid.map((c) => ({ ...c, reason: "NATIONAL_ID" })), ...byPhone.filter((c) => !byNid.some((n) => n.id === c.id)).map((c) => ({ ...c, reason: "PHONE" }))];
+      throw conflict("DUPLICATE_CUSTOMER", byNid.length ? "A customer with this national ID already exists" : "A customer with this phone number already exists", { candidates });
     }
+    const sharedPhoneWith = byPhone.map((c) => c.id);
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         return await this.prisma.$transaction(async (tx) => {
           const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId }) as Prisma.PatientRefUncheckedCreateInput });
           await this.audit(tx, u, "customer.create", p.id, { customerNo: p.customerNo });
+          await this.identity.auditSharedPhone(tx, u.orgId, u.userId, p.id, sharedPhoneWith, "counter");
           return this.view(p);
         });
       } catch (e) { if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e; }
@@ -74,6 +81,7 @@ export class CustomerRegistryService {
 
   async update(u: AuthUser, id: string, d: CustomerInput) {
     await this.mustGet(u.orgId, id);
+    if (d.nationalId) d = { ...d, nationalId: validateNationalIdOrThrow(d.nationalId).nid };
     return this.prisma.$transaction(async (tx) => {
       const p = await tx.patientRef.update({ where: { id }, data: this.data(u, d) });
       await this.audit(tx, u, "customer.update", id, { fields: Object.keys(d).filter((k) => k !== "nationalId") });

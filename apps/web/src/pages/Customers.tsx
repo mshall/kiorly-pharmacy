@@ -5,6 +5,7 @@ import { GitMerge, Plus, UserRound } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction, useForm } from "@/lib/hooks";
+import { PossibleExistingCustomers } from "@/components/possible-existing-customers";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, SearchInput, Segmented, Select, Table, Tabs, Td, Textarea } from "@/components/ui";
 import { StatCard, TableSkeleton } from "@/brand/ui-kit";
 import { drugName, fmtDate, fmtDateTime, fmtMoney, fmtNum } from "@/lib/format";
@@ -36,6 +37,7 @@ function CustomerForm({ open, onClose, edit, onSaved }: { open: boolean; onClose
         <Field label={t("cus.weight")}>{(id) => <Input id={id} inputMode="decimal" {...bind("weightKg")} />}</Field>
         <Field label={t("cus.address")} className="sm:col-span-2">{(id) => <Input id={id} {...bind("address")} />}</Field>
         {!edit && <Field label={t("cus.nationalId")}>{(id) => <Input id={id} inputMode="numeric" dir="ltr" pattern="\d{14}" {...bind("nationalId")} />}</Field>}
+        {!edit && <PossibleExistingCustomers form={{ displayName: f.displayName, phone: f.phone, nationalId: f.nationalId, dateOfBirth: f.dateOfBirth, gender: f.gender }} />}
         <Field label={t("cus.allergies")} hint={t("cus.allergiesHint")} className="sm:col-span-2">{(id) => <Input id={id} {...bind("allergies")} />}</Field>
         <Field label={t("cus.conditions")} hint={t("cus.conditionsHint")} className="sm:col-span-2">{(id) => <Input id={id} {...bind("chronicConditions")} />}</Field>
         <Field label={t("cus.medicalNotes")} className="sm:col-span-2">{(id) => <Textarea id={id} {...bind("medicalNotes")} />}</Field>
