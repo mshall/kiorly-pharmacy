@@ -2,7 +2,7 @@ import { marketToday } from "../../common/dates";
 import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
-import { DomainError, notFound } from "../../common/errors";
+import { DomainError, badRequest, notFound } from "../../common/errors";
 import { D, money, round2, sum } from "../../common/money";
 import { StockLedger } from "../inventory/stock-ledger.service";
 import { PriceService } from "../catalogue/price.service";
@@ -34,6 +34,7 @@ export class PosService {
 
   /** KPPOS01 lookup by barcode / name: drug + price + FEFO lot + availability + substitutes when short. */
   async lookup(user: AuthUser, branchId: string, code: string) {
+    if (typeof code !== "string" || !code.trim()) throw badRequest("LOOKUP_CODE_REQUIRED", "code is required"); // a missing code was a 500 (found by the E03 route sweep)
     const c = code.trim();
     const drug = await this.prisma.drug.findFirst({ where: { active: true, OR: [{ orgId: null }, { orgId: user.orgId }], AND: [{ OR: [{ gtin: c }, { gtin: c.padStart(14, "0") }, { gtin: c.replace(/^0+/, "") }] }] } });
     if (!drug) return { found: false as const };
