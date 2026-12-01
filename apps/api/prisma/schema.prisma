@@ -2608,3 +2608,21 @@ model PriceChangeRequest {
 
   @@index([orgId, state])
 }
+
+/// E07 layered configuration (org and branch levels; global defaults and locks live in code). Resolution: @kiorex/engines configResolver.
+model ConfigEntry {
+  id        String   @id @default(cuid())
+  orgId     String
+  key       String
+  /// org | branch
+  level     String
+  /// the org id or the branch id
+  scope     String
+  value     Json
+  lock      Boolean  @default(false)
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([orgId, key, level, scope])
+  @@index([orgId, key])
+}

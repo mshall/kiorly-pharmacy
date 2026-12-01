@@ -3,6 +3,7 @@ import { AuthModule } from "./auth/auth.module";
 import { ApprovalModule } from "./auth/approval.module";
 import { AuditModule } from "./audit/audit.module";
 import { OutboxModule } from "./outbox/outbox.module";
+import { LayeredConfigModule } from "./modules/config/config.module";
 import { ObservabilityModule } from "./modules/observability/observability.module";
 import { KernelAdapterModule } from "./kernel-adapter/kernel-adapter.module";
 import { PlatformModule } from "./platform/platform.module";
@@ -40,7 +41,7 @@ import { PlanPricesModule } from "./plan-prices/plan-prices.module";
 
 @Module({
   imports: [
-    PrismaModule, HooksModule, AuditModule, OutboxModule, ObservabilityModule, KernelAdapterModule, PlatformModule, FeatureFlagsModule, AuthModule, MobileModule, ApprovalModule, HealthModule, TenancyModule,
+    PrismaModule, HooksModule, AuditModule, OutboxModule, ObservabilityModule, LayeredConfigModule, KernelAdapterModule, PlatformModule, FeatureFlagsModule, AuthModule, MobileModule, ApprovalModule, HealthModule, TenancyModule,
     CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule,
   ],
 })
