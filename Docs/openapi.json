@@ -4697,6 +4697,25 @@
         ]
       }
     },
+    "/api/v1/prescriptions/needs-review": {
+      "get": {
+        "operationId": "PrescriptionsController_needsReview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "prescriptions"
+        ]
+      }
+    },
     "/api/v1/prescriptions/partial": {
       "get": {
         "operationId": "PrescriptionsController_partial",
@@ -5125,6 +5144,44 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/TransferOutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "prescriptions"
+        ]
+      }
+    },
+    "/api/v1/prescriptions/{id}/review/resolve": {
+      "post": {
+        "operationId": "PrescriptionsController_resolveReview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveReviewDto"
               }
             }
           }
@@ -5595,6 +5652,44 @@
         },
         "responses": {
           "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dispensing"
+        ]
+      }
+    },
+    "/api/v1/dispensings/{id}/recipient": {
+      "put": {
+        "operationId": "DispensingController_recipient",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
             "description": ""
           }
         },
@@ -6864,6 +6959,30 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RxValidateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "marketplace-v1"
+        ]
+      }
+    },
+    "/marketplace/v1/erx/handoff-state": {
+      "post": {
+        "operationId": "MarketplaceMachineController_erxHandoffState",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffStateDto"
               }
             }
           }
@@ -8599,6 +8718,136 @@
         ]
       }
     },
+    "/api/v1/purchasing/po-approval-policy": {
+      "get": {
+        "operationId": "PurchasingController_poPolicy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      },
+      "put": {
+        "operationId": "PurchasingController_poPolicySet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchasing/purchase-orders/{id}/approvals": {
+      "get": {
+        "operationId": "PurchasingController_poApprovals",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchasing/purchase-orders/{id}/approve": {
+      "post": {
+        "operationId": "PurchasingController_poApprove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchasing/purchase-orders/{id}/match": {
+      "get": {
+        "operationId": "PurchasingController_poMatch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
     "/api/v1/purchasing/purchase-orders/{id}/print.html": {
       "get": {
         "operationId": "PurchasingController_poPrint",
@@ -9366,6 +9615,35 @@
         ]
       }
     },
+    "/api/v1/customers/identity/match": {
+      "post": {
+        "operationId": "CustomersController_identityMatch",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityMatchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customers"
+        ]
+      }
+    },
     "/api/v1/customers/duplicates": {
       "get": {
         "operationId": "CustomersController_duplicates",
@@ -9802,6 +10080,92 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MergeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/v1/customers/identity/passport/redeem": {
+      "post": {
+        "operationId": "PassportScanController_redeem",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/v1/customers/identity/passport/approvals/{id}": {
+      "get": {
+        "operationId": "PassportScanController_approval",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "customers"
+        ]
+      }
+    },
+    "/api/v1/customers/identity/passport/confirm": {
+      "post": {
+        "operationId": "PassportScanController_confirm",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmDto"
               }
             }
           }
@@ -10717,6 +11081,10 @@
         "type": "object",
         "properties": {}
       },
+      "ResolveReviewDto": {
+        "type": "object",
+        "properties": {}
+      },
       "RejectDto": {
         "type": "object",
         "properties": {}
@@ -10750,6 +11118,10 @@
         "properties": {}
       },
       "ControlledIdDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RecipientDto": {
         "type": "object",
         "properties": {}
       },
@@ -10825,6 +11197,10 @@
         "type": "object",
         "properties": {}
       },
+      "HandoffStateDto": {
+        "type": "object",
+        "properties": {}
+      },
       "TermsDto": {
         "type": "object",
         "properties": {}
@@ -10897,6 +11273,10 @@
         "type": "object",
         "properties": {}
       },
+      "IdentityMatchDto": {
+        "type": "object",
+        "properties": {}
+      },
       "CustomerPatchDto": {
         "type": "object",
         "properties": {}
@@ -10922,6 +11302,14 @@
         "properties": {}
       },
       "MergeDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RedeemDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ConfirmDto": {
         "type": "object",
         "properties": {}
       },
