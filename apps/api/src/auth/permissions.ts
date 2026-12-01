@@ -24,6 +24,8 @@ export const PERMISSIONS = [
   "catalogue.reset",
   /** E46: list failed and dead-lettered inbound events and replay them (owner only by default). */
   "inbox.replay",
+  /** E48: seal and verify the audit hash chain (owner only by default). */
+  "audit.verify",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -46,7 +48,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<Permission>> = {
   CASHIER: new Set<Permission>(["catalogue.read", "inventory.read", "pos.sell", "pos.shift", "customer.credit", "rx.read", "dispense.create", "dispense.complete", "customer.read", "customer.write", "pos.cash_drawer", "notifications.read"]),
   ASSISTANT: new Set<Permission>(["catalogue.read", "inventory.read", "inventory.receive", "inventory.count", "pos.sell", "pos.shift", "customer.credit", "customer.read", "customer.write", "rx.read", "rx.intake", "dispense.create", "dispense.complete", "notifications.read"]),
   /** Branch manager approves negative stock, refunds, count variances. Not a dispensing signer unless also licensed (service check). */
-  BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "roles.manage", "safety.kb.manage", "safety.rule.approve", "catalogue.reset", "inbox.replay"),
+  BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "roles.manage", "safety.kb.manage", "safety.rule.approve", "catalogue.reset", "inbox.replay", "audit.verify"),
   CHAIN_OPS: new Set<Permission>([
     "catalogue.read", "catalogue.write", "price.write", "inventory.read", "inventory.transfer", "supplier.read", "supplier.write", "po.write",
     "reports.read", "forecast.read", "settings.read", "orders.read", "audit.read", "customer.read", "promo.manage", "finance.read", "expense.read", "notifications.read",

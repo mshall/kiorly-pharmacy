@@ -2567,3 +2567,20 @@ model ClinicalRuleVersion {
   @@unique([ruleId, version])
   @@index([orgId, state])
 }
+
+/// E48: sealed checkpoints over the append-only AuditLog. Each one commits to the hash chain of every audit row of the org up to (upToAt, upToId)
+/// and to the previous checkpoint's hash, so a changed, removed or back-dated row inside a sealed range is detectable. Append-only at DB level.
+model AuditChainCheckpoint {
+  id            String   @id @default(cuid())
+  orgId         String
+  seq           Int
+  upToAt        DateTime
+  upToId        String
+  rowCount      Int
+  chainHash     String
+  prevChainHash String
+  createdBy     String?
+  createdAt     DateTime @default(now())
+
+  @@unique([orgId, seq])
+}
