@@ -1,6 +1,6 @@
 # eRx P0 in Kiorly Pharmacy (P0-3, P0-5, P0-6), 29 Nov 2026
 
-Not deployed. Backlog: `_docs/erx/ERX_BACKLOG.md`. Contracts 1.15.0 vendored (`vendor/kiorex-contracts-1.15.0.tgz`, same file as kiorex-platform; `apps/api/package.json` and the lockfile point at it).
+Not deployed. Backlog: `_docs/erx/ERX_STATUS.md`. Contracts 1.15.0 vendored (`vendor/kiorex-contracts-1.15.0.tgz`, same file as kiorex-platform; `apps/api/package.json` and the lockfile point at it).
 
 ## P0-3 Race-free line balance
 - Draft (`DispensingService.create`): inside the transaction the Rx lines are locked `FOR UPDATE` (ordered by id) and the committed remaining balance is re-checked, summed per line (two items bound to one line count together).
