@@ -389,9 +389,13 @@ Kiorly Pharmacy (NestJS, Prisma, React).
 | Audit tamper-evidence (E48) | **BUILT**: sealed hash-chain checkpoints over the append-only audit log, `POST /audit/seal`, `GET /audit/verify` (permission `audit.verify`, owner); detects changed, removed and back-dated rows in sealed ranges; rows after the last seal are reported as unsealed; no scheduled seal yet |
 | SLO and burn-rate alert (E50) | **BUILT**: process-local request stats middleware, `GET /ops/slo` (`audit.read`), multi-window burn-rate from `@kiorex/engines`; this process only, one hour, not fleet availability; no alert delivery or OpenTelemetry |
 | Policy parity (E02) | **BUILT** as tests only: live RBAC compared with the `@kiorex/engines` policy for every role x permission (and overrides, cross-tenant), plus a route inventory that fails when a new route has neither `@Public` nor `@Perm`; 41 signed-in-only routes are pinned, not re-audited. The live RBAC is not replaced |
+| Price-list approval (E24) | **BUILT**, **OFF** by default (per-org policy `PUT /catalogue/price-approvals/policy`, permission `price.approve`); when on, `POST /catalogue/prices/bulk` parks the change, a different approver applies it, the requester never can; additive migration |
+| Idempotency under concurrent duplicates (E25) | **BUILT** as tests: 25 concurrent Kiorex order deliveries, 20 concurrent offline syncs and a 90-request POS storm create exactly one effect each; local single-process Postgres, not a real-environment load test |
+| Layered configuration (E07) | **BUILT**, nothing reads it yet: `GET/PUT/DELETE /config/...`, global (code, lockable) > org > branch via `@kiorex/engines` configResolver, 4 registered keys, additive table |
+| Consent parity (E19) | **BUILT** as a parity test only: Pharmacy `ConsentService` decisions equal the engine `ConsentLedger` for grant, revoke, expiry, purpose and tenant separation; no new sharing path was added |
 | Containers | API image and web image run as a non-root user (web: nginx-unprivileged, port 8080); built and run locally |
-| Deployment state | kx-test runs API image `edb52c8` (1 Dec 2026, additive migration `po_approval_tiers`); not deployed anywhere else |
-| Tests (last reported) | unit 399, e2e 378 (1 Dec 2026, local throwaway Postgres); web 112 (30 Nov). None of the seven P0 engine changes above is deployed to kx-test yet |
+| Deployment state | kx-test runs API image `47d2696` (1 Dec 2026, additive migrations through `config_entries`, healthy); not deployed anywhere else |
+| Tests (last reported) | unit 399, e2e 389 (1 Dec 2026, local throwaway Postgres); web 112 (30 Nov). The engine changes above are on kx-test with every new flag and policy OFF; not exercised signed in |
 
 Run and test: see the sections above.
 
