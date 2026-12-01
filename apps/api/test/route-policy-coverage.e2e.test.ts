@@ -2,12 +2,14 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DiscoveryService, MetadataScanner, Reflector, ModulesContainer } from "@nestjs/core";
 import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
+import { routePolicy } from "@kiorex/engines/testkit";
 import { IS_PUBLIC, REQUIRES_PERM } from "../src/auth/decorators";
 import { bootApp, type TestApp } from "./helpers";
 
 /**
  * E02 default-deny at the route level: every HTTP handler is either explicitly @Public (own authentication) or demands @Perm(...). Handlers that
  * only need a signed-in user must be on the reviewed list below, so a new route can never silently become "any logged-in user may call it".
+ * The audit is @kiorex/engines/testkit routePolicy (with its Nest adapter, framework symbols injected); this file keeps only the reviewed list.
  */
 const AUTH_ONLY = new Set<string>([
   // PINNED snapshot of the handlers that today need only a signed-in user (self-service, mobile device and inbox, setup wizard, growth links, flag view).
@@ -62,23 +64,11 @@ describe("E02 route policy coverage (default deny)", () => {
   after(async () => { await t.close(); });
 
   it("every route is @Public, @Perm-protected or on the reviewed signed-in-only list", () => {
-    const reflector = t.app.get(Reflector), scanner = new MetadataScanner();
-    const found: string[] = []; let total = 0, pub = 0, perm = 0;
-    for (const w of new DiscoveryService(t.app.get(ModulesContainer)).getControllers()) {
-      const inst = w.instance as Record<string, unknown> | null; const cls = w.metatype; if (!inst || !cls) continue;
-      const base = String(Reflect.getMetadata(PATH_METADATA, cls) ?? "");
-      for (const name of scanner.getAllMethodNames(Object.getPrototypeOf(inst))) {
-        const fn = (inst as Record<string, (...a: unknown[]) => unknown>)[name]!;
-        if (Reflect.getMetadata(METHOD_METADATA, fn) === undefined) continue;
-        total++;
-        const isPublic = reflector.getAllAndOverride<boolean>(IS_PUBLIC, [fn, cls]);
-        const need = reflector.getAllAndOverride<string[] | undefined>(REQUIRES_PERM, [fn, cls]);
-        if (isPublic) pub++; else if (need?.length) perm++; else found.push(`${cls.name}.${name} [${base}/${String(Reflect.getMetadata(PATH_METADATA, fn))}]`);
-      }
-    }
-    console.log(`E02 routes=${total} public=${pub} perm=${perm} signed-in-only=${found.length}`);
-    assert.ok(total > 300);
-    const unreviewed = found.filter((x) => !AUTH_ONLY.has(x.split(" ")[0]!));
-    assert.deepEqual(unreviewed, [], `routes with neither @Public nor @Perm (add @Perm, or review and list them):\n${unreviewed.join("\n")}`);
+    const routes = routePolicy.collectNestRoutes({ DiscoveryService, MetadataScanner, Reflector, ModulesContainer, METHOD_METADATA, PATH_METADATA } as never, t.app as never, { IS_PUBLIC, REQUIRES_PERM });
+    const r = routePolicy.auditRoutePolicies(routes, AUTH_ONLY);
+    console.log(`E02 routes=${r.total} public=${r.publicRoutes} perm=${r.permRoutes} signed-in-only=${r.signedInOnly.length}`);
+    assert.ok(r.total > 300);
+    assert.deepEqual(r.unreviewed, [], `routes with neither @Public nor @Perm (add @Perm, or review and list them):\n${r.unreviewed.join("\n")}`);
+    assert.deepEqual(r.staleReviewed, [], `reviewed handlers that no longer exist (prune the list):\n${r.staleReviewed.join("\n")}`);
   });
 });

@@ -1,6 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
+import { ledger as lg } from "@kiorex/engines/testkit";
 import { Prisma } from "../src/generated/prisma/client";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
@@ -11,6 +12,7 @@ import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixt
  *  I3 idempotent replays never double post (sequential and concurrent), and a replay returns the original.
  *  I4 limits hold under concurrency (credit limit, no overpayment, refunds never exceed the sale).
  *  I5 cash drawer: expected cash equals float + cash sales - cash refunds (+ collected credit), recomputed independently from rows.
+ * The invariants themselves (exact decimal sums, balance == entries, sign rules, limits, replay, cash drawer, payments cover) are @kiorex/engines/testkit ledger; this file supplies the money flows.
  */
 const D = (v: string | number | Prisma.Decimal) => new Prisma.Decimal(v);
 const two = (v: string | number | Prisma.Decimal) => D(v).decimalPlaces() <= 2;
@@ -33,10 +35,7 @@ describe("E31 ledger invariants (supplier ledger, customer credit, POS)", () => 
   const supplierBalanced = async (supplierId: string, label: string) => {
     const s = await t.prisma.supplier.findUniqueOrThrow({ where: { id: supplierId } });
     const entries = await t.prisma.supplierLedgerEntry.findMany({ where: { orgId: f.orgId, supplierId } });
-    const sum = entries.reduce((a, e) => a.plus(e.amount), D(0));
-    assert.ok(D(s.balance).eq(sum), `${label}: supplier balance ${s.balance} != sum of entries ${sum}`);
-    for (const e of entries) assert.ok(two(e.amount), `${label}: entry ${e.id} has more than 2 decimals`);
-    for (const e of entries) { if (e.type === "INVOICE") assert.ok(D(e.amount).gt(0)); else assert.ok(D(e.amount).lt(0), `${e.type} must reduce the payable`); }
+    lg.assertBalanceMatchesEntries(label, s.balance, entries, (type) => (type === "INVOICE" ? "positive" : "negative"));
     return s;
   };
   const newSupplier = async () => (await t.http.post("/api/v1/suppliers").set(owner()).send({ name: `Inv-${key()}`, phone: "010" })).body as { id: string };
@@ -96,11 +95,8 @@ describe("E31 ledger invariants (supplier ledger, customer credit, POS)", () => 
   const creditBalanced = async (accountId: string, limit: string, label: string) => {
     const a = await t.prisma.customerAccount.findUniqueOrThrow({ where: { id: accountId } });
     const entries = await t.prisma.customerCreditEntry.findMany({ where: { accountId } });
-    const sum = entries.reduce((x, e) => x.plus(e.amount), D(0));
-    assert.ok(D(a.balance).eq(sum), `${label}: credit balance ${a.balance} != sum of entries ${sum}`);
-    assert.ok(D(a.balance).gte(0), `${label}: balance below zero (${a.balance})`);
-    assert.ok(D(a.balance).lte(limit), `${label}: balance ${a.balance} above the limit ${limit}`);
-    for (const e of entries) assert.ok(two(e.amount));
+    lg.assertBalanceMatchesEntries(label, a.balance, entries);
+    lg.assertWithin(label, a.balance, "0", limit);
     return a;
   };
   const newCustomer = async (limit: string) => (await t.http.post("/api/v1/pos/customers").set(cashier()).send({ displayName: `Cust-${key()}`, creditLimit: limit })).body as { id: string };
@@ -162,8 +158,8 @@ describe("E31 ledger invariants (supplier ledger, customer credit, POS)", () => 
       assert.equal(r.status, 201, JSON.stringify(r.body));
       const sale = await t.prisma.sale.findUniqueOrThrow({ where: { id: r.body.sale.id }, include: { payments: true, lines: true } });
       assert.ok(D(sale.total).eq(total));
-      const paid = sale.payments.reduce((a, p) => a.plus(p.amount), D(0));
-      assert.ok(paid.gte(sale.total) && paid.minus(sale.total).lte(tip * 5), "payments cover the total; any excess is cash change only");
+      lg.assertPaymentsCover("sale", sale.total, sale.payments);
+      assert.ok(lg.cmp(lg.sum(sale.payments.map((p) => p.amount)), lg.sum([sale.total, String(tip * 5)])) <= 0, "any excess is cash change only");
       for (const v of [sale.total, sale.subtotal, sale.vatTotal, sale.discountTotal, ...sale.payments.map((p) => p.amount)]) { assert.ok(two(v)); assert.ok(D(v).gte(0)); }
       assert.ok(D(sale.subtotal).minus(sale.discountTotal).minus(sale.total).abs().lte("0.01"), "total == subtotal - discount (prices are VAT-inclusive; VAT is a line on the receipt, never added)");
       assert.ok(D(sale.vatTotal).lte(sale.total), "VAT is part of the total");
@@ -241,9 +237,9 @@ describe("E31 ledger invariants (supplier ledger, customer credit, POS)", () => 
     const line = await t.prisma.saleLine.findFirstOrThrow({ where: { saleId: a.body.sale.id } });
     assert.equal((await t.http.post(`/api/v1/pos/sales/${a.body.sale.id}/returns`).set(gc).send({ lines: [{ saleLineId: line.id, quantity: 1 }], reason: "customer returned", refundMethod: "CASH", approval: { email: g.users.manager.email, password: "Passw0rd!x" } })).status, 201);
     const z = (await t.http.get(`/api/v1/pos/shifts/${shift.id}/x-report`).set(gc)).body;
-    const cash = (await t.prisma.salePayment.findMany({ where: { sale: { shiftId: shift.id, status: { not: "VOIDED" } }, method: "CASH" } })).reduce((x, p) => x.plus(p.amount), D(0));
-    const refunds = (await t.prisma.saleReturn.findMany({ where: { sale: { shiftId: shift.id }, refundMethod: "CASH" } })).reduce((x, p) => x.plus(p.refund), D(0));
-    const expected = D("125.50").plus(cash).minus(refunds);
+    const cash = await t.prisma.salePayment.findMany({ where: { sale: { shiftId: shift.id, status: { not: "VOIDED" } }, method: "CASH" } });
+    const refunds = await t.prisma.saleReturn.findMany({ where: { sale: { shiftId: shift.id }, refundMethod: "CASH" } });
+    const expected = D(lg.expectedCash({ float: "125.50", cashSales: cash.map((p) => p.amount), cashRefunds: refunds.map((p) => p.refund) }));
     assert.ok(D(z.expectedCash).eq(expected), `expectedCash ${z.expectedCash} != ${expected}`);
     assert.ok(D(z.expectedCash).eq(D("125.50").plus(40).minus(10)));
     const close = await t.http.post(`/api/v1/pos/shifts/${shift.id}/close`).set(gc).send({ countedCash: "150.00" });

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { makerChecker } from "@kiorex/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
@@ -26,7 +27,8 @@ export class PriceApprovalService {
 
   async approve(u: AuthUser, id: string) {
     const r = await this.prisma.priceChangeRequest.findFirst({ where: { id, orgId: u.orgId } }); if (!r) throw notFound("Price change request", id);
-    if (r.requestedBy === u.userId) throw new DomainError("SELF_APPROVAL", "The requester cannot approve their own price change (maker-checker)", 403);
+    const verdict = makerChecker.decideMakerChecker({ state: r.state, makerId: r.requestedBy }, { id: u.userId, qualified: true }, "PENDING"); // permission price.approve is the qualification
+    if (!verdict.ok && verdict.code === "MAKER_CANNOT_CHECK") throw new DomainError("SELF_APPROVAL", "The requester cannot approve their own price change (maker-checker)", 403);
     const won = await this.prisma.priceChangeRequest.updateMany({ where: { id, orgId: u.orgId, state: "PENDING" }, data: { state: "APPROVED", decidedBy: u.userId, decidedAt: new Date() } });
     if (won.count !== 1) throw new DomainError("NOT_PENDING", "Only a pending request can be approved", 409);
     try { await this.prices.bulkUpdate(u.orgId, r.requestedBy, r.effectiveFrom, r.items as unknown as PriceUpdate[]); }

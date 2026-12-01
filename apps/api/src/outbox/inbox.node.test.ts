@@ -1,6 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { InboxService, defaultInboxRetry } from "./inbox.service";
+import { eventInbox } from "@kiorex/engines";
+import { InboxService } from "./inbox.service";
 import { PrismaService } from "../prisma/prisma.service";
 
 // Runs against a REAL Postgres: set INBOX_TEST_DATABASE_URL (throwaway DB with migrations applied). Skipped otherwise, never silently passed.
@@ -10,7 +11,7 @@ describe("InboxService (real Postgres)", { skip: url ? false : "INBOX_TEST_DATAB
   before(async () => { process.env.DATABASE_URL = url; prisma = new PrismaService(); await prisma.$connect(); await prisma.inboxEvent.deleteMany({}); inbox = new InboxService(prisma); });
   after(async () => { await prisma.$disconnect(); });
   const ev = (id: string) => ({ orgId: "o1", consumer: "c1", eventId: id, eventType: "T", payload: { a: 1 } });
-  const retry = { ...defaultInboxRetry(() => 0.5), baseMs: 10 };
+  const retry = { ...eventInbox.defaultRetry(() => 0.5), baseMs: 10 };
 
   it("applies once; a duplicate is ignored and the effect does not repeat", async () => {
     let effects = 0;

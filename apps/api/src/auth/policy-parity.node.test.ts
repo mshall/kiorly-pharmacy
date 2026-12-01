@@ -10,18 +10,16 @@ import type { StaffRole } from "../generated/prisma/client";
  * and that per-tenant overrides keep the engine and the live check in agreement (locked permissions and the OWNER cannot be changed).
  */
 const ROLES = Object.keys(ROLE_PERMISSIONS) as StaffRole[];
-const policiesFor = (perms: (r: StaffRole) => ReadonlySet<string>): policy.Policy[] =>
-  ROLES.map((r) => ({ id: `rbac:${r}`, effect: "ALLOW" as const, roles: [r], actions: [...perms(r)], resourceTypes: ["*"], conditions: ["SAME_TENANT" as const] }));
+const policiesFor = (perms: (r: StaffRole) => ReadonlySet<string>): policy.Policy[] => policy.policiesFromRoles(Object.fromEntries(ROLES.map((r) => [r, perms(r)])));
 const subject = (role: StaffRole, tenantId = "t1"): policy.Subject => ({ id: `u-${role}`, tenantId, roles: [role], attrs: {} });
 const res = (tenantId = "t1"): policy.Resource => ({ type: "any", tenantId });
 
 describe("E02 live RBAC == @kiorex/engines policy decisions", () => {
   const live = policiesFor((r) => ROLE_PERMISSIONS[r]);
 
-  it("every role x every permission: same decision as the live check", () => {
-    let n = 0;
-    for (const r of ROLES) for (const p of PERMISSIONS) { assert.equal(policy.decide(live, subject(r), p, res()).allowed, ROLE_PERMISSIONS[r].has(p), `${r} ${p}`); n++; }
-    assert.ok(n > 300);
+  it("every role x every permission: same decision as the live check (engine parityMismatches also proves cross-tenant denial and default deny)", () => {
+    assert.deepEqual(policy.parityMismatches(ROLE_PERMISSIONS, PERMISSIONS), []);
+    assert.ok(ROLES.length * PERMISSIONS.length > 300);
   });
   it("default deny: an unknown permission, an unknown role and an empty policy set are all denied", () => {
     for (const r of ROLES) assert.equal(policy.decide(live, subject(r), "made.up", res()).allowed, false);
