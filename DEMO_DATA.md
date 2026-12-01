@@ -23,7 +23,7 @@ npm run seed:demo -- --reset   # best-effort removal of demo sales/Rx/POs/Kiorex
 
 * **Ports:** the web dev port is configurable and defaults to **5192** (`PHARMACY_WEB_PORT=<port> npm run dev -w web`; API origin override: `PHARMACY_API_ORIGIN`). It used to be 5190, which is the Kiorly Clinic *main* checkout's web port (and 5191 its docs port), so the Pharmacy and Lab webs now default to 5192 / 5193.
 * **No true reset:** global drugs, price history, stock lots and stock movements are append-only (DB rules); `--reset` cannot remove them (the "append-only delete" log lines are expected). For a full wipe recreate the `kiorly_pharmacy` database and run `seed` + `seed:all`.
-* Run beside Kiorex with `KIOREX_MODE=real` (see [Docs/RUNBOOK.md](Docs/RUNBOOK.md)); `up.sh` already does.
+* Run beside Kiorex with `KIOREX_MODE=real` (see [Docs/OPERATIONS.md](Docs/OPERATIONS.md)); `up.sh` already does.
 
 ## 3. Personas (web `/login`: e-mail + password; API `POST :3100/api/v1/auth/login`)
 

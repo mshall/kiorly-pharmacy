@@ -1,9 +1,23 @@
-# Kiorly Pharmacy test guide (DEV ONLY)
+# Testing guide
+
+How to run, seed and test. Synthetic data index: TEST_DATA.md.
+
+> Consolidated 1 Dec 2026 from 1 documents; the earlier files stay in git history. Status labels are unchanged.
+
+## Contents
+
+1. Kiorly Pharmacy test guide (DEV ONLY)
+
+---
+
+## Kiorly Pharmacy test guide (DEV ONLY)
+
+_Former file: `Docs/TESTING.md`_
 
 > **DEV ONLY / synthetic.** All names, phones, e-mails, passwords, OTPs and TOTP seeds below are fake values for the local stack; they are refused when `NODE_ENV=production`; the web app shows no test-user panel or demo hints in any build. Providers are mocked (dev inbox / logs, PSP `sandbox-fake`, video `mock`). No tax-authority integration.
-> This guide is the repo's slice of the workspace guide `TEST_GUIDE.md` (parent folder `kiorex-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
+> This guide is the repo's slice of the workspace guide `TESTING.md` (parent folder `kiorex-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
 
-## Run the stack and seed it
+### Run the stack and seed it
 
 ```bash
 # from the workspace root (kiorex-v2/): Postgres :5433 + the five APIs (Passport :4400, Kiorly :3010, Kiorex :4000, Pharmacy :3100, Lab :3200)
@@ -21,17 +35,17 @@ cd apps/web && npm run check:dev-test-users
 
 URL: http://localhost:5192/login (API http://localhost:3100/api/v1).
 
-## No test users in the UI
+### No test users in the UI
 
 The web app shows no test-user panel, demo credentials or hints in any build. Sign in by typing a seeded e-mail and password from the Test users section below (or via the API); `scripts/check-no-dev-test-users.mjs` (also `src/lib/no-demo-ui.node.test.ts`) asserts none of them is in the production or development bundle.
 
-## Test users: 3.4 Kiorly Pharmacy web (:5192, password `Demo@12345`, all `@demo.kiorly.local`)
+### Test users: 3.4 Kiorly Pharmacy web (:5192, password `Demo@12345`, all `@demo.kiorly.local`)
 
 Chain "Kiorly Demo Pharmacy" (Enterprise, Kiorex orders on): `owner@`, `pharmacist@` (can sign off), `pharmacist2@` (witness), `manager@`, `cashier@`, `assistant@`, `chain@`. Solo "Kiorly Solo Pharmacy" (Pro, no Kiorex): `solo.owner@`, `solo.pharmacist@`, `solo.manager@`, `solo.cashier@`, `solo.assistant@`. "Kiorly Corner Pharmacy" (Lite = Basic): `owner.basic@`, `pharmacist.basic@`, `cashier.basic@`. All 15 verified.
 
-## Flows
+### Flows
 
-### 4.6 Kiorly Pharmacy (PH1-PH8)
+#### 4.6 Kiorly Pharmacy (PH1-PH8)
 
 http://localhost:5192/login.
 
