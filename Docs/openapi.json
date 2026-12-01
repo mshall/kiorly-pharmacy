@@ -134,6 +134,25 @@
         ]
       }
     },
+    "/api/v1/ops/slo": {
+      "get": {
+        "operationId": "ObservabilityController_slo",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "observability"
+        ]
+      }
+    },
     "/api/v1/consents": {
       "get": {
         "operationId": "ConsentController_list",

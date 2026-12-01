@@ -5,6 +5,7 @@ import { applyHttpHardening, swaggerEnabled } from "./common/http-hardening";
 import { AllExceptionsFilter } from "./common/db-error.filter";
 import "./common/decimal-json";
 import { apiPrefix } from "./config/runtime-env";
+import { apiStats } from "./modules/observability/api-stats";
 
 /** Application prefix: API_PREFIX (default api/v1). Machine API outside the prefix (same convention as Kiorly's marketplace API). */
 export const PREFIX_EXCLUDES = ["marketplace/v1/(.*)"];
@@ -13,6 +14,12 @@ export const PREFIX_EXCLUDES = ["marketplace/v1/(.*)"];
 export function configureApp(app: INestApplication): void {
   applyHttpHardening(app); // security headers, no X-Powered-By, trust-proxy hops
   app.setGlobalPrefix(apiPrefix(), { exclude: PREFIX_EXCLUDES });
+  // E50: process-local request statistics (count, 5xx, latency per route class, in memory, one hour); nothing identifying is kept
+  app.use((req: { method: string; originalUrl?: string; url: string }, res: { statusCode: number; on: (e: string, f: () => void) => void }, next: () => void) => {
+    const t0 = process.hrtime.bigint();
+    res.on("finish", () => apiStats.record(req.method, req.originalUrl ?? req.url, res.statusCode, Number(process.hrtime.bigint() - t0) / 1e6));
+    next();
+  });
   // supplier-file uploads (CSV or XLSX) arrive as raw bytes; the JSON parser keeps its default bound
   (app as unknown as { useBodyParser?: (t: string, o: object) => void }).useBodyParser?.("raw", { type: "application/octet-stream", limit: "20mb" });
   app.useGlobalPipes(new RejectNulBytesPipe(), new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
