@@ -1372,6 +1372,146 @@
         ]
       }
     },
+    "/api/v1/catalogue/price-approvals/policy": {
+      "get": {
+        "operationId": "PriceApprovalController_policy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      },
+      "put": {
+        "operationId": "PriceApprovalController_setPolicy",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/price-approvals": {
+      "get": {
+        "operationId": "PriceApprovalController_list",
+        "parameters": [
+          {
+            "name": "state",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/price-approvals/{id}/approve": {
+      "post": {
+        "operationId": "PriceApprovalController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/api/v1/catalogue/price-approvals/{id}/reject": {
+      "post": {
+        "operationId": "PriceApprovalController_reject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
     "/api/v1/catalogue/reference/status": {
       "get": {
         "operationId": "ReferenceController_status",
@@ -11158,6 +11298,14 @@
         "type": "object",
         "properties": {}
       },
+      "PolicyDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RejectDto": {
+        "type": "object",
+        "properties": {}
+      },
       "AdoptDto": {
         "type": "object",
         "properties": {}
@@ -11187,10 +11335,6 @@
         "properties": {}
       },
       "TempDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "PolicyDto": {
         "type": "object",
         "properties": {}
       },
@@ -11359,10 +11503,6 @@
         "properties": {}
       },
       "ResolveReviewDto": {
-        "type": "object",
-        "properties": {}
-      },
-      "RejectDto": {
         "type": "object",
         "properties": {}
       },

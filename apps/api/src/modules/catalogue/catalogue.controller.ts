@@ -7,6 +7,7 @@ import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { CatalogueService } from "./catalogue.service";
 import { PriceService } from "./price.service";
+import { PriceApprovalService } from "./price-approval.service";
 import { pageArgs } from "../../common/pagination";
 import { resolveBranchId } from "../../common/branch-scope";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -84,6 +85,7 @@ export class CatalogueController {
   constructor(
     @Inject(CatalogueService) private readonly svc: CatalogueService,
     @Inject(PriceService) private readonly prices: PriceService,
+    @Inject(PriceApprovalService) private readonly priceApproval: PriceApprovalService,
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(KERNEL.marketPacks) private readonly packs: MarketPackPort,
   ) {}
@@ -143,7 +145,11 @@ export class CatalogueController {
 
   @Post("prices/bulk")
   @Perm("price.write")
-  bulk(@CurrentUser() u: AuthUser, @Body() dto: BulkPriceDto) { return this.prices.bulkUpdate(u.orgId, u.userId, new Date(dto.effectiveFrom), dto.items); }
+  async bulk(@CurrentUser() u: AuthUser, @Body() dto: BulkPriceDto) {
+    // E24: when the org turned price approval on, the change waits for a second person; off (default) = applied at once, exactly as before
+    if ((await this.priceApproval.policy(u.orgId)).enabled) { const r = await this.priceApproval.request(u, new Date(dto.effectiveFrom), dto.items); return { pending: true, requestId: r.id, updated: 0 }; }
+    return this.prices.bulkUpdate(u.orgId, u.userId, new Date(dto.effectiveFrom), dto.items);
+  }
 
   @Get("labels")
   @Perm("catalogue.read")

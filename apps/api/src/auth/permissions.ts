@@ -26,6 +26,8 @@ export const PERMISSIONS = [
   "inbox.replay",
   /** E48: seal and verify the audit hash chain (owner only by default). */
   "audit.verify",
+  /** E24: approve a pending price-book change made by someone else (owner and branch manager by default). */
+  "price.approve",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

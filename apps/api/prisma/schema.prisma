@@ -2584,3 +2584,27 @@ model AuditChainCheckpoint {
 
   @@unique([orgId, seq])
 }
+
+/// E24 price-list approval: per-org policy (OFF by default) and the pending change requests it creates.
+model PriceApprovalPolicy {
+  orgId     String   @id
+  enabled   Boolean  @default(false)
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+/// A bulk price change waiting for a second person. PENDING -> APPROVED (applied to the price book) or REJECTED. The requester never approves.
+model PriceChangeRequest {
+  id            String    @id @default(cuid())
+  orgId         String
+  effectiveFrom DateTime
+  items         Json
+  state         String    @default("PENDING")
+  requestedBy   String
+  decidedBy     String?
+  decidedAt     DateTime?
+  note          String?
+  createdAt     DateTime  @default(now())
+
+  @@index([orgId, state])
+}
