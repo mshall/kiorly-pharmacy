@@ -2499,3 +2499,23 @@ model CatalogueImportRun {
   @@unique([orgId, idempotencyKey])
   @@index([orgId, startedAt])
 }
+
+/// Inbound-event inbox (ADR-096 G-02, platform/engines/event-inbox.ts): idempotent consumer + retry + dead-letter. Additive; nothing uses it until a flow opts in.
+model InboxEvent {
+  id            String   @id @default(cuid())
+  orgId         String
+  consumer      String
+  eventId       String
+  eventType     String
+  state         String   @default("FAILED") // PROCESSED | FAILED | DEAD
+  attempts      Int      @default(0)
+  nextAttemptAt DateTime @default(now())
+  lastError     String?
+  payload       Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([consumer, eventId])
+  @@index([orgId, state])
+  @@index([state, nextAttemptAt])
+}
