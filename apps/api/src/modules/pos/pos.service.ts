@@ -80,6 +80,11 @@ export class PosService {
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: sale.lines.map((l) => l.drugId) } } });
     const dm = new Map(drugs.map((d) => [d.id, d]));
     const result = await this.prisma.$transaction(async (tx) => {
+      // E31: serialise returns of one sale; the pre-transaction snapshot above can be stale when two returns race (found by the ledger invariants suite)
+      await tx.$queryRaw`SELECT id FROM "Sale" WHERE id = ${saleId} AND "orgId" = ${user.orgId} FOR UPDATE`;
+      const locked = await tx.sale.findFirstOrThrow({ where: { id: saleId, orgId: user.orgId }, select: { status: true, returns: true } });
+      if (locked.status === "VOIDED" || locked.status === "RETURNED") throw new DomainError("SALE_NOT_RETURNABLE", `Sale is ${locked.status}`, 409);
+      sale.returns = locked.returns;
       let refundTotal = D(0);
       for (const rl of input.lines) {
         const line = sale.lines.find((l) => l.id === rl.saleLineId);
@@ -125,6 +130,10 @@ export class PosService {
     if (sale.status !== "COMPLETED") throw new DomainError("SALE_NOT_VOIDABLE", `Sale is ${sale.status}`, 409);
     if (sale.dispensingId) throw new DomainError("DISPENSED_SALE", "A dispensed Rx sale cannot be voided; dispensing is a regulated record", 409);
     await this.prisma.$transaction(async (tx) => {
+      // E31: only one void may win; the status read above is outside the transaction (found by the ledger invariants suite)
+      await tx.$queryRaw`SELECT id FROM "Sale" WHERE id = ${saleId} AND "orgId" = ${user.orgId} FOR UPDATE`;
+      const cur = await tx.sale.findFirstOrThrow({ where: { id: saleId, orgId: user.orgId }, select: { status: true } });
+      if (cur.status !== "COMPLETED") throw new DomainError("SALE_NOT_VOIDABLE", `Sale is ${cur.status}`, 409);
       for (const l of sale.lines) await this.ledger.post(tx, { orgId: user.orgId, branchId: sale.branchId, lotId: l.lotId, type: "RETURN_FROM_CUSTOMER", quantity: l.quantity, performedBy: user.userId, reason: `Void: ${reason}`, refType: "SaleVoid", refId: sale.id });
       await tx.sale.update({ where: { id: saleId }, data: { status: "VOIDED", voidedBy: approvedBy, voidReason: reason, voidedAt: new Date() } });
       const credit = sum(sale.payments.filter((p) => p.method === "CUSTOMER_CREDIT").map((p) => p.amount));
