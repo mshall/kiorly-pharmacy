@@ -1,12 +1,13 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Param, Post, Put, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { IsIn, IsNumberString, IsOptional, IsString, MinLength } from "class-validator";
+import { IsBoolean, IsIn, IsNumberString, IsOptional, IsString, MinLength } from "class-validator";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import { pageArgs } from "../../common/pagination";
 import { ClinicalKnowledge, LocalClinicalKnowledge } from "./knowledge";
+import { SafetyRuleApprovalService } from "./safety-rule-approval.service";
 import { DOSE_RULES, HEPATIC_RULES, LACTATION_RULES, PREGNANCY_RULES, RENAL_RULES } from "./clinical-dataset";
 import { INTERACTION_RULES } from "../prescriptions/safety/interaction-dataset";
 
@@ -23,11 +24,21 @@ class RuleDto {
   @IsOptional() @IsIn(["A", "B", "C", "D", "X"]) category?: string;
 }
 
+class PolicyDto { @IsBoolean() approvalRequired!: boolean; }
+class VersionDto {
+  @IsOptional() @IsIn(["MINOR", "MODERATE", "MAJOR", "CONTRAINDICATED"]) severity?: string;
+  @IsOptional() @IsString() @MinLength(3) note?: string;
+  @IsOptional() @IsNumberString() maxDailyMg?: string;
+  @IsOptional() @IsNumberString() maxSingleMg?: string;
+  @IsOptional() @IsNumberString() pediatricMaxMgPerKg?: string;
+  @IsOptional() @IsIn(["A", "B", "C", "D", "X"]) category?: string;
+}
+
 @ApiTags("clinical")
 @ApiBearerAuth()
 @Controller("clinical")
 export class ClinicalController {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(ClinicalKnowledge) private readonly kb: ClinicalKnowledge, @Inject(LocalClinicalKnowledge) private readonly local: LocalClinicalKnowledge) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(ClinicalKnowledge) private readonly kb: ClinicalKnowledge, @Inject(LocalClinicalKnowledge) private readonly local: LocalClinicalKnowledge, @Inject(SafetyRuleApprovalService) private readonly approvals: SafetyRuleApprovalService) {}
 
   /** Knowledge base overview: adapter mode + the merged rules (built-in starter set, global seed rows and this tenant's own). */
   @Get("kb") @Perm("rx.read")
@@ -51,6 +62,7 @@ export class ClinicalController {
     const key = `${d.kind.toLowerCase()}:${[ing, b].filter(Boolean).sort().join("|")}:org:${u.orgId}`;
     if (await this.prisma.clinicalRule.findUnique({ where: { key } })) throw conflict("RULE_EXISTS", "This tenant already has a rule for this entry; remove it first");
     const r = await this.prisma.clinicalRule.create({ data: { orgId: u.orgId, key, kind: d.kind, ingredient: ing, ingredientB: b, severity: d.severity ?? "MODERATE", note: d.note, maxDailyMg: d.maxDailyMg, maxSingleMg: d.maxSingleMg, pediatricMaxMgPerKg: d.pediatricMaxMgPerKg, category: d.category, source: "tenant", createdBy: u.userId } });
+    if ((await this.approvals.policy(u.orgId)).approvalRequired) await this.approvals.draftFirstVersion(u, r as never); // E22: silent until a pharmacist (not the author) approves version 1
     this.local.invalidate(u.orgId);
     await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "clinical.rule_add", entityType: "ClinicalRule", entityId: r.id, meta: { kind: d.kind, ingredient: ing } } });
     return r;
@@ -60,11 +72,26 @@ export class ClinicalController {
   async remove(@CurrentUser() u: AuthUser, @Param("id") id: string) {
     const r = await this.prisma.clinicalRule.findFirst({ where: { id, orgId: u.orgId } });
     if (!r) throw notFound("Rule", id);
+    await this.prisma.clinicalRuleVersion.deleteMany({ where: { ruleId: id, orgId: u.orgId } });
     await this.prisma.clinicalRule.delete({ where: { id } });
     this.local.invalidate(u.orgId);
     await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "clinical.rule_remove", entityType: "ClinicalRule", entityId: id } });
     return { ok: true };
   }
+
+  // ---- E22 rule approval (policy off by default; routes below answer 409 APPROVAL_NOT_ENABLED / behave as before while off)
+  @Get("kb/approval-policy") @Perm("rx.read")
+  approvalPolicy(@CurrentUser() u: AuthUser) { return this.approvals.policy(u.orgId); }
+  @Put("kb/approval-policy") @Perm("safety.rule.approve")
+  setApprovalPolicy(@CurrentUser() u: AuthUser, @Body() d: PolicyDto) { return this.approvals.setPolicy(u, d.approvalRequired); }
+  @Get("kb/versions") @Perm("rx.read")
+  versions(@CurrentUser() u: AuthUser, @Query() q: { state?: string; ruleId?: string }) { return this.approvals.list(u.orgId, q); }
+  @Post("kb/:id/versions") @Perm("safety.kb.manage")
+  propose(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: VersionDto) { return this.approvals.propose(u, id, d); }
+  @Post("kb/versions/:versionId/approve") @Perm("safety.rule.approve")
+  approveVersion(@CurrentUser() u: AuthUser, @Param("versionId") versionId: string) { return this.approvals.approve(u, versionId); }
+  @Post("kb/versions/:versionId/retire") @Perm("safety.rule.approve")
+  retireVersion(@CurrentUser() u: AuthUser, @Param("versionId") versionId: string) { return this.approvals.retire(u, versionId); }
 
   /** Review of pharmacist safety overrides (who overrode which check, why, when) — the audit trail the owner reviews. */
   @Get("overrides") @Perm("audit.read")

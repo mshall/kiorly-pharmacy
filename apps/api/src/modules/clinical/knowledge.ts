@@ -36,7 +36,12 @@ export class LocalClinicalKnowledge extends ClinicalKnowledge {
   async snapshot(orgId: string): Promise<ClinicalSnapshot> {
     const hit = this.cache.get(orgId);
     if (hit && Date.now() - hit.at < 30_000) return hit.snap;
-    const rows = await this.prisma.clinicalRule.findMany({ where: { active: true, OR: [{ orgId: null }, { orgId }] }, orderBy: [{ orgId: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }] });
+    let rows = await this.prisma.clinicalRule.findMany({ where: { active: true, OR: [{ orgId: null }, { orgId }] }, orderBy: [{ orgId: { sort: "asc", nulls: "first" } }, { createdAt: "asc" }] });
+    // E22: when the org turned rule approval on, a tenant rule fires only while it has an APPROVED version (policy off = unchanged behaviour)
+    if ((await this.prisma.safetyRulePolicy.findUnique({ where: { orgId } }))?.approvalRequired) {
+      const ok = new Set((await this.prisma.clinicalRuleVersion.findMany({ where: { orgId, state: "APPROVED" }, select: { ruleId: true } })).map((v) => v.ruleId));
+      rows = rows.filter((r) => r.orgId === null || ok.has(r.id));
+    }
     const snap: ClinicalSnapshot = { interactions: [...INTERACTION_RULES], dose: new Map(), pregnancy: new Map(), lactation: new Map(), renal: new Map(), hepatic: new Map() };
     for (const r of DOSE_RULES) snap.dose.set(r.ingredient, r);
     for (const r of PREGNANCY_RULES) snap.pregnancy.set(r.ingredient, r);

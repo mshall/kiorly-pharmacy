@@ -16,7 +16,7 @@ export const PERMISSIONS = [
   // standalone suite
   "customer.read", "customer.write", "customer.merge", "loyalty.manage",
   "prescriber.manage", "rx.refill", "rx.transfer",
-  "safety.kb.manage", "controlled.manage",
+  "safety.kb.manage", "safety.rule.approve", "controlled.manage",
   "promo.manage", "pos.discount_override", "pos.cash_drawer",
   "expense.read", "expense.write", "finance.read",
   "roles.manage", "data.import", "data.export", "notifications.read",
@@ -29,7 +29,7 @@ const ALL = new Set<Permission>(PERMISSIONS);
 const without = (...p: Permission[]) => new Set<Permission>(PERMISSIONS.filter((x) => !p.includes(x)));
 
 /** Safety-critical permissions: never overridable per tenant (ADR-025) — pharmacist sign-off stays licence-bound. */
-export const LOCKED_PERMISSIONS: readonly Permission[] = ["dispense.signoff", "controlled.read", "controlled.manage", "roles.manage", "staff.manage", "catalogue.reset"];
+export const LOCKED_PERMISSIONS: readonly Permission[] = ["safety.rule.approve", "dispense.signoff", "controlled.read", "controlled.manage", "roles.manage", "staff.manage", "catalogue.reset"];
 
 export const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<Permission>> = {
   OWNER: ALL,
@@ -37,14 +37,14 @@ export const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<Permission>> = {
   PHARMACIST: new Set<Permission>([
     "catalogue.read", "inventory.read", "inventory.receive", "inventory.adjust", "inventory.count", "inventory.quarantine",
     "recall.manage", "rx.read", "rx.intake", "rx.validate", "dispense.create", "dispense.signoff", "dispense.complete",
-    "controlled.read", "pos.sell", "pos.shift", "pos.refund_approve", "customer.credit", "supplier.read", "orders.read", "orders.respond",
+    "controlled.read", "safety.rule.approve", "pos.sell", "pos.shift", "pos.refund_approve", "customer.credit", "supplier.read", "orders.read", "orders.respond",
     "forecast.read", "reports.read",
     "customer.read", "customer.write", "rx.refill", "rx.transfer", "prescriber.manage", "controlled.manage", "pos.cash_drawer", "pos.discount_override", "promo.manage", "notifications.read", "expense.read", "finance.read",
   ]),
   CASHIER: new Set<Permission>(["catalogue.read", "inventory.read", "pos.sell", "pos.shift", "customer.credit", "rx.read", "dispense.create", "dispense.complete", "customer.read", "customer.write", "pos.cash_drawer", "notifications.read"]),
   ASSISTANT: new Set<Permission>(["catalogue.read", "inventory.read", "inventory.receive", "inventory.count", "pos.sell", "pos.shift", "customer.credit", "customer.read", "customer.write", "rx.read", "rx.intake", "dispense.create", "dispense.complete", "notifications.read"]),
   /** Branch manager approves negative stock, refunds, count variances. Not a dispensing signer unless also licensed (service check). */
-  BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "roles.manage", "safety.kb.manage", "catalogue.reset"),
+  BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "roles.manage", "safety.kb.manage", "safety.rule.approve", "catalogue.reset"),
   CHAIN_OPS: new Set<Permission>([
     "catalogue.read", "catalogue.write", "price.write", "inventory.read", "inventory.transfer", "supplier.read", "supplier.write", "po.write",
     "reports.read", "forecast.read", "settings.read", "orders.read", "audit.read", "customer.read", "promo.manage", "finance.read", "expense.read", "notifications.read",

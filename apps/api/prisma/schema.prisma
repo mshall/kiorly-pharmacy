@@ -2540,3 +2540,30 @@ model PurchaseOrderApproval {
   @@unique([purchaseOrderId, approverId])
   @@index([orgId, purchaseOrderId])
 }
+
+/// E22 clinical-safety rule approval. Per-org policy; OFF by default (every tenant rule fires exactly as before).
+model SafetyRulePolicy {
+  orgId            String   @id
+  approvalRequired Boolean  @default(false)
+  updatedBy        String?
+  updatedAt        DateTime @updatedAt
+}
+
+/// E22: one version of a tenant clinical rule. Only an APPROVED version lets the rule fire (when the org's policy is on).
+/// Maker-checker: the approver is never the author and must be a licensed pharmacist (clinical role).
+model ClinicalRuleVersion {
+  id         String    @id @default(cuid())
+  orgId      String
+  ruleId     String
+  version    Int
+  /// DRAFT | APPROVED | RETIRED
+  state      String    @default("DRAFT")
+  content    Json
+  author     String
+  approver   String?
+  approvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([ruleId, version])
+  @@index([orgId, state])
+}
