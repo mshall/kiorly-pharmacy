@@ -39,6 +39,54 @@
         ]
       }
     },
+    "/api/v1/ops/inbox": {
+      "get": {
+        "operationId": "InboxController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/inbox/replay": {
+      "post": {
+        "operationId": "InboxController_replay",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/consents": {
       "get": {
         "operationId": "ConsentController_list",
@@ -10980,6 +11028,10 @@
       }
     },
     "schemas": {
+      "ReplayDto": {
+        "type": "object",
+        "properties": {}
+      },
       "GrantDto": {
         "type": "object",
         "properties": {}

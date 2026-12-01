@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, HttpException, Inject, Param, Post, Put, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, IsNumberString, IsObject, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from "class-validator";
@@ -11,6 +11,8 @@ import { RequiresIntegrationGuard } from "../../tenancy/requires-integration.gua
 import { MarketplaceHmacGuard } from "./marketplace-hmac.guard";
 import { resolveBranchId } from "../../common/branch-scope";
 import { PrismaService } from "../../prisma/prisma.service";
+import { InboxService } from "../../outbox/inbox.service";
+import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 
 class SettingDto {
   @IsBoolean() optedIn!: boolean;
@@ -126,7 +128,7 @@ class CancelDto { @IsOptional() @IsString() reason?: string; }
 @RequiresFlag("pharmacy.kiorex_orders")
 @Controller("marketplace/v1")
 export class MarketplaceMachineController {
-  constructor(@Inject(MarketplaceService) private readonly svc: MarketplaceService, @Inject(CommissionRateService) private readonly rates: CommissionRateService) {}
+  constructor(@Inject(MarketplaceService) private readonly svc: MarketplaceService, @Inject(CommissionRateService) private readonly rates: CommissionRateService, @Inject(InboxService) private readonly inbox: InboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService) {}
 
   /** COM-2 (additive, contracts 1.13.0): Kiorex reports this pharmacy's commission rate view; idempotent, newest version wins, a view addressed to another organisation is refused. */
   @Post("commission-rates") @HttpCode(200)
@@ -145,9 +147,14 @@ export class MarketplaceMachineController {
   availability(@Req() req: { tenant: { id: string } }) { return this.svc.availability(req.tenant.id); }
 
   @Post("orders")
-  async order(@Req() req: { tenant: { id: string } }, @Body() d: IngestDto) {
-    const r = await this.svc.ingest(req.tenant.id, d);
-    return { orderId: r.order.externalOrderId, status: r.order.status, slaDueAt: r.order.slaDueAt, replayed: r.replayed };
+  async order(@Req() req: { tenant: { id: string; marketCode?: string } }, @Body() d: IngestDto) {
+    const shape = (r: { order: { externalOrderId: string; status: string; slaDueAt: Date | null }; replayed: boolean }) => ({ orderId: r.order.externalOrderId, status: r.order.status, slaDueAt: r.order.slaDueAt, replayed: r.replayed });
+    if (!this.flags.evaluate("pharmacy.inbound_inbox", { orgId: req.tenant.id, market: req.tenant.marketCode }).enabled) return shape(await this.svc.ingest(req.tenant.id, d));
+    // E46: record retry state and dead-letter transient failures; business rejections (4xx) pass through untouched
+    const r = await this.inbox.run({ orgId: req.tenant.id, consumer: "kiorex.order", eventId: d.orderId, eventType: "OrderPlaced", payload: d }, () => this.svc.ingest(req.tenant.id, d), { passThrough: (e) => e instanceof HttpException });
+    if (r.outcome === "APPLIED" || r.outcome === "DUPLICATE_IGNORED") return shape(r.value!);
+    if (r.outcome === "DEAD_LETTERED") throw new HttpException({ statusCode: 409, code: "EVENT_DEAD_LETTERED", message: "This order event failed repeatedly and waits for an operator replay" }, 409);
+    throw new HttpException({ statusCode: 503, code: "INBOX_RETRY_LATER", message: "Temporary failure; retry the same orderId", retryAfterMs: r.retryAfterMs }, 503);
   }
 
   @Post("prescriptions/validate") @HttpCode(200)

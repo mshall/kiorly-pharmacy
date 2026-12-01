@@ -18,6 +18,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "mobile_staff_app", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Kiorly shows the upgrade screen; the read-only safety-alert inbox stays available" },
   /** GRW-P4-B1: new provider links, QR and counter cards. OFF: nothing new can be created; existing links keep resolving and counting and a revoke still reaches Kiorex. Ships ON. */
   { key: "growth.provider_links", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new links, QR codes or counter cards; existing links keep resolving and counting" },
+  /** E46: Kiorex order intake records retry state and dead-letters through the inbox. Launch-locked: OFF until enabled; OFF = the order route behaves exactly as before. */
+  { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorex_orders"], launchLocked: true, offBehaviour: "Kiorex order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" },
 ];
 

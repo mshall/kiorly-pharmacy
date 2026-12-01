@@ -8,6 +8,7 @@ import { DomainError, notFound } from "../../common/errors";
 import { D, money, sum, type DecimalValue } from "../../common/money";
 import type { AuthUser } from "../../auth/auth-user";
 import { OutboxService } from "../../outbox/outbox.service";
+import { InboxService } from "../../outbox/inbox.service";
 import { DispenseHooks } from "../../common/dispense-hooks";
 import { DispensingService } from "../dispensing/dispensing.service";
 import { InventoryService } from "../inventory/inventory.service";
@@ -57,11 +58,13 @@ export class MarketplaceService implements OnModuleInit {
     @Inject(PriceService) private readonly prices: PriceService,
     @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
     @Inject(KiorexRxRecheck) private readonly recheck: KiorexRxRecheck,
+    @Inject(InboxService) private readonly inboxSvc: InboxService,
     @Optional() @Inject(PushService) private readonly push?: PushService,
   ) {}
 
   /** KPMKT05: DispenseCompleted fires from the dispensing transaction hook (outbox row commits atomically with the dispense). */
   onModuleInit() {
+    this.inboxSvc.register("kiorex.order", (orgId, payload) => this.ingest(orgId, payload as IngestOrderInput)); // E46 operator replay re-applies a dead-lettered order (ingest is idempotent on externalOrderId)
     this.hooks.register(async (tx, c) => {
       if (!c.kiorexOrderRef) return;
       const order = await tx.kiorexOrder.findFirst({ where: { id: c.kiorexOrderRef, orgId: c.orgId }, include: { lines: true } });

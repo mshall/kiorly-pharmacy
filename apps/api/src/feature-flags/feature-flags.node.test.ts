@@ -10,7 +10,7 @@ const snap = (flags: object[]) => ({ product: "kiorly-pharmacy", version: 1, gen
 describe("feature flag evaluator (stub)", () => {
   it("defaults every flag ON when no snapshot is loaded", () => {
     const s = new FeatureFlagsService();
-    for (const f of FLAG_DEFINITIONS) assert.equal(s.isEnabled(f.key), true, f.key);
+    for (const f of FLAG_DEFINITIONS) assert.equal(s.isEnabled(f.key), !f.launchLocked, f.key); // launch-locked flags (e.g. pharmacy.inbound_inbox, E46) stay OFF until gate evidence
   });
 
   it("global OFF reports scope and dependents go OFF with scope dependency", () => {
