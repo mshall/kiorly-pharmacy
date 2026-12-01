@@ -379,7 +379,12 @@ Kiorly Pharmacy (NestJS, Prisma, React).
 | Validity default 14 days, per-tenant setting | **BUILT** (`ERX_VALIDITY_DAYS_DEFAULT`, `settings.erx_validity`) |
 | Consent registry adapter | **BUILT**, `CONSENT_MODE=real` with `CONSENT_REGISTRY=kiorex`; double is a local HTTP server, **UNVERIFIED** against live Kiorex |
 | Patient identity, passport scan | **BUILT**; shared phone no longer attaches a different person |
-| Tests (last reported) | unit 366, e2e 338, web 112 (30 Nov) |
+| Purchase-order approval tiers (E27) | **BUILT**, **OFF** by default (per-org policy `PUT /purchasing/po-approval-policy`, permission `po.approve`); when on, a PO cannot be sent before the tier's number of different people approved it, the creator never counts, editing voids approvals; 3 e2e tests |
+| Three-way match (E27) | **BUILT**, read-only and advisory: `GET /purchasing/purchase-orders/:id/match` (ordered vs received vs invoiced) |
+| Shared engines package | **BUILT**: the tier decision and the match logic come from `@kiorex/engines` (vendored tarball, ADR-099) |
+| Containers | API image and web image run as a non-root user (web: nginx-unprivileged, port 8080); built and run locally |
+| Deployment state | kx-test runs API image `edb52c8` (1 Dec 2026, additive migration `po_approval_tiers`); not deployed anywhere else |
+| Tests (last reported) | unit 376, e2e 346 + 3 new (1 Dec 2026, local); web 112 (30 Nov) |
 
 Run and test: see the sections above.
 
