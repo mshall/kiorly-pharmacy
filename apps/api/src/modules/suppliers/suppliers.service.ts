@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { PoApprovalService } from "../purchasing/po-approval.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money, round2 } from "../../common/money";
@@ -20,6 +21,7 @@ export class SuppliersService {
     @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService,
     @Inject(ForecastingService) private readonly forecasting: ForecastingService,
     @Inject(KERNEL.entitlements) private readonly ent: EntitlementsPort,
+    @Inject(PoApprovalService) private readonly poApprovals: PoApprovalService,
   ) {}
 
   // ---- KPSUP01 catalogue, terms, credit balance, payments
@@ -90,6 +92,7 @@ export class SuppliersService {
   async sendPo(user: AuthUser, id: string, via: "WHATSAPP" | "EMAIL") {
     const po = await this.getPo(user.orgId, id);
     if (po.status !== "DRAFT") throw new DomainError("PO_NOT_DRAFT", `Purchase order is ${po.status}`, 409);
+    await this.poApprovals.assertSendable(user.orgId, id, po.totalCost);
     const recipient = via === "WHATSAPP" ? po.supplier.phone : po.supplier.email;
     if (!recipient) throw new DomainError("NO_CONTACT", `Supplier has no ${via === "WHATSAPP" ? "phone" : "email"}`, 409);
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: po.lines.map((l) => l.drugId) } }, select: { id: true, brandName: true } });

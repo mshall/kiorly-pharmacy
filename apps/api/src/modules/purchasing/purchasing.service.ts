@@ -5,13 +5,14 @@ import { D, money, round2 } from "../../common/money";
 import { AGING_BUCKETS, ageInvoices, termsDays } from "../../common/aging";
 import type { AuthUser } from "../../auth/auth-user";
 import { threeWayMatch } from "./three-way-match";
+import { PoApprovalService } from "./po-approval.service";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Supplier ledger views (aging, statements), cost price variance, supplier returns, PO edit / close / print. */
 @Injectable()
 export class PurchasingService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PoApprovalService) private readonly approvals: PoApprovalService) {}
 
   /** Accounts-payable aging per supplier: INVOICE entries age from their date + the supplier's payment terms; payments and return credits clear the oldest first. */
   async aging(orgId: string, asOf = new Date()) {
@@ -60,7 +61,6 @@ export class PurchasingService {
     return rows.map((r) => ({ ...r, creditAmount: money(r.creditAmount), supplierName: sm.get(r.supplierId) ?? null, lotNumber: lm.get(r.lotId)?.lotNumber ?? null, brandName: lm.get(r.lotId)?.drug.brandName ?? null, brandNameAr: lm.get(r.lotId)?.drug.brandNameAr ?? null }));
   }
 
-  /** Edit a DRAFT purchase order (lines, notes, expected date). */
   /** Read-only three-way match for one purchase order: ordered vs received vs invoiced. Advisory, never blocks anything. */
   async matchReport(orgId: string, id: string) {
     const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: true } });
@@ -70,6 +70,7 @@ export class PurchasingService {
     return { purchaseOrderId: po.id, poNumber: po.poNumber, status: po.status, receipts: receipts.length, ...result };
   }
 
+  /** Edit a DRAFT purchase order (lines, notes, expected date). Earlier approvals are voided: nobody approved the changed order. */
   async updatePo(u: AuthUser, id: string, d: { notes?: string; expectedAt?: string; lines?: Array<{ drugId: string; qtyOrdered: number; unitCost: string }> }) {
     const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId: u.orgId } });
     if (!po) throw notFound("Purchase order", id);
@@ -84,7 +85,7 @@ export class PurchasingService {
       const r = await tx.purchaseOrder.update({ where: { id }, data: { ...(d.notes !== undefined ? { notes: d.notes } : {}), ...(d.expectedAt ? { expectedAt: new Date(d.expectedAt) } : {}), totalCost: round2(total) }, include: { lines: true } });
       await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "po.update", entityType: "PurchaseOrder", entityId: id } });
       return r;
-    });
+    }).then(async (r) => { await this.approvals.clearApprovals(u.orgId, id); return r; });
   }
 
   /** Short-close a partially received PO: the remaining quantity is abandoned and the PO is closed. */

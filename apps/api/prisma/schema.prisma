@@ -2519,3 +2519,24 @@ model InboxEvent {
   @@index([orgId, state])
   @@index([state, nextAttemptAt])
 }
+
+/// E27 PO approval tiers (off by default): one row per org. `tiers` is [{ "upTo": "500.00", "approvers": 1 }, ...] in the org currency, ascending; the last tier has no upper bound.
+model PoApprovalPolicy {
+  orgId     String   @id
+  enabled   Boolean  @default(false)
+  tiers     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+/// One approval of one purchase order by one person (a person approves a PO once; the requester never approves their own).
+model PurchaseOrderApproval {
+  id              String   @id @default(cuid())
+  orgId           String
+  purchaseOrderId String
+  approverId      String
+  approvedAt      DateTime @default(now())
+
+  @@unique([purchaseOrderId, approverId])
+  @@index([orgId, purchaseOrderId])
+}

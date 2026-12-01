@@ -8,7 +8,7 @@ export const PERMISSIONS = [
   "recall.manage",
   "rx.read", "rx.intake", "rx.validate", "dispense.create", "dispense.signoff", "dispense.complete", "controlled.read",
   "pos.sell", "pos.shift", "pos.refund_approve", "customer.credit",
-  "supplier.read", "supplier.write", "po.write",
+  "supplier.read", "supplier.write", "po.write", "po.approve",
   "orders.read", "orders.respond",
   "claims.manage", "forecast.read",
   "reports.read", "audit.read",

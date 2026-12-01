@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Inject, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Header, Inject, Param, Patch, Post, Put, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayMinSize, IsArray, IsDateString, IsIn, IsInt, IsNumberString, IsOptional, IsString, Min, MinLength, ValidateNested } from "class-validator";
@@ -9,6 +9,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { branchFilter, resolveBranchId } from "../../common/branch-scope";
 import { PurchasingService } from "./purchasing.service";
 import { RfqService } from "./rfq.service";
+import { PoApprovalService } from "./po-approval.service";
 
 class RfqLineDto { @IsString() drugId!: string; @IsInt() @Min(1) qty!: number; }
 class RfqDto { @IsOptional() @IsString() branchId?: string; @IsOptional() @IsString() notes?: string; @IsOptional() @IsDateString() dueAt?: string; @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => RfqLineDto) lines!: RfqLineDto[]; @IsArray() @ArrayMinSize(1) @IsString({ each: true }) supplierIds!: string[]; }
@@ -18,6 +19,8 @@ class QuoteDto { @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Ty
 class AwardDto { @IsIn(["CHEAPEST_PER_LINE", "SUPPLIER"]) mode!: "CHEAPEST_PER_LINE" | "SUPPLIER"; @IsOptional() @IsString() supplierId?: string; }
 class PoLineDto { @IsString() drugId!: string; @IsInt() @Min(1) qtyOrdered!: number; @IsNumberString() unitCost!: string; }
 class PoPatchDto { @IsOptional() @IsString() notes?: string; @IsOptional() @IsDateString() expectedAt?: string; @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => PoLineDto) lines?: PoLineDto[]; }
+class TierDto { @IsOptional() @IsString() upTo!: string | null; @IsInt() @Min(1) approvers!: number; }
+class PolicyDto { @IsIn([true, false]) enabled!: boolean; @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => TierDto) tiers?: TierDto[]; }
 class CloseDto { @IsString() @MinLength(3) reason!: string; }
 
 /** Purchasing suite: RFQ, AP aging, supplier statements, cost price variance, supplier returns, PO edit / short-close / print. */
@@ -25,7 +28,7 @@ class CloseDto { @IsString() @MinLength(3) reason!: string; }
 @ApiBearerAuth()
 @Controller("purchasing")
 export class PurchasingController {
-  constructor(@Inject(PurchasingService) private readonly svc: PurchasingService, @Inject(RfqService) private readonly rfq: RfqService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(PurchasingService) private readonly svc: PurchasingService, @Inject(RfqService) private readonly rfq: RfqService, @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PoApprovalService) private readonly poApproval: PoApprovalService) {}
 
   @Get("aging") @Perm("supplier.read")
   aging(@CurrentUser() u: AuthUser, @Query("asOf") asOf?: string) { return this.svc.aging(u.orgId, asOf ? new Date(asOf) : undefined); }
@@ -40,6 +43,14 @@ export class PurchasingController {
   poPatch(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: PoPatchDto) { return this.svc.updatePo(u, id, d); }
   @Post("purchase-orders/:id/close") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.write")
   poClose(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: CloseDto) { return this.svc.closePo(u, id, d.reason); }
+  @Get("po-approval-policy") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("supplier.read")
+  poPolicy(@CurrentUser() u: AuthUser) { return this.poApproval.getPolicy(u.orgId); }
+  @Put("po-approval-policy") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.approve")
+  poPolicySet(@CurrentUser() u: AuthUser, @Body() d: PolicyDto) { return this.poApproval.setPolicy(u, { enabled: d.enabled, tiers: d.tiers as never }); }
+  @Get("purchase-orders/:id/approvals") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("supplier.read")
+  poApprovals(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.poApproval.status(u.orgId, id); }
+  @Post("purchase-orders/:id/approve") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.approve")
+  poApprove(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.poApproval.approve(u, id); }
   @Get("purchase-orders/:id/match") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("supplier.read")
   poMatch(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.matchReport(u.orgId, id); }
   @Get("purchase-orders/:id/print.html") @Header("Content-Type", "text/html; charset=utf-8") @Perm("supplier.read")
