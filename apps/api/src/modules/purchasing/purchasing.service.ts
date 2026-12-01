@@ -4,6 +4,7 @@ import { DomainError, notFound } from "../../common/errors";
 import { D, money, round2 } from "../../common/money";
 import { AGING_BUCKETS, ageInvoices, termsDays } from "../../common/aging";
 import type { AuthUser } from "../../auth/auth-user";
+import { threeWayMatch } from "./three-way-match";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -60,6 +61,15 @@ export class PurchasingService {
   }
 
   /** Edit a DRAFT purchase order (lines, notes, expected date). */
+  /** Read-only three-way match for one purchase order: ordered vs received vs invoiced. Advisory, never blocks anything. */
+  async matchReport(orgId: string, id: string) {
+    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: true } });
+    if (!po) throw notFound("Purchase order");
+    const receipts = await this.prisma.goodsReceipt.findMany({ where: { orgId, purchaseOrderId: id }, include: { lines: true }, orderBy: { receivedAt: "asc" } });
+    const result = threeWayMatch(po.lines.map((l) => ({ drugId: l.drugId, qtyOrdered: l.qtyOrdered, unitCost: l.unitCost })), receipts.map((r) => ({ invoiceNo: r.invoiceNo, invoiceTotal: r.invoiceTotal, lines: r.lines.map((l) => ({ drugId: l.drugId, quantity: l.quantity, unitCost: l.unitCost })) })));
+    return { purchaseOrderId: po.id, poNumber: po.poNumber, status: po.status, receipts: receipts.length, ...result };
+  }
+
   async updatePo(u: AuthUser, id: string, d: { notes?: string; expectedAt?: string; lines?: Array<{ drugId: string; qtyOrdered: number; unitCost: string }> }) {
     const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId: u.orgId } });
     if (!po) throw notFound("Purchase order", id);

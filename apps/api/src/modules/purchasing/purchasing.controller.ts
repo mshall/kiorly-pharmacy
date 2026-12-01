@@ -40,6 +40,8 @@ export class PurchasingController {
   poPatch(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: PoPatchDto) { return this.svc.updatePo(u, id, d); }
   @Post("purchase-orders/:id/close") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.write")
   poClose(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: CloseDto) { return this.svc.closePo(u, id, d.reason); }
+  @Get("purchase-orders/:id/match") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("supplier.read")
+  poMatch(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.matchReport(u.orgId, id); }
   @Get("purchase-orders/:id/print.html") @Header("Content-Type", "text/html; charset=utf-8") @Perm("supplier.read")
   poPrint(@CurrentUser() u: AuthUser, @Param("id") id: string, @Query("lang") lang?: string) { return this.svc.poHtml(u.orgId, id, lang === "en" ? "en" : "ar"); }
 
