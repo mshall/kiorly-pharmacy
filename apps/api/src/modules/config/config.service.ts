@@ -1,54 +1,43 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { configResolver as cr } from "@kiorex/engines";
+import { configStore } from "@kiorex/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, badRequest, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
-import { CONFIG_KEYS, globalEntries, keyDef } from "./config-keys";
+import { CONFIG_KEYS } from "./config-keys";
 
+/** E07: the registered keys, validation, lock check and audit are @kiorex/engines configStore.ConfigRunner (ADR-100); this is the Prisma store and the error mapping. */
 @Injectable()
 export class ConfigService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
-
-  private async entries(orgId: string, key?: string): Promise<cr.Entry[]> {
-    const rows = await this.prisma.configEntry.findMany({ where: { orgId, ...(key ? { key } : {}) } });
-    return [...globalEntries(), ...rows.map((r) => ({ key: r.key, level: r.level as cr.Level, scope: r.scope, value: r.value, lock: r.lock }))];
+  private readonly runner: configStore.ConfigRunner;
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {
+    const store: configStore.ConfigStore = {
+      entries: (orgId, key) => prisma.configEntry.findMany({ where: { orgId, ...(key ? { key } : {}) } }),
+      upsert: async (e) => {
+        const row = await prisma.configEntry.upsert({
+          where: { orgId_key_level_scope: { orgId: e.orgId, key: e.key, level: e.level, scope: e.scope } },
+          create: { orgId: e.orgId, key: e.key, level: e.level, scope: e.scope, value: e.value as never, lock: e.lock, updatedBy: e.actorId },
+          update: { value: e.value as never, lock: e.lock, updatedBy: e.actorId },
+        });
+        return { id: row.id, lock: row.lock };
+      },
+      remove: async (orgId, key, level, scope) => (await prisma.configEntry.deleteMany({ where: { orgId, key, level, scope } })).count,
+      scopeExists: async (orgId, _level, scope) => !!(await prisma.branch.findFirst({ where: { id: scope, orgId }, select: { id: true } })),
+    };
+    this.runner = new configStore.ConfigRunner(store, CONFIG_KEYS, async (r) => { await prisma.auditLog.create({ data: { orgId: r.orgId, actorId: r.actorId, action: r.action, entityType: r.entityType, entityId: r.entityId, meta: r.meta as never } }); });
   }
-  keys() { return CONFIG_KEYS; }
+  keys() { return this.runner.keys(); }
 
-  async resolve(orgId: string, key: string, ctx: { branchId?: string }) {
-    const def = keyDef(key); if (!def) throw notFound("Config key", key);
-    const r = cr.resolve(await this.entries(orgId, key), key, { orgId, branchId: ctx.branchId }, def.default);
-    return { key, ...r };
+  private async mapped<T>(p: Promise<T>): Promise<T> {
+    try { return await p; } catch (e) {
+      if (!(e instanceof configStore.ConfigError)) throw e;
+      if (e.kind === "UNKNOWN_KEY") throw notFound("Config key", e.message.split(" ")[2] ?? "");
+      if (e.kind === "SCOPE_NOT_FOUND") throw notFound("Branch", e.message.split(" ")[1] ?? "");
+      if (e.kind === "LOCKED") throw new DomainError("CONFIG_LOCKED", e.message, 409);
+      if (e.kind === "BRANCH_REQUIRED") throw badRequest("BRANCH_REQUIRED", e.message);
+      throw badRequest("INVALID_CONFIG_VALUE", e.message);
+    }
   }
-
-  private validate(key: string, value: unknown) {
-    const d = keyDef(key); if (!d) throw notFound("Config key", key);
-    if (typeof value !== d.type || (d.type === "number" && !Number.isFinite(value as number))) throw badRequest("INVALID_CONFIG_VALUE", `${key} expects a ${d.type}`);
-    if (d.type === "number" && ((d.min !== undefined && (value as number) < d.min) || (d.max !== undefined && (value as number) > d.max))) throw badRequest("INVALID_CONFIG_VALUE", `${key} must be between ${d.min} and ${d.max}`);
-    if (d.type === "string" && (value as string).length > (d.maxLength ?? 500)) throw badRequest("INVALID_CONFIG_VALUE", `${key} is too long`);
-    return d;
-  }
-
-  async set(u: AuthUser, input: { key: string; level: "org" | "branch"; branchId?: string; value: unknown; lock?: boolean }) {
-    this.validate(input.key, input.value);
-    const scope = input.level === "org" ? u.orgId : input.branchId;
-    if (!scope) throw badRequest("BRANCH_REQUIRED", "branchId is required for a branch-level setting");
-    if (input.level === "branch" && !(await this.prisma.branch.findFirst({ where: { id: scope, orgId: u.orgId }, select: { id: true } }))) throw notFound("Branch", scope);
-    const ctx = { orgId: u.orgId, branchId: input.level === "branch" ? scope : undefined };
-    if (!cr.canSet(await this.entries(u.orgId, input.key), input.key, input.level, ctx)) throw new DomainError("CONFIG_LOCKED", `${input.key} is locked at a broader level`, 409);
-    const row = await this.prisma.configEntry.upsert({
-      where: { orgId_key_level_scope: { orgId: u.orgId, key: input.key, level: input.level, scope } },
-      create: { orgId: u.orgId, key: input.key, level: input.level, scope, value: input.value as never, lock: input.lock === true, updatedBy: u.userId },
-      update: { value: input.value as never, lock: input.lock === true, updatedBy: u.userId },
-    });
-    await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "config.set", entityType: "ConfigEntry", entityId: row.id, meta: { key: input.key, level: input.level, scope, lock: row.lock } } });
-    return row;
-  }
-
-  async unset(u: AuthUser, key: string, level: "org" | "branch", branchId?: string) {
-    const scope = level === "org" ? u.orgId : branchId; if (!scope) throw badRequest("BRANCH_REQUIRED", "branchId is required");
-    const r = await this.prisma.configEntry.deleteMany({ where: { orgId: u.orgId, key, level, scope } });
-    if (r.count) await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "config.unset", entityType: "ConfigEntry", entityId: `${key}:${level}:${scope}`, meta: { key, level } } });
-    return { removed: r.count };
-  }
+  resolve(orgId: string, key: string, ctx: { branchId?: string }) { return this.mapped(this.runner.resolve(orgId, key, ctx)); }
+  set(u: AuthUser, input: { key: string; level: "org" | "branch"; branchId?: string; value: unknown; lock?: boolean }) { return this.mapped(this.runner.set({ orgId: u.orgId, userId: u.userId }, input)); }
+  unset(u: AuthUser, key: string, level: "org" | "branch", branchId?: string) { return this.mapped(this.runner.unset({ orgId: u.orgId, userId: u.userId }, key, level, branchId)); }
 }
