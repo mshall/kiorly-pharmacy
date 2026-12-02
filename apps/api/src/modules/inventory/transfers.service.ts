@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
-import { StockLedger } from "./stock-ledger.service";
+import { StockLedger, lockLotKey } from "./stock-ledger.service";
 import type { AuthUser } from "../../auth/auth-user";
 
 /** Chain edition inter-branch transfers: REQUESTED -> IN_TRANSIT (stock leaves source) -> RECEIVED (stock enters destination lot with the same lot/expiry). */
@@ -49,6 +49,7 @@ export class TransfersService {
         const src = await tx.stockLot.findUniqueOrThrow({ where: { id: l.lotId } });
         // A lot recalled / quarantined while in transit stays blocked at the destination (recall is cross-branch).
         const blocked = src.status === "RECALLED" || src.status === "QUARANTINE" || src.status === "EXPIRED";
+        await lockLotKey(tx, t.toBranchId, l.drugId, src.lotNumber); // E26: a parallel receipt or transfer of the same lot number merges, never fails on the unique key
         let dest = await tx.stockLot.findUnique({ where: { branchId_drugId_lotNumber: { branchId: t.toBranchId, drugId: l.drugId, lotNumber: src.lotNumber } } });
         if (!dest) {
           dest = await tx.stockLot.create({

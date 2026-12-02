@@ -36,6 +36,11 @@ export interface PostMovement {
 const WITNESS_REQUIRED: ReadonlySet<StockMovementType> = new Set(["ADJUSTMENT", "COUNT_VARIANCE", "EXPIRY_WRITE_OFF", "RECALL_WRITE_OFF", "RETURN_TO_SUPPLIER", "TRANSFER_OUT"]);
 const NOT_STOCK: ReadonlySet<StockMovementType> = new Set(["RESERVE", "RELEASE_RESERVATION"]);
 
+/** E26: transaction-scoped advisory lock on a lot identity (branch, drug, lot number); released at commit or rollback. Taken before find-or-create of a lot row. */
+export async function lockLotKey(tx: Tx, branchId: string, drugId: string, lotNumber: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`lot:${branchId}:${drugId}:${lotNumber}`}, 0))`;
+}
+
 /**
  * The stock ledger (KPINV). StockMovement is append-only and is the ONLY way stock changes; qtyOnHand/qtyReserved are a projection
  * maintained by the `kx_stock_movement_apply` trigger. This service adds friendly pre-checks + row locking; the trigger is the last line.

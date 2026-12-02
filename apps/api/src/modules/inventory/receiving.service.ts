@@ -4,7 +4,7 @@ import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money, round2 } from "../../common/money";
-import { StockLedger } from "./stock-ledger.service";
+import { StockLedger, lockLotKey } from "./stock-ledger.service";
 import { KERNEL, type MarketPackPort } from "../../kernel-adapter/ports";
 import type { AuthUser } from "../../auth/auth-user";
 import { parseGs1 } from "./gs1";
@@ -112,6 +112,8 @@ export class ReceivingService {
         // KPSUP03: a lot number under an ACTIVE recall for this drug is received as RECALLED.
         const recall = await tx.recallNotice.findFirst({ where: { orgId, status: "ACTIVE", drugId, lotNumbers: { has: lotNumber } } });
 
+        // E26: serialise receipts of the same lot number (branch, drug, lot) so parallel receipts merge into one row instead of failing on the unique key
+        await lockLotKey(tx, input.branchId, drugId, lotNumber);
         let lot = await tx.stockLot.findUnique({ where: { branchId_drugId_lotNumber: { branchId: input.branchId, drugId, lotNumber } } });
         if (lot) {
           if (lot.expiryDate.getTime() !== expiryDate.getTime()) throw new DomainError("LOT_EXPIRY_MISMATCH", `Lot ${lotNumber} already exists with a different expiry`, 409, { drugId, lotNumber });
