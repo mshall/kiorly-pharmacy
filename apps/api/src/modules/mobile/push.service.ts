@@ -1,4 +1,7 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
+import { createHash } from "node:crypto";
+import { providers } from "@kiorex/engines";
+import { ProviderHostService } from "../../providers/host/provider-host.service";
 import type { Prisma, StaffRole } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { adapterMode } from "../../platform/adapters/adapter-mode";
@@ -41,7 +44,23 @@ export class PushService {
   private readonly log = new Logger(PushService.name);
   /** Test seam for the real push gateway. */
   static fetchImpl?: FetchLike;
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(MobileEntitlementService) private readonly ent: MobileEntitlementService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(MobileEntitlementService) private readonly ent: MobileEntitlementService, @Optional() @Inject(ProviderHostService) private readonly hostSvc?: ProviderHostService) {}
+
+  /** Pharmacy decides per organisation (and behind KX_PROVIDER_HOST_PUSH, default OFF) whether push goes through the shared provider host; otherwise the existing sender is used unchanged. */
+  private async useHost(orgId: string): Promise<boolean> { return process.env.KX_PROVIDER_HOST_PUSH === "true" && !!this.hostSvc && (await this.hostSvc.enabled("push", orgId)); }
+
+  /** One push per device token through the host: stable idempotency key per (message, token) so a retry never double-sends; a dead token is returned, never thrown. */
+  private async sendViaHost(orgId: string, msgs: Array<{ to: string; title: string; body: string; data?: Record<string, unknown>; channelId: string }>, messageKey: string): Promise<{ accepted: number; invalid: string[] }> {
+    let accepted = 0; const invalid: string[] = [];
+    for (const m of msgs) {
+      const key = `push-${createHash("sha256").update(`${messageKey}|${m.to}`).digest("hex").slice(0, 32)}`;
+      try {
+        const r = await this.hostSvc!.host.call(providers.push.pushFamily, { orgId }, "send", (port) => port.send({ idempotencyKey: key, token: m.to, title: m.title, body: m.body, data: m.data }), { idempotencyKey: key });
+        if (r.value.accepted) accepted++; else if (r.value.invalidToken) invalid.push(m.to);
+      } catch (e) { this.log.warn(`host push failed for one device (${(e as { code?: string }).code ?? "error"})`); }
+    }
+    return { accepted, invalid };
+  }
 
   /** Android channel id (created by the app, see kiorly src/lib/notificationChannels.ts). */
   static channelFor(kind: PushKind): string { return kind === "SAFETY" ? "safety" : kind === "CLINICAL" ? "clinical" : kind === "OPS" ? "ops" : "default"; }
@@ -60,7 +79,11 @@ export class PushService {
       await this.prisma.pushMessage.createMany({
         data: users.map((u) => ({ orgId: i.orgId, userId: u.id, kind: i.kind, title: i.title, titleAr: i.titleAr, body: i.body, bodyAr: i.bodyAr, data: (i.data ?? {}) as Prisma.InputJsonValue, provider: mode === "real" ? "push" : "mock", deliveredAt: mode === "real" ? null : now })),
       });
-      if (mode === "real") {
+      if (await this.useHost(i.orgId)) {
+        const tokens = (await this.prisma.mobileDevice.findMany({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } }, select: { pushToken: true } })).map((d) => d.pushToken!).filter((t) => t && !t.startsWith("mock-"));
+        const r = await this.sendViaHost(i.orgId, tokens.map((to) => ({ to, title: i.title, body: i.body, data: i.data, channelId: PushService.channelFor(i.kind) })), `${i.orgId}|${i.kind}|${i.title}|${now.getTime()}`);
+        if (r.invalid.length) await this.prisma.mobileDevice.updateMany({ where: { orgId: i.orgId, pushToken: { in: r.invalid } }, data: { pushToken: null, pushProvider: null } });
+      } else if (mode === "real") {
         // The inbox rows above are the in-app inbox; hand the same message to the push gateway for every registered device.
         const tokens = (await this.prisma.mobileDevice.findMany({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } }, select: { pushToken: true } })).map((d) => d.pushToken!).filter((t) => t && !t.startsWith("mock-"));
         if (tokens.length) {

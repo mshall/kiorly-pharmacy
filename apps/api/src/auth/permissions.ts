@@ -28,6 +28,8 @@ export const PERMISSIONS = [
   "audit.verify",
   /** E24: approve a pending price-book change made by someone else (owner and branch manager by default). */
   "price.approve",
+  /** Choose the provider mode and adapter per organisation (owner only by default). */
+  "providers.manage",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -50,7 +52,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<Permission>> = {
   CASHIER: new Set<Permission>(["catalogue.read", "inventory.read", "pos.sell", "pos.shift", "customer.credit", "rx.read", "dispense.create", "dispense.complete", "customer.read", "customer.write", "pos.cash_drawer", "notifications.read"]),
   ASSISTANT: new Set<Permission>(["catalogue.read", "inventory.read", "inventory.receive", "inventory.count", "pos.sell", "pos.shift", "customer.credit", "customer.read", "customer.write", "rx.read", "rx.intake", "dispense.create", "dispense.complete", "notifications.read"]),
   /** Branch manager approves negative stock, refunds, count variances. Not a dispensing signer unless also licensed (service check). */
-  BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "roles.manage", "safety.kb.manage", "safety.rule.approve", "catalogue.reset", "inbox.replay", "audit.verify"),
+  BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "roles.manage", "safety.kb.manage", "safety.rule.approve", "catalogue.reset", "inbox.replay", "audit.verify", "providers.manage"),
   CHAIN_OPS: new Set<Permission>([
     "catalogue.read", "catalogue.write", "price.write", "inventory.read", "inventory.transfer", "supplier.read", "supplier.write", "po.write",
     "reports.read", "forecast.read", "settings.read", "orders.read", "audit.read", "customer.read", "promo.manage", "finance.read", "expense.read", "notifications.read",
