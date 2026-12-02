@@ -61,7 +61,7 @@ export class RfqService {
     const sups = await this.prisma.supplier.findMany({ where: { id: { in: r.quotes.map((q) => q.supplierId) } } });
     const lineText = r.lines.map((l) => `${l.drug?.brandName} x${l.qty}`).join(", ");
     let sent = 0;
-    for (const s of sups) { const to = s.email ?? s.phone; if (!to) continue; await this.notify.send({ orgId: u.orgId, channel: s.email ? "EMAIL" : "WHATSAPP", recipient: to, template: "rfq.send", locale: "ar", vars: { rfq: r.number, branch: branch.name, lines: lineText, due: (r.dueAt ?? new Date(Date.now() + 3 * 86_400_000)).toISOString().slice(0, 10) }, refType: "RequestForQuote", refId: id }); sent++; }
+    for (const s of sups) { const to = s.email ?? s.phone; if (!to) continue; await this.notify.send({ orgId: u.orgId, channel: s.email ? "EMAIL" : "WHATSAPP", recipient: to, template: "rfq.send", locale: "ar", vars: { rfq: r.number, branch: branch.name, lines: lineText, due: (r.dueAt ?? new Date(Date.now() + 3 * 86_400_000)).toISOString().slice(0, 10) }, refType: "RequestForQuote", refId: id, recipientRef: `supplier:${s.id}` }); sent++; }
     await this.prisma.requestForQuote.update({ where: { id }, data: { status: "SENT" } });
     await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "rfq.send", entityType: "RequestForQuote", entityId: id, meta: { sent } } });
     return { ...(await this.get(u.orgId, id)), notified: sent };

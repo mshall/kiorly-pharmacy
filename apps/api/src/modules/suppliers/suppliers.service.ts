@@ -112,7 +112,7 @@ export class SuppliersService {
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: po.lines.map((l) => l.drugId) } }, select: { id: true, brandName: true } });
     const nm = new Map(drugs.map((d) => [d.id, d.brandName]));
     const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: po.branchId } });
-    await this.notify.send({ orgId: user.orgId, channel: via, recipient, template: "po.send", locale: "ar", vars: { po: po.poNumber ?? po.id, branch: branch.name, lines: po.lines.map((l) => `${nm.get(l.drugId)} x${l.qtyOrdered}`).join("; ") }, refType: "PurchaseOrder", refId: po.id });
+    await this.notify.send({ orgId: user.orgId, channel: via, recipient, template: "po.send", locale: "ar", vars: { po: po.poNumber ?? po.id, branch: branch.name, lines: po.lines.map((l) => `${nm.get(l.drugId)} x${l.qtyOrdered}`).join("; ") }, refType: "PurchaseOrder", refId: po.id, recipientRef: `supplier:${po.supplierId}` });
     const r = await this.prisma.purchaseOrder.update({ where: { id }, data: { status: "SENT", sentAt: new Date(), sentVia: via } });
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "po.send", entityType: "PurchaseOrder", entityId: id, meta: { via } } });
     return r;

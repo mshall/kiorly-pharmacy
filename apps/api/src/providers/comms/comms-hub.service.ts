@@ -13,13 +13,17 @@ import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
  *   - primary: the hub is the sender; the Notification row stays QUEUED until the hub accepts, then follows the hub's status callbacks.
  * Requests go through the shared @kiorex/engines CommsClient (signed product-key HMAC, bounded retry, circuit breaker) from a durable CommsOutbox
  * (transactional, claim lease, backoff, expiry), so the pharmacy keeps working and keeps every message while Kiorex is unreachable, and each message is sent once.
- * No rendered text is sent; variables never carry drug names; purchase orders and RFQs to suppliers stay on the legacy sender (no supplier purpose in the hub).
+ * No rendered text is sent; patient and staff messages never carry drug names; purchase orders and RFQs (SUPPLIER_ORDER, contracts 1.32.0) carry their order lines and
+ * the supplier id as recipient ref, never patient data.
  */
 export const PRODUCT_KEY_DEFAULT = "kiorly-pharmacy";
 const DEV_SECRET = "comms_dev_secret_change_me";
 
 /** Template -> hub purpose, audience and consent basis (no purpose = not a hub message). */
-export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT" | "STAFF"; basis: "TRANSACTIONAL" | "OPTED_IN" }> = {
+export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT" | "STAFF" | "SUPPLIER"; basis: "TRANSACTIONAL" | "OPTED_IN"; templateKey?: string; allowVars?: string[] }> = {
+  // contracts 1.32.0: business messages to suppliers (purchase order, request for quotation). Business contact only; the order lines are the message, never patient data.
+  "po.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", templateKey: "pharmacy.purchase_order", allowVars: ["lines"] },
+  "rfq.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", templateKey: "pharmacy.rfq", allowVars: ["lines"] },
   "order.ready": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL" },
   "order.out_for_delivery": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL" },
   "rx.refill_reminder": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN" },
@@ -121,14 +125,14 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Build, validate against the contract and queue one request for a Notification row. Throws COMMS_<code> when the request cannot be built or is invalid. */
-  async enqueueFor(n: { id: string; orgId: string; channel: string; recipient: string; template: string; locale: "ar" | "en" }, vars: Record<string, string | number>, dryRun: boolean) {
+  async enqueueFor(n: { id: string; orgId: string; channel: string; recipient: string; template: string; locale: "ar" | "en"; recipientRef?: string }, vars: Record<string, string | number>, dryRun: boolean) {
     const map = TEMPLATE_PURPOSE[n.template]!;
     const phone = n.channel === "EMAIL" ? null : toE164(n.recipient);
     const email = n.channel === "EMAIL" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n.recipient) ? n.recipient : null;
-    const variables = Object.fromEntries(Object.entries(vars).filter(([k, v]) => !BLOCKED_VARS.has(k) && (typeof v === "string" || typeof v === "number")).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, 200) : v]));
+    const variables = Object.fromEntries(Object.entries(vars).filter(([k, v]) => (!BLOCKED_VARS.has(k) || !!map.allowVars?.includes(k)) && (typeof v === "string" || typeof v === "number")).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, 200) : v]));
     const req: commsClient.CommsRequest = {
-      idempotencyKey: `${dryRun ? "pharm-shadow" : "pharm-ntf"}:${n.id}`, orgId: n.orgId, purpose: map.purpose, templateKey: `pharmacy.${n.template.replace(/\./g, "_")}`, locale: n.locale,
-      recipient: { ref: recipientRef(n.orgId, n.recipient), kind: map.kind, ...(phone ? { phone } : {}), ...(email ? { email } : {}) },
+      idempotencyKey: `${dryRun ? "pharm-shadow" : "pharm-ntf"}:${n.id}`, orgId: n.orgId, purpose: map.purpose, templateKey: map.templateKey ?? `pharmacy.${n.template.replace(/\./g, "_")}`, locale: n.locale,
+      recipient: { ref: n.recipientRef ?? recipientRef(n.orgId, n.recipient), kind: map.kind, ...(phone ? { phone } : {}), ...(email ? { email } : {}) },
       variables, consent: { basis: map.basis }, channels: [n.channel as commsClient.CommsChannel], ...(dryRun ? { dryRun: true } : {}),
     };
     const v = validateCommunicationRequest(req) as { valid?: boolean; ok?: boolean; errors?: unknown };

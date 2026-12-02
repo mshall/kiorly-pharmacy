@@ -78,7 +78,7 @@ Re-run: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<port>/<db> 
 
 | Engine | Status (vocabulary of the handoff) | Evidence (test file, commit) | Defects found red, then fixed |
 |---|---|---|---|
-| G-P1-01 contracts | BUILT, LOCAL_E2E_TESTED | `src/contracts-pin.node.test.ts`; pin 1.29.0 = index at `b9d4fd58` (`dade682`) | pin lagged (1.21.0) |
+| G-P1-01 contracts | BUILT, LOCAL_E2E_TESTED | `src/contracts-pin.node.test.ts`; pin 1.32.0 = index at `525debf` (re-pinned after `dade682`) | pin lagged (1.21.0) |
 | E16 eRx dispense | LOCAL_E2E_TESTED (flags unchanged; no legal claim) | `e16-dispense-closure` (10), `e16-order-events` (5), existing eRx suites (`d6e8833`) | patient mismatch accepted; Rx expiring after sign-off was dispensed; controlled at dispensing 409 (now 422, nothing stored); no partial-fill policy; Kiorex cancel during "ready" was overwritten to READY with an OrderReady after the cancel |
 | E46 inbox, DLQ, replay | BUILT, flag `pharmacy.inbound_inbox_erx` OFF, LOCAL_E2E_TESTED | `e46-uniform-inbox` (7), `inbound-inbox` (orders) (`bcb775e`) | another organisation's branch header accepted for an inbound eRx |
 | E26 inventory | LOCAL_E2E_TESTED | `e26-inventory-closure` (7), `e26-stock-concurrency` (`070b796`) | parallel receipts of one lot number failed with 409 DUPLICATE |

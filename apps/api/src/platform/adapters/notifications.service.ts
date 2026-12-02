@@ -47,6 +47,8 @@ export function renderTemplate(template: string, locale: "en" | "ar", vars: Reco
 export interface SendInput {
   orgId: string; channel: "WHATSAPP" | "SMS" | "EMAIL" | "PUSH"; recipient: string; template: string; locale?: "en" | "ar";
   vars?: Record<string, string | number>; refType?: string; refId?: string;
+  /** Opaque recipient id for the hub (e.g. the supplier id); default: a hash of the contact. */
+  recipientRef?: string;
 }
 
 /**
@@ -73,11 +75,11 @@ export class NotificationsService {
     const mode = this.hub ? await this.hub.route(i.orgId, i.template, kind).catch(() => null) : null;
     if (mode === "primary") {
       const row = await this.prisma.notification.create({ data: { ...base, status: "QUEUED", provider: "kiorex-hub" } });
-      try { await this.hub!.enqueueFor({ id: row.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale }, vars, false); return row; }
+      try { await this.hub!.enqueueFor({ id: row.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale, recipientRef: i.recipientRef }, vars, false); return row; }
       catch (e) { return this.prisma.notification.update({ where: { id: row.id }, data: { status: "FAILED", error: String((e as Error).message ?? "COMMS_FAILED").slice(0, 200) } }); }
     }
     const legacy = await this.sendLegacy(i, kind, base, locale, vars, body);
-    if (mode === "shadow") await this.hub!.enqueueFor({ id: legacy.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale }, vars, true).catch((e) => this.log.warn(`comms shadow enqueue failed (${String((e as Error).message).slice(0, 60)})`));
+    if (mode === "shadow") await this.hub!.enqueueFor({ id: legacy.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale, recipientRef: i.recipientRef }, vars, true).catch((e) => this.log.warn(`comms shadow enqueue failed (${String((e as Error).message).slice(0, 60)})`));
     return legacy;
   }
 

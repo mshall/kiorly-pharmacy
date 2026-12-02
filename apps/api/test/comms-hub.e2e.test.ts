@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { commsClient } from "@kiorex/engines";
-import { bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
+import { bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { NotificationsService } from "../src/platform/adapters/notifications.service";
 import { CommsHubService } from "../src/providers/comms/comms-hub.service";
 import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
@@ -108,11 +108,31 @@ describe("ADR-101 Pharmacy -> Kiorex MessagingHub (shadow and primary, OFF by de
     assert.ok((await t.prisma.notification.findMany({ where: { id: { in: ns.map((n) => n.id) } } })).every((n) => n.status === "SENT"));
   });
 
-  it("supplier messages (purchase orders) never go to the hub, and another organisation with the flag but no hub use is unaffected", async () => {
+  it("supplier messages (contracts 1.32.0 SUPPLIER_ORDER): a purchase order sent through the API and an RFQ go to the hub with the supplier id as ref, kind SUPPLIER, their own template keys and no patient data; another organisation is unaffected", async () => {
     t.flags.setSnapshot(snap(true)); await mode(f, "primary");
-    const po = await notify().send({ orgId: f.orgId, channel: "EMAIL", recipient: "supplier@example.test", template: "po.send", locale: "en", vars: { po: "PO-1", branch: "Main", lines: "x" } });
-    assert.notEqual(po.provider, "kiorex-hub");
-    assert.equal(await t.prisma.commsOutbox.count({ where: { notificationId: po.id } }), 0);
+    const owner = { Authorization: `Bearer ${f.users.owner.token}` };
+    const sup = (await t.http.post("/api/v1/suppliers").set(owner).send({ name: `Sup-${randomUUID().slice(0, 4)}`, phone: "01000000009", email: "orders@supplier.example" })).body as { id: string };
+    const drug = await seedDrug(t, f, { brandName: `Amoxi-${randomUUID().slice(0, 4)}` });
+    const po = (await t.http.post("/api/v1/purchase-orders").set(owner).send({ branchId: f.branchId, supplierId: sup.id, lines: [{ drugId: drug.id, qtyOrdered: 12, unitCost: "5.00" }] })).body as { id: string };
+    const sent = await t.http.post(`/api/v1/purchase-orders/${po.id}/send`).set(owner).send({ via: "EMAIL" });
+    assert.equal(sent.status, 201, JSON.stringify(sent.body));
+    const n = await t.prisma.notification.findFirstOrThrow({ where: { orgId: f.orgId, template: "po.send", refId: po.id } });
+    assert.equal(n.provider, "kiorex-hub");
+    const row = await t.prisma.commsOutbox.findFirstOrThrow({ where: { notificationId: n.id } });
+    const req = row.request as { purpose: string; templateKey: string; recipient: Record<string, unknown>; consent: { basis: string }; variables: Record<string, unknown> };
+    assert.deepEqual([req.purpose, req.templateKey, req.recipient.kind, req.recipient.ref, req.recipient.email, req.consent.basis], ["SUPPLIER_ORDER", "pharmacy.purchase_order", "SUPPLIER", `supplier:${sup.id}`, "orders@supplier.example", "TRANSACTIONAL"]);
+    assert.match(String(req.variables.lines), /x12/, "the order lines are the message");
+    assert.doesNotMatch(JSON.stringify(req), /patient|nationalId|customer/i);
+    await hub().tick();
+    const hit = got.filter((x) => x.key === row.idempotencyKey);
+    assert.equal(hit.length, 1); assert.ok(hit[0]!.verified);
+    assert.equal((await t.prisma.notification.findUniqueOrThrow({ where: { id: n.id } })).status, "SENT");
+    // RFQ through the same seam (WhatsApp) in shadow mode: legacy sends, the hub gets a dryRun with pharmacy.rfq
+    await mode(f);
+    const rfq = await notify().send({ orgId: f.orgId, channel: "WHATSAPP", recipient: "01000000009", template: "rfq.send", locale: "ar", vars: { rfq: "RFQ-1", branch: "Main", lines: "Amoxi x5", due: "2026-12-10" }, recipientRef: `supplier:${sup.id}` });
+    assert.notEqual(rfq.provider, "kiorex-hub");
+    const r2 = (await t.prisma.commsOutbox.findFirstOrThrow({ where: { orgId: f.orgId, idempotencyKey: `pharm-shadow:${rfq.id}` } })).request as { templateKey: string; dryRun: boolean; recipient: { kind: string; phone: string } };
+    assert.deepEqual([r2.templateKey, r2.dryRun, r2.recipient.kind, r2.recipient.phone], ["pharmacy.rfq", true, "SUPPLIER", "+201000000009"]);
     assert.equal(await t.prisma.commsOutbox.count({ where: { orgId: g.orgId } }), 0);
   });
 
