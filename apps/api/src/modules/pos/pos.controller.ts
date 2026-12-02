@@ -69,6 +69,8 @@ class ReturnDto {
   @IsString() @MinLength(3) reason!: string;
   @IsIn(METHODS.filter((m) => m !== "LOYALTY_POINTS")) refundMethod!: Exclude<(typeof METHODS)[number], "LOYALTY_POINTS">;
   @IsOptional() @ValidateNested() @Type(() => ApprovalDto) approval?: ApprovalDto;
+  /** E30: optional; a retry with the same key replays the first return (no second refund or restock). */
+  @IsOptional() @IsString() @MinLength(8) idempotencyKey?: string;
 }
 class ExchangeDto {
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => ReturnLineDto) returnLines!: ReturnLineDto[];

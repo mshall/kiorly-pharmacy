@@ -105,16 +105,18 @@ describe("E31 ledger invariants (supplier ledger, customer credit, POS)", () => 
   it("customer credit: random charges, payments and limit breaches keep balance == sum(entries), within [0, limit]", async () => {
     const limit = "200.00"; const c = await newCustomer(limit);
     await fc.assert(fc.asyncProperty(fc.array(fc.record({ kind: fc.constantFrom("CHARGE", "PAY", "OVERPAY", "CHARGE_REPLAY"), n: fc.integer({ min: 1, max: 9 }) }), { minLength: 1, maxLength: 8 }), async (ops) => {
-      let lastKey: { k: string; qty: number } | undefined;
+      let lastKey: { k: string; qty: number; posted: boolean } | undefined;
       for (const op of ops) {
         const before = await t.prisma.customerCreditEntry.count({ where: { accountId: c.id } });
         if (op.kind === "CHARGE" || (op.kind === "CHARGE_REPLAY" && !lastKey)) {
-          const k = key(); const r = await creditSale(c.id, op.n, k); lastKey = { k, qty: op.n };
+          const k = key(); const r = await creditSale(c.id, op.n, k); lastKey = { k, qty: op.n, posted: r.status === 201 || r.status === 200 };
           assert.ok([201, 200, 402].includes(r.status), `charge -> ${r.status} ${JSON.stringify(r.body)}`);
         } else if (op.kind === "CHARGE_REPLAY") {
           const r = await creditSale(c.id, lastKey!.qty, lastKey!.k);
           assert.ok(r.status < 500);
-          assert.equal(await t.prisma.customerCreditEntry.count({ where: { accountId: c.id } }), before, "a replayed sale posts no second charge");
+          // a refused charge (402) stored nothing, so its retry is evaluated afresh and may post once a payment made room (flaky 1 in 3 before this guard)
+          if (lastKey!.posted) assert.equal(await t.prisma.customerCreditEntry.count({ where: { accountId: c.id } }), before, "a replayed sale posts no second charge");
+          else lastKey = { ...lastKey!, posted: r.status === 201 || r.status === 200 };
         } else if (op.kind === "PAY") {
           const bal = (await t.prisma.customerAccount.findUniqueOrThrow({ where: { id: c.id } })).balance;
           if (D(bal).gt(0)) assert.equal((await t.http.post(`/api/v1/pos/customers/${c.id}/payments`).set(cashier()).send({ amount: D(bal).div(2).toFixed(2, Prisma.Decimal.ROUND_DOWN) === "0.00" ? "0.01" : D(bal).div(2).toFixed(2, Prisma.Decimal.ROUND_DOWN), branchId: f.branchId })).status < 300, true);

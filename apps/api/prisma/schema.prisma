@@ -1097,10 +1097,13 @@ model SaleReturn {
   reason       String
   approvedBy   String
   createdAt    DateTime      @default(now())
+  /// E30: the client's idempotency key for the return request (optional); a retry with the same key replays the first result.
+  requestKey   String?
 
   sale Sale @relation(fields: [saleId], references: [id])
 
   @@index([saleId])
+  @@index([saleId, requestKey])
 }
 
 /// KPPOS05: neighbourhood credit accounts with limits.

@@ -71,10 +71,12 @@ export class PosService {
   }
 
   // ---------------------------------------------------------------- returns & voids (KPPOS03)
-  async returnItems(user: AuthUser, saleId: string, input: { lines: Array<{ saleLineId: string; quantity: number }>; reason: string; refundMethod: "CASH" | "CARD" | "INSTAPAY" | "FAWRY" | "WALLET" | "CUSTOMER_CREDIT"; approval?: ApprovalDto }) {
+  async returnItems(user: AuthUser, saleId: string, input: { lines: Array<{ saleLineId: string; quantity: number }>; reason: string; refundMethod: "CASH" | "CARD" | "INSTAPAY" | "FAWRY" | "WALLET" | "CUSTOMER_CREDIT"; approval?: ApprovalDto; idempotencyKey?: string }) {
     const approvedBy = await this.approvals.approver(user, "pos.refund_approve", input.approval);
     const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: user.orgId }, include: { lines: true, returns: true, payments: true } });
     if (!sale) throw notFound("Sale", saleId);
+    const requestKey = input.idempotencyKey?.trim() || null;
+    if (requestKey && sale.returns.some((r) => r.requestKey === requestKey)) return this.replayReturn(user, sale, requestKey, approvedBy);
     if (sale.status === "VOIDED" || sale.status === "RETURNED") throw new DomainError("SALE_NOT_RETURNABLE", `Sale is ${sale.status}`, 409);
     if (!input.lines.length) throw new DomainError("NO_LINES", "Select at least one line", 400);
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: sale.lines.map((l) => l.drugId) } } });
@@ -85,6 +87,8 @@ export class PosService {
       const locked = await tx.sale.findFirstOrThrow({ where: { id: saleId, orgId: user.orgId }, select: { status: true, returns: true } });
       if (locked.status === "VOIDED" || locked.status === "RETURNED") throw new DomainError("SALE_NOT_RETURNABLE", `Sale is ${locked.status}`, 409);
       sale.returns = locked.returns;
+      // E30: a parallel retry with the same key that committed first wins; this one replays it
+      if (requestKey && locked.returns.some((r) => r.requestKey === requestKey)) return null;
       let refundTotal = D(0);
       for (const rl of input.lines) {
         const line = sale.lines.find((l) => l.id === rl.saleLineId);
@@ -98,7 +102,7 @@ export class PosService {
         refundTotal = refundTotal.plus(refund);
         // restock to the SAME lot (traceability). If that lot is blocked now it simply stays blocked.
         await this.ledger.post(tx, { orgId: user.orgId, branchId: sale.branchId, lotId: line.lotId, type: "RETURN_FROM_CUSTOMER", quantity: rl.quantity, performedBy: user.userId, reason: input.reason, refType: "SaleReturn", refId: sale.id });
-        await tx.saleReturn.create({ data: { saleId, saleLineId: line.id, lotId: line.lotId, quantity: rl.quantity, refund, reason: input.reason, approvedBy, refundMethod: input.refundMethod } });
+        await tx.saleReturn.create({ data: { saleId, saleLineId: line.id, lotId: line.lotId, quantity: rl.quantity, refund, reason: input.reason, approvedBy, refundMethod: input.refundMethod, requestKey } });
       }
       const all = await tx.saleReturn.findMany({ where: { saleId } });
       const fullyReturned = sale.lines.every((l) => all.filter((r) => r.saleLineId === l.id).reduce((a, r) => a + r.quantity, 0) >= l.quantity);
@@ -118,9 +122,28 @@ export class PosService {
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "sale.return", entityType: "Sale", entityId: saleId, meta: { refund: money(refundTotal), approvedBy, reason: input.reason } } });
       return refundTotal;
     });
-    const original = sale.payments.find((p) => p.method === input.refundMethod && p.reference);
-    if (original?.reference) await this.psp.refund({ orgId: user.orgId, reference: original.reference, amount: money(result), idempotencyKey: `return:${saleId}:${Date.now()}` });
-    return { refund: money(result), approvedBy, sale: await this.sales.getSale(user.orgId, saleId) };
+    if (result === null) return this.replayReturn(user, (await this.prisma.sale.findFirstOrThrow({ where: { id: saleId }, include: { lines: true, returns: true, payments: true } })), requestKey!, approvedBy);
+    await this.refundAtPsp(user, sale.payments, input.refundMethod, saleId, requestKey, result);
+    return { refund: money(result), approvedBy, sale: await this.sales.getSale(user.orgId, saleId), replayed: false };
+  }
+
+  /**
+   * E30: refund the PSP leg of a return with a DETERMINISTIC idempotency key (the request key, else the newest return row of this sale), so a retry never asks the
+   * provider for a second refund. Mock PSP by default; the real adapter is unchanged and stays behind its own mode switch.
+   */
+  private async refundAtPsp(user: AuthUser, payments: Array<{ method: string; reference: string | null }>, method: string, saleId: string, requestKey: string | null, amount: Prisma.Decimal) {
+    const original = payments.find((p) => p.method === method && p.reference);
+    if (!original?.reference) return;
+    const anchor = requestKey ?? (await this.prisma.saleReturn.findFirst({ where: { saleId }, orderBy: { createdAt: "desc" }, select: { id: true } }))?.id ?? "none";
+    await this.psp.refund({ orgId: user.orgId, reference: original.reference, amount: money(amount), idempotencyKey: `return:${saleId}:${anchor}` });
+  }
+
+  /** E30: the same return request again: nothing is restocked or refunded twice; the PSP is asked again with the SAME key (idempotent there) in case the first answer was lost. */
+  private async replayReturn(user: AuthUser, sale: { id: string; returns: Array<{ requestKey: string | null; refund: Prisma.Decimal; refundMethod: string }>; payments: Array<{ method: string; reference: string | null }> }, requestKey: string, approvedBy: string) {
+    const mine = sale.returns.filter((r) => r.requestKey === requestKey);
+    const total = mine.reduce((a, r) => a.plus(r.refund), D(0));
+    await this.refundAtPsp(user, sale.payments, mine[0]!.refundMethod, sale.id, requestKey, total);
+    return { refund: money(total), approvedBy, sale: await this.sales.getSale(user.orgId, sale.id), replayed: true };
   }
 
   async voidSale(user: AuthUser, saleId: string, reason: string, approval?: ApprovalDto) {
