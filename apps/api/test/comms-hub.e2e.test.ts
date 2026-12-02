@@ -117,8 +117,10 @@ describe("ADR-101 Pharmacy -> Kiorex MessagingHub (shadow and primary, OFF by de
     const po = (await t.http.post("/api/v1/purchase-orders").set(owner).send({ branchId: f.branchId, supplierId: sup.id, lines: [{ drugId: drug.id, qtyOrdered: 12, unitCost: "5.00" }] })).body as { id: string };
     const sent = await t.http.post(`/api/v1/purchase-orders/${po.id}/send`).set(owner).send({ via: "EMAIL" });
     assert.equal(sent.status, 201, JSON.stringify(sent.body));
-    const n = await t.prisma.notification.findFirstOrThrow({ where: { orgId: f.orgId, template: "po.send", refId: po.id } });
-    assert.equal(n.provider, "kiorex-hub");
+    const rows = await t.prisma.notification.findMany({ where: { orgId: f.orgId, template: "po.send", refId: po.id } });
+    const doc = rows.find((r) => r.provider !== "kiorex-hub")!; const n = rows.find((r) => r.provider === "kiorex-hub")!;
+    assert.ok(doc && n, "the document over the existing supplier channel AND a hub notice");
+    assert.equal(doc.status, "SENT"); assert.match(doc.body, /x12/, "the document still carries the order lines");
     const row = await t.prisma.commsOutbox.findFirstOrThrow({ where: { notificationId: n.id } });
     const req = row.request as { purpose: string; templateKey: string; recipient: Record<string, unknown>; consent: { basis: string }; variables: Record<string, unknown> };
     assert.deepEqual([req.purpose, req.templateKey, req.recipient.kind, req.recipient.ref, req.recipient.email, req.consent.basis], ["SUPPLIER_ORDER", "pharmacy.supplier_order", "SUPPLIER", `supplier:${sup.id}`, "orders@supplier.example", "TRANSACTIONAL"]);

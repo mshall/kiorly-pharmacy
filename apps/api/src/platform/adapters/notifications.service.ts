@@ -44,6 +44,9 @@ export function renderTemplate(template: string, locale: "en" | "ar", vars: Reco
   return t[locale].replace(/\{(\w+)\}/g, (_m, k: string) => String(vars[k] ?? `{${k}}`));
 }
 
+/** Supplier documents whose content the hub does not carry (contracts 1.33.0: notice only); the document keeps the existing supplier channel. */
+const SUPPLIER_DOCUMENT_TEMPLATES = new Set(["po.send", "rfq.send"]);
+
 export interface SendInput {
   orgId: string; channel: "WHATSAPP" | "SMS" | "EMAIL" | "PUSH"; recipient: string; template: string; locale?: "en" | "ar";
   vars?: Record<string, string | number>; refType?: string; refId?: string;
@@ -73,6 +76,15 @@ export class NotificationsService {
     if (!kind) return this.prisma.notification.create({ data: { ...base, status: "SENT", sentAt: new Date(), provider: "mock" } });
     // ADR-101 seam (pharmacy.comms_via_hub, OFF by default): primary = the hub sends; shadow = legacy sends and the hub is asked what it would do (dryRun)
     const mode = this.hub ? await this.hub.route(i.orgId, i.template, kind).catch(() => null) : null;
+    if (mode === "primary" && SUPPLIER_DOCUMENT_TEMPLATES.has(i.template)) {
+      // the hub sends only a notice (org + document number, contracts 1.33.0); the purchase order / RFQ document itself still goes over the existing supplier
+      // channel until a signed PO-view link exists in the contract. Two rows: the document (legacy) and the hub notice (tracked by its callbacks).
+      const doc = await this.sendLegacy(i, kind, base, locale, vars, body);
+      const notice = await this.prisma.notification.create({ data: { ...base, body: `[hub notice] ${i.template}`, status: "QUEUED", provider: "kiorex-hub" } });
+      await this.hub!.enqueueFor({ id: notice.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale, recipientRef: i.recipientRef, refId: i.refId }, vars, false)
+        .catch((e) => this.prisma.notification.update({ where: { id: notice.id }, data: { status: "FAILED", error: String((e as Error).message ?? "COMMS_FAILED").slice(0, 200) } }));
+      return doc;
+    }
     if (mode === "primary") {
       const row = await this.prisma.notification.create({ data: { ...base, status: "QUEUED", provider: "kiorex-hub" } });
       try { await this.hub!.enqueueFor({ id: row.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale, recipientRef: i.recipientRef, refId: i.refId }, vars, false); return row; }
