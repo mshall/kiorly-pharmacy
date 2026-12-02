@@ -72,7 +72,7 @@ More: `DEMO_DATA.md` (PH1-PH8), `Docs/TEST_DATA.md`, `Docs/PROVIDERS.md`.
 
 ## Engine closure pass (2 Dec 2026): evidence per engine
 
-Private synthetic stack only: Postgres 18 on 127.0.0.1:55410 (throwaway cluster), databases `kiorly_pharmacy_test` (full suites), `pharm_dev` (iteration), `pharm_ui` (Playwright, API 3197, web 5197), `mig_src` / `mig_copy` (migration drill). No shared database, no live data, nothing deployed, every new behaviour OFF or unchanged by default. Final run on `dade682`: unit 405 pass (1 skipped), API e2e 446 pass, web unit 112 pass, Playwright closure-screens 3 and a11y/RTL 5 pass, `tsc` clean (API and web).
+Private synthetic stack only: Postgres 18 on 127.0.0.1:55410 (throwaway cluster), databases `kiorly_pharmacy_test` (full suites), `pharm_dev` (iteration), `pharm_ui` (Playwright, API 3197, web 5197), `mig_src` / `mig_copy` (migration drill). No shared database, no live data, nothing deployed, every new behaviour OFF or unchanged by default. Final run on `7adb943`: unit 405 pass (1 skipped), API e2e 451 pass, web unit 112 pass, Playwright closure-screens 3 and a11y/RTL 5 pass, `tsc` clean (API and web).
 
 Re-run: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<port>/<db> npm run test -w api`; one file: `node scripts/run-e2e.mjs test/<file>` in `apps/api`; Playwright: `PHARMACY_E2E_API_PORT=<p> PHARMACY_E2E_WEB_PORT=<p> DATABASE_URL=<seeded db> npx playwright test e2e/closure-screens.spec.ts` in `apps/web`.
 
@@ -85,7 +85,7 @@ Re-run: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<port>/<db> 
 | E27 procurement | BUILT, policy ADVISORY by default, LOCAL_E2E_TESTED | `e27-three-way-match` (4), Playwright (`043a9a3`, `8b8ac71`) | parallel supplier payments with one key answered 409 |
 | E29 / E30 / E31 / E32 money | LOCAL_E2E_TESTED (mock PSP only, no real money) | `e29-e32-money` (5), `ledger-invariants` (`5feb4f2`) | a retried return refunded again; PSP refund key used the clock; a flaky property assertion |
 | E34 claims port | BUILT, FIXTURE_TESTED, OFF | `e34-e47-provider-host` (`3a92828`) | none |
-| E38 notifications | push through the shared host FIXTURE_TESTED (existing `provider-host`); SMS, e-mail and WhatsApp stay on the bridged messaging port (not host families in engines 0.8.0) | `provider-host`, `providers`, `e16-order-events` (no PHI) | none |
+| E38 / E39 notifications | ADR-101 brief C BUILT behind `pharmacy.comms_via_hub` (OFF; shadow by default per organisation, primary when chosen), LOCAL_E2E_TESTED against a local fake hub only; push via the shared ProviderHost stays FIXTURE_TESTED until cut-over | `comms-hub` (5), `provider-host`, `e16-order-events` (no PHI) (`7adb943`) | none |
 | E47 upload scan | BUILT, FIXTURE_TESTED, OFF, fail-closed when on | `e34-e47-provider-host` (`3a92828`) | none (was not wired) |
 | E2E scenarios | LOCAL_E2E_TESTED | walk-in sale and refund (`pos`, `e29-e32-money`), eRx relay to dispense and cancel/supersede races (`e16-*`), out of stock (`e26-*`, `marketplace`), PO to goods receipt and standalone and Kiorex offline (`e2e-standalone-offline`), duplicate webhook, replay, expired Rx, cross-tenant (`e46-*`, `e16-*`) | |
 
