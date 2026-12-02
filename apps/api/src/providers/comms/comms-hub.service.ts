@@ -1,7 +1,10 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { commsClient } from "@kiorex/engines";
-import { checkTemplateVariables, templateKeyFor, validateCommunicationRequest } from "@kiorex/contracts";
+import { COMMS_PURPOSES, checkTemplateVariables, templateKeyFor, validateCommunicationRequest } from "@kiorex/contracts";
+
+/** The purpose's channel chain from the contracts catalogue (the only channels the hub accepts for it). */
+export const purposeChain = (purpose: string): string[] => [...((COMMS_PURPOSES as ReadonlyArray<{ code: string; chain: readonly string[] }>).find((p) => p.code === purpose)?.chain ?? [])];
 import { PrismaService } from "../../prisma/prisma.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 
@@ -123,6 +126,9 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
   /** How this organisation sends a template: null = legacy only (flag OFF, not configured, or no hub purpose for the template). */
   async route(orgId: string, template: string, channel: string): Promise<HubMode | null> {
     if (!TEMPLATE_PURPOSE[template] || !["SMS", "EMAIL", "WHATSAPP"].includes(channel)) return null;
+    // close-e2e F4: the hub refuses a channel outside the purpose chain (CHANNEL_NOT_ALLOWED), e.g. a WhatsApp staff alert (STAFF_ALERT = PUSH, EMAIL).
+    // Such a message stays on the existing sender so it is still delivered on the channel the pharmacy chose.
+    if (!purposeChain(TEMPLATE_PURPOSE[template]!.purpose).includes(channel)) return null;
     const t = await this.prisma.tenant.findUnique({ where: { id: orgId }, select: { marketCode: true, settings: true } });
     if (!t || !this.flags.evaluate("pharmacy.comms_via_hub", { orgId, market: t.marketCode }).enabled) return null;
     if (!this.config()) { this.log.warn("pharmacy.comms_via_hub is ON but the hub is not configured (KIOREX_COMMS_BASE_URL): legacy sender used"); return null; }

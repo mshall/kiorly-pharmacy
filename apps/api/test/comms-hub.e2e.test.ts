@@ -140,6 +140,35 @@ describe("ADR-101 Pharmacy -> Kiorex MessagingHub (shadow and primary, OFF by de
     assert.equal(await t.prisma.commsOutbox.count({ where: { orgId: g.orgId } }), 0);
   });
 
+  it("REGRESSION (close-e2e F4): a staff alert asked for on a channel outside its purpose chain is still queued (the hub picks from the chain) and sent; every hub-routed template builds a valid request on every channel", async () => {
+    t.flags.setSnapshot(snap(true)); await mode(f, "primary");
+    const n = await notify().send({ orgId: f.orgId, channel: "WHATSAPP", recipient: "01012345678", template: "shift.variance", locale: "ar", vars: { branch: "Main", variance: "-50.00", currency: "EGP", threshold: "20.00" } });
+    assert.equal(n.status, "SENT", JSON.stringify(n)); assert.equal(n.provider, "mock", "WhatsApp is outside STAFF_ALERT's chain (PUSH, EMAIL): the existing sender delivers it");
+    assert.equal(await t.prisma.commsOutbox.count({ where: { notificationId: n.id } }), 0);
+    const mail = await notify().send({ orgId: f.orgId, channel: "EMAIL", recipient: "owner@example.test", template: "shift.variance", locale: "en", vars: { branch: "Main", variance: "-50.00", currency: "EGP", threshold: "20.00" } });
+    assert.equal(mail.provider, "kiorex-hub", "e-mail is in the chain: the hub sends it");
+    const req = (await t.prisma.commsOutbox.findFirstOrThrow({ where: { notificationId: mail.id } })).request as { channels?: string[]; purpose: string };
+    assert.deepEqual([req.purpose, req.channels], ["STAFF_ALERT", ["EMAIL"]]);
+    await hub().tick();
+    assert.equal((await t.prisma.notification.findUniqueOrThrow({ where: { id: mail.id } })).status, "SENT");
+    for (const template of ["order.ready", "rx.refill_reminder", "receipt.email", "paylink.send", "expiry.alert", "recall.notice", "order.inbox", "po.send", "rfq.send"])
+      for (const channel of ["WHATSAPP", "SMS", "EMAIL"] as const) {
+        const r = await notify().send({ orgId: f.orgId, channel, recipient: channel === "EMAIL" ? "x@example.test" : "01012345678", template, locale: "en", vars: { pharmacy: "P", order: "O1", method: "pickup", rx: "R1", date: "4 March 2027", receipt: "R-1", total: "10.00", currency: "EGP", amount: "10.00", link: "https://x", drug: "D", lot: "L", days: 3, qty: 1, lots: "L", reason: "r", minutes: 10, po: "PO-1", rfq: "RFQ-1", branch: "Main", lines: "x", due: "2026-12-10" } });
+        assert.notEqual(r.status, "FAILED", `${template} on ${channel}: ${r.error}`);
+      }
+  });
+
+  it("a hub request that cannot be built falls back to the existing sender (the message is never lost)", async () => {
+    t.flags.setSnapshot(snap(true)); await mode(f, "primary");
+    const h = hub(); const real = h.enqueueFor.bind(h);
+    (h as unknown as { enqueueFor: unknown }).enqueueFor = async () => { throw new Error("COMMS_CONTRACT_VIOLATION"); };
+    try {
+      const n = await notify().send({ orgId: f.orgId, channel: "EMAIL", recipient: "owner@example.test", template: "expiry.alert", locale: "en", vars: { drug: "D", lot: "L", days: 3, qty: 1 } });
+      assert.equal(n.status, "SENT"); assert.equal(n.provider, "mock");
+      assert.match(n.error ?? "", /hub fallback: COMMS_CONTRACT_VIOLATION/);
+    } finally { (h as unknown as { enqueueFor: unknown }).enqueueFor = real; }
+  });
+
   it("retention: 7 days after a row is final its contact points and variables are removed (ref and kind kept); PENDING and recent rows untouched; idempotent", async () => {
     const mk = async (state: string, ageDays: number) => {
       const id = randomUUID();
