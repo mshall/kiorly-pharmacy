@@ -38,13 +38,16 @@ export class CustomersService {
   }
 
   /** Customer pays down their balance (cash at the till of `branchId`; counted in that shift's expected cash). */
-  async pay(user: AuthUser, id: string, amount: string, branchId: string) {
+  async pay(user: AuthUser, id: string, amount: string, branchId: string, idempotencyKey?: string) {
     if (D(amount).lte(0)) throw new DomainError("INVALID_AMOUNT", "Amount must be positive", 400);
+    const requestKey = idempotencyKey?.trim() || null;
     return this.prisma.$transaction(async (tx) => {
       const [a] = await tx.$queryRaw<Array<{ balance: string }>>`SELECT balance FROM "CustomerAccount" WHERE id = ${id} AND "orgId" = ${user.orgId} FOR UPDATE`;
       if (!a) throw notFound("Customer account", id);
+      // Gate D: the account row lock serialises retries; a payment already posted with this key is answered, not posted again
+      if (requestKey && (await tx.customerCreditEntry.findUnique({ where: { accountId_requestKey: { accountId: id, requestKey } } }))) return tx.customerAccount.findUniqueOrThrow({ where: { id } });
       if (D(amount).gt(a.balance)) throw new DomainError("OVERPAYMENT", "Payment exceeds the outstanding balance", 409, { balance: money(a.balance) });
-      await tx.customerCreditEntry.create({ data: { orgId: user.orgId, accountId: id, kind: "PAYMENT", amount: D(amount).neg(), note: `cash:${branchId}`, createdBy: user.userId } });
+      await tx.customerCreditEntry.create({ data: { orgId: user.orgId, accountId: id, kind: "PAYMENT", amount: D(amount).neg(), note: `cash:${branchId}`, createdBy: user.userId, requestKey } });
       const r = await tx.customerAccount.update({ where: { id }, data: { balance: { decrement: amount } } });
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "customer.payment", entityType: "CustomerAccount", entityId: id, meta: { amount: money(amount) } } });
       return r;

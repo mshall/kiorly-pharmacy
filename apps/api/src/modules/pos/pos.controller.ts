@@ -103,7 +103,7 @@ class SendViaDto { @IsIn(["SMS", "EMAIL", "WHATSAPP"]) channel!: "SMS" | "EMAIL"
 class PayLinkDto { @IsOptional() @IsNumberString() amount?: string; @IsOptional() @IsInt() @Min(1) expiresInHours?: number; @IsOptional() @IsObject() @ValidateNested() @Type(() => SendViaDto) sendVia?: SendViaDto; }
 class PayLinkRefundDto { @IsOptional() @IsNumberString() amount?: string; @IsOptional() @IsString() reason?: string; }
 class ReceiptSendDto { @IsIn(["SMS", "EMAIL", "WHATSAPP"]) channel!: "SMS" | "EMAIL" | "WHATSAPP"; @IsOptional() @IsString() @MinLength(3) to?: string; }
-class CustPayDto { @IsNumberString() amount!: string; @IsOptional() @IsString() branchId?: string; }
+class CustPayDto { @IsNumberString() amount!: string; @IsOptional() @IsString() branchId?: string; /** Gate D: optional; a retry with the same key posts nothing. */ @IsOptional() @IsString() @MinLength(8) idempotencyKey?: string; }
 
 @ApiTags("pos")
 @ApiBearerAuth()
@@ -201,7 +201,7 @@ export class PosController {
   @Post("sales/:id/receipt/send") @Perm("pos.sell")
   sendReceipt(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: ReceiptSendDto) { return this.payLinks.sendReceipt(u, id, d); }
   @Post("customers/:id/payments") @Perm("customer.credit")
-  async custPay(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: CustPayDto) { return this.customers.pay(u, id, d.amount, await resolveBranchId(this.prisma, u, d.branchId)); }
+  async custPay(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: CustPayDto) { return this.customers.pay(u, id, d.amount, await resolveBranchId(this.prisma, u, d.branchId), d.idempotencyKey); }
 
   // ---- held carts
   @Post("held") @Perm("pos.sell")

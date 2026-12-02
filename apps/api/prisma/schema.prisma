@@ -1133,9 +1133,12 @@ model CustomerCreditEntry {
   note      String?
   createdBy String
   createdAt DateTime @default(now())
+  /// Gate D: the client's idempotency key of a customer payment (optional); a retry with the same key posts nothing.
+  requestKey String?
 
   account CustomerAccount @relation(fields: [accountId], references: [id])
 
+  @@unique([accountId, requestKey])
   @@index([orgId, accountId, createdAt])
 }
 
