@@ -14,11 +14,11 @@ describe("eRx P3-1: cancelled and superseded prescriptions cannot be dispensed",
   after(async () => { await t.close(); });
   const pharm = () => auth(f.users.pharmacist.token);
 
-  const post = (body: { eventId: string; type: string }, o: { client?: Fixture["client"]; badSig?: boolean } = {}) => {
+  const post = (body: { eventId: string; type: string }, o: { client?: Fixture["client"]; badSig?: boolean; branchId?: string } = {}) => {
     const raw = JSON.stringify(body);
     const c = o.client ?? f.client;
     const signed = signWebhook({ secret: o.badSig ? "wrong-secret" : c.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: c.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": o.branchId ?? f.branchId }).send(raw);
   };
   const envelope = (type: string, id: string, data: Record<string, unknown>, eventId = `ev_${randomUUID()}`) => ({ eventId, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
   const issued = (rxRef: string, o: Record<string, unknown> = {}) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef.split(":v")[0], clinicId: "clinic_1", patientRef: "pat_lc", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Lifecycle", licenceNo: "EG-MD-1", licenceVerified: true }, items: [{ activeIngredient: "cefixime", strength: "400 mg", quantity: 10, quantitySource: "PRESCRIBER" }], ...o });
@@ -179,7 +179,8 @@ describe("eRx P3-1: cancelled and superseded prescriptions cannot be dispensed",
     const bad = await post({ ...cancelled(r), data: { prescriptionId: r } } as never);
     assert.equal(bad.status, 422);
     const other = await seedTenant(t);
-    const theirs = await post(issued(r), { client: other.client });
+    // their own branch: a branch header naming another organisation's branch is refused (404 UNKNOWN_BRANCH, e46-uniform-inbox)
+    const theirs = await post(issued(r), { client: other.client, branchId: other.branchId });
     assert.equal(theirs.status, 200, JSON.stringify(theirs.body));
     await post(cancelled(r)); // our pharmacy
     assert.equal((await rxRow(theirs.body.prescriptionId)).erxState, null, "tenant isolation");
