@@ -150,10 +150,12 @@ describe("push (FCM v1 / Expo)", () => {
     const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs8", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
     const sa = JSON.stringify({ project_id: "kiorly-prod", client_email: "fcm@kiorly-prod.iam.gserviceaccount.com", private_key: privateKey });
     const t = fake({ json: { access_token: "ya29", expires_in: 3600 } }, { json: { name: "projects/kiorly-prod/messages/1" } });
-    assert.deepEqual(await sendPush([{ to: "fcm-native-token", title: "T", body: "B", channelId: "safety", data: { a: 1 } }], { PUSH_MODE: "real", PUSH_FCM_SERVICE_ACCOUNT_JSON: sa }, t.f), { accepted: 1, invalid: [] });
+    assert.deepEqual(await sendPush([{ to: "fcm-native-token", title: "T", body: "B", channelId: "safety", data: { orderId: "ord-1", lotId: "L9", freeText: "patient has diabetes" } }], { PUSH_MODE: "real", PUSH_FCM_SERVICE_ACCOUNT_JSON: sa }, t.f), { accepted: 1, invalid: [] });
     assert.equal(t.calls[1].url, "https://fcm.googleapis.com/v1/projects/kiorly-prod/messages:send");
     assert.equal(JSON.parse(t.calls[1].body).message.android.notification.channel_id, "safety");
-    assert.equal(JSON.parse(t.calls[1].body).message.data.a, "1");
+    const sent = JSON.parse(t.calls[1].body).message.data;
+    assert.equal(sent.orderId, "ord-1"); assert.equal(sent.lotId, "L9"); // allow-listed id keys travel
+    assert.equal(sent.freeText, undefined); // the shared sender drops free text: no health content ever reaches a push payload
   });
   it("mock mode never calls out", async () => { const t = fake(); assert.deepEqual(await sendPush([{ to: "x", title: "T", body: "B" }], {}, t.f), { accepted: 1, invalid: [] }); assert.equal(t.calls.length, 0); });
 });

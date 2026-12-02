@@ -1,6 +1,10 @@
 import { ProviderError, providerRequest, type FetchLike } from "./http";
 import { providerConfig } from "./provider-env";
-import { PushSender, pushConfigFromEnv, pushProblems } from "./vendors/push";
+import { providers } from "@kiorex/engines";
+
+const { PushSender, pushConfigFromEnv, pushProblems } = providers.pushSender;
+/** The shared sender only lets a closed list of id-like data keys through (no free text, no health content). These are the extra id keys this product's staff-app pushes carry. */
+const PHARMACY_PUSH_DATA_KEYS = ["discrepancyId", "alertId", "lotId", "rxId", "requestId", "featureKey", "role"] as const;
 
 export interface PushMessage { to: string; title: string; body: string; data?: Record<string, unknown>; channelId?: string }
 
@@ -27,7 +31,7 @@ export async function sendPush(msgs: PushMessage[], env: Record<string, string |
     return { accepted: tickets.length ? tickets.filter((t) => t?.status !== "error").length : msgs.length, invalid: [] };
   }
   if (pushProblems(env).length) throw new ProviderError("NOT_CONFIGURED", "push credentials are not set (PUSH_FCM_SERVICE_ACCOUNT_JSON and/or PUSH_EXPO_ENABLED, or PUSH_API_URL)");
-  const sender = new PushSender(pushConfigFromEnv(env), fetchImpl ? asResponseFetch(fetchImpl) : fetch);
+  const sender = new PushSender({ ...pushConfigFromEnv(env), extraDataKeys: PHARMACY_PUSH_DATA_KEYS }, fetchImpl ? asResponseFetch(fetchImpl) : fetch);
   let accepted = 0; const invalid: string[] = []; let lastError: string | undefined;
   for (const m of msgs) {
     const r = await sender.send({ token: m.to, title: m.title, body: m.body, data: m.data, channelId: m.channelId });
