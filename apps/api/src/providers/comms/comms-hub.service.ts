@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { commsClient } from "@kiorex/engines";
-import { validateCommunicationRequest } from "@kiorex/contracts";
+import { checkTemplateVariables, templateKeyFor, validateCommunicationRequest } from "@kiorex/contracts";
 import { PrismaService } from "../../prisma/prisma.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 
@@ -13,30 +13,35 @@ import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
  *   - primary: the hub is the sender; the Notification row stays QUEUED until the hub accepts, then follows the hub's status callbacks.
  * Requests go through the shared @kiorex/engines CommsClient (signed product-key HMAC, bounded retry, circuit breaker) from a durable CommsOutbox
  * (transactional, claim lease, backoff, expiry), so the pharmacy keeps working and keeps every message while Kiorex is unreachable, and each message is sent once.
- * No rendered text is sent; patient and staff messages never carry drug names; purchase orders and RFQs (SUPPLIER_ORDER, contracts 1.32.0) carry their order lines and
- * the supplier id as recipient ref, never patient data.
+ * No rendered text is sent; variables are exactly the contracts 1.33.0 catalogue variables (organisation name, money, date, document reference), checked with
+ * checkTemplateVariables before enqueue; internal ids travel only in deepLink.ref; supplier messages carry the supplier id as recipient ref, never patient data.
  */
 export const PRODUCT_KEY_DEFAULT = "kiorly-pharmacy";
 const DEV_SECRET = "comms_dev_secret_change_me";
 
-/** Template -> hub purpose, audience and consent basis (no purpose = not a hub message). */
-export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT" | "STAFF" | "SUPPLIER"; basis: "TRANSACTIONAL" | "OPTED_IN"; templateKey?: string; allowVars?: string[] }> = {
-  // contracts 1.32.0: business messages to suppliers (purchase order, request for quotation). Business contact only; the order lines are the message, never patient data.
-  "po.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", templateKey: "pharmacy.purchase_order", allowVars: ["lines"] },
-  "rfq.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", templateKey: "pharmacy.rfq", allowVars: ["lines"] },
-  "order.ready": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL" },
-  "order.out_for_delivery": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL" },
-  "rx.refill_reminder": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN" },
-  "receipt.email": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL" },
-  "paylink.send": { purpose: "PAYMENT_REMINDER", kind: "PATIENT", basis: "TRANSACTIONAL" },
-  "paylink.receipt": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL" },
-  "shift.variance": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL" },
-  "expiry.alert": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL" },
-  "recall.notice": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL" },
-  "order.inbox": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL" },
+/**
+ * Pharmacy template -> hub purpose, audience, consent basis and deep link (contracts 1.33.0 catalogue: ONE hub template per purpose, key from
+ * templateKeyFor("kiorly-pharmacy", purpose), typed variables only). `vars` builds exactly the catalogue variables from the local values; internal ids go in
+ * deepLink.ref, never in variables. No template = not a hub message.
+ */
+type Vars = Record<string, string | number>;
+const money = (amount: unknown, currency: unknown) => (amount === undefined || amount === "" ? undefined : `${String(currency ?? "EGP")} ${String(amount)}`.slice(0, 40));
+const reference = (v: unknown) => (v === undefined ? undefined : String(v).replace(/[^A-Za-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || undefined);
+export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT" | "STAFF" | "SUPPLIER"; basis: "TRANSACTIONAL" | "OPTED_IN"; link: string; vars: (v: Vars) => Vars }> = {
+  "order.ready": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
+  "order.out_for_delivery": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
+  "rx.refill_reminder": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
+  "receipt.email": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.total, v.currency), date: v.date }) as Vars },
+  "paylink.send": { purpose: "PAYMENT_REMINDER", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.amount, v.currency) }) as Vars },
+  "paylink.receipt": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.amount, v.currency) }) as Vars },
+  "shift.variance": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
+  "expiry.alert": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
+  "recall.notice": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
+  "order.inbox": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
+  // contracts 1.32.0 SUPPLIER_ORDER: business contact only, never patient data; the document number is the only detail
+  "po.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", link: "ORDER", vars: (v) => ({ reference: reference(v.po) }) as Vars },
+  "rfq.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", link: "ORDER", vars: (v) => ({ reference: reference(v.rfq) }) as Vars },
 };
-/** Variables that could carry a medicine or clinical content never leave for the hub (the hub template has no slot for them). */
-const BLOCKED_VARS = new Set(["drug", "lots", "lines", "rx", "reason"]);
 
 export type HubMode = "shadow" | "primary";
 export interface HubConfig { baseUrl: string; productKey: string; secret: string; previousSecret?: string }
@@ -125,15 +130,20 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Build, validate against the contract and queue one request for a Notification row. Throws COMMS_<code> when the request cannot be built or is invalid. */
-  async enqueueFor(n: { id: string; orgId: string; channel: string; recipient: string; template: string; locale: "ar" | "en"; recipientRef?: string }, vars: Record<string, string | number>, dryRun: boolean) {
+  async enqueueFor(n: { id: string; orgId: string; channel: string; recipient: string; template: string; locale: "ar" | "en"; recipientRef?: string; refId?: string }, vars: Record<string, string | number>, dryRun: boolean) {
     const map = TEMPLATE_PURPOSE[n.template]!;
     const phone = n.channel === "EMAIL" ? null : toE164(n.recipient);
     const email = n.channel === "EMAIL" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(n.recipient) ? n.recipient : null;
-    const variables = Object.fromEntries(Object.entries(vars).filter(([k, v]) => (!BLOCKED_VARS.has(k) || !!map.allowVars?.includes(k)) && (typeof v === "string" || typeof v === "number")).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, 200) : v]));
+    const org = (await this.prisma.tenant.findUnique({ where: { id: n.orgId }, select: { name: true } }))?.name?.slice(0, 120) ?? "Kiorly Pharmacy";
+    const variables = Object.fromEntries(Object.entries({ org, ...map.vars(vars) }).filter(([, v]) => v !== undefined && v !== "")) as Vars;
+    const templateKey = templateKeyFor(PRODUCT_KEY_DEFAULT, map.purpose as never);
+    if (!templateKey) throw new Error("COMMS_TEMPLATE_UNKNOWN");
+    const bad = checkTemplateVariables(templateKey, map.purpose as never, variables);
+    if (bad) throw new Error(`COMMS_${bad.code}:${bad.paths.join(",")}`);
     const req: commsClient.CommsRequest = {
-      idempotencyKey: `${dryRun ? "pharm-shadow" : "pharm-ntf"}:${n.id}`, orgId: n.orgId, purpose: map.purpose, templateKey: map.templateKey ?? `pharmacy.${n.template.replace(/\./g, "_")}`, locale: n.locale,
+      idempotencyKey: `${dryRun ? "pharm-shadow" : "pharm-ntf"}:${n.id}`, orgId: n.orgId, purpose: map.purpose, templateKey, locale: n.locale,
       recipient: { ref: n.recipientRef ?? recipientRef(n.orgId, n.recipient), kind: map.kind, ...(phone ? { phone } : {}), ...(email ? { email } : {}) },
-      variables, consent: { basis: map.basis }, channels: [n.channel as commsClient.CommsChannel], ...(dryRun ? { dryRun: true } : {}),
+      variables, consent: { basis: map.basis }, deepLink: { kind: map.link, ...(n.refId ? { ref: n.refId.slice(0, 128) } : {}) }, channels: [n.channel as commsClient.CommsChannel], ...(dryRun ? { dryRun: true } : {}),
     };
     const v = validateCommunicationRequest(req) as { valid?: boolean; ok?: boolean; errors?: unknown };
     if (v && (v.valid === false || v.ok === false)) throw new Error("COMMS_CONTRACT_VIOLATION");
