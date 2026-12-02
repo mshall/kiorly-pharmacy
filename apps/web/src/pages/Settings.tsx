@@ -94,9 +94,24 @@ function MarketplaceTab() {
   );
 }
 
+/** E46: events to Kiorex that failed every delivery attempt; an operator of this organisation sends named ones again (audited on the server). */
+function FailedOutboxCard() {
+  const { t } = useTranslation(); const qc = useQueryClient(); const toast = useToast();
+  const q = useQuery({ queryKey: ["outbox-failed"], queryFn: () => api<Array<{ id: string; type: string; aggregateId: string; attempts: number; lastError: string | null; occurredAt: string }>>("/ops/outbox") });
+  const replay = useMutation({ mutationFn: (ids: string[]) => api<{ reset: number }>("/ops/outbox/replay", { body: { eventIds: ids } }), onSuccess: () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["outbox-failed"] }); void qc.invalidateQueries({ queryKey: ["outbox"] }); } });
+  return (
+    <Card title={t("ops.outbox.title")}>
+      <ErrorNote error={q.error || replay.error} />
+      <Table head={[t("common.date"), t("ops.outbox.type"), "ID", t("ops.outbox.attempts"), t("ops.outbox.lastError"), ""]} empty={!q.data?.length ? <Empty>{t("ops.outbox.empty")}</Empty> : null}>
+        {q.data?.map((e) => <tr key={e.id}><Td>{fmtDateTime(e.occurredAt)}</Td><Td>{e.type}</Td><Td className="font-mono text-xs" dir="ltr">{e.aggregateId}</Td><Td className="kx-num">{e.attempts}</Td><Td className="text-xs" dir="ltr">{e.lastError ?? "—"}</Td><Td><Button size="sm" variant="outline" disabled={replay.isPending} onClick={() => replay.mutate([e.id])}>{t("ops.outbox.replay")}</Button></Td></tr>)}
+      </Table>
+    </Card>
+  );
+}
+
 function SystemTab() {
   const { t } = useTranslation();
-  const { flag } = useAuth();
+  const { flag, can } = useAuth();
   const n = useQuery({ queryKey: ["notifications"], queryFn: () => api<Array<{ id: string; channel: string; recipient: string; template: string; body: string; createdAt: string; provider: string }>>("/dashboard/notifications") });
   const o = useQuery({ queryKey: ["outbox"], queryFn: () => api<Array<{ id: string; type: string; aggregateId: string; status: string; attempts: number; occurredAt: string }>>("/dashboard/outbox") });
   return (
@@ -109,6 +124,7 @@ function SystemTab() {
         <p className="mb-2 text-xs text-muted-foreground">{t("set.inboxNote")}</p>
         <Table head={[t("common.date"), t("set.channel"), t("set.recipient"), t("common.note")]} empty={!n.data?.length ? <Empty>{t("common.none")}</Empty> : null}>{n.data?.map((m) => <tr key={m.id}><Td>{fmtDateTime(m.createdAt)}</Td><Td><Badge>{m.channel}</Badge></Td><Td>{m.recipient}</Td><Td className="text-xs">{m.body}</Td></tr>)}</Table>
       </Card>
+      {can("inbox.replay") && <FailedOutboxCard />}
       <Card title={t("set.outbox")}>
         <Table head={[t("common.date"), t("common.type"), "ID", t("common.status")]} empty={!o.data?.length ? <Empty>{t("common.none")}</Empty> : null}>{o.data?.map((e) => <tr key={e.id}><Td>{fmtDateTime(e.occurredAt)}</Td><Td>{e.type}</Td><Td className="font-mono text-xs">{e.aggregateId}</Td><Td><Badge tone={e.status === "SENT" ? "good" : e.status === "FAILED" ? "bad" : "warn"}>{e.status}</Badge></Td></tr>)}</Table>
       </Card>

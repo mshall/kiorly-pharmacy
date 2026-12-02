@@ -82,6 +82,10 @@ class SettingsDto {
   @IsOptional() @IsString() receiptFooter?: string;
   /** Prescription validity in days (1 to 90; founder 30 Nov 2026, default 14). null clears it so the default applies. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsInt() @Min(1) @Max(90) erxValidityDays?: number | null;
+  /** E16: partial fulfilment of an electronic prescription (ALLOW = default, unchanged; REASON_REQUIRED; DENY). */
+  @IsOptional() @IsIn(["ALLOW", "REASON_REQUIRED", "DENY"]) erxPartialFill?: "ALLOW" | "REASON_REQUIRED" | "DENY";
+  /** E27: three-way match (ADVISORY = default, report only; ENFORCE = supplier payments wait for accepted variances). */
+  @IsOptional() @IsIn(["ADVISORY", "ENFORCE"]) threeWayMatch?: "ADVISORY" | "ENFORCE";
   /** Preselected sign-in method on the login page (both stay offered); null = automatic. Stored in its own column, not in the settings JSON. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsIn(["PASSWORD", "PASSPORT"]) defaultSignInMethod?: SignInDefaultMethod | null;
 }
@@ -244,6 +248,10 @@ export class TenancyController {
     await this.prisma.tenant.update({ where: { id: u.orgId }, data: { settings: JSON.parse(JSON.stringify(settings)), ...(defaultSignInMethod !== undefined ? { defaultSignInMethod } : {}) } });
     await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "settings.update", entityType: "Tenant", entityId: u.orgId, meta: { fields: Object.keys(dto) } });
     if (defaultSignInMethod !== undefined && defaultSignInMethod !== t.defaultSignInMethod) await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "settings.default_signin_method", entityType: "Tenant", entityId: u.orgId, meta: { from: t.defaultSignInMethod, to: defaultSignInMethod } });
+    for (const k of ["erxPartialFill", "threeWayMatch"] as const) {
+      const before = ((t.settings as Record<string, unknown> | null) ?? {})[k] ?? null;
+      if (dto[k] !== undefined && before !== dto[k]) await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: `settings.${k}`, entityType: "Tenant", entityId: u.orgId, meta: { from: before as string | null, to: dto[k]! } });
+    }
     if (dto.erxValidityDays !== undefined) {
       const before = ((t.settings as { erxValidityDays?: number | null } | null) ?? {}).erxValidityDays ?? null;
       if (before !== dto.erxValidityDays) await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "settings.erx_validity", entityType: "Tenant", entityId: u.orgId, meta: { from: before, to: dto.erxValidityDays } });

@@ -1581,7 +1581,20 @@
     "signinLinked": "Linked to Kiorex",
     "signinNotLinked": "Not linked to Kiorex",
     "signinSaved": "Default sign-in method saved",
-    "signinOwnerOnly": "Only the organisation owner or an administrator can change this."
+    "signinOwnerOnly": "Only the organisation owner or an administrator can change this.",
+    "erxPartialFill": "Partial dispensing of e-prescriptions",
+    "erxPartialFillHint": "What the pharmacy allows when less than the prescribed quantity is dispensed.",
+    "erxPartial": {
+      "ALLOW": "Allowed",
+      "REASON_REQUIRED": "Allowed with a recorded reason",
+      "DENY": "Not allowed (dispense in full only)"
+    },
+    "threeWayMatch": "Three-way match (order, receipt, invoice)",
+    "threeWayMatchHint": "Enforced: a supplier payment waits until a second person accepts any variance.",
+    "match": {
+      "ADVISORY": "Advisory (report only)",
+      "ENFORCE": "Enforced"
+    }
   },
   "theme": {
     "label": "Theme",
@@ -1939,7 +1952,19 @@
     "poClose": "Short-close",
     "poCloseReason": "Reason for closing short",
     "returnsEmpty": "No supplier returns",
-    "credit": "Credit"
+    "credit": "Credit",
+    "match": {
+      "title": "Three-way match",
+      "ok": "Order, receipt and invoice agree",
+      "problems": "Does not add up",
+      "ordered": "Ordered",
+      "received": "Received",
+      "invoiced": "Invoiced",
+      "accept": "Accept variance",
+      "acceptReason": "Why is the variance accepted?",
+      "accepted": "Variance accepted",
+      "enforced": "Payments to this supplier wait until the variance is accepted"
+    }
   },
   "fin": {
     "title": "Finance",
@@ -2591,5 +2616,15 @@
       "UNKNOWN": "Not stated"
     },
     "openCount": "Open dispensings still holding a reservation: {{count}}"
+  },
+  "ops": {
+    "outbox": {
+      "title": "Events to Kiorex that failed",
+      "empty": "No failed events",
+      "replay": "Send again",
+      "attempts": "Attempts",
+      "lastError": "Last error",
+      "type": "Event"
+    }
   }
 }

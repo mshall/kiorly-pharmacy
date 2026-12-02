@@ -69,8 +69,10 @@ function PosTab() {
   const qc = useQueryClient(); const toast = useToast();
   const res = useQuery({ queryKey: ["purchase-orders"], queryFn: () => api<Po[]>("/purchase-orders") });
   const act = useMutation({ mutationFn: (v: { id: string; kind: "send" | "cancel"; via?: string }) => api(`/purchase-orders/${v.id}/${v.kind}`, { body: v.via ? { via: v.via } : {} }), onSuccess: () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["purchase-orders"] }); } });
+  const [matchFor, setMatchFor] = useState<string | null>(null);
   return (
     <Card title={t("sup.pos")} className="p-0 [&>header]:px-4 [&>header]:pt-4">
+      {matchFor && <MatchModal poId={matchFor} onClose={() => setMatchFor(null)} />}
       <div className="px-4"><ErrorNote error={res.error || act.error} /></div>
       {res.isLoading ? <TableSkeleton rows={5} cols={5} /> : (
       <Table head={["#", t("sup.name"), t("common.status"), t("sup.received"), t("sup.total"), t("common.date"), ""]} numeric={[4]} empty={!res.data?.length ? <Empty hint={t("sup.posEmptyHint")}>{t("common.none")}</Empty> : null}>
@@ -80,10 +82,34 @@ function PosTab() {
             <Td><div className="space-y-1.5"><StatusChip tone={PO_TONE[p.status] ?? "neutral"}>{t(`poStatus.${p.status}`)}</StatusChip><PoTrack status={p.status} /></div></Td>
             <Td className="min-w-32">{ord > 0 ? <div><div className="kx-num mb-1 text-xs text-muted-foreground">{fmtNum(rec)} / {fmtNum(ord)}</div><Meter label={t("sup.received")} value={rec} max={ord} tone={rec >= ord ? "good" : "brand"} /></div> : "—"}</Td>
             <Td className="kx-num text-end font-medium">{fmtMoney(p.totalCost)}</Td><Td className="whitespace-nowrap">{fmtDate(p.createdAt)}</Td>
-            <Td>{can("po.write") && p.status === "DRAFT" && <div className="flex justify-end gap-1"><Button size="sm" onClick={() => act.mutate({ id: p.id, kind: "send", via: "WHATSAPP" })}><MessageCircle aria-hidden className="size-3.5" />{t("sup.sendWhatsapp")}</Button><Button size="sm" variant="outline" onClick={() => act.mutate({ id: p.id, kind: "send", via: "EMAIL" })}><Mail aria-hidden className="size-3.5" />{t("sup.sendEmail")}</Button><Button size="sm" variant="ghost" onClick={() => act.mutate({ id: p.id, kind: "cancel" })}>{t("common.cancel")}</Button></div>}</Td>
+            <Td>{(p.status === "RECEIVED" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="outline" onClick={() => setMatchFor(p.id)}>{t("pur.match.title")}</Button>}{can("po.write") && p.status === "DRAFT" && <div className="flex justify-end gap-1"><Button size="sm" onClick={() => act.mutate({ id: p.id, kind: "send", via: "WHATSAPP" })}><MessageCircle aria-hidden className="size-3.5" />{t("sup.sendWhatsapp")}</Button><Button size="sm" variant="outline" onClick={() => act.mutate({ id: p.id, kind: "send", via: "EMAIL" })}><Mail aria-hidden className="size-3.5" />{t("sup.sendEmail")}</Button><Button size="sm" variant="ghost" onClick={() => act.mutate({ id: p.id, kind: "cancel" })}>{t("common.cancel")}</Button></div>}</Td>
           </tr>); })}
       </Table>)}
     </Card>
+  );
+}
+
+interface MatchReport { ok: boolean; policy: "ADVISORY" | "ENFORCE"; orderedValue: string; receivedValue: string; invoicedValue: string | null; problems: Array<{ kind: string; detail: string }>; accepted: { by: string; at: string; reason: string } | null }
+/** E27 three-way match for one received purchase order; a second person (po.approve) can accept a variance with a reason. */
+function MatchModal({ poId, onClose }: { poId: string; onClose: () => void }) {
+  const { t } = useTranslation(); const { can } = useAuth(); const qc = useQueryClient(); const toast = useToast();
+  const q = useQuery({ queryKey: ["po-match", poId], queryFn: () => api<MatchReport>(`/purchasing/purchase-orders/${poId}/match`) });
+  const [reason, setReason] = useState("");
+  const accept = useMutation({ mutationFn: () => api(`/purchasing/purchase-orders/${poId}/match/accept`, { body: { reason } }), onSuccess: () => { toast(t("pur.match.accepted")); void qc.invalidateQueries({ queryKey: ["po-match", poId] }); } });
+  const r = q.data;
+  return (
+    <Modal open onClose={onClose} title={t("pur.match.title")}>
+      <ErrorNote error={q.error || accept.error} />
+      {r && <div className="space-y-3 text-sm">
+        <StatusChip tone={r.ok ? "good" : "warn"}>{r.ok ? t("pur.match.ok") : t("pur.match.problems")}</StatusChip>
+        <dl className="grid grid-cols-3 gap-2"><div><dt className="text-muted-foreground">{t("pur.match.ordered")}</dt><dd className="kx-num">{fmtMoney(r.orderedValue)}</dd></div><div><dt className="text-muted-foreground">{t("pur.match.received")}</dt><dd className="kx-num">{fmtMoney(r.receivedValue)}</dd></div><div><dt className="text-muted-foreground">{t("pur.match.invoiced")}</dt><dd className="kx-num">{r.invoicedValue ? fmtMoney(r.invoicedValue) : "—"}</dd></div></dl>
+        {!r.ok && <ul className="list-disc ps-5">{r.problems.map((p, i) => <li key={i}>{p.detail}</li>)}</ul>}
+        {r.accepted ? <p>{t("pur.match.accepted")}: {r.accepted.reason} ({fmtDateTime(r.accepted.at)})</p> : !r.ok && <>
+          {r.policy === "ENFORCE" && <p className="text-amber-700">{t("pur.match.enforced")}</p>}
+          {can("po.approve") && <div className="flex items-end gap-2"><Field label={t("pur.match.acceptReason")}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field><Button disabled={reason.trim().length < 5 || accept.isPending} onClick={() => accept.mutate()}>{t("pur.match.accept")}</Button></div>}
+        </>}
+      </div>}
+    </Modal>
   );
 }
 

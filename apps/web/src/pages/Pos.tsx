@@ -318,7 +318,8 @@ function HistoryModal({ open, onClose, shiftId, onExchange }: { open: boolean; o
     mutationFn: async (a: { sale: Sale; kind: "void" | "return"; approval?: { email: string; password: string } }) => {
       const full = await api<Sale>(`/pos/sales/${a.sale.id}`);
       if (a.kind === "void") return api(`/pos/sales/${a.sale.id}/void`, { body: { reason: "cashier void", approval: a.approval } });
-      return api(`/pos/sales/${a.sale.id}/returns`, { body: { lines: full.lines.map((l) => ({ saleLineId: l.id, quantity: l.quantity })), reason: "customer return", refundMethod: "CASH", approval: a.approval } });
+      // E30: one key per return of this sale, so a retried request (lost answer, double tap) never refunds twice
+      return api(`/pos/sales/${a.sale.id}/returns`, { body: { lines: full.lines.map((l) => ({ saleLineId: l.id, quantity: l.quantity })), reason: "customer return", refundMethod: "CASH", approval: a.approval, idempotencyKey: `ret-full-${a.sale.id}` } });
     },
     onSuccess: () => { toast(t("common.saved")); setAppr(null); void qc.invalidateQueries({ queryKey: ["sales-shift"] }); },
   });
