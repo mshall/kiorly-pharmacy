@@ -85,6 +85,7 @@ export class DispensingService {
     for (const it of input.items) {
       const d = dm.get(it.drugId);
       if (!d) throw notFound("Drug", it.drugId);
+      if (rx?.source === "KIORLY_E_RX" && (d.controlledSchedule !== "NONE" || rx.lines.some((l) => l.controlled))) throw new DomainError("CONTROLLED_NOT_PERMITTED", "Controlled medicines cannot be dispensed from an electronic prescription", 409, { drugId: d.id });
       if ((d.rxOnly || d.controlledSchedule !== "NONE") && !rx) throw new DomainError("RX_REQUIRED", `${d.brandName} requires a validated prescription`, 409, { drugId: d.id });
       if (!Number.isInteger(it.quantity) || it.quantity <= 0) throw new DomainError("INVALID_QUANTITY", "Quantity must be a positive whole number", 400);
     }

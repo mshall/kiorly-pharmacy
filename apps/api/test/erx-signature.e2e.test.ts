@@ -38,7 +38,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
     return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
   };
   /** A hand-off exactly as the Clinic builds it, signed with the "managed" key over the content digest. */
-  async function handoff(o: { tamper?: (d: Record<string, any>) => void; sign?: boolean; signer?: RxSigner; jwksUrl?: string | null; controlled?: boolean; version?: number } = {}) {
+  async function handoff(o: { tamper?: (d: Record<string, any>) => void; sign?: boolean; signer?: RxSigner; jwksUrl?: string | null; controlled?: boolean; version?: number; expectRefused?: boolean } = {}): Promise<any> {
     const rxRef = `enc_${randomUUID().slice(0, 8)}`;
     const data: Record<string, any> = {
       prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_sig", patientRef: "pat_sig", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(),
@@ -56,6 +56,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
     o.tamper?.(data);
     const ev = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: rxRef, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: rxRef } };
     const r = await post(ev);
+    if (o.expectRefused) return r;
     assert.equal(r.status, 200, JSON.stringify(r.body));
     return t.prisma.prescription.findUniqueOrThrow({ where: { id: r.body.prescriptionId as string }, include: { lines: true } });
   }
@@ -169,11 +170,9 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
     it("enforcement ON: a controlled line never passes (D-1: controlled is always blocked), and a policy that lowers the minimum to L1 lets an unsigned standard prescription pass", async () => {
       t.app.get(ErxSignatureService).clearCache();
       on({ ERX_SIGNATURE_VERIFY: "on", ERX_TRUSTED_JWKS_URLS: jwksUrl, ERX_TRUST_ENFORCE: "on" });
-      const c = await handoff({ controlled: true });
-      assert.equal(c.erxTrustLevel, "L2");
-      const cid = await readyDispensing(c.id);
-      const s = await signoff(cid);
-      assert.equal(s.status, 409); assert.equal(s.body.details?.reason ?? s.body.reason, "CONTROLLED_NOT_PERMITTED");
+      // E16 safety P0 (2 Dec 2026): a controlled line is refused at intake even with a valid L2 signature; it is never stored, so it can never reach sign-off.
+      const c = await handoff({ controlled: true, expectRefused: true });
+      assert.equal(c.status, 422); assert.equal(c.body.code, "CONTROLLED_NOT_PERMITTED");
       on({ ERX_TRUST_POLICY: JSON.stringify({ default: { STANDARD: "L1" } }) });
       const u = await handoff({ sign: false });
       const uid = await readyDispensing(u.id);

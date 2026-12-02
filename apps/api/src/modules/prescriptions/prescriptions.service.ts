@@ -4,6 +4,7 @@ import { PushService } from "../mobile/push.service";
 import { createHash } from "node:crypto";
 import { Prisma, type RxStatus } from "../../generated/prisma/client";
 import { validateEvent } from "@kiorex/contracts";
+import { assessControlled } from "@kiorex/erx-core";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
@@ -141,6 +142,13 @@ export class PrescriptionsService {
 
     const dup = await this.prisma.prescription.findUnique({ where: { orgId_sourceEventId: { orgId, sourceEventId: ev.eventId } } });
     if (dup) return { status: "duplicate", prescriptionId: dup.id };
+
+    // E16 safety P0: a controlled medicine is never an electronic prescription. Not configurable and not behind ERX_TRUST_ENFORCE: refused before anything is stored.
+    for (const it of ev.data.items as Array<{ activeIngredient?: string; strength?: string; controlled?: boolean }>) {
+      if (assessControlled({ controlled: it.controlled === true ? true : undefined }).blocked || (await this.catalogueSaysControlled(orgId, it.activeIngredient, it.strength))) {
+        throw new DomainError("CONTROLLED_NOT_PERMITTED", "Controlled medicines cannot be prescribed or dispensed electronically; nothing was stored", 422, { prescriptionId: ev.data.prescriptionId });
+      }
+    }
 
     const consent = await this.consent.verify(ev.data.consentToken, { patientRef: ev.data.patientRef, clinicId: ev.data.clinicId, orgId });
     if (!consent.valid && consent.reason === "REGISTRY_UNAVAILABLE") throw new DomainError("CONSENT_REGISTRY_UNAVAILABLE", "Consent registry unreachable: the e-Rx is not stored without verified consent; the clinic will retry", 503, { reason: consent.reason });
@@ -399,6 +407,13 @@ export class PrescriptionsService {
   }
 
   /** KPRX02: prescriber, patient, dose and quantity validation. Pharmacist marks VALIDATED only when there are no ERROR issues. */
+  /** True when this pharmacy's (or the shared) catalogue lists an active scheduled product with this ingredient (and strength when given). Conservative by design. */
+  private async catalogueSaysControlled(orgId: string, activeIngredient?: string | null, strength?: string | null): Promise<boolean> {
+    if (!activeIngredient?.trim()) return false;
+    const hit = await this.prisma.drug.findFirst({ where: { OR: [{ orgId: null }, { orgId }], active: true, controlledSchedule: { not: "NONE" }, activeIngredient: { equals: activeIngredient, mode: "insensitive" }, ...(strength ? { strength: { equals: strength, mode: "insensitive" } } : {}) }, select: { id: true } });
+    return !!hit;
+  }
+
   async validate(user: AuthUser, id: string) {
     const rx = await this.get(user.orgId, id);
     const withdrawn = lifecycleBlock(rx);
@@ -411,6 +426,14 @@ export class PrescriptionsService {
     if (rx.validUntil && rx.validUntil < new Date()) issues.push({ code: "RX_EXPIRED", severity: "ERROR", message: "Prescription validity has passed" });
     if (rx.source === "KIORLY_E_RX" && (!rx.consentVerifiedAt || (rx.consentExpiresAt && rx.consentExpiresAt < new Date()))) issues.push({ code: "CONSENT_INVALID", severity: "ERROR", message: "Patient consent token missing or expired" });
     if (!rx.lines.length) issues.push({ code: "NO_LINES", severity: "ERROR", message: "No prescription lines" });
+    if (rx.source === "KIORLY_E_RX") {
+      for (const l of rx.lines) {
+        const d = l.drugId ? await this.prisma.drug.findFirst({ where: { id: l.drugId }, select: { controlledSchedule: true } }) : null;
+        if (l.controlled || (d && d.controlledSchedule !== "NONE") || (await this.catalogueSaysControlled(user.orgId, l.activeIngredient, l.strength))) {
+          issues.push({ code: "CONTROLLED_NOT_PERMITTED", severity: "ERROR", message: "Controlled medicines cannot be dispensed from an electronic prescription", lineId: l.id });
+        }
+      }
+    }
     for (const l of rx.lines) {
       if (!Number.isInteger(l.quantity) || l.quantity <= 0) issues.push({ code: "QUANTITY_INVALID", severity: "ERROR", message: "Quantity must be a positive whole number", lineId: l.id });
       if (l.quantitySource === "UNSPECIFIED" && !l.quantityConfirmedAt) issues.push({ code: "QUANTITY_UNCONFIRMED", severity: "ERROR", message: "The prescriber did not state a quantity; confirm the quantity to dispense before validating", lineId: l.id });
@@ -457,6 +480,7 @@ export class PrescriptionsService {
     if (line.activeIngredient && groupKey({ activeIngredient: d.activeIngredient, strength: d.strength, dosageForm: d.dosageForm }).activeIngredient !== groupKey({ activeIngredient: line.activeIngredient, strength: d.strength, dosageForm: d.dosageForm }).activeIngredient) {
       throw new DomainError("INGREDIENT_MISMATCH", "Chosen product does not contain the prescribed active ingredient", 409);
     }
+    if (rx.source === "KIORLY_E_RX" && d.controlledSchedule !== "NONE") throw new DomainError("CONTROLLED_NOT_PERMITTED", "Controlled medicines cannot be dispensed from an electronic prescription", 409);
     return this.prisma.prescriptionLine.update({ where: { id: lineId }, data: { drugId, controlled: d.controlledSchedule !== "NONE", strength: line.strength ?? d.strength, dosageForm: line.dosageForm ?? d.dosageForm } });
   }
 }
