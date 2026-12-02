@@ -1,3 +1,4 @@
+import { UploadScanService, dataUrlBytes } from "../../providers/host/upload-scan.service";
 import { PatientIdentityService } from "../customers/patient-identity";
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { PushService } from "../mobile/push.service";
@@ -57,6 +58,7 @@ export class PrescriptionsService {
     @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
     @Optional() @Inject(PushService) private readonly push?: PushService,
     @Optional() @Inject(ErxSignatureService) private readonly signatures?: ErxSignatureService,
+    @Optional() @Inject(UploadScanService) private readonly scanner?: UploadScanService,
   ) {}
 
   /** Kiorly: mock push to pharmacists/managers (fire-and-forget; never affects intake). */
@@ -98,6 +100,8 @@ export class PrescriptionsService {
     const issued = input.issuedAt ? new Date(input.issuedAt) : new Date();
     if (issued.getTime() > Date.now() + 86_400_000) throw new DomainError("ISSUED_IN_FUTURE", "Issue date cannot be in the future", 400);
     if ((input.refillsAllowed ?? 0) < 0 || (input.refillsAllowed ?? 0) > 12) throw new DomainError("INVALID_REFILLS", "Refills must be between 0 and 12", 400);
+    // E47: when upload scanning is on for this organisation, a scan that is not CLEAN stops the intake before anything is stored (fail closed)
+    if (input.scanDataUrl && this.scanner) await this.scanner.assertClean(user.orgId, "rx-scan", dataUrlBytes(input.scanDataUrl));
     return this.prisma.$transaction(async (tx) => {
       const patient = input.patientId
         ? await tx.patientRef.findFirst({ where: { id: input.patientId, orgId: user.orgId, active: true } })

@@ -1,4 +1,5 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { UploadScanService } from "../../providers/host/upload-scan.service";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client";
 import { AuditService } from "../../audit/audit.service";
 import type { AuthUser } from "../../auth/auth-user";
@@ -20,6 +21,7 @@ export class KiorexConnectService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(AuditService) private readonly audit: AuditService,
     @Inject(MarketplaceService) private readonly market: MarketplaceService, @Inject(StorageAdapter) private readonly storage: StorageAdapter,
+    @Optional() @Inject(UploadScanService) private readonly scanner?: UploadScanService,
   ) {}
 
   private async tenant(orgId: string) { return this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } }); }
@@ -79,6 +81,7 @@ export class KiorexConnectService {
   }
   async uploadLicence(u: AuthUser, name: string, contentBase64: string) {
     const bytes = Buffer.from(contentBase64, "base64"); const type = /\.pdf$/i.test(name) ? "application/pdf" : /\.png$/i.test(name) ? "image/png" : "image/jpeg";
+    if (this.scanner) await this.scanner.assertClean(u.orgId, name, bytes); // E47: fail closed when scanning is on for this organisation
     const put = await this.storage.put(`tenants/${u.orgId}/kiorex-connect/licence`, bytes, type);
     await this.save(u.orgId, (d) => ({ ...d, licenceDocument: { at: new Date().toISOString(), bytes: put.bytes } }));
     await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorex_connect.licence_uploaded", entityType: "Tenant", entityId: u.orgId, meta: { bytes: put.bytes } });

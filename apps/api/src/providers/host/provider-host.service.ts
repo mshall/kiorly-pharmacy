@@ -9,7 +9,7 @@ export const hostEnvironment = (env: Record<string, string | undefined> = proces
   return env.NODE_ENV === "production" ? "prod" : "dev"; // unknown production environment: the strictest one (no sandbox, live only with explicit config)
 };
 /** Families the Pharmacy host serves today (adopt the next by adding it here and a caller behind its own flag). */
-export const HOST_FAMILIES = ["push"] as const;
+export const HOST_FAMILIES = ["push", "malware_scan", "insurance"] as const;
 
 @Injectable()
 export class ProviderHostService {

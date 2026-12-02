@@ -11,6 +11,7 @@ import { RequiresEntitlement, RequiresEntitlementGuard } from "../../kernel-adap
 import { DomainError, notFound } from "../../common/errors";
 import { D, money } from "../../common/money";
 import { resolveBranchId } from "../../common/branch-scope";
+import { PayerClaimsService } from "../../providers/host/payer-claims.service";
 
 class ClaimDto {
   @IsOptional() @IsString() branchId?: string;
@@ -134,7 +135,7 @@ export class ClaimsService {
 @RequiresEntitlement("insurer_claims")
 @Controller("claims")
 export class ClaimsController {
-  constructor(@Inject(ClaimsService) private readonly svc: ClaimsService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(ClaimsService) private readonly svc: ClaimsService, @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PayerClaimsService) private readonly payer: PayerClaimsService) {}
   @Get() @Perm("claims.manage") list(@CurrentUser() u: AuthUser, @Query("status") status?: ClaimStatus) { return this.svc.list(u.orgId, status); }
   @Get("summary") @Perm("claims.manage") summary(@CurrentUser() u: AuthUser) { return this.svc.summary(u.orgId); }
   @Get("reconciliation") @Perm("claims.manage") reconciliation(@CurrentUser() u: AuthUser) { return this.svc.reconciliation(u.orgId); }
@@ -144,6 +145,8 @@ export class ClaimsController {
   @Post(":id/reject") @Perm("claims.manage") reject(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: RejectDto) { return this.svc.reject(u, id, d.reason); }
   @Post(":id/payments") @Perm("claims.manage") pay(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: ClaimPayDto) { return this.svc.pay(u, id, d); }
   @Post() @Perm("claims.manage") async create(@CurrentUser() u: AuthUser, @Body() d: ClaimDto) { return this.svc.create(u, await resolveBranchId(this.prisma, u, d.branchId), d); }
+  /** E34: send the claim to the insurer through the shared provider host (OFF unless configured; FIXTURE_TESTED). The payer's answer is a labelled note, never an automatic decision. */
+  @Post(":id/payer-submit") @Perm("claims.manage") payerSubmit(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.payer.submit(u.orgId, u.userId, id); }
   @Post(":id/transition") @Perm("claims.manage") transition(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: TransitionDto) { return this.svc.transition(u, id, d.status, d.responseNote); }
 }
 
