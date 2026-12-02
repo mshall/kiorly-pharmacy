@@ -134,6 +134,54 @@
         ]
       }
     },
+    "/api/v1/ops/outbox": {
+      "get": {
+        "operationId": "OutboxOpsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/api/v1/ops/outbox/replay": {
+      "post": {
+        "operationId": "OutboxOpsController_replay",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxReplayDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "ops"
+        ]
+      }
+    },
     "/api/v1/ops/slo": {
       "get": {
         "operationId": "ObservabilityController_slo",
@@ -11418,6 +11466,10 @@
     },
     "schemas": {
       "ReplayDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "OutboxReplayDto": {
         "type": "object",
         "properties": {}
       },

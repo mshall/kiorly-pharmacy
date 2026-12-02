@@ -20,6 +20,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "growth.provider_links", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new links, QR codes or counter cards; existing links keep resolving and counting" },
   /** E46: Kiorex order intake records retry state and dead-letters through the inbox. Launch-locked: OFF until enabled; OFF = the order route behaves exactly as before. */
   { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorex_orders"], launchLocked: true, offBehaviour: "Kiorex order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
+  /** E46 (G-P1-05): inbound eRx events (PrescriptionIssued, PrescriptionCancelled, PrescriptionSuperseded) record retry state and dead-letter through the shared inbox runner, with org-scoped audited replay. Launch-locked: OFF = the webhook behaves exactly as before (durable dedupe on eventId, no retry bookkeeping). */
+  { key: "pharmacy.inbound_inbox_erx", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "eRx webhook works as before (de-duplicated on eventId); transient failures answer 5xx with no retry bookkeeping or dead-letter queue" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" },
 ];
 
