@@ -56,6 +56,11 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
     });
     let sent = 0, failed = 0;
     for (const ev of due) {
+      // E39-G1: claim with a lease so parallel runs cannot deliver the same event; a crash lets the lease expire. OUTBOX_CLAIM_LEASE=off restores the old behaviour.
+      if ((process.env.OUTBOX_CLAIM_LEASE ?? "").trim().toLowerCase() !== "off") {
+        const claim = await this.prisma.outboxEvent.updateMany({ where: { id: ev.id, status: "PENDING", OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: new Date() } }] }, data: { nextAttemptAt: new Date(Date.now() + 120_000) } });
+        if (claim.count === 0) continue;
+      }
       const body = JSON.stringify(ev.payload);
       try {
         const t = await this.target(ev.orgId);
