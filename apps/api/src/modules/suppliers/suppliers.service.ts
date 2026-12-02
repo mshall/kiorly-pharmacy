@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PoApprovalService } from "../purchasing/po-approval.service";
+import { PoMatchService } from "../purchasing/po-match.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money, round2 } from "../../common/money";
@@ -15,6 +16,7 @@ export interface Suggestion { drugId: string; brandName: string; brandNameAr: st
 @Injectable()
 export class SuppliersService {
   constructor(
+    @Inject(PoMatchService) private readonly match: PoMatchService,
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(NotificationsService) private readonly notify: NotificationsService,
     @Inject(InventoryService) private readonly inv: InventoryService,
@@ -51,12 +53,24 @@ export class SuppliersService {
       const prior = await this.prisma.supplierLedgerEntry.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey } } });
       if (prior) return { entry: prior, replayed: true };
     }
-    return this.prisma.$transaction(async (tx) => {
-      const entry = await tx.supplierLedgerEntry.create({ data: { orgId: user.orgId, supplierId: id, type: "PAYMENT", amount: D(amount).neg(), note, idempotencyKey, createdBy: user.userId } });
-      await tx.supplier.update({ where: { id }, data: { balance: { decrement: amount } } });
-      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "supplier.payment", entityType: "Supplier", entityId: id, meta: { amount: money(amount) } } });
-      return { entry, replayed: false };
-    });
+    // E27 (settings.threeWayMatch = ENFORCE only): no payment while a received order of this supplier does not match and nobody accepted the variance
+    const open = await this.match.unresolved(user.orgId, id);
+    if (open.length) throw new DomainError("THREE_WAY_MATCH_UNRESOLVED", "A received purchase order of this supplier does not match its order or invoice; a second person must accept the variance first", 409, { purchaseOrders: open });
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const entry = await tx.supplierLedgerEntry.create({ data: { orgId: user.orgId, supplierId: id, type: "PAYMENT", amount: D(amount).neg(), note, idempotencyKey, createdBy: user.userId } });
+        await tx.supplier.update({ where: { id }, data: { balance: { decrement: amount } } });
+        await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "supplier.payment", entityType: "Supplier", entityId: id, meta: { amount: money(amount) } } });
+        return { entry, replayed: false };
+      });
+    } catch (e) {
+      // a parallel retry with the same key lost the unique race: answer with the payment that won (nothing was posted twice)
+      if (idempotencyKey && (e as { code?: string })?.code === "P2002") {
+        const prior = await this.prisma.supplierLedgerEntry.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey } } });
+        if (prior) return { entry: prior, replayed: true };
+      }
+      throw e;
+    }
   }
 
   // ---- purchase orders

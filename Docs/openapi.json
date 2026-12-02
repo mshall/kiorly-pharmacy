@@ -9435,6 +9435,44 @@
         ]
       }
     },
+    "/api/v1/purchasing/purchase-orders/{id}/match/accept": {
+      "post": {
+        "operationId": "PurchasingController_poMatchAccept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchAcceptDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
     "/api/v1/purchasing/purchase-orders/{id}/print.html": {
       "get": {
         "operationId": "PurchasingController_poPrint",
@@ -11914,6 +11952,10 @@
         "properties": {}
       },
       "CloseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "MatchAcceptDto": {
         "type": "object",
         "properties": {}
       },

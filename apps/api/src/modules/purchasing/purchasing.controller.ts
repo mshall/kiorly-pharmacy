@@ -8,9 +8,11 @@ import { RequiresEntitlement, RequiresEntitlementGuard } from "../../kernel-adap
 import { PrismaService } from "../../prisma/prisma.service";
 import { branchFilter, resolveBranchId } from "../../common/branch-scope";
 import { PurchasingService } from "./purchasing.service";
+import { PoMatchService } from "./po-match.service";
 import { RfqService } from "./rfq.service";
 import { PoApprovalService } from "./po-approval.service";
 
+class MatchAcceptDto { @IsString() @MinLength(5) reason!: string; }
 class RfqLineDto { @IsString() drugId!: string; @IsInt() @Min(1) qty!: number; }
 class RfqDto { @IsOptional() @IsString() branchId?: string; @IsOptional() @IsString() notes?: string; @IsOptional() @IsDateString() dueAt?: string; @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => RfqLineDto) lines!: RfqLineDto[]; @IsArray() @ArrayMinSize(1) @IsString({ each: true }) supplierIds!: string[]; }
 class RfqFromSuggDto { @IsOptional() @IsString() branchId?: string; @IsArray() @ArrayMinSize(1) @IsString({ each: true }) supplierIds!: string[]; @IsOptional() @IsDateString() dueAt?: string; }
@@ -28,7 +30,7 @@ class CloseDto { @IsString() @MinLength(3) reason!: string; }
 @ApiBearerAuth()
 @Controller("purchasing")
 export class PurchasingController {
-  constructor(@Inject(PurchasingService) private readonly svc: PurchasingService, @Inject(RfqService) private readonly rfq: RfqService, @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PoApprovalService) private readonly poApproval: PoApprovalService) {}
+  constructor(@Inject(PurchasingService) private readonly svc: PurchasingService, @Inject(RfqService) private readonly rfq: RfqService, @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PoApprovalService) private readonly poApproval: PoApprovalService, @Inject(PoMatchService) private readonly match: PoMatchService) {}
 
   @Get("aging") @Perm("supplier.read")
   aging(@CurrentUser() u: AuthUser, @Query("asOf") asOf?: string) { return this.svc.aging(u.orgId, asOf ? new Date(asOf) : undefined); }
@@ -52,7 +54,11 @@ export class PurchasingController {
   @Post("purchase-orders/:id/approve") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.approve")
   poApprove(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.poApproval.approve(u, id); }
   @Get("purchase-orders/:id/match") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("supplier.read")
-  poMatch(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.matchReport(u.orgId, id); }
+  poMatch(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.match.report(u.orgId, id); }
+
+  /** E27: a second person accepts a three-way match variance (maker-checker, audited); only matters when settings.threeWayMatch is ENFORCE. */
+  @Post("purchase-orders/:id/match/accept") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.approve")
+  poMatchAccept(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: MatchAcceptDto) { return this.match.accept(u, id, d.reason); }
   @Get("purchase-orders/:id/print.html") @Header("Content-Type", "text/html; charset=utf-8") @Perm("supplier.read")
   poPrint(@CurrentUser() u: AuthUser, @Param("id") id: string, @Query("lang") lang?: string) { return this.svc.poHtml(u.orgId, id, lang === "en" ? "en" : "ar"); }
 

@@ -4,7 +4,6 @@ import { DomainError, notFound } from "../../common/errors";
 import { D, money, round2 } from "../../common/money";
 import { AGING_BUCKETS, ageInvoices, termsDays } from "../../common/aging";
 import type { AuthUser } from "../../auth/auth-user";
-import { threeWayMatch } from "./three-way-match";
 import { PoApprovalService } from "./po-approval.service";
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -59,15 +58,6 @@ export class PurchasingService {
     const [sups, lots] = await Promise.all([this.prisma.supplier.findMany({ where: { id: { in: rows.map((r) => r.supplierId) } }, select: { id: true, name: true } }), this.prisma.stockLot.findMany({ where: { id: { in: rows.map((r) => r.lotId) } }, select: { id: true, lotNumber: true, drug: { select: { brandName: true, brandNameAr: true } } } })]);
     const sm = new Map(sups.map((s) => [s.id, s.name])), lm = new Map(lots.map((l) => [l.id, l]));
     return rows.map((r) => ({ ...r, creditAmount: money(r.creditAmount), supplierName: sm.get(r.supplierId) ?? null, lotNumber: lm.get(r.lotId)?.lotNumber ?? null, brandName: lm.get(r.lotId)?.drug.brandName ?? null, brandNameAr: lm.get(r.lotId)?.drug.brandNameAr ?? null }));
-  }
-
-  /** Read-only three-way match for one purchase order: ordered vs received vs invoiced. Advisory, never blocks anything. */
-  async matchReport(orgId: string, id: string) {
-    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: true } });
-    if (!po) throw notFound("Purchase order");
-    const receipts = await this.prisma.goodsReceipt.findMany({ where: { orgId, purchaseOrderId: id }, include: { lines: true }, orderBy: { receivedAt: "asc" } });
-    const result = threeWayMatch(po.lines.map((l) => ({ drugId: l.drugId, qtyOrdered: l.qtyOrdered, unitCost: l.unitCost })), receipts.map((r) => ({ invoiceNo: r.invoiceNo, invoiceTotal: r.invoiceTotal, lines: r.lines.map((l) => ({ drugId: l.drugId, quantity: l.quantity, unitCost: l.unitCost })) })));
-    return { purchaseOrderId: po.id, poNumber: po.poNumber, status: po.status, receipts: receipts.length, ...result };
   }
 
   /** Edit a DRAFT purchase order (lines, notes, expected date). Earlier approvals are voided: nobody approved the changed order. */

@@ -502,6 +502,10 @@ model PurchaseOrder {
   totalCost  Decimal             @default(0) @db.Decimal(14, 2)
   sentAt     DateTime?
   createdAt  DateTime            @default(now())
+  /// E27: a second person (po.approve, not the creator or a receiver) accepted a three-way match variance, with a reason.
+  matchAcceptedBy   String?
+  matchAcceptedAt   DateTime?
+  matchAcceptReason String?
 
   supplier Supplier            @relation(fields: [supplierId], references: [id])
   lines    PurchaseOrderLine[]
