@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
+import { CommsHubService } from "../../providers/comms/comms-hub.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ProviderError, type FetchLike } from "../../providers/http";
 import { messageProvider } from "../../providers/messaging-provider";
@@ -59,7 +60,7 @@ export class NotificationsService {
   private readonly log = new Logger(NotificationsService.name);
   /** Test seam: inject a fetch for the real HTTP providers. */
   static fetchImpl?: FetchLike;
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Optional() @Inject(CommsHubService) private readonly hub?: CommsHubService) {}
 
   async send(i: SendInput) {
     const locale = i.locale ?? "ar";
@@ -68,6 +69,19 @@ export class NotificationsService {
     const kind = i.channel === "SMS" || i.channel === "EMAIL" || i.channel === "WHATSAPP" ? i.channel : null;
     const base = { orgId: i.orgId, channel: i.channel, recipient: i.recipient, template: i.template, locale, body, refType: i.refType, refId: i.refId };
     if (!kind) return this.prisma.notification.create({ data: { ...base, status: "SENT", sentAt: new Date(), provider: "mock" } });
+    // ADR-101 seam (pharmacy.comms_via_hub, OFF by default): primary = the hub sends; shadow = legacy sends and the hub is asked what it would do (dryRun)
+    const mode = this.hub ? await this.hub.route(i.orgId, i.template, kind).catch(() => null) : null;
+    if (mode === "primary") {
+      const row = await this.prisma.notification.create({ data: { ...base, status: "QUEUED", provider: "kiorex-hub" } });
+      try { await this.hub!.enqueueFor({ id: row.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale }, vars, false); return row; }
+      catch (e) { return this.prisma.notification.update({ where: { id: row.id }, data: { status: "FAILED", error: String((e as Error).message ?? "COMMS_FAILED").slice(0, 200) } }); }
+    }
+    const legacy = await this.sendLegacy(i, kind, base, locale, vars, body);
+    if (mode === "shadow") await this.hub!.enqueueFor({ id: legacy.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale }, vars, true).catch((e) => this.log.warn(`comms shadow enqueue failed (${String((e as Error).message).slice(0, 60)})`));
+    return legacy;
+  }
+
+  private async sendLegacy(i: SendInput, kind: "SMS" | "EMAIL" | "WHATSAPP", base: { orgId: string; channel: SendInput["channel"]; recipient: string; template: string; locale: string; body: string; refType?: string; refId?: string }, locale: "en" | "ar", vars: Record<string, string | number>, body: string) {
     const provider = messageProvider(kind, process.env, NotificationsService.fetchImpl);
     const row = await this.prisma.notification.create({ data: { ...base, status: "QUEUED", provider: provider.name } });
     try {

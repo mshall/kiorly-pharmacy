@@ -182,6 +182,20 @@
         ]
       }
     },
+    "/api/v1/webhooks/kiorex/communications": {
+      "post": {
+        "operationId": "CommsCallbackController_receive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
     "/api/v1/ops/slo": {
       "get": {
         "operationId": "ObservabilityController_slo",

@@ -2633,3 +2633,27 @@ model ConfigEntry {
   @@unique([orgId, key, level, scope])
   @@index([orgId, key])
 }
+
+/// ADR-101: durable product-side outbox of requests to the Kiorex MessagingHub (@kiorex/engines commsClient CommsOutboxStore). Unused while pharmacy.comms_via_hub is OFF.
+model CommsOutbox {
+  id              String   @id
+  orgId           String
+  idempotencyKey  String
+  purpose         String
+  request         Json
+  state           String   @default("PENDING")
+  attempts        Int      @default(0)
+  nextAttemptAt   DateTime @default(now())
+  expiresAt       DateTime
+  leaseUntil      DateTime @default(dbgenerated("'1970-01-01 00:00:00'::timestamp without time zone"))
+  communicationId String?
+  acceptStatus    String?
+  lastError       String?
+  /// The Notification row this request delivers (status callbacks update it).
+  notificationId  String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now())
+
+  @@unique([orgId, idempotencyKey])
+  @@index([communicationId])
+}

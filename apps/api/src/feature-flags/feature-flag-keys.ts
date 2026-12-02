@@ -22,6 +22,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorex_orders"], launchLocked: true, offBehaviour: "Kiorex order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
   /** E46 (G-P1-05): inbound eRx events (PrescriptionIssued, PrescriptionCancelled, PrescriptionSuperseded) record retry state and dead-letter through the shared inbox runner, with org-scoped audited replay. Launch-locked: OFF = the webhook behaves exactly as before (durable dedupe on eventId, no retry bookkeeping). */
   { key: "pharmacy.inbound_inbox_erx", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "eRx webhook works as before (de-duplicated on eventId); transient failures answer 5xx with no retry bookkeeping or dead-letter queue" },
+  /** ADR-101: messages to customers and staff go through the Kiorex MessagingHub (shadow by default per organisation, primary when chosen). Launch-locked: OFF = the existing senders, unchanged. */
+  { key: "pharmacy.comms_via_hub", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "SMS, WhatsApp and e-mail go through the existing Pharmacy senders exactly as before; nothing is queued for the hub" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" },
 ];
 

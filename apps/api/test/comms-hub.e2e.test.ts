@@ -1,0 +1,118 @@
+// ADR-101 brief C: Pharmacy messages through the Kiorex MessagingHub (@kiorex/engines 0.9.0 commsClient, contracts 1.28+), behind pharmacy.comms_via_hub (OFF).
+// A local fake hub verifies the product-key HMAC and answers like the contract. Simulated only: nothing reaches a real provider.
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import { commsClient } from "@kiorex/engines";
+import { bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
+import { NotificationsService } from "../src/platform/adapters/notifications.service";
+import { CommsHubService } from "../src/providers/comms/comms-hub.service";
+import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
+
+const SECRET = "comms_test_secret_synthetic";
+const snap = (on: boolean): FlagSnapshot => ({ product: "kiorly-pharmacy", version: Date.now(), generatedAt: new Date().toISOString(), flags: [{ key: "pharmacy.comms_via_hub", class: "Integration", launchLocked: true, gateSatisfied: on, scopes: {}, values: { global: on ? "ON" : "OFF" } }] } as never);
+
+describe("ADR-101 Pharmacy -> Kiorex MessagingHub (shadow and primary, OFF by default)", () => {
+  let t: TestApp, f: Fixture, g: Fixture, srv: Server, port = 0;
+  let up = true; const got: Array<{ key: string; body: Record<string, unknown>; verified: boolean }> = []; const seen = new Map<string, string>();
+  before(async () => {
+    srv = createServer((req, res) => {
+      let raw = ""; req.on("data", (c) => (raw += c)); req.on("end", () => {
+        if (!up) { res.writeHead(503); res.end("{}"); return; }
+        const h = Object.fromEntries(Object.entries(req.headers).map(([k, v]) => [k, String(v)]));
+        const want = commsClient.signCommsRequest({ productKey: h["x-kiorex-product-key"] ?? "", secret: SECRET, method: req.method ?? "", path: req.url ?? "", body: raw, timestamp: Number(h["x-kiorly-timestamp"]), nonce: h["x-kiorly-nonce"] });
+        const v = { ok: want["X-Kiorly-Signature"] === h["x-kiorly-signature"] && h["x-kiorex-product-key"] === "kiorly-pharmacy" };
+        const body = JSON.parse(raw || "{}"); const key = String(body.idempotencyKey);
+        got.push({ key, body, verified: !!v?.ok });
+        const dup = seen.has(key); if (!dup) seen.set(key, `com_${randomUUID().slice(0, 8)}`);
+        res.writeHead(202, { "content-type": "application/json" });
+        res.end(JSON.stringify({ communicationId: seen.get(key), status: dup ? "DUPLICATE" : body.dryRun ? "ACCEPTED" : "ACCEPTED", plannedChannels: body.channels ?? ["SMS"], ...(body.dryRun ? { dryRun: true } : {}) }));
+      });
+    });
+    await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r())); port = (srv.address() as { port: number }).port;
+    process.env.KIOREX_COMMS_BASE_URL = `http://127.0.0.1:${port}`; process.env.KIOREX_COMMS_SECRET = SECRET;
+    t = await bootApp(); f = await seedTenant(t); g = await seedTenant(t);
+  });
+  after(async () => { t.flags.setSnapshot(null); delete process.env.KIOREX_COMMS_BASE_URL; delete process.env.KIOREX_COMMS_SECRET; srv.close(); await t.close(); });
+  const notify = () => t.app.get(NotificationsService);
+  const hub = () => t.app.get(CommsHubService);
+  const send = (fx: Fixture, template = "order.ready") => notify().send({ orgId: fx.orgId, channel: "WHATSAPP", recipient: "01012345678", template, locale: "ar", vars: { pharmacy: "Synthetic", order: `ORD-${randomUUID().slice(0, 4)}`, method: "pickup", drug: "SecretDrug 5mg" } });
+  const mode = (fx: Fixture, m?: "primary") => t.prisma.tenant.update({ where: { id: fx.orgId }, data: { settings: { ownerPhone: "+201000000000", ...(m ? { commsHub: { mode: m } } : {}) } } });
+
+  it("OFF (default): the existing sender sends exactly as before and nothing is queued for the hub", async () => {
+    t.flags.setSnapshot(null);
+    const n = await send(f);
+    assert.equal(n.status, "SENT"); assert.equal(n.provider, "mock");
+    assert.equal(await t.prisma.commsOutbox.count({ where: { orgId: f.orgId } }), 0);
+  });
+
+  it("shadow (flag ON, default mode): legacy sends; the hub gets a signed dryRun request with no drug name and no rendered text", async () => {
+    t.flags.setSnapshot(snap(true)); await mode(f);
+    const n = await send(f);
+    assert.equal(n.status, "SENT"); assert.equal(n.provider, "mock", "legacy still delivers");
+    const row = await t.prisma.commsOutbox.findFirstOrThrow({ where: { orgId: f.orgId } });
+    assert.equal((row.request as { dryRun?: boolean }).dryRun, true); assert.equal(row.notificationId, null);
+    await hub().tick();
+    const sent = got.find((x) => x.key === row.idempotencyKey)!;
+    assert.ok(sent && sent.verified, "product-key HMAC verified by the hub");
+    assert.equal(sent.body.purpose, "ORDER_UPDATE"); assert.equal(sent.body.templateKey, "pharmacy.order_ready");
+    assert.deepEqual((sent.body.recipient as { phone: string }).phone, "+201012345678");
+    assert.doesNotMatch(JSON.stringify(sent.body), /SecretDrug|"body"|"text"/);
+    assert.equal((await t.prisma.notification.findUniqueOrThrow({ where: { id: n.id } })).status, "SENT", "shadow never changes the legacy row");
+  });
+
+  it("primary: the hub is the sender; parallel ticks send once; status callbacks are verified, de-duplicated and update the row; a late failure never downgrades", async () => {
+    t.flags.setSnapshot(snap(true)); await mode(f, "primary");
+    const n = await send(f);
+    assert.deepEqual([n.status, n.provider], ["QUEUED", "kiorex-hub"]);
+    const row = await t.prisma.commsOutbox.findFirstOrThrow({ where: { notificationId: n.id } });
+    const before_ = got.length;
+    await Promise.all([hub().tick(), hub().tick(), hub().tick()]);
+    assert.equal(got.filter((x) => x.key === row.idempotencyKey).length, got.length - before_ >= 1 ? 1 : 0, "one request for one message");
+    const sentRow = await t.prisma.notification.findUniqueOrThrow({ where: { id: n.id } });
+    assert.equal(sentRow.status, "SENT"); assert.ok(sentRow.providerMessageId?.startsWith("com_"));
+    const cb = (type: string, data: Record<string, unknown>, secret = SECRET, eventId = `ev_${randomUUID()}`) => {
+      const raw = JSON.stringify({ eventId, type, aggregateType: "Communication", aggregateId: sentRow.providerMessageId, occurredAt: new Date().toISOString(), data: { communicationId: sentRow.providerMessageId, idempotencyKey: row.idempotencyKey, orgId: f.orgId, purpose: "ORDER_UPDATE", eventVersion: 1, ...data } });
+      const ts = String(Math.floor(Date.now() / 1000));
+      return t.http.post("/api/v1/webhooks/kiorex/communications").set({ "content-type": "application/json", "x-kiorly-timestamp": ts, "x-kiorly-event-id": eventId, "x-kiorly-signature": `sha256=${createHmac("sha256", secret).update(`${ts}.${raw}`).digest("hex")}` }).send(raw);
+    };
+    assert.equal((await cb("CommunicationDelivered", { channel: "WHATSAPP", deliveredAt: new Date().toISOString() }, "wrong")).status, 401);
+    const id = `ev_${randomUUID()}`;
+    const d1 = await cb("CommunicationDelivered", { channel: "WHATSAPP", deliveredAt: new Date().toISOString() }, SECRET, id);
+    assert.equal(d1.status, 200, JSON.stringify(d1.body));
+    assert.equal((await cb("CommunicationDelivered", { channel: "WHATSAPP", deliveredAt: new Date().toISOString() }, SECRET, id)).status, 200, "replay acknowledged");
+    assert.equal((await t.prisma.notification.findUniqueOrThrow({ where: { id: n.id } })).status, "DELIVERED");
+    await cb("CommunicationFailed", { failureCode: "PROVIDER_REJECTED", failedAt: new Date().toISOString() });
+    assert.equal((await t.prisma.notification.findUniqueOrThrow({ where: { id: n.id } })).status, "DELIVERED", "late failure ignored");
+    assert.equal((await cb("CommunicationDelivered", { channel: "FAX" })).status, 422, "contract violation refused");
+  });
+
+  it("hub down: the pharmacy keeps working, messages wait in the outbox, and are sent once when the hub is back", async () => {
+    t.flags.setSnapshot(snap(true)); await mode(f, "primary");
+    up = false;
+    const ns = await Promise.all([send(f), send(f, "order.out_for_delivery")]);
+    assert.ok(ns.every((n) => n.status === "QUEUED"));
+    await hub().tick();
+    const waiting = await t.prisma.commsOutbox.findMany({ where: { notificationId: { in: ns.map((n) => n.id) } } });
+    assert.ok(waiting.every((w) => w.state === "PENDING" && w.attempts >= 1 && !!w.lastError), JSON.stringify(waiting.map((w) => [w.state, w.attempts, w.lastError])));
+    up = true;
+    // the client's breaker may be open: let it cool down by making the rows due and ticking until they are sent
+    for (let i = 0; i < 40; i++) {
+      await t.prisma.commsOutbox.updateMany({ where: { id: { in: waiting.map((w) => w.id) }, state: "PENDING" }, data: { nextAttemptAt: new Date(0) } });
+      await hub().tick();
+      if ((await t.prisma.commsOutbox.count({ where: { id: { in: waiting.map((w) => w.id) }, state: "PENDING" } })) === 0) break;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+    for (const w of waiting) assert.equal(got.filter((x) => x.key === w.idempotencyKey && x.body.dryRun !== true).length >= 1, true);
+    assert.ok((await t.prisma.notification.findMany({ where: { id: { in: ns.map((n) => n.id) } } })).every((n) => n.status === "SENT"));
+  });
+
+  it("supplier messages (purchase orders) never go to the hub, and another organisation with the flag but no hub use is unaffected", async () => {
+    t.flags.setSnapshot(snap(true)); await mode(f, "primary");
+    const po = await notify().send({ orgId: f.orgId, channel: "EMAIL", recipient: "supplier@example.test", template: "po.send", locale: "en", vars: { po: "PO-1", branch: "Main", lines: "x" } });
+    assert.notEqual(po.provider, "kiorex-hub");
+    assert.equal(await t.prisma.commsOutbox.count({ where: { notificationId: po.id } }), 0);
+    assert.equal(await t.prisma.commsOutbox.count({ where: { orgId: g.orgId } }), 0);
+  });
+});
