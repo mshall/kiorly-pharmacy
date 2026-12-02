@@ -20,6 +20,7 @@ import { ClinicalKnowledge } from "../clinical/knowledge";
 import { lifecycleBlock } from "../prescriptions/erx-lifecycle.core";
 import { KiorexRxRecheck } from "./kiorex-rx-recheck.service";
 import { RECIPIENT_KINDS, collectorViolation, passportLast4, type RecipientKind } from "./collector.core";
+import { erxPartialFillOf, partialFillViolation, rxExpired } from "./erx-dispense-policy.core";
 
 /**
  * SAFETY PATH (KPRX03-06, ADR-025: NEVER behind a feature flag and not switchable).
@@ -77,6 +78,8 @@ export class DispensingService {
       if (withdrawn) throw new DomainError(withdrawn.code, withdrawn.message, 409, { erxState: rx.erxState, supersededByRef: rx.supersededByRef });
       if (!["VALIDATED", "PARTIALLY_DISPENSED"].includes(rx.status)) throw new DomainError("RX_NOT_VALIDATED", `Prescription must be validated by a pharmacist first (status ${rx.status})`, 409);
       if (rx.source === "KIORLY_E_RX" && (!rx.consentVerifiedAt || (rx.consentExpiresAt && rx.consentExpiresAt < new Date()))) throw new DomainError("CONSENT_INVALID", "Patient consent for this e-Rx is missing or expired", 409);
+      // E16 identity: the dispensing is for the prescription's patient; naming someone else is refused before anything is stored
+      if (rx.patientId && input.patientId && input.patientId !== rx.patientId) throw new DomainError("PATIENT_MISMATCH", "This prescription belongs to another patient", 409);
     }
 
     const rxDrugIds = (rx?.lines ?? []).map((l) => l.drugId).filter((x): x is string => !!x);
@@ -85,7 +88,7 @@ export class DispensingService {
     for (const it of input.items) {
       const d = dm.get(it.drugId);
       if (!d) throw notFound("Drug", it.drugId);
-      if (rx?.source === "KIORLY_E_RX" && (d.controlledSchedule !== "NONE" || rx.lines.some((l) => l.controlled))) throw new DomainError("CONTROLLED_NOT_PERMITTED", "Controlled medicines cannot be dispensed from an electronic prescription", 409, { drugId: d.id });
+      if (rx?.source === "KIORLY_E_RX" && (d.controlledSchedule !== "NONE" || rx.lines.some((l) => l.controlled))) throw new DomainError("CONTROLLED_NOT_PERMITTED", "Controlled medicines cannot be dispensed from an electronic prescription; nothing was stored", 422, { drugId: d.id });
       if ((d.rxOnly || d.controlledSchedule !== "NONE") && !rx) throw new DomainError("RX_REQUIRED", `${d.brandName} requires a validated prescription`, 409, { drugId: d.id });
       if (!Number.isInteger(it.quantity) || it.quantity <= 0) throw new DomainError("INVALID_QUANTITY", "Quantity must be a positive whole number", 400);
     }
@@ -122,7 +125,18 @@ export class DispensingService {
       return { it, drug, line, substitution };
     });
 
-    const patientId = input.patientId ?? rx?.patientId ?? undefined;
+    // E16 partial fulfilment of an eRx only per the organisation policy (settings.erxPartialFill, default ALLOW = unchanged)
+    if (rx?.source === "KIORLY_E_RX") {
+      const requested = new Map<string, number>();
+      for (const b of bound) if (b.line) requested.set(b.line.id, (requested.get(b.line.id) ?? 0) + b.it.quantity);
+      // quantities already held by open dispensings of this Rx count as covered (a second draft for the rest is not a partial fill)
+      const open = await this.prisma.dispensingLine.groupBy({ by: ["prescriptionLineId"], where: { prescriptionLineId: { in: rx.lines.map((l) => l.id) }, dispensing: { orgId, status: { in: ["VALIDATED", "RESERVED", "SIGNED_OFF"] } } }, _sum: { quantity: true } });
+      const held = new Map(open.map((o) => [o.prescriptionLineId!, o._sum.quantity ?? 0]));
+      const v = partialFillViolation(erxPartialFillOf(tenant.settings), rx.lines.map((l) => ({ id: l.id, quantity: l.quantity, qtyDispensed: l.qtyDispensed + (held.get(l.id) ?? 0) })), requested, input.partialReason);
+      if (v) throw new DomainError(v, v === "PARTIAL_NOT_PERMITTED" ? "This pharmacy dispenses electronic prescriptions in full only" : "Record why less than the prescribed quantity is dispensed", 409);
+    }
+
+    const patientId = rx?.patientId ?? input.patientId ?? undefined;
     const patient = patientId ? await this.prisma.patientRef.findFirst({ where: { id: patientId, orgId } }) : null;
     if (patientId && !patient) throw notFound("Patient", patientId);
     const recentRows = patient
@@ -250,6 +264,7 @@ export class DispensingService {
     if (d.prescriptionId) await this.assertRxNotWithdrawn(this.prisma, user.orgId, d.prescriptionId);
     if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "SIGN_OFF"); // P3-2: marketplace orders ask Kiorex again (withdrawn since validation?)
     if (d.status !== "RESERVED") throw new DomainError("BAD_STATE", `Dispensing must be RESERVED to sign off (is ${d.status})`, 409);
+    if (d.prescription && rxExpired(d.prescription.validUntil)) throw new DomainError("RX_EXPIRED", "The prescription has expired", 409, { validUntil: d.prescription.validUntil });
     if (!d.safetyChecksRunAt) throw new DomainError("SAFETY_CHECKS_NOT_RUN", "Safety checks have not run", 409);
     const kinds = new Set(d.safetyChecks.map((c) => c.kind));
     for (const k of ["INTERACTION", "ALLERGY", "DUPLICATE_THERAPY", "DOSE_QUANTITY", "PRESCRIBER", "CONTROLLED_LIMIT", "DOSE_RANGE", "PREGNANCY_LACTATION", "RENAL_HEPATIC"] as const) if (!kinds.has(k)) throw new DomainError("SAFETY_CHECKS_INCOMPLETE", `Safety check ${k} is missing`, 409);
@@ -301,9 +316,10 @@ export class DispensingService {
 
   /** eRx P3-1: the issuing clinic cancelled or replaced the prescription (PrescriptionCancelled / PrescriptionSuperseded): no further sign-off or completion. */
   private async assertRxNotWithdrawn(db: Pick<Prisma.TransactionClient, "prescription">, orgId: string, prescriptionId: string) {
-    const rx = await db.prescription.findFirst({ where: { id: prescriptionId, orgId }, select: { erxState: true, status: true, supersededByRef: true } });
+    const rx = await db.prescription.findFirst({ where: { id: prescriptionId, orgId }, select: { erxState: true, status: true, supersededByRef: true, validUntil: true } });
     const withdrawn = rx ? lifecycleBlock(rx) : null;
     if (withdrawn) throw new DomainError(withdrawn.code, withdrawn.message, 409, { erxState: rx!.erxState, supersededByRef: rx!.supersededByRef });
+    if (rx && rxExpired(rx.validUntil)) throw new DomainError("RX_EXPIRED", "The prescription has expired", 409, { validUntil: rx.validUntil });
   }
 
   private async releaseReservation(tx: Prisma.TransactionClient, user: AuthUser, branchId: string, lotId: string, quantity: number, dispensingId: string) {
@@ -331,6 +347,7 @@ export class DispensingService {
       return { dispensing: d, sale, replayed: true };
     }
     if (d.status !== "SIGNED_OFF" || !d.pharmacistId || !d.signedOffAt) throw new DomainError("SIGNOFF_REQUIRED", "A pharmacist must sign off before dispensing", 409);
+    if (d.prescription && rxExpired(d.prescription.validUntil)) throw new DomainError("RX_EXPIRED", "The prescription expired after sign-off; it cannot be dispensed", 409, { validUntil: d.prescription.validUntil });
     if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "COMPLETE"); // P3-2: before any payment is captured or stock leaves
     const controlledLines = d.lines.filter((l) => l.drug && l.drug.controlledSchedule !== "NONE");
     if (controlledLines.length && !d.controlledIdCaptured) throw new DomainError("CONTROLLED_ID_REQUIRED", "Controlled medicine: patient ID capture required", 409);

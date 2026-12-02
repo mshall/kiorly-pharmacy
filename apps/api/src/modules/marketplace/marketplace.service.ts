@@ -280,7 +280,10 @@ export class MarketplaceService implements OnModuleInit {
     const d = await this.prisma.dispensing.findUniqueOrThrow({ where: { id: order.dispensingId } });
     if (d.status !== "SIGNED_OFF" || !d.pharmacistId || !d.signedOffAt) throw new DomainError("SIGNOFF_REQUIRED", "A pharmacist must sign off the dispensing before the order is ready", 409);
     await this.prisma.$transaction(async (tx) => {
-      await tx.kiorexOrder.update({ where: { id }, data: { status: "READY", readyAt: new Date() } });
+      // compare-and-set (E16 closure): a Kiorex cancel or a reject that committed after the read above wins; READY never overwrites CANCELLED and no OrderReady follows it
+      const [disp] = await tx.$queryRaw<Array<{ status: string }>>`SELECT status::text AS status FROM "Dispensing" WHERE id = ${order.dispensingId} FOR UPDATE`;
+      const moved = disp?.status === "SIGNED_OFF" ? await tx.kiorexOrder.updateMany({ where: { id, orgId: user.orgId, status: { in: ["ACCEPTED", "PARTIALLY_ACCEPTED"] }, dispensingId: order.dispensingId }, data: { status: "READY", readyAt: new Date() } }) : { count: 0 };
+      if (!moved.count) throw new DomainError("BAD_STATE", "The order changed while it was being marked ready (cancelled, rejected or re-picked); reload", 409);
       await this.outbox.enqueue({
         orgId: user.orgId, type: "OrderReady", aggregateId: order.externalOrderId, dedupeKey: `OrderReady:${order.id}`,
         data: { orderId: order.externalOrderId, pharmacyId: await this.pharmacyId(tx, user.orgId), branchId: order.branchId, readyAt: new Date().toISOString(), pharmacistSignoff: { userId: d.pharmacistId!, signedAt: d.signedOffAt!.toISOString() } },
