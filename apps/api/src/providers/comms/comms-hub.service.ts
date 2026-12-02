@@ -172,6 +172,20 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
     return { matched: true, status: "FAILED" };
   }
 
+  /**
+   * ADR-101 retention: 7 days after a row is final (SENT, FAILED, EXPIRED) its contact points (request.recipient phone, email, push tokens) and variables are removed.
+   * The opaque recipient ref and kind stay (status callbacks and audits still match). Runs whatever the flag state (cleaning is always safe); idempotent.
+   */
+  async purgeContacts(now: Date = new Date(), days = 7): Promise<{ purged: number }> {
+    const cutoff = new Date(now.getTime() - days * 86_400_000);
+    const n = await this.prisma.$executeRaw`UPDATE "CommsOutbox"
+      SET request = (request - 'variables') || jsonb_build_object('recipient', jsonb_build_object('ref', request->'recipient'->'ref', 'kind', request->'recipient'->'kind'), 'contactPurgedAt', ${now.toISOString()}::text),
+          "updatedAt" = now()
+      WHERE state IN ('SENT', 'FAILED', 'EXPIRED') AND "updatedAt" < ${cutoff} AND NOT (request ? 'contactPurgedAt')`;
+    if (n) this.log.log(`comms retention: contact data removed from ${n} final rows`);
+    return { purged: n };
+  }
+
   /** Hub callback secrets: current and, during a rotation, the previous one. */
   callbackSecrets(): string[] { const c = this.config(); return c ? [c.secret, ...(c.previousSecret ? [c.previousSecret] : [])] : []; }
   static newId() { return randomUUID(); }

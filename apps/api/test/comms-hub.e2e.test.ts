@@ -115,4 +115,24 @@ describe("ADR-101 Pharmacy -> Kiorex MessagingHub (shadow and primary, OFF by de
     assert.equal(await t.prisma.commsOutbox.count({ where: { notificationId: po.id } }), 0);
     assert.equal(await t.prisma.commsOutbox.count({ where: { orgId: g.orgId } }), 0);
   });
+
+  it("retention: 7 days after a row is final its contact points and variables are removed (ref and kind kept); PENDING and recent rows untouched; idempotent", async () => {
+    const mk = async (state: string, ageDays: number) => {
+      const id = randomUUID();
+      await t.prisma.commsOutbox.create({ data: { id, orgId: f.orgId, idempotencyKey: `ret:${id}`, purpose: "ORDER_UPDATE", state, expiresAt: new Date(), updatedAt: new Date(Date.now() - ageDays * 86_400_000),
+        request: { idempotencyKey: `ret:${id}`, orgId: f.orgId, purpose: "ORDER_UPDATE", templateKey: "pharmacy.order_ready", recipient: { ref: "rcp_x", kind: "PATIENT", phone: "+201012345678", email: "p@example.test", push: [{ deviceRef: "d", token: "tok-12345678", platform: "expo" }] }, variables: { order: "ORD-1" }, consent: { basis: "TRANSACTIONAL" } } } });
+      return id;
+    };
+    const old = await Promise.all(["SENT", "FAILED", "EXPIRED"].map((s) => mk(s, 8)));
+    const keep = [await mk("PENDING", 30), await mk("SENT", 6)];
+    const r = await hub().purgeContacts();
+    assert.ok(r.purged >= 3);
+    for (const id of old) {
+      const req = (await t.prisma.commsOutbox.findUniqueOrThrow({ where: { id } })).request as Record<string, unknown>;
+      assert.deepEqual(req.recipient, { ref: "rcp_x", kind: "PATIENT" }); assert.equal(req.variables, undefined); assert.ok(req.contactPurgedAt);
+      assert.doesNotMatch(JSON.stringify(req), /\+2010|example\.test|tok-1234/);
+    }
+    for (const id of keep) assert.equal(((await t.prisma.commsOutbox.findUniqueOrThrow({ where: { id } })).request as { recipient: { phone?: string } }).recipient.phone, "+201012345678");
+    assert.equal((await hub().purgeContacts()).purged, 0, "idempotent");
+  });
 });
