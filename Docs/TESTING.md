@@ -7,6 +7,7 @@ How to run, seed and test. Synthetic data index: TEST_DATA.md.
 ## Contents
 
 1. Kiorly Pharmacy test guide (DEV ONLY)
+2. Engine closure pass (2 Dec 2026): evidence per engine
 
 ---
 
@@ -65,3 +66,29 @@ The patient side of orders and delivery (Kiorex patient web :5180):
 9. **Default sign-in method per organisation (ADR-038 amendment).** Sign in as `owner@demo.kiorly.local`, Settings > General (Lab) or Settings > Pharmacy (Pharmacy): card "Default sign-in method" (Automatic / Kiorex Passport / Password, EN and AR) with "Preselected now" and the Kiorex link state. Pick Password, Save: toast, and `http://localhost:5192/login?org=<organisation id>` now opens with the Password tab selected; pick Kiorex Passport and it opens on Passport; both tabs are always there. Without `?org=` the browser's remembered org (set by the last sign-in here) is used, then the deployment default (`SIGNIN_DEFAULT_METHOD`, PASSPORT on this local stack). A method you used last on this browser wins over all of these. A cashier or technologist cannot change it (403). The login is one-product (split panel, Sun/Moon/Monitor theme icon, globe language control, light default) and has a "Switch product" link to Kiorly Home. Tests: `cd apps/web && SIGNIN_BASE_URL=<web> npx playwright test -c playwright.signin.config.ts`; API: `test/signin-default.e2e.test.ts`, `src/auth/sign-in-default.node.test.ts`.
 
 More: `DEMO_DATA.md` (PH1-PH8), `Docs/TEST_DATA.md`, `Docs/PROVIDERS.md`.
+
+
+---
+
+## Engine closure pass (2 Dec 2026): evidence per engine
+
+Private synthetic stack only: Postgres 18 on 127.0.0.1:55410 (throwaway cluster), databases `kiorly_pharmacy_test` (full suites), `pharm_dev` (iteration), `pharm_ui` (Playwright, API 3197, web 5197), `mig_src` / `mig_copy` (migration drill). No shared database, no live data, nothing deployed, every new behaviour OFF or unchanged by default. Final run on `dade682`: unit 405 pass (1 skipped), API e2e 446 pass, web unit 112 pass, Playwright closure-screens 3 and a11y/RTL 5 pass, `tsc` clean (API and web).
+
+Re-run: `TEST_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:<port>/<db> npm run test -w api`; one file: `node scripts/run-e2e.mjs test/<file>` in `apps/api`; Playwright: `PHARMACY_E2E_API_PORT=<p> PHARMACY_E2E_WEB_PORT=<p> DATABASE_URL=<seeded db> npx playwright test e2e/closure-screens.spec.ts` in `apps/web`.
+
+| Engine | Status (vocabulary of the handoff) | Evidence (test file, commit) | Defects found red, then fixed |
+|---|---|---|---|
+| G-P1-01 contracts | BUILT, LOCAL_E2E_TESTED | `src/contracts-pin.node.test.ts`; pin 1.29.0 = index at `b9d4fd58` (`dade682`) | pin lagged (1.21.0) |
+| E16 eRx dispense | LOCAL_E2E_TESTED (flags unchanged; no legal claim) | `e16-dispense-closure` (10), `e16-order-events` (5), existing eRx suites (`d6e8833`) | patient mismatch accepted; Rx expiring after sign-off was dispensed; controlled at dispensing 409 (now 422, nothing stored); no partial-fill policy; Kiorex cancel during "ready" was overwritten to READY with an OrderReady after the cancel |
+| E46 inbox, DLQ, replay | BUILT, flag `pharmacy.inbound_inbox_erx` OFF, LOCAL_E2E_TESTED | `e46-uniform-inbox` (7), `inbound-inbox` (orders) (`bcb775e`) | another organisation's branch header accepted for an inbound eRx |
+| E26 inventory | LOCAL_E2E_TESTED | `e26-inventory-closure` (7), `e26-stock-concurrency` (`070b796`) | parallel receipts of one lot number failed with 409 DUPLICATE |
+| E27 procurement | BUILT, policy ADVISORY by default, LOCAL_E2E_TESTED | `e27-three-way-match` (4), Playwright (`043a9a3`, `8b8ac71`) | parallel supplier payments with one key answered 409 |
+| E29 / E30 / E31 / E32 money | LOCAL_E2E_TESTED (mock PSP only, no real money) | `e29-e32-money` (5), `ledger-invariants` (`5feb4f2`) | a retried return refunded again; PSP refund key used the clock; a flaky property assertion |
+| E34 claims port | BUILT, FIXTURE_TESTED, OFF | `e34-e47-provider-host` (`3a92828`) | none |
+| E38 notifications | push through the shared host FIXTURE_TESTED (existing `provider-host`); SMS, e-mail and WhatsApp stay on the bridged messaging port (not host families in engines 0.8.0) | `provider-host`, `providers`, `e16-order-events` (no PHI) | none |
+| E47 upload scan | BUILT, FIXTURE_TESTED, OFF, fail-closed when on | `e34-e47-provider-host` (`3a92828`) | none (was not wired) |
+| E2E scenarios | LOCAL_E2E_TESTED | walk-in sale and refund (`pos`, `e29-e32-money`), eRx relay to dispense and cancel/supersede races (`e16-*`), out of stock (`e26-*`, `marketplace`), PO to goods receipt and standalone and Kiorex offline (`e2e-standalone-offline`), duplicate webhook, replay, expired Rx, cross-tenant (`e46-*`, `e16-*`) | |
+
+### Migration drill: SUPERSEDED enum on a restored production-like copy
+
+`mig_src` was built at the schema before `20270406090000_erx_p2_lifecycle` (35 migrations, recorded in `_prisma_migrations` with their checksums), filled with synthetic data (3 organisations, 3,000 patients, 12,000 prescriptions spread evenly over all 9 statuses and 5 sources, 24,000 lines, 4,000 dispensings), dumped with `pg_dump -Fc` (601 KB) and restored with `pg_restore` into `mig_copy` (fingerprints of Prescription, PrescriptionLine and Dispensing identical after restore). `prisma migrate deploy` on the copy applied the 15 pending migrations in about 1 s; existing rows byte-identical (md5 fingerprints before and after); `RxStatus` gained `SUPERSEDED`; 12,000 rows have `needsReview = false` and `erxState` null; a second deploy is a no-op and `migrate status` is clean. Through the real `PrescriptionsService` on the copy, `PrescriptionSuperseded` for 40 pre-existing eRx rows: VALIDATED became SUPERSEDED, DISPENSED and PARTIALLY_DISPENSED kept their status with `needsReview`, quantities never changed. Not covered: the live kx-test or production engine version and data volume (Postgres 18 locally); run the same drill on a restored copy of the real database before the deploy.

@@ -111,3 +111,6 @@ Every integration sits behind an adapter with `*_MODE=mock|real` (default `mock`
 | LG-SUB-5 | PSP recurring-charge approval, hosted card capture, notice sender (`BILLING_MODE=real`) | open |
 | LG-SUB-6 | Which Lite limits (users, branches, patients) apply to Pharmacy at launch | open |
 | LG-SUB-7 | Platform-level maker-checker config catalog and force actions for Pharmacy (Kiorex control plane) | open |
+| LG-CL-1 | Staff app (repo `kiorly`): apply the prepared patch for the Pharmacy closure error codes in Arabic and English and the remaining-quantity fix on the Rx screen (it asked for the full line quantity on a partly dispensed line, the API answers EXCEEDS_PRESCRIBED); patch and test in the workspace session notes, `pharmacy-staff-app-closure.patch` (605 staff-app tests pass with it) | open |
+| LG-CL-2 | Founder: per organisation, choose `erxPartialFill` (ALLOW default) and `threeWayMatch` (ADVISORY default); turning on `pharmacy.inbound_inbox_erx`, `KX_PROVIDER_HOST_MALWARE` or `KX_PROVIDER_HOST_INSURANCE` needs gate evidence (scanner service, insurer contract) | open |
+| LG-CL-3 | Before the next deploy: repeat the SUPERSEDED migration drill on a restored copy of the real kx-test database (TESTING.md, engine closure pass) | open |
