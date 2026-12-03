@@ -11,6 +11,7 @@ export const TEMPLATES: Record<string, { en: string; ar: string }> = {
   "expiry.alert": { en: "Expiry alert: {drug} lot {lot} expires in {days} days ({qty} on hand).", ar: "تنبيه انتهاء صلاحية: {drug} تشغيلة {lot} تنتهي خلال {days} يوم (الكمية {qty})." },
   "recall.notice": { en: "RECALL: {drug} lot(s) {lots} blocked across all branches. Reason: {reason}", ar: "سحب: تم إيقاف {drug} التشغيلات {lots} في كل الفروع. السبب: {reason}" },
   "po.send": { en: "Purchase order {po} from Kiorly Pharmacy ({branch}). Lines: {lines}", ar: "أمر شراء {po} من كيورلي فارمسي ({branch}). البنود: {lines}" },
+  "po.link": { en: "Purchase order {po} from {pharmacy} ({branch}). View it and accept, decline or propose changes: {url} (link valid until {until})", ar: "أمر شراء {po} من {pharmacy} ({branch}). اطّلع عليه واقبله أو ارفضه أو اقترح تعديلات: {url} (الرابط صالح حتى {until})" },
   "rx.refill_reminder": { en: "Refill reminder from {pharmacy}: your prescription {rx} is due for refill on {date}. Reply or visit us to collect it.", ar: "تذكير من {pharmacy}: موعد إعادة صرف الروشتة {rx} بتاريخ {date}. تفضل بزيارتنا لاستلامها." },
   "rfq.send": { en: "Request for quotation {rfq} from Kiorly Pharmacy ({branch}). Items: {lines}. Please reply with your prices by {due}.", ar: "طلب عرض سعر {rfq} من كيورلي فارمسي ({branch}). الأصناف: {lines}. يرجى الرد بالأسعار قبل {due}." },
   "order.ready": { en: "{pharmacy}: your order {order} is ready for {method}. Thank you.", ar: "{pharmacy}: طلبك {order} جاهز لـ{method}. شكراً لك." },
@@ -30,6 +31,7 @@ export const SUBJECTS: Record<string, { en: string; ar: string }> = {
   "paylink.send": { en: "Pay your account balance", ar: "سداد رصيد حسابك" },
   "paylink.receipt": { en: "Payment received", ar: "تم استلام الدفع" },
   "po.send": { en: "Purchase order {po}", ar: "أمر شراء {po}" },
+  "po.link": { en: "Purchase order {po}: please respond", ar: "أمر شراء {po}: يرجى الرد" },
   "rfq.send": { en: "Request for quotation {rfq}", ar: "طلب عرض سعر {rfq}" },
 };
 

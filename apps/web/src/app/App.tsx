@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui";
 import { registerServiceWorker } from "@/lib/offline";
 import { Login, Signup } from "@/pages/Login";
 import { AuthCallback } from "@/pages/AuthCallback";
+import { SupplierOrder } from "@/pages/SupplierOrder";
 import { MfaRequired } from "@/pages/MfaRequired";
 import { Dashboard } from "@/pages/Dashboard";
 import { Catalogue } from "@/pages/Catalogue";
@@ -58,6 +59,7 @@ export function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/supplier-orders/:token" element={<SupplierOrder />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route element={<Guard><Layout /></Guard>}>
                 <Route index element={<Dashboard />} />

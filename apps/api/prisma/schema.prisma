@@ -101,6 +101,12 @@ enum PurchaseOrderStatus {
   CANCELLED
 }
 
+enum SupplierLinkStatus {
+  ACTIVE
+  RESPONDED
+  REVOKED
+}
+
 enum RecallStatus {
   ACTIVE
   LIFTED
@@ -506,6 +512,8 @@ model PurchaseOrder {
   matchAcceptedBy   String?
   matchAcceptedAt   DateTime?
   matchAcceptReason String?
+  /// Supplier order link (contracts 1.43.0): null | ACCEPTED | DECLINED | CHANGES_PROPOSED | CHANGES_APPROVED | CHANGES_REJECTED.
+  supplierStatus    String?
 
   supplier Supplier            @relation(fields: [supplierId], references: [id])
   lines    PurchaseOrderLine[]
@@ -2659,4 +2667,46 @@ model CommsOutbox {
 
   @@unique([orgId, idempotencyKey])
   @@index([communicationId])
+}
+
+/// Supplier order link (contracts 1.43.0, flag pharmacy.supplier_order_link). `id` is the link id inside the signed token; the token itself is never stored.
+model SupplierOrderLink {
+  id              String             @id
+  orgId           String
+  purchaseOrderId String
+  status          SupplierLinkStatus @default(ACTIVE)
+  expiresAt       DateTime
+  createdBy       String?
+  createdAt       DateTime           @default(now())
+  sentVia         String?
+  revokedAt       DateTime?
+  revokedBy       String?
+  revokeReason    String?
+  /// Set when a reissue replaced this link.
+  replacedById    String?
+  viewCount       Int                @default(0)
+  firstViewedAt   DateTime?
+  lastViewedAt    DateTime?
+
+  @@index([orgId, purchaseOrderId])
+}
+
+/// The supplier's one answer per link (unique linkId = single use). PROPOSE_CHANGES carries a buyer decision (PENDING | APPROVED | REJECTED).
+model SupplierOrderResponse {
+  id                   String    @id @default(cuid())
+  orgId                String
+  linkId               String    @unique
+  purchaseOrderId      String
+  action               String
+  reason               String?
+  proposedDeliveryDate DateTime? @db.Date
+  proposedLines        Json?
+  idempotencyKey       String
+  decision             String?
+  decidedBy            String?
+  decidedAt            DateTime?
+  decisionReason       String?
+  createdAt            DateTime  @default(now())
+
+  @@index([orgId, purchaseOrderId])
 }

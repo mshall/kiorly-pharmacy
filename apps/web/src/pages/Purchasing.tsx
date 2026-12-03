@@ -70,22 +70,60 @@ function PosTab() {
   const res = useQuery({ queryKey: ["purchase-orders"], queryFn: () => api<Po[]>("/purchase-orders") });
   const act = useMutation({ mutationFn: (v: { id: string; kind: "send" | "cancel"; via?: string }) => api(`/purchase-orders/${v.id}/${v.kind}`, { body: v.via ? { via: v.via } : {} }), onSuccess: () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["purchase-orders"] }); } });
   const [matchFor, setMatchFor] = useState<string | null>(null);
+  const [linkFor, setLinkFor] = useState<string | null>(null);
   return (
     <Card title={t("sup.pos")} className="p-0 [&>header]:px-4 [&>header]:pt-4">
       {matchFor && <MatchModal poId={matchFor} onClose={() => setMatchFor(null)} />}
+      {linkFor && <SupplierLinkModal poId={linkFor} onClose={() => setLinkFor(null)} />}
       <div className="px-4"><ErrorNote error={res.error || act.error} /></div>
       {res.isLoading ? <TableSkeleton rows={5} cols={5} /> : (
       <Table head={["#", t("sup.name"), t("common.status"), t("sup.received"), t("sup.total"), t("common.date"), ""]} numeric={[4]} empty={!res.data?.length ? <Empty hint={t("sup.posEmptyHint")}>{t("common.none")}</Empty> : null}>
         {res.data?.map((p) => { const ord = p.lines?.reduce((a, l) => a + l.qtyOrdered, 0) ?? 0; const rec = p.lines?.reduce((a, l) => a + l.qtyReceived, 0) ?? 0; return (
           <tr key={p.id}>
             <Td className="whitespace-nowrap font-mono text-xs">{p.poNumber}</Td><Td className="font-medium">{p.supplier?.name}</Td>
-            <Td><div className="space-y-1.5"><StatusChip tone={PO_TONE[p.status] ?? "neutral"}>{t(`poStatus.${p.status}`)}</StatusChip><PoTrack status={p.status} /></div></Td>
+            <Td><div className="space-y-1.5"><StatusChip tone={PO_TONE[p.status] ?? "neutral"}>{t(`poStatus.${p.status}`)}</StatusChip>{p.supplierStatus && <StatusChip tone={SUPPLIER_TONE[p.supplierStatus] ?? "neutral"}>{t(`supLink.status.${p.supplierStatus}`)}</StatusChip>}<PoTrack status={p.status} /></div></Td>
             <Td className="min-w-32">{ord > 0 ? <div><div className="kx-num mb-1 text-xs text-muted-foreground">{fmtNum(rec)} / {fmtNum(ord)}</div><Meter label={t("sup.received")} value={rec} max={ord} tone={rec >= ord ? "good" : "brand"} /></div> : "—"}</Td>
             <Td className="kx-num text-end font-medium">{fmtMoney(p.totalCost)}</Td><Td className="whitespace-nowrap">{fmtDate(p.createdAt)}</Td>
-            <Td>{(p.status === "RECEIVED" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="outline" onClick={() => setMatchFor(p.id)}>{t("pur.match.title")}</Button>}{can("po.write") && p.status === "DRAFT" && <div className="flex justify-end gap-1"><Button size="sm" onClick={() => act.mutate({ id: p.id, kind: "send", via: "WHATSAPP" })}><MessageCircle aria-hidden className="size-3.5" />{t("sup.sendWhatsapp")}</Button><Button size="sm" variant="outline" onClick={() => act.mutate({ id: p.id, kind: "send", via: "EMAIL" })}><Mail aria-hidden className="size-3.5" />{t("sup.sendEmail")}</Button><Button size="sm" variant="ghost" onClick={() => act.mutate({ id: p.id, kind: "cancel" })}>{t("common.cancel")}</Button></div>}</Td>
+            <Td>{(p.status === "SENT" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="ghost" onClick={() => setLinkFor(p.id)}>{t("supLink.manage")}</Button>}{(p.status === "RECEIVED" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="outline" onClick={() => setMatchFor(p.id)}>{t("pur.match.title")}</Button>}{can("po.write") && p.status === "DRAFT" && <div className="flex justify-end gap-1"><Button size="sm" onClick={() => act.mutate({ id: p.id, kind: "send", via: "WHATSAPP" })}><MessageCircle aria-hidden className="size-3.5" />{t("sup.sendWhatsapp")}</Button><Button size="sm" variant="outline" onClick={() => act.mutate({ id: p.id, kind: "send", via: "EMAIL" })}><Mail aria-hidden className="size-3.5" />{t("sup.sendEmail")}</Button><Button size="sm" variant="ghost" onClick={() => act.mutate({ id: p.id, kind: "cancel" })}>{t("common.cancel")}</Button></div>}</Td>
           </tr>); })}
       </Table>)}
     </Card>
+  );
+}
+
+const SUPPLIER_TONE: Record<string, KTone> = { ACCEPTED: "good", DECLINED: "bad", CHANGES_PROPOSED: "warn", CHANGES_APPROVED: "good", CHANGES_REJECTED: "neutral" };
+interface LinkStatus { purchaseOrderId: string; supplierStatus: string | null; enabled: boolean; links: Array<{ id: string; status: string; expiresAt: string; createdAt: string; sentVia: string | null; viewCount: number; revokeReason: string | null }>; responses: Array<{ id: string; action: string; at: string; reason?: string; proposedDeliveryDate?: string; lines?: Array<{ lineId: string; quantity: number }>; decision?: string }> }
+/** Supplier order link (contracts 1.43.0, flag pharmacy.supplier_order_link): status, the supplier's answer, approval of proposed changes, reissue and revoke. */
+function SupplierLinkModal({ poId, onClose }: { poId: string; onClose: () => void }) {
+  const { t } = useTranslation(); const { can } = useAuth(); const qc = useQueryClient(); const toast = useToast();
+  const q = useQuery({ queryKey: ["po-link", poId], queryFn: () => api<LinkStatus>(`/purchase-orders/${poId}/supplier-link`) });
+  const done = () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["po-link", poId] }); void qc.invalidateQueries({ queryKey: ["purchase-orders"] }); };
+  const [reason, setReason] = useState("");
+  const reissue = useMutation({ mutationFn: (via: string) => api(`/purchase-orders/${poId}/supplier-link`, { body: { via } }), onSuccess: done });
+  const revoke = useMutation({ mutationFn: () => api(`/purchase-orders/${poId}/supplier-link/revoke`, { body: { reason } }), onSuccess: done });
+  const decide = useMutation({ mutationFn: (v: { id: string; decision: "APPROVE" | "REJECT" }) => api(`/purchase-orders/supplier-responses/${v.id}/decision`, { body: { decision: v.decision } }), onSuccess: done });
+  const r = q.data; const active = r?.links.find((l) => l.status === "ACTIVE" || l.status === "RESPONDED");
+  return (
+    <Modal open onClose={onClose} title={t("supLink.manage")}>
+      <ErrorNote error={q.error || reissue.error || revoke.error || decide.error} />
+      {r && <div className="space-y-3 text-sm">
+        {!r.enabled && <p className="text-muted-foreground">{t("supLink.off")}</p>}
+        {active ? <p>{t(`supLink.linkStatus.${active.status}`)} · {t("supLink.validUntil")} {fmtDateTime(active.expiresAt)} · {t("supLink.views", { n: active.viewCount })}</p> : <p>{t("supLink.noLink")}</p>}
+        {r.responses.map((x) => (
+          <div key={x.id} className="rounded border p-2">
+            <p><StatusChip tone={x.action === "DECLINE" ? "bad" : x.action === "ACCEPT" ? "good" : "warn"}>{t(`supLink.action.${x.action}`)}</StatusChip> {fmtDateTime(x.at)}</p>
+            {x.reason && <p>{x.reason}</p>}
+            {x.lines?.map((l) => <p key={l.lineId} className="kx-num">{l.lineId.slice(-6)}: {fmtNum(l.quantity)}</p>)}
+            {x.proposedDeliveryDate && <p>{t("supLink.newDate")}: {fmtDate(x.proposedDeliveryDate)}</p>}
+            {x.decision && <p>{t(`supLink.decision.${x.decision}`)}</p>}
+            {x.decision === "PENDING" && can("po.approve") && <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => decide.mutate({ id: x.id, decision: "APPROVE" })}>{t("supLink.approve")}</Button><Button size="sm" variant="outline" onClick={() => decide.mutate({ id: x.id, decision: "REJECT" })}>{t("supLink.reject")}</Button></div>}
+          </div>))}
+        {can("po.write") && r.enabled && <div className="space-y-2 border-t pt-3">
+          <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => reissue.mutate("WHATSAPP")}><MessageCircle aria-hidden className="size-3.5" />{t("supLink.reissueWa")}</Button><Button size="sm" variant="outline" onClick={() => reissue.mutate("EMAIL")}><Mail aria-hidden className="size-3.5" />{t("supLink.reissueEmail")}</Button></div>
+          {active && <div className="flex items-end gap-2"><Field label={t("supLink.revokeReason")}>{(id) => <Input id={id} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field><Button size="sm" variant="ghost" disabled={reason.trim().length < 3} onClick={() => revoke.mutate()}>{t("supLink.revoke")}</Button></div>}
+        </div>}
+      </div>}
+    </Modal>
   );
 }
 

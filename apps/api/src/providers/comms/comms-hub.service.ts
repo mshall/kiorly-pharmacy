@@ -44,6 +44,8 @@ export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT"
   // contracts 1.32.0 SUPPLIER_ORDER: business contact only, never patient data; the document number is the only detail
   "po.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", link: "ORDER", vars: (v) => ({ reference: reference(v.po) }) as Vars },
   "rfq.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", link: "ORDER", vars: (v) => ({ reference: reference(v.rfq) }) as Vars },
+  // contracts 1.43.0: the signed order link (linkToken) replaces the document; the hub template renders the page URL from it
+  "po.link": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", link: "ORDER", vars: (v) => ({ reference: reference(v.po), link: v.token, date: v.date }) as Vars },
 };
 
 export type HubMode = "shadow" | "primary";

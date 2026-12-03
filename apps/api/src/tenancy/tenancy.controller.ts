@@ -86,6 +86,8 @@ class SettingsDto {
   @IsOptional() @IsIn(["ALLOW", "REASON_REQUIRED", "DENY"]) erxPartialFill?: "ALLOW" | "REASON_REQUIRED" | "DENY";
   /** E27: three-way match (ADVISORY = default, report only; ENFORCE = supplier payments wait for accepted variances). */
   @IsOptional() @IsIn(["ADVISORY", "ENFORCE"]) threeWayMatch?: "ADVISORY" | "ENFORCE";
+  /** Supplier order link expiry in days (contracts 1.43.0): default 7, 1 to 30. */
+  @IsOptional() @IsInt() @Min(1) @Max(30) supplierLinkTtlDays?: number;
   /** Preselected sign-in method on the login page (both stay offered); null = automatic. Stored in its own column, not in the settings JSON. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsIn(["PASSWORD", "PASSPORT"]) defaultSignInMethod?: SignInDefaultMethod | null;
 }
@@ -251,6 +253,10 @@ export class TenancyController {
     for (const k of ["erxPartialFill", "threeWayMatch"] as const) {
       const before = ((t.settings as Record<string, unknown> | null) ?? {})[k] ?? null;
       if (dto[k] !== undefined && before !== dto[k]) await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: `settings.${k}`, entityType: "Tenant", entityId: u.orgId, meta: { from: before as string | null, to: dto[k]! } });
+    }
+    if (dto.supplierLinkTtlDays !== undefined) {
+      const before = ((t.settings as { supplierLinkTtlDays?: number | null } | null) ?? {}).supplierLinkTtlDays ?? null;
+      if (before !== dto.supplierLinkTtlDays) await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "settings.supplier_link_ttl", entityType: "Tenant", entityId: u.orgId, meta: { from: before, to: dto.supplierLinkTtlDays } });
     }
     if (dto.erxValidityDays !== undefined) {
       const before = ((t.settings as { erxValidityDays?: number | null } | null) ?? {}).erxValidityDays ?? null;

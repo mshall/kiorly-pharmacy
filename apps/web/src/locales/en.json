@@ -2626,5 +2626,69 @@
       "lastError": "Last error",
       "type": "Event"
     }
+  },
+  "supLink": {
+    "title": "Purchase order",
+    "buyer": "Ordered by",
+    "deliverTo": "Deliver to",
+    "requestedDate": "Requested delivery date",
+    "validUntil": "Link valid until",
+    "items": "Items",
+    "item": "Item",
+    "qty": "Quantity",
+    "unitPrice": "Unit price",
+    "newQty": "Your quantity",
+    "total": "Total",
+    "yourAnswer": "Your answer",
+    "answered": "Your answer was recorded",
+    "send": "Send answer",
+    "once": "You can answer once. To change your answer later, ask the pharmacy for a new link.",
+    "reason": "Reason (required)",
+    "note": "Note (optional)",
+    "newDate": "Proposed delivery date",
+    "needReason": "Please give a reason for declining.",
+    "needChange": "Change at least one quantity or the date.",
+    "badQty": "Quantities must be whole numbers, 0 or more.",
+    "action": {
+      "ACCEPT": "Accept the order",
+      "DECLINE": "Decline",
+      "PROPOSE_CHANGES": "Propose changes"
+    },
+    "decision": {
+      "PENDING": "Waiting for the pharmacy's approval",
+      "APPROVED": "Approved by the pharmacy",
+      "REJECTED": "Not approved by the pharmacy"
+    },
+    "err": {
+      "LINK_INVALID": "This link is not valid. Please use the link from the pharmacy's latest message.",
+      "LINK_EXPIRED": "This link has expired. Ask the pharmacy for a new one.",
+      "LINK_REVOKED": "This link was withdrawn or replaced by a newer one.",
+      "LINK_USED": "An answer was already recorded for this order.",
+      "FEATURE_DISABLED": "Order links are not available for this pharmacy.",
+      "VALIDATION_FAILED": "Your answer could not be accepted. Please check it and try again.",
+      "GENERIC": "Something went wrong. Please try again."
+    },
+    "manage": "Supplier link",
+    "off": "Supplier order links are off for this pharmacy (pharmacy.supplier_order_link).",
+    "noLink": "No active link.",
+    "views": "opened {{n}} times",
+    "linkStatus": {
+      "ACTIVE": "Link active",
+      "RESPONDED": "Supplier answered",
+      "REVOKED": "Link withdrawn"
+    },
+    "status": {
+      "ACCEPTED": "Supplier accepted",
+      "DECLINED": "Supplier declined",
+      "CHANGES_PROPOSED": "Changes proposed",
+      "CHANGES_APPROVED": "Changes approved",
+      "CHANGES_REJECTED": "Changes rejected"
+    },
+    "approve": "Approve changes",
+    "reject": "Reject changes",
+    "reissueWa": "Send new link (WhatsApp)",
+    "reissueEmail": "Send new link (e-mail)",
+    "revoke": "Withdraw link",
+    "revokeReason": "Reason to withdraw"
   }
 }

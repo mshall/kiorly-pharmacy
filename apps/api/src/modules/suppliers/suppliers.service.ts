@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PoApprovalService } from "../purchasing/po-approval.service";
+import { SupplierLinkService } from "./supplier-link.service";
 import { PoMatchService } from "../purchasing/po-match.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
@@ -24,6 +25,7 @@ export class SuppliersService {
     @Inject(ForecastingService) private readonly forecasting: ForecastingService,
     @Inject(KERNEL.entitlements) private readonly ent: EntitlementsPort,
     @Inject(PoApprovalService) private readonly poApprovals: PoApprovalService,
+    @Inject(SupplierLinkService) private readonly links: SupplierLinkService,
   ) {}
 
   // ---- KPSUP01 catalogue, terms, credit balance, payments
@@ -109,6 +111,16 @@ export class SuppliersService {
     await this.poApprovals.assertSendable(user.orgId, id, po.totalCost);
     const recipient = via === "WHATSAPP" ? po.supplier.phone : po.supplier.email;
     if (!recipient) throw new DomainError("NO_CONTACT", `Supplier has no ${via === "WHATSAPP" ? "phone" : "email"}`, 409);
+    // contracts 1.43.0 (pharmacy.supplier_order_link, OFF): the supplier gets a signed, expiring link to a read-only order page instead of the document
+    if (await this.links.enabled(user.orgId)) {
+      if (!this.links.secrets()[0]) throw new DomainError("NOT_CONFIGURED", "SUPPLIER_LINK_SECRET is not set", 503);
+      const sent = await this.prisma.purchaseOrder.updateMany({ where: { id, orgId: user.orgId, status: "DRAFT" }, data: { status: "SENT", sentAt: new Date(), sentVia: via } });
+      if (!sent.count) throw new DomainError("PO_NOT_DRAFT", "Purchase order is no longer a draft", 409);
+      try { await this.links.issue(user, id, via); }
+      catch (e) { await this.prisma.purchaseOrder.updateMany({ where: { id, orgId: user.orgId, status: "SENT" }, data: { status: "DRAFT", sentAt: null, sentVia: null } }); throw e; }
+      await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "po.send", entityType: "PurchaseOrder", entityId: id, meta: { via, link: true } } });
+      return this.prisma.purchaseOrder.findUniqueOrThrow({ where: { id } });
+    }
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: po.lines.map((l) => l.drugId) } }, select: { id: true, brandName: true } });
     const nm = new Map(drugs.map((d) => [d.id, d.brandName]));
     const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: po.branchId } });
@@ -120,7 +132,9 @@ export class SuppliersService {
   async cancelPo(user: AuthUser, id: string) {
     const po = await this.getPo(user.orgId, id);
     if (po.status === "RECEIVED" || po.status === "PARTIALLY_RECEIVED") throw new DomainError("PO_RECEIVED", "Cannot cancel a received purchase order", 409);
-    return this.prisma.purchaseOrder.update({ where: { id }, data: { status: "CANCELLED" } });
+    const r = await this.prisma.purchaseOrder.update({ where: { id }, data: { status: "CANCELLED" } });
+    await this.links.revokeForCancelledPo(this.prisma, user.orgId, id, user.userId); // a cancelled order's supplier link stops at once
+    return r;
   }
 
   // ---- KPSUP02 auto-reorder suggestions (min/max; forecast raises quantity when flag + plan allow)

@@ -26,6 +26,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.comms_via_hub", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "SMS, WhatsApp and e-mail go through the existing Pharmacy senders exactly as before; nothing is queued for the hub" },
   /** G-P1-07 (ADR-102 adoption): Pharmacy emits PatientIdentityMerged when a pharmacist merges two customers and PatientIdentityConflictDetected when a new customer shares a phone with existing ones (opaque ids and closed codes only). Launch-locked: needs PDPL counsel and a Kiorex consumer for Pharmacy before it is turned on. */
   { key: "pharmacy.identity_events", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Merges and shared-phone records stay inside the Pharmacy (audit log only); no identity event leaves" },
+  /** Contracts 1.43.0: purchase orders go to the supplier as a signed, expiring, single-use link to a read-only order page (accept, decline, propose changes for approval). Launch-locked, catalogued. */
+  { key: "pharmacy.supplier_order_link", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Purchase orders go to the supplier exactly as today; no link is issued and the public order page answers FEATURE_DISABLED" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" },
 ];
 
