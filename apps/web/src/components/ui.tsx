@@ -94,7 +94,7 @@ export function Table({ head, children, empty, numeric = [], dense, hideOnPhone 
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard-scrollable region (axe scrollable-region-focusable)
     <div className="kx-sticky-head kx-table-wrap overflow-auto" tabIndex={0} role="region" aria-label={head.filter(Boolean).slice(0, 2).join(" / ")}>
       <table className={cn("kx-table w-full text-start text-sm", dense && "kx-dense", hideOnPhone.map((n) => `kx-hp-${n}`))}>
-        <thead><tr className="border-b border-border text-xs uppercase tracking-wide text-muted-foreground rtl:normal-case rtl:tracking-normal">{head.map((h, i) => <th key={`${h}-${i}`} scope="col" className={cn("whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold", numeric.includes(i) ? "text-end" : "text-start")}>{h || <span className="sr-only">{t("common.actions")}</span>}</th>)}</tr></thead>
+        <thead><tr className="border-b border-border text-xs uppercase tracking-wide text-foreground/70 rtl:normal-case rtl:tracking-normal">{head.map((h, i) => <th key={`${h}-${i}`} scope="col" className={cn("whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold", numeric.includes(i) ? "text-end" : "text-start")}>{h || <span className="sr-only">{t("common.actions")}</span>}</th>)}</tr></thead>
         <tbody className="divide-y divide-border">{children}</tbody>
       </table>
       {empty}
@@ -174,7 +174,7 @@ export function Segmented<T extends string>({ label, value, onChange, options }:
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-muted/60 p-1">
       {options.map((o) => (
-        <label key={o.id} className={cn("relative inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 has-focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-ring", value === o.id ? "bg-card text-foreground shadow-kx-1" : "text-muted-foreground hover:text-foreground")}>
+        <label key={o.id} className={cn("relative inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors duration-150 has-focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-ring", value === o.id ? "bg-card text-foreground shadow-kx-1" : "text-foreground/80 hover:text-foreground")}>
           <input type="radio" name={label} className="sr-only" checked={value === o.id} onChange={() => onChange(o.id)} />
           {o.label}{o.count !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{o.count}</span>}
         </label>
