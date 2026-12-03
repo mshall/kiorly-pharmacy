@@ -589,7 +589,22 @@
       "TRANSFER_IN": "Transfer in",
       "COUNT_VARIANCE": "Count variance"
     },
-    "allTypes": "All movement types"
+    "allTypes": "All movement types",
+    "adjustInvalid": "Enter a whole number other than 0: a minus number removes stock, a plus number adds it.",
+    "adjustTooMuch": "You can remove at most {{n}}: that is all this lot has on hand.",
+    "adjustPreview": "On hand after this: {{from}} → {{to}}",
+    "lineLot": "Choose a lot.",
+    "lineQty": "Enter a whole number from 1 to {{max}}.",
+    "lineDup": "This lot is already on another line.",
+    "needLine": "Add at least one lot to transfer.",
+    "addLot": "Add a lot",
+    "countType": {
+      "FULL": "Full count",
+      "CYCLE": "Cycle count"
+    },
+    "countQtyInvalid": "Enter a whole number of 0 or more.",
+    "countProgress": "{{done}} of {{total}} lots counted",
+    "countMissing": "Count every lot before submitting: {{n}} still empty."
   },
   "lot": {
     "AVAILABLE": "Available",
@@ -2757,6 +2772,21 @@
       "title": "Discard this offline sale?",
       "body": "The sale recorded offline will not be applied: no stock moves and no money is recorded for it. Use this only when the sale did not really happen.",
       "action": "Discard sale"
+    },
+    "transferCancel": {
+      "title": "Cancel this transfer request?",
+      "body": "The request is closed and no stock moves. The other branch will need a new request.",
+      "action": "Cancel transfer"
+    },
+    "countApprove": {
+      "title": "Approve this count?",
+      "body": "Stock is set to the counted quantities: every difference is posted as a count variance movement. This cannot be undone from here.",
+      "action": "Approve and post"
+    },
+    "countReject": {
+      "title": "Reject this count?",
+      "body": "The count is closed without changing stock. A new count has to be started.",
+      "action": "Reject count"
     }
   },
   "pick": {

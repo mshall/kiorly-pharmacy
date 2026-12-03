@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { auth, bootApp, isoDate, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
@@ -103,6 +104,20 @@ describe("inventory (KPINV01-07)", () => {
     assert.equal(ok.body.status, "APPROVED", JSON.stringify(ok.body));
     assert.equal(await ledgerOnHand(t.prisma, lot.id), 17);
     assert.equal(await t.prisma.stockMovement.count({ where: { lotId: lot.id, type: "COUNT_VARIANCE", qtyDelta: -3 } }), 1);
+  });
+
+  it("stock count sheet keeps one order (product, then lot) across saves", async () => {
+    const tag = randomUUID().slice(0, 4);
+    const zed = await seedDrug(t, f, { brandName: `Zed ${tag}`, activeIngredient: `zed-${tag}` }); const alp = await seedDrug(t, f, { brandName: `Alp ${tag}`, activeIngredient: `alp-${tag}` });
+    const lots = [await receive(t, f, { drugId: zed.id, lotNumber: `B-${tag}`, quantity: 5 }), await receive(t, f, { drugId: alp.id, lotNumber: `B-${tag}`, quantity: 5 }), await receive(t, f, { drugId: alp.id, lotNumber: `A-${tag}`, quantity: 5 })];
+    const c = await t.http.post("/api/v1/inventory/counts").set(auth(f.users.manager.token)).send({ type: "CYCLE", drugIds: [zed.id, alp.id] });
+    assert.equal(c.status, 201, JSON.stringify(c.body));
+    const order = async () => ((await t.http.get(`/api/v1/inventory/counts/${c.body.id}`).set(auth(f.users.manager.token))).body.lines as Array<{ brandName: string; lotNumber: string }>).map((l) => `${l.brandName}/${l.lotNumber}`);
+    const want = [`Alp ${tag}/A-${tag}`, `Alp ${tag}/B-${tag}`, `Zed ${tag}/B-${tag}`];
+    assert.deepEqual(await order(), want);
+    for (const lot of lots) await t.http.put(`/api/v1/inventory/counts/${c.body.id}/lines`).set(auth(f.users.manager.token)).send({ lines: [{ lotId: lot.id, qtyCounted: 4 }] });
+    assert.deepEqual(await order(), want);
+    await t.http.post(`/api/v1/inventory/counts/${c.body.id}/reject`).set(owner());
   });
 
   it("transfers (Chain): quantity conserved, dest lot keeps lot/expiry; blocked on Lite/Pro (402)", async () => {

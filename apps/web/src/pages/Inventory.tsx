@@ -2,9 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Badge, Button, Card, Empty, ErrorNote, ExpiryChip, Field, Input, LOT_TONE, Modal, PageHeader, Select, Spinner, Table, Tabs, Td } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, ExpiryChip, Field, Input, LOT_TONE, Meter, Modal, PageHeader, Select, Spinner, Table, Tabs, Td, ListState } from "@/components/ui";
+import { useConfirm } from "@/components/confirm";
 import { drugName, fmtDate, fmtNum } from "@/lib/format";
 import { useToast } from "@/lib/toast";
 import type { Lot, Page, StockRow } from "@/lib/types";
@@ -25,7 +26,7 @@ function StockTab() {
       </div>
       <ErrorNote error={res.error} />
       {res.isLoading ? <Spinner /> : (
-        <Table numeric={[1, 2, 3, 4]} head={[t("common.product"), t("inv.onHand"), t("inv.reserved"), t("inv.sellable"), t("inv.blocked"), t("inv.nextExpiry"), t("inv.minMax")]} empty={!res.data?.items.length ? <Empty>{t("common.noResults")}</Empty> : null}>
+        <Table numeric={[1, 2, 3, 4]} head={[t("common.product"), t("inv.onHand"), t("inv.reserved"), t("inv.sellable"), t("inv.blocked"), t("inv.nextExpiry"), t("inv.minMax")]} empty={<ListState q={res} isEmpty={!res.data?.items.length} empty={<Empty>{t("common.noResults")}</Empty>} />}>
           {res.data?.items.map((r) => (
             <tr key={r.drugId} className={r.blocked > 0 ? "kx-row-bad" : r.low ? "kx-row-warn" : undefined}>
               <Td className="font-medium">{drugName(r)} <span className="text-xs text-muted-foreground">{r.strength}</span> {r.low && <Badge tone="warn">{t("inv.low")}</Badge>}</Td>
@@ -86,7 +87,7 @@ function LotsTab() {
       </div>
       <ErrorNote error={res.error} />
       {res.isLoading ? <Spinner /> : (
-        <Table numeric={[3]} head={[t("common.product"), t("inv.lot"), t("inv.expiry"), t("inv.qty"), t("common.status"), ""]} empty={!res.data?.items.length ? <Empty>{t("common.noResults")}</Empty> : null}>
+        <Table numeric={[3]} head={[t("common.product"), t("inv.lot"), t("inv.expiry"), t("inv.qty"), t("common.status"), ""]} empty={<ListState q={res} isEmpty={!res.data?.items.length} empty={<Empty>{t("common.noResults")}</Empty>} />}>
           {fefo(res.data?.items ?? []).map(({ l, first }) => (
             <tr key={l.id} className={l.status === "RECALLED" || l.status === "EXPIRED" || l.blockReason === "EXPIRED" ? "kx-row-bad" : l.status === "QUARANTINE" ? "kx-row-warn" : undefined}>
               <Td className="font-medium">{drugName(l.drug)}</Td><Td className="font-mono text-xs">{l.lotNumber}</Td>
@@ -157,31 +158,48 @@ function CountsTab() {
   const detail = useQuery({ queryKey: ["count", openId], queryFn: () => api<Count>(`/inventory/counts/${openId}`), enabled: !!openId });
   const [vals, setVals] = useState<Record<string, string>>({});
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["counts"] }); void qc.invalidateQueries({ queryKey: ["count"] }); void qc.invalidateQueries({ queryKey: ["stock"] }); };
-  const start = useMutation({ mutationFn: (type: "FULL" | "CYCLE") => api<Count>("/inventory/counts", { body: { branchId, type, ...(type === "CYCLE" ? { drugIds: [] } : {}) } }), onSuccess: (c) => { setOpenId(c.id); refresh(); } });
-  const save = useMutation({ mutationFn: () => api(`/inventory/counts/${openId}/lines`, { method: "PUT", body: { lines: Object.entries(vals).filter(([, v]) => v !== "").map(([lotId, v]) => ({ lotId, qtyCounted: Number(v) })) } }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
-  const act = useMutation({ mutationFn: (a: "submit" | "approve" | "reject") => api(`/inventory/counts/${openId}/${a}`, { method: "POST" }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
+  // a count already in progress for this branch is opened instead of showing an error
+  const start = useMutation({ mutationFn: (type: "FULL" | "CYCLE") => api<Count>("/inventory/counts", { body: { branchId, type, ...(type === "CYCLE" ? { drugIds: [] } : {}) } }), onSuccess: (c) => { openCount(c.id); refresh(); },
+    onError: (e) => { const id = e instanceof ApiError && e.code === "COUNT_IN_PROGRESS" ? ((e.details as { countId?: string } | undefined)?.countId ?? (e.body?.countId as string | undefined)) : undefined; if (id) { start.reset(); openCount(id); } } });
+  const typed = () => Object.entries(vals).filter(([, v]) => v.trim() !== "").map(([lotId, v]) => ({ lotId, qtyCounted: Number(v) }));
+  const putLines = () => api(`/inventory/counts/${openId}/lines`, { method: "PUT", body: { lines: typed() } });
+  const save = useMutation({ mutationFn: putLines, onSuccess: () => { toast(t("common.saved")); refresh(); } });
+  // submitting used to drop whatever was typed but not saved (a full count then failed with "lots not counted"): save first, then submit
+  const act = useMutation({ mutationFn: async (a: "submit" | "approve" | "reject") => { if (a === "submit" && typed().length) await putLines(); return api(`/inventory/counts/${openId}/${a}`, { method: "POST" }); }, onSuccess: () => { toast(t("common.saved")); setVals({}); refresh(); } });
+  const confirm = useConfirm();
   const d = detail.data;
+  const badVal = (v: string | undefined) => v !== undefined && v.trim() !== "" && !/^\d+$/.test(v.trim());
+  const valueOf = (l: NonNullable<Count["lines"]>[number]) => (vals[l.lotId] !== undefined ? vals[l.lotId]!.trim() : l.qtyCounted == null ? "" : String(l.qtyCounted));
+  const counted = d?.lines?.filter((l) => valueOf(l) !== "").length ?? 0; const total = d?.lines?.length ?? 0;
+  const anyBad = Object.values(vals).some(badVal);
+  const [tried, setTried] = useState(false);
+  const missing = d?.type === "FULL" ? total - counted : 0;
+  const openCount = (id: string | null) => { setVals({}); setTried(false); setOpenId(id); };
   return (
     <div className="space-y-4">
       <div className="flex gap-2">{can("inventory.count") && <Button onClick={() => start.mutate("FULL")} disabled={start.isPending}>{t("inv.startFullCount")}</Button>}</div>
-      <ErrorNote error={start.error || save.error || act.error} />
+      <ErrorNote error={start.error} />
       <Card title={t("inv.counts")}>
-        <Table head={[t("common.date"), t("common.type"), t("common.status"), ""]} empty={!list.data?.length ? <Empty>{t("common.none")}</Empty> : null}>
-          {list.data?.map((c) => <tr key={c.id}><Td>{fmtDate(c.startedAt)}</Td><Td>{c.type}</Td><Td><Badge>{t(`countStatus.${c.status}`)}</Badge></Td><Td><Button size="sm" variant="outline" onClick={() => setOpenId(c.id)}>{t("common.open")}</Button></Td></tr>)}
+        <Table head={[t("common.date"), t("common.type"), t("common.status"), ""]} empty={<ListState q={list} isEmpty={!list.data?.length} empty={<Empty>{t("common.none")}</Empty>} />}>
+          {list.data?.map((c) => <tr key={c.id}><Td>{fmtDate(c.startedAt)}</Td><Td>{t(`inv.countType.${c.type}`, { defaultValue: c.type })}</Td><Td><Badge>{t(`countStatus.${c.status}`)}</Badge></Td><Td><Button size="sm" variant="outline" onClick={() => openCount(c.id)}>{t("common.open")}</Button></Td></tr>)}
         </Table>
       </Card>
-      <Modal open={!!openId} onClose={() => setOpenId(null)} title={t("inv.counts")} wide>
+      <Modal open={!!openId} onClose={() => openCount(null)} title={t("inv.counts")} wide>
+        <ListState q={detail} isEmpty={false} empty={null} />
         {d && (
           <div className="space-y-3">
+            {d.status === "OPEN" && total > 0 && <div className="space-y-1"><p className="text-sm text-muted-foreground" aria-live="polite">{t("inv.countProgress", { done: counted, total })}</p><Meter value={counted} max={total} tone={counted === total ? "good" : "brand"} label={t("inv.countProgress", { done: counted, total })} /></div>}
             <Table numeric={[2, 3, 4]} head={[t("common.product"), t("inv.lot"), t("inv.expected"), t("inv.counted"), t("inv.variance")]}>
               {d.lines?.map((l) => <tr key={l.id}><Td>{l.brandName}</Td><Td className="font-mono text-xs">{l.lotNumber}</Td><Td>{l.qtyExpected}</Td>
-                <Td>{d.status === "OPEN" ? <Input aria-label={t("inv.counted")} type="number" min={0} className="w-24" defaultValue={l.qtyCounted ?? ""} onChange={(e) => setVals({ ...vals, [l.lotId]: e.target.value })} /> : l.qtyCounted}</Td>
-                <Td className={l.variance ? "font-semibold text-danger" : ""}>{l.variance ?? "—"}</Td></tr>)}
+                <Td>{d.status === "OPEN" ? <><Input aria-label={`${t("inv.counted")}: ${l.brandName ?? ""} ${l.lotNumber ?? ""}`} type="number" inputMode="numeric" className="w-24" aria-invalid={badVal(vals[l.lotId])} defaultValue={l.qtyCounted ?? ""} onChange={(e) => setVals({ ...vals, [l.lotId]: e.target.value })} />{badVal(vals[l.lotId]) && <p className="mt-1 text-xs text-danger">{t("inv.countQtyInvalid")}</p>}</> : l.qtyCounted}</Td>
+                {(() => { const v = valueOf(l); const live = d.status === "OPEN" && v !== "" && /^\d+$/.test(v) ? Number(v) - l.qtyExpected : l.variance; return <Td className={live ? "font-semibold text-danger" : ""}>{live == null ? "—" : `${live > 0 ? "+" : ""}${live}`}</Td>; })()}</tr>)}
             </Table>
             <div className="flex flex-wrap gap-2">
-              {d.status === "OPEN" && <><Button variant="outline" onClick={() => save.mutate()}>{t("common.save")}</Button><Button onClick={() => act.mutate("submit")}>{t("inv.submitCount")}</Button></>}
-              {d.status === "PENDING_APPROVAL" && can("inventory.count.approve") && <><Button onClick={() => act.mutate("approve")}>{t("inv.approveVariance")}</Button><Button variant="danger" onClick={() => act.mutate("reject")}>{t("inv.rejectCount")}</Button></>}
+              {d.status === "OPEN" && <><Button variant="outline" disabled={anyBad || save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button><Button disabled={act.isPending} onClick={() => { setTried(true); if (!anyBad && !missing) act.mutate("submit"); }}>{t("inv.submitCount")}</Button></>}
+              {d.status === "PENDING_APPROVAL" && can("inventory.count.approve") && <><Button disabled={act.isPending} onClick={() => void confirm({ title: t("confirm.countApprove.title"), body: t("confirm.countApprove.body"), confirmLabel: t("confirm.countApprove.action"), danger: false }).then((ok) => ok && act.mutate("approve"))}>{t("inv.approveVariance")}</Button><Button variant="danger" disabled={act.isPending} onClick={() => void confirm({ title: t("confirm.countReject.title"), body: t("confirm.countReject.body"), confirmLabel: t("confirm.countReject.action") }).then((ok) => ok && act.mutate("reject"))}>{t("inv.rejectCount")}</Button></>}
             </div>
+            {tried && d.status === "OPEN" && (missing > 0 || anyBad) && <p role="alert" className="text-sm text-danger">{anyBad ? t("inv.countQtyInvalid") : t("inv.countMissing", { n: missing })}</p>}
+            <ErrorNote error={act.error || save.error} />
           </div>
         )}
       </Modal>

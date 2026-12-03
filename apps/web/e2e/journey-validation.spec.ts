@@ -82,3 +82,65 @@ for (const lang of ["en", "ar"] as const) {
     await expect(page).toHaveURL(/\/rx\/[0-9a-z-]+$/i, { timeout: 20_000 });
   });
 }
+
+for (const lang of ["en", "ar"] as const) {
+  test(`stock count: typed numbers are kept on submit, reject asks first; adjustment limits (${lang})`, async ({ page, request }) => {
+    const token = await apiLogin(request, demo.owner); const h = { Authorization: `Bearer ${token}` };
+    const me = await (await request.get(`${API}/api/v1/auth/me`, { headers: h })).json() as { branches: Array<{ id: string; code: string }> };
+    const branchId = me.branches.find((b) => b.code === "MAIN")!.id;
+    type C = { id: string; status: string; lines: Array<{ lotId: string; lotNumber: string; brandName: string; qtyExpected: number; qtyCounted: number | null }> };
+    const getC = async (id: string) => (await (await request.get(`${API}/api/v1/inventory/counts/${id}`, { headers: h })).json()) as C;
+    // start from a fresh count: close any count left open on this branch (count everything as expected, submit, reject: stock never changes)
+    let res = await request.post(`${API}/api/v1/inventory/counts`, { headers: h, data: { branchId, type: "FULL" } });
+    if (res.status() === 409) {
+      const id = ((await res.json()) as { details?: { countId?: string } }).details!.countId!;
+      const cur = await getC(id);
+      if (cur.status === "OPEN") { await request.put(`${API}/api/v1/inventory/counts/${id}/lines`, { headers: h, data: { lines: cur.lines.map((l) => ({ lotId: l.lotId, qtyCounted: l.qtyExpected })) } }); await request.post(`${API}/api/v1/inventory/counts/${id}/submit`, { headers: h }); }
+      await request.post(`${API}/api/v1/inventory/counts/${id}/reject`, { headers: h });
+      res = await request.post(`${API}/api/v1/inventory/counts`, { headers: h, data: { branchId, type: "FULL" } });
+    }
+    expect(res.status()).toBe(201);
+    const count = await getC(((await res.json()) as C).id);
+    expect(count.lines.length).toBeGreaterThan(0);
+    const last = count.lines[count.lines.length - 1]!;
+    await request.put(`${API}/api/v1/inventory/counts/${count.id}/lines`, { headers: h, data: { lines: count.lines.slice(0, -1).map((l) => ({ lotId: l.lotId, qtyCounted: l.qtyExpected })) } });
+    expect((await getC(count.id)).lines.filter((l) => l.qtyCounted == null).map((l) => l.lotId)).toEqual([last.lotId]);
+    const status = async () => (await getC(count.id)).status;
+
+    await login(page, demo.owner, lang);
+    await page.goto("/inventory");
+    await page.getByRole("tab", { name: lang === "ar" ? "الجرد" : "Stock counts" }).click();
+    // starting a full count while one is open opens that count instead of an error
+    await page.getByRole("button", { name: lang === "ar" ? "بدء جرد كامل" : "Start full count" }).click();
+    const dlg = page.getByRole("dialog");
+    await expect(dlg).toBeVisible();
+    const inputs = dlg.getByRole("spinbutton");
+    await expect(inputs).toHaveCount(count.lines.length);
+    const lastInput = dlg.getByRole("spinbutton", { name: `${lang === "ar" ? "المعدود" : "Counted"}: ${last.brandName} ${last.lotNumber}`, exact: true });
+    await lastInput.fill("-2");
+    await expect(dlg.getByText(lang === "ar" ? "صفرًا أو أكثر" : "0 or more").first()).toBeVisible();
+    await lastInput.fill(String(last.qtyExpected));
+    await dlg.getByRole("button", { name: lang === "ar" ? "إرسال للاعتماد" : "Submit for approval" }).click(); // no Save first
+    await expect.poll(status).toBe("PENDING_APPROVAL");
+    await dlg.getByRole("button", { name: lang === "ar" ? "رفض الجرد" : "Reject count" }).click();
+    await expect(page.getByTestId("confirm-action")).toBeVisible();
+    await page.keyboard.press("Escape");
+    expect(await status()).toBe("PENDING_APPROVAL");
+    await dlg.getByRole("button", { name: lang === "ar" ? "رفض الجرد" : "Reject count" }).click();
+    await page.getByTestId("confirm-action").click();
+    await expect.poll(status).toBe("REJECTED");
+    await page.keyboard.press("Escape");
+
+    // adjustment: removing more than the lot holds is refused next to the field; a valid change previews the result
+    await page.getByRole("tab", { name: lang === "ar" ? "التشغيلات" : "Lots" }).click();
+    await page.getByRole("button", { name: lang === "ar" ? "تسوية / تلف" : "Adjust / damage" }).first().click();
+    const adj = page.getByRole("dialog");
+    const qty = adj.getByRole("spinbutton", { name: lang === "ar" ? "تغيير الكمية (السالب يخصم)" : "Quantity change (negative removes stock)" });
+    await qty.fill("-999999");
+    await adj.getByRole("textbox", { name: lang === "ar" ? "السبب" : "Reason" }).fill("journey check");
+    await adj.getByRole("button", { name: lang === "ar" ? "تأكيد" : "Confirm" }).click();
+    await expect(adj.getByRole("alert")).toContainText(lang === "ar" ? "على الأكثر" : "at most");
+    await qty.fill("-1");
+    await expect(adj.getByText(lang === "ar" ? "الرصيد بعد التعديل" : "On hand after this")).toBeVisible();
+  });
+}

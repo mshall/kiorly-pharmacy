@@ -26,7 +26,10 @@ export class CountsService {
     if (!c) throw notFound("Stock count", id);
     const lots = await this.prisma.stockLot.findMany({ where: { id: { in: c.lines.map((l) => l.lotId) } }, include: { drug: { select: { brandName: true, brandNameAr: true } } } });
     const lm = new Map(lots.map((l) => [l.id, l]));
-    return { ...c, lines: c.lines.map((l) => ({ ...l, lotNumber: lm.get(l.lotId)?.lotNumber, brandName: lm.get(l.lotId)?.drug.brandName, brandNameAr: lm.get(l.lotId)?.drug.brandNameAr, expiryDate: lm.get(l.lotId)?.expiryDate, variance: l.qtyCounted == null ? null : l.qtyCounted - l.qtyExpected })) };
+    // a stable counting sheet: product, then lot number (row order from the database changes after every save, which reshuffled the sheet mid-count)
+    const lines = c.lines.map((l) => ({ ...l, lotNumber: lm.get(l.lotId)?.lotNumber, brandName: lm.get(l.lotId)?.drug.brandName, brandNameAr: lm.get(l.lotId)?.drug.brandNameAr, expiryDate: lm.get(l.lotId)?.expiryDate, variance: l.qtyCounted == null ? null : l.qtyCounted - l.qtyExpected }));
+    lines.sort((x, y) => (x.brandName ?? "").localeCompare(y.brandName ?? "", "en") || (x.lotNumber ?? "").localeCompare(y.lotNumber ?? "", "en") || x.id.localeCompare(y.id));
+    return { ...c, lines };
   }
 
   list(orgId: string, branchId?: string) {
