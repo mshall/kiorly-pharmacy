@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { useConfirm } from "@/components/confirm";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -88,14 +89,14 @@ function PriceModal({ drug, onClose }: { drug: Drug | null; onClose: () => void 
 }
 
 function UomSection({ drugId, canWrite }: { drugId: string; baseUnit: string; canWrite: boolean }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(); const confirm = useConfirm();
   const q = useQuery({ queryKey: ["uoms", drugId], queryFn: () => api<Array<{ id: string; name: string; factor: number }>>(`/inventory/uoms/${drugId}`) });
   const [f, , bind, reset] = useForm({ name: "", factor: "12" });
   const add = useAction(() => api(`/inventory/uoms/${drugId}`, { body: { name: f.name, factor: Number(f.factor) } }), ["uoms"], { onDone: () => reset() });
   const del = useAction((id: string) => api(`/inventory/uoms/item/${id}`, { method: "DELETE" }), ["uoms"]);
   return (
     <section aria-labelledby="uom-h"><h3 id="uom-h" className="mb-1 text-sm font-semibold">{t("cat.packUnits")}</h3><p className="mb-2 text-xs text-muted-foreground">{t("cat.packUnitHint")}</p>
-      <div className="flex flex-wrap gap-2">{q.data?.map((u) => <span key={u.id} className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-sm">1 {u.name} = {u.factor}{canWrite && <button type="button" aria-label={t("common.remove")} onClick={() => del.mutate(u.id)}>✕</button>}</span>)}</div>
+      <div className="flex flex-wrap gap-2">{q.data?.map((u) => <span key={u.id} className="inline-flex items-center gap-2 rounded-full bg-muted px-3 py-1 text-sm">1 {u.name} = {u.factor}{canWrite && <button type="button" aria-label={t("common.remove")} onClick={() => void confirm({ title: t("confirm.unitDelete.title"), body: t("confirm.unitDelete.body"), confirmLabel: t("confirm.unitDelete.action") }).then((ok) => ok && del.mutate(u.id))}>✕</button>}</span>)}</div>
       {canWrite && <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}><Field label={t("cat.unitName")}>{(id) => <Input id={id} required className="w-40" {...bind("name")} />}</Field><Field label={t("cat.unitFactor")}>{(id) => <Input id={id} type="number" min={2} required className="w-28" {...bind("factor")} />}</Field><Button type="submit" size="sm" variant="outline">{t("cat.addUnit")}</Button></form>}
       <div className="mt-1"><ErrorNote error={add.error || del.error} /></div></section>
   );

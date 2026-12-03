@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useConfirm } from "@/components/confirm";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Download, Plus } from "lucide-react";
@@ -44,7 +45,7 @@ function MarginTab({ from, to }: { from: string; to: string }) {
 
 interface Expense { id: string; category: string; amount: string; vatAmount: string; method: string; description: string; expenseDate: string; receiptRef: string | null; fromDrawer: boolean; voidedAt: string | null }
 function ExpensesTab({ from, to }: { from: string; to: string }) {
-  const { t } = useTranslation(); const { branchId, can } = useAuth(); const [open, setOpen] = useState(false); const [cat, setCat] = useState("");
+  const { t } = useTranslation(); const confirm = useConfirm(); const { branchId, can } = useAuth(); const [open, setOpen] = useState(false); const [cat, setCat] = useState("");
   const q = useQuery({ queryKey: ["expenses", branchId, from, to, cat], queryFn: () => api<{ total: number; sum: string; items: Expense[] }>("/finance/expenses", { query: { branchId, category: cat || undefined, from: `${from}T00:00:00.000Z`, to: `${to}T23:59:59.999Z`, pageSize: 100 } }), enabled: !!branchId });
   const [f, set, bind, reset] = useForm({ category: "SUPPLIES", amount: "", vatAmount: "", method: "CASH", description: "", expenseDate: todayIso(), receiptRef: "", fromDrawer: false });
   const add = useAction(() => api("/finance/expenses", { body: { branchId, ...f, vatAmount: f.vatAmount || undefined, receiptRef: f.receiptRef || undefined } }), ["expenses", "fin-overview", "x-report", "cash-moves"], { onDone: () => { reset(); setOpen(false); } });
@@ -53,7 +54,7 @@ function ExpensesTab({ from, to }: { from: string; to: string }) {
     <ErrorNote error={void_.error} />
     <Card className="p-0"><Table dense numeric={[2]} head={[t("fin.expDate"), t("fin.expCategory"), t("fin.expAmount"), t("fin.expDescription"), t("fin.expMethod"), ""]} empty={!q.data?.items.length ? <Empty>{t("fin.expEmpty")}</Empty> : null}>
       {q.data?.items.map((e) => <tr key={e.id} className={e.voidedAt ? "opacity-50" : undefined}><Td>{fmtDate(e.expenseDate)}</Td><Td><Badge tone="neutral">{t(`fin.cat.${e.category}`)}</Badge></Td><Td className="kx-num text-end font-semibold">{fmtMoney(e.amount)}</Td><Td>{e.description}{e.receiptRef && <span className="ms-2 font-mono text-xs text-muted-foreground">{e.receiptRef}</span>}</Td><Td>{t(`fin.pm.${e.method}`)}{e.fromDrawer && <span className="ms-1 text-xs text-muted-foreground">({t("pos.cashDrawer")})</span>}</Td>
-        <Td className="text-end">{e.voidedAt ? <Badge tone="neutral">{t("fin.expVoided")}</Badge> : can("expense.write") && !e.fromDrawer && <Button size="sm" variant="ghost" onClick={() => void_.mutate(e.id)}>{t("fin.expVoid")}</Button>}</Td></tr>)}</Table></Card>
+        <Td className="text-end">{e.voidedAt ? <Badge tone="neutral">{t("fin.expVoided")}</Badge> : can("expense.write") && !e.fromDrawer && <Button size="sm" variant="ghost" onClick={() => void confirm({ title: t("confirm.expVoid.title"), body: t("confirm.expVoid.body"), confirmLabel: t("confirm.expVoid.action") }).then((ok) => ok && void_.mutate(e.id))}>{t("fin.expVoid")}</Button>}</Td></tr>)}</Table></Card>
     <Modal open={open} onClose={() => setOpen(false)} title={t("fin.newExpense")}><form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
       <Field label={t("fin.expCategory")}>{(id) => <Select id={id} {...bind("category")}>{CATS.map((c) => <option key={c} value={c}>{t(`fin.cat.${c}`)}</option>)}</Select>}</Field><Field label={t("fin.expDate")}>{(id) => <Input id={id} type="date" required {...bind("expenseDate")} />}</Field>
       <Field label={t("fin.expAmount")}>{(id) => <Input id={id} inputMode="decimal" required pattern="[0-9]+(\.[0-9]{1,2})?" {...bind("amount")} />}</Field><Field label={t("fin.expVat")}>{(id) => <Input id={id} inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" {...bind("vatAmount")} />}</Field>

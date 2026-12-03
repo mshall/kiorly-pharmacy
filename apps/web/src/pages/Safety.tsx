@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useConfirm } from "@/components/confirm";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
@@ -14,7 +15,7 @@ const SEV_TONE: Record<string, Tone> = { MINOR: "neutral", MODERATE: "warn", MAJ
 const KINDS = ["INTERACTION", "DOSE_RANGE", "PREGNANCY", "LACTATION", "RENAL", "HEPATIC"];
 
 function Kb() {
-  const { t } = useTranslation(); const { can } = useAuth();
+  const { t } = useTranslation(); const confirm = useConfirm(); const { can } = useAuth();
   const [kind, setKind] = useState(""); const [q, setQ] = useState(""); const [open, setOpen] = useState(false);
   const res = useQuery({ queryKey: ["kb", kind, q], queryFn: () => api<{ mode: string; counts: { builtIn: number; database: number }; rules: Rule[] }>("/clinical/kb", { query: { kind: kind || undefined, q: q || undefined } }) });
   const del = useAction((id: string) => api(`/clinical/kb/${id}`, { method: "DELETE" }), ["kb"]);
@@ -27,7 +28,7 @@ function Kb() {
     <Table dense head={[t("saf.kindLabel"), t("saf.ingredient"), t("saf.severity"), t("saf.note"), t("saf.scopeLabel"), ""]} empty={!res.data?.rules.length ? <Empty>{t("common.noResults")}</Empty> : null}>
       {res.data?.rules.map((r, i) => <tr key={r.id ?? `b${i}`}><Td><Badge tone="info">{t(`saf.kind.${r.kind}`)}</Badge></Td><Td className="font-medium">{r.ingredient}{r.ingredientB ? ` + ${r.ingredientB}` : ""}</Td>
         <Td>{r.severity ? <Badge tone={SEV_TONE[r.severity] ?? "neutral"}>{t(`saf.sev.${r.severity}`)}</Badge> : r.category ? <Badge tone={r.category === "X" || r.category === "D" ? "bad" : r.category === "C" ? "warn" : "good"}>{r.category}</Badge> : r.maxDailyMg ? <span className="kx-num">{r.maxDailyMg} mg</span> : "—"}</Td>
-        <Td className="max-w-md">{r.note}</Td><Td><Badge tone={r.scope === "TENANT" ? "good" : "neutral"}>{t(`saf.scope.${r.scope}`)}</Badge></Td><Td className="text-end">{r.scope === "TENANT" && r.id && can("safety.kb.manage") && <Button size="sm" variant="ghost" aria-label={t("common.remove")} onClick={() => del.mutate(r.id!)}><Trash2 aria-hidden className="size-4" /></Button>}</Td></tr>)}</Table>
+        <Td className="max-w-md">{r.note}</Td><Td><Badge tone={r.scope === "TENANT" ? "good" : "neutral"}>{t(`saf.scope.${r.scope}`)}</Badge></Td><Td className="text-end">{r.scope === "TENANT" && r.id && can("safety.kb.manage") && <Button size="sm" variant="ghost" aria-label={t("common.remove")} onClick={() => void confirm({ title: t("confirm.ruleDelete.title"), body: t("confirm.ruleDelete.body"), confirmLabel: t("confirm.ruleDelete.action") }).then((ok) => ok && del.mutate(r.id!))}><Trash2 aria-hidden className="size-4" /></Button>}</Td></tr>)}</Table>
     <Modal open={open} onClose={() => setOpen(false)} title={t("saf.addRule")}><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
       <Field label={t("saf.kindLabel")}>{(id) => <Select id={id} {...bind("kind")}>{KINDS.map((k) => <option key={k} value={k}>{t(`saf.kind.${k}`)}</option>)}</Select>}</Field>
       <Field label={t("saf.ingredient")}>{(id) => <Input id={id} required minLength={2} {...bind("ingredient")} />}</Field>

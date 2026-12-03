@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useConfirm } from "@/components/confirm";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, newKey } from "@/lib/api";
@@ -12,7 +13,7 @@ import type { Sale } from "@/lib/types";
 export interface HeldCartRow { id: string; label: string; createdAt: string; payload: { lines: Array<{ drugId: string; quantity: number; brandName?: string }>; customer?: { id: string; displayName: string } | null } }
 
 export function HeldModal({ open, onClose, onResume }: { open: boolean; onClose: () => void; onResume: (h: HeldCartRow) => void }) {
-  const { t } = useTranslation(); const { branchId } = useAuth();
+  const { t } = useTranslation(); const confirm = useConfirm(); const { branchId } = useAuth();
   const q = useQuery({ queryKey: ["held", branchId], queryFn: () => api<HeldCartRow[]>("/pos/held", { query: { branchId } }), enabled: open && !!branchId });
   const resume = useAction((id: string) => api<HeldCartRow>(`/pos/held/${id}/resume`, { method: "POST" }), ["held"], { silent: true, onDone: (h) => { onResume(h); onClose(); } });
   const del = useAction((id: string) => api(`/pos/held/${id}`, { method: "DELETE" }), ["held"]);
@@ -20,7 +21,7 @@ export function HeldModal({ open, onClose, onResume }: { open: boolean; onClose:
     <Modal open={open} onClose={onClose} title={t("pos.held")}>
       <Table dense head={[t("pos.heldLabel"), t("common.date"), t("inv.qty"), ""]} empty={!q.data?.length ? <Empty>{t("pos.heldEmpty")}</Empty> : null}>
         {q.data?.map((h) => <tr key={h.id}><Td className="font-medium">{h.label}</Td><Td>{fmtDateTime(h.createdAt)}</Td><Td className="kx-num">{h.payload.lines.reduce((a, l) => a + l.quantity, 0)}</Td>
-          <Td className="text-end"><Button size="sm" onClick={() => resume.mutate(h.id)}>{t("pos.resume")}</Button> <Button size="sm" variant="ghost" aria-label={t("common.remove")} onClick={() => del.mutate(h.id)}>✕</Button></Td></tr>)}</Table>
+          <Td className="text-end"><Button size="sm" onClick={() => resume.mutate(h.id)}>{t("pos.resume")}</Button> <Button size="sm" variant="ghost" aria-label={t("common.remove")} onClick={() => void confirm({ title: t("confirm.heldDelete.title"), body: t("confirm.heldDelete.body"), confirmLabel: t("confirm.heldDelete.action") }).then((ok) => ok && del.mutate(h.id))}>✕</Button></Td></tr>)}</Table>
       <ErrorNote error={resume.error || del.error} />
     </Modal>
   );

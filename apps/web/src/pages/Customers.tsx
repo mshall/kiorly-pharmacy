@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useConfirm } from "@/components/confirm";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GitMerge, Plus, UserRound } from "lucide-react";
@@ -58,7 +59,7 @@ function CustomerForm({ open, onClose, edit, onSaved }: { open: boolean; onClose
 }
 
 function Profile({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(); const confirm = useConfirm();
   const { can } = useAuth();
   const [tab, setTab] = useState("overview");
   const [edit, setEdit] = useState(false);
@@ -100,7 +101,7 @@ function Profile({ id, onClose }: { id: string | null; onClose: () => void }) {
         {tab === "history" && (hist.isLoading ? <TableSkeleton rows={4} cols={4} /> : <Table dense head={[t("common.date"), t("common.type"), t("common.product"), t("inv.qty")]} numeric={[3]} empty={!hist.data?.items.length ? <Empty>{t("cus.noHistory")}</Empty> : null}>
           {hist.data?.items.map((h, i) => <tr key={i}><Td>{fmtDate(h.at)}</Td><Td><Badge tone={h.kind === "RX" ? "info" : "neutral"}>{h.kind === "RX" ? t("cus.rx") : t("cus.otc")}</Badge></Td><Td className="font-medium">{drugName(h.drug)} <span className="text-muted-foreground"><bdi>{h.drug?.strength}</bdi></span></Td><Td className="kx-num text-end">{h.quantity}</Td></tr>)}</Table>)}
         {tab === "family" && <div className="space-y-4">
-          <Table dense head={[t("cus.name"), t("cus.relation"), t("cus.phone"), ""]} empty={!d.family.length ? <Empty>{t("common.none")}</Empty> : null}>{d.family.map((l) => <tr key={l.id}><Td className="font-medium">{l.person?.displayName}</Td><Td>{l.relation.replace(":inverse", "")}</Td><Td dir="ltr">{l.person?.phone ?? "—"}</Td><Td className="text-end">{can("customer.write") && <Button size="sm" variant="outline" onClick={() => rmFam.mutate(l.id)}>{t("common.remove")}</Button>}</Td></tr>)}</Table>
+          <Table dense head={[t("cus.name"), t("cus.relation"), t("cus.phone"), ""]} empty={!d.family.length ? <Empty>{t("common.none")}</Empty> : null}>{d.family.map((l) => <tr key={l.id}><Td className="font-medium">{l.person?.displayName}</Td><Td>{l.relation.replace(":inverse", "")}</Td><Td dir="ltr">{l.person?.phone ?? "—"}</Td><Td className="text-end">{can("customer.write") && <Button size="sm" variant="outline" onClick={() => void confirm({ title: t("confirm.familyUnlink.title"), body: t("confirm.familyUnlink.body"), confirmLabel: t("confirm.familyUnlink.action") }).then((ok) => ok && rmFam.mutate(l.id))}>{t("common.remove")}</Button>}</Td></tr>)}</Table>
           {can("customer.write") && <form className="flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-border p-3" onSubmit={(e) => { e.preventDefault(); addFam.mutate(); }}>
             <Field label={t("cus.pickCustomer")}>{(i) => <Input id={i} value={fq} onChange={(e) => setFq(e.target.value)} placeholder={t("common.search")} />}</Field>
             <Field label=" ">{(i) => <Select id={i} required value={ff.related} onChange={fb("related").onChange}><option value="">{t("cus.pickCustomer")}</option>{cand.data?.items.filter((c) => c.id !== id).map((c) => <option key={c.id} value={c.id}>{c.displayName}</option>)}</Select>}</Field>
@@ -130,13 +131,13 @@ function Profile({ id, onClose }: { id: string | null; onClose: () => void }) {
 }
 
 function MergeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(); const confirm = useConfirm();
   const dups = useQuery({ queryKey: ["customers", "duplicates"], queryFn: () => api<{ groups: Array<{ reason: string; customers: Array<{ id: string; displayName: string; phone: string | null; customerNo: string | null; birthYear: number | null }> }> }>("/customers/duplicates"), enabled: open });
   const merge = useAction((v: { keep: string; source: string }) => api(`/customers/${v.keep}/merge`, { body: { sourceId: v.source } }), ["customers", "customer"]);
   return (
     <Modal open={open} onClose={onClose} title={t("cus.mergeTitle")} wide>
       {!dups.data?.groups.length ? <Empty>{t("cus.mergeNone")}</Empty> : <div className="space-y-4">{dups.data.groups.map((g, gi) => <Card key={gi} title={t(g.reason === "SAME_PHONE" ? "cus.reasonPHONE" : "cus.reasonNAME")}><ul className="space-y-2">{g.customers.map((c) => <li key={c.id} className="flex items-center justify-between gap-3 text-sm"><span><span className="font-medium">{c.displayName}</span> <span className="text-muted-foreground" dir="ltr">{c.customerNo} · {c.phone ?? ""}</span></span>
-        <div className="flex gap-2">{g.customers.filter((o) => o.id !== c.id).map((o) => <Button key={o.id} size="sm" variant="outline" onClick={() => { if (window.confirm(t("cus.mergeConfirm", { source: o.displayName, target: c.displayName }))) merge.mutate({ keep: c.id, source: o.id }); }}><GitMerge aria-hidden className="size-3.5" />{t("cus.mergeKeep")}</Button>)}</div></li>)}</ul></Card>)}</div>}
+        <div className="flex gap-2">{g.customers.filter((o) => o.id !== c.id).map((o) => <Button key={o.id} size="sm" variant="outline" onClick={() => { void confirm({ title: t("confirm.merge.title"), body: t("cus.mergeConfirm", { source: o.displayName, target: c.displayName }), confirmLabel: t("confirm.merge.action") }).then((ok) => ok && merge.mutate({ keep: c.id, source: o.id })); }}><GitMerge aria-hidden className="size-3.5" />{t("cus.mergeKeep")}</Button>)}</div></li>)}</ul></Card>)}</div>}
       <div className="mt-3"><ErrorNote error={merge.error} /></div>
     </Modal>
   );

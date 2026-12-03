@@ -42,7 +42,9 @@
     "skip": "Skip to main content",
     "status": "Status",
     "total": "{{count}} total",
-    "type": "Type"
+    "type": "Type",
+    "keep": "Keep",
+    "irreversible": "This cannot be undone."
   },
   "nav": {
     "main": "Main navigation",
@@ -2690,5 +2692,51 @@
     "reissueEmail": "Send new link (e-mail)",
     "revoke": "Withdraw link",
     "revokeReason": "Reason to withdraw"
+  },
+  "confirm": {
+    "poCancel": {
+      "title": "Cancel purchase order {{po}}?",
+      "body": "The order is withdrawn and any supplier link stops working. This cannot be undone.",
+      "action": "Cancel order"
+    },
+    "dispCancel": {
+      "title": "Cancel this dispensing?",
+      "body": "Reserved stock is released and the prescription goes back to the queue.",
+      "action": "Cancel dispensing"
+    },
+    "expVoid": {
+      "title": "Void this expense?",
+      "body": "The expense stays in the record as voided and no longer counts in totals. This cannot be undone.",
+      "action": "Void expense"
+    },
+    "ruleDelete": {
+      "title": "Delete this safety rule?",
+      "body": "Checks at the counter stop using it at once. This cannot be undone.",
+      "action": "Delete rule"
+    },
+    "unitDelete": {
+      "title": "Delete this unit?",
+      "body": "Products that use it fall back to the base unit.",
+      "action": "Delete unit"
+    },
+    "familyUnlink": {
+      "title": "Remove this family link?",
+      "body": "Both customer records stay; only the link between them is removed.",
+      "action": "Remove link"
+    },
+    "rfqCancel": {
+      "title": "Cancel this request for quotation?",
+      "body": "Suppliers can no longer quote on it. This cannot be undone.",
+      "action": "Cancel request"
+    },
+    "heldDelete": {
+      "title": "Delete this held sale?",
+      "body": "The saved basket is discarded. Nothing was charged.",
+      "action": "Delete held sale"
+    },
+    "merge": {
+      "title": "Merge these customers?",
+      "action": "Merge"
+    }
   }
 }

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useConfirm } from "@/components/confirm";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
@@ -90,7 +91,7 @@ function SafetyPanel({ d, canOverride }: { d: Dispensing; canOverride: boolean }
 }
 
 export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation(); const confirm = useConfirm();
   const { me, can } = useAuth();
   const qc = useQueryClient(); const toast = useToast();
   const [nid, setNid] = useState({ nationalId: "", patientName: rx?.patient?.displayName ?? "" });
@@ -115,7 +116,7 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
   return (
     <div className="space-y-4">
       <Stepper steps={[t("disp.stReserved"), t("disp.stSignedOff"), t("disp.stDispensed")]} current={d.status === "DISPENSED" || done ? 2 : d.status === "SIGNED_OFF" ? 1 : 0} />
-      <Card title={`${t("disp.title")} · ${t(`dispStatus.${d.status}`)}`} actions={["RESERVED", "SIGNED_OFF", "VALIDATED"].includes(d.status) && <Button size="sm" variant="outline" onClick={() => cancel.mutate()}>{t("common.cancel")}</Button>}>
+      <Card title={`${t("disp.title")} · ${t(`dispStatus.${d.status}`)}`} actions={["RESERVED", "SIGNED_OFF", "VALIDATED"].includes(d.status) && <Button size="sm" variant="outline" onClick={() => void confirm({ title: t("confirm.dispCancel.title"), body: t("confirm.dispCancel.body"), confirmLabel: t("confirm.dispCancel.action") }).then((ok) => ok && cancel.mutate())}>{t("common.cancel")}</Button>}>
         <Table numeric={[3, 4]} head={[t("common.product"), t("inv.lot"), t("inv.expiry"), t("inv.qty"), t("cat.price")]}>
           {d.lines.map((l) => <tr key={l.id}><Td className="font-medium">{drugName(l.drug)} {l.substitutedFromDrugId && <Badge tone="info">{t("rx.substituted")}</Badge>}</Td><Td className="font-mono text-xs">{l.lot.lotNumber}</Td><Td className="whitespace-nowrap">{fmtDate(l.lot.expiryDate)}</Td><Td className="kx-num text-end">{l.quantity}</Td><Td className="kx-num text-end">{fmtMoney(l.unitPrice)}</Td></tr>)}
         </Table>

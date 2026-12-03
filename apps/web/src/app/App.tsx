@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useEffect, type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ToastProvider } from "@/lib/toast";
+import { ConfirmProvider } from "@/components/confirm";
 import { Layout } from "@/components/Layout";
 import { DeployVersionBanner } from "@/components/deploy-version-banner";
 import { Spinner } from "@/components/ui";
@@ -53,6 +54,7 @@ export function App() {
   return (
     <QueryClientProvider client={qc}>
       <ToastProvider>
+      <ConfirmProvider>
         <AuthProvider>
           <BrowserRouter>
             <Routes>
@@ -91,6 +93,7 @@ export function App() {
             <DeployVersionBanner />
           </BrowserRouter>
         </AuthProvider>
+      </ConfirmProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

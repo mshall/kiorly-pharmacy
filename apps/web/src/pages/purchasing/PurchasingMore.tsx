@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useConfirm } from "@/components/confirm";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Plus, Wand2 } from "lucide-react";
@@ -17,7 +18,7 @@ interface RfqRow { id: string; number: string; status: string; branchId: string;
 interface RfqDetail { id: string; number: string; status: string; notes: string | null; lines: Array<{ id: string; drugId: string; qty: number; drug: { brandName: string; brandNameAr: string | null; strength: string } | null; bestSupplierId: string | null; bestPrice: string | null; offers: Array<{ supplierId: string; unitPrice: string }> }>; quotes: Array<{ id: string; supplierId: string; supplierName: string; status: string; leadTimeDays: number | null; complete: boolean; total: string }> }
 
 function RfqModal({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const { t } = useTranslation(); const { can } = useAuth(); const toast = useToast();
+  const { t } = useTranslation(); const confirm = useConfirm(); const { can } = useAuth(); const toast = useToast();
   const q = useQuery({ queryKey: ["rfq", id], queryFn: () => api<RfqDetail>(`/purchasing/rfqs/${id}`), enabled: !!id });
   const d = q.data; const open = d && ["SENT", "QUOTED"].includes(d.status);
   const [rec, setRec] = useState<string | null>(null); const [prices, setPrices] = useState<Record<string, string>>({}); const [lead, setLead] = useState("");
@@ -30,7 +31,7 @@ function RfqModal({ id, onClose }: { id: string | null; onClose: () => void }) {
     <Modal open={!!id} onClose={onClose} title={d ? `${t("pur.rfqNumber")} ${d.number}` : t("pur.tabRfq")} wide>
       {d && <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2"><Badge tone={RFQ_TONE[d.status] ?? "neutral"}>{t(`pur.rfqStatus.${d.status}`)}</Badge>{d.notes && <span className="text-sm text-muted-foreground">{d.notes}</span>}
-          <div className="ms-auto flex gap-2">{can("po.write") && d.status === "DRAFT" && <Button onClick={() => send.mutate()} disabled={send.isPending}>{t("pur.rfqSend")}</Button>}{can("po.write") && d.status !== "AWARDED" && d.status !== "CANCELLED" && <Button variant="ghost" onClick={() => cancel.mutate()}>{t("common.cancel")}</Button>}</div></div>
+          <div className="ms-auto flex gap-2">{can("po.write") && d.status === "DRAFT" && <Button onClick={() => send.mutate()} disabled={send.isPending}>{t("pur.rfqSend")}</Button>}{can("po.write") && d.status !== "AWARDED" && d.status !== "CANCELLED" && <Button variant="ghost" onClick={() => void confirm({ title: t("confirm.rfqCancel.title"), body: t("confirm.rfqCancel.body"), confirmLabel: t("confirm.rfqCancel.action") }).then((ok) => ok && cancel.mutate())}>{t("common.cancel")}</Button>}</div></div>
         <h3 className="text-sm font-semibold">{t("pur.rfqCompare")}</h3>
         <Table dense numeric={d.quotes.map((_, i) => i + 2)} head={[t("common.product"), t("inv.qty"), ...d.quotes.map((x) => `${x.supplierName}${x.status === "DECLINED" ? ` (${t("pur.rfqDecline")})` : ""}`)]}>
           {d.lines.map((l) => <tr key={l.id}><Td className="font-medium">{drugName(l.drug)} <bdi className="text-xs text-muted-foreground">{l.drug?.strength}</bdi></Td><Td className="kx-num text-end">{l.qty}</Td>{d.quotes.map((x) => { const o = l.offers.find((p) => p.supplierId === x.supplierId); const best = l.bestSupplierId === x.supplierId; return <Td key={x.id} className={`kx-num text-end ${best ? "font-bold text-[hsl(var(--success))]" : ""}`}>{o ? fmtMoney(o.unitPrice) : "—"}{best && <span className="ms-1 text-xs">★</span>}</Td>; })}</tr>)}

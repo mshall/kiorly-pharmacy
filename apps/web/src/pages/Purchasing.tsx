@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useConfirm } from "@/components/confirm";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/lib/api";
@@ -64,7 +65,7 @@ function PoTrack({ status }: { status: string }) {
   );
 }
 function PosTab() {
-  const { t } = useTranslation();
+  const { t } = useTranslation(); const confirm = useConfirm();
   const { can } = useAuth();
   const qc = useQueryClient(); const toast = useToast();
   const res = useQuery({ queryKey: ["purchase-orders"], queryFn: () => api<Po[]>("/purchase-orders") });
@@ -84,7 +85,7 @@ function PosTab() {
             <Td><div className="space-y-1.5"><StatusChip tone={PO_TONE[p.status] ?? "neutral"}>{t(`poStatus.${p.status}`)}</StatusChip>{p.supplierStatus && <StatusChip tone={SUPPLIER_TONE[p.supplierStatus] ?? "neutral"}>{t(`supLink.status.${p.supplierStatus}`)}</StatusChip>}<PoTrack status={p.status} /></div></Td>
             <Td className="min-w-32">{ord > 0 ? <div><div className="kx-num mb-1 text-xs text-muted-foreground">{fmtNum(rec)} / {fmtNum(ord)}</div><Meter label={t("sup.received")} value={rec} max={ord} tone={rec >= ord ? "good" : "brand"} /></div> : "—"}</Td>
             <Td className="kx-num text-end font-medium">{fmtMoney(p.totalCost)}</Td><Td className="whitespace-nowrap">{fmtDate(p.createdAt)}</Td>
-            <Td>{(p.status === "SENT" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="ghost" onClick={() => setLinkFor(p.id)}>{t("supLink.manage")}</Button>}{(p.status === "RECEIVED" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="outline" onClick={() => setMatchFor(p.id)}>{t("pur.match.title")}</Button>}{can("po.write") && p.status === "DRAFT" && <div className="flex justify-end gap-1"><Button size="sm" onClick={() => act.mutate({ id: p.id, kind: "send", via: "WHATSAPP" })}><MessageCircle aria-hidden className="size-3.5" />{t("sup.sendWhatsapp")}</Button><Button size="sm" variant="outline" onClick={() => act.mutate({ id: p.id, kind: "send", via: "EMAIL" })}><Mail aria-hidden className="size-3.5" />{t("sup.sendEmail")}</Button><Button size="sm" variant="ghost" onClick={() => act.mutate({ id: p.id, kind: "cancel" })}>{t("common.cancel")}</Button></div>}</Td>
+            <Td>{(p.status === "SENT" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="ghost" onClick={() => setLinkFor(p.id)}>{t("supLink.manage")}</Button>}{(p.status === "RECEIVED" || p.status === "PARTIALLY_RECEIVED") && <Button size="sm" variant="outline" onClick={() => setMatchFor(p.id)}>{t("pur.match.title")}</Button>}{can("po.write") && p.status === "DRAFT" && <div className="flex justify-end gap-1"><Button size="sm" onClick={() => act.mutate({ id: p.id, kind: "send", via: "WHATSAPP" })}><MessageCircle aria-hidden className="size-3.5" />{t("sup.sendWhatsapp")}</Button><Button size="sm" variant="outline" onClick={() => act.mutate({ id: p.id, kind: "send", via: "EMAIL" })}><Mail aria-hidden className="size-3.5" />{t("sup.sendEmail")}</Button><Button size="sm" variant="ghost" onClick={() => void confirm({ title: t("confirm.poCancel.title", { po: p.poNumber ?? "" }), body: t("confirm.poCancel.body"), confirmLabel: t("confirm.poCancel.action") }).then((ok) => ok && act.mutate({ id: p.id, kind: "cancel" }))}>{t("common.cancel")}</Button></div>}</Td>
           </tr>); })}
       </Table>)}
     </Card>
