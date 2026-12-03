@@ -5,7 +5,7 @@ import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumber, 
 import { CurrentUser, Perm, Public } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { RequiresFlag, RequiresFlagGuard } from "../../feature-flags/requires-flag.guard";
-import { MarketplaceService } from "./marketplace.service";
+import { MarketplaceService, ORDER_CANCEL_CONSUMER } from "./marketplace.service";
 import { CommissionRateService } from "../growth/commission-rate.service";
 import { RequiresIntegrationGuard } from "../../tenancy/requires-integration.guard";
 import { MarketplaceHmacGuard } from "./marketplace-hmac.guard";
@@ -164,6 +164,18 @@ export class MarketplaceMachineController {
   @Post("erx/handoff-state") @HttpCode(200)
   erxHandoffState(@Req() req: { tenant: { id: string } }, @Body() d: HandoffStateDto) { return this.svc.erxHandoffState(req.tenant.id, d.prescriptionIds); }
 
+  /**
+   * E46 (G-P1-05): with `pharmacy.inbound_inbox` ON the cancel goes through the shared inbox runner like the order itself (consumer `kiorex.order.cancel`,
+   * org-qualified key): a duplicate is answered from the inbox, a transient failure is retried and dead-lettered for the org-scoped audited replay,
+   * a business answer (4xx, e.g. ALREADY_DISPENSED) passes through untouched. OFF = exactly as before (cancelByKiorex is idempotent on the order state).
+   */
   @Post("orders/:orderId/cancel")
-  cancel(@Req() req: { tenant: { id: string } }, @Param("orderId") orderId: string, @Body() _d: CancelDto) { return this.svc.cancelByKiorex(req.tenant.id, orderId); }
+  async cancel(@Req() req: { tenant: { id: string; marketCode?: string } }, @Param("orderId") orderId: string, @Body() _d: CancelDto) {
+    if (!this.flags.evaluate("pharmacy.inbound_inbox", { orgId: req.tenant.id, market: req.tenant.marketCode }).enabled) return this.svc.cancelByKiorex(req.tenant.id, orderId);
+    const r = await this.inbox.run({ orgId: req.tenant.id, consumer: ORDER_CANCEL_CONSUMER, eventId: `${req.tenant.id}:${orderId}`, eventType: "OrderCancelled", payload: { orderId } }, () => this.svc.cancelByKiorex(req.tenant.id, orderId), { passThrough: (e) => e instanceof HttpException });
+    if (r.outcome === "APPLIED") return r.value;
+    if (r.outcome === "DUPLICATE_IGNORED") return { status: "CANCELLED", replayed: true };
+    if (r.outcome === "DEAD_LETTERED") throw new HttpException({ statusCode: 409, code: "EVENT_DEAD_LETTERED", message: "This cancel failed repeatedly and waits for an operator replay" }, 409);
+    throw new HttpException({ statusCode: 503, code: "INBOX_RETRY_LATER", message: "Temporary failure; retry the same cancel", retryAfterMs: r.retryAfterMs }, 503);
+  }
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { createHmac } from "node:crypto";
 import {
   DEFAULT_ONBOARDING_POLICIES, assessCompleteness, decodeEgyptianNationalId, getCountryAdapter, hasArabicLetters, hasSufficientInfo, maskName, maskPhone,
@@ -6,6 +6,8 @@ import {
 } from "@kiorex/patient-identity";
 import type { Prisma, PatientRef } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
+import { OutboxService } from "../../outbox/outbox.service";
+import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import type { AuthUser } from "../../auth/auth-user";
 import { badRequest } from "../../common/errors";
 
@@ -119,7 +121,21 @@ export interface IdentityMatchResponse {
 
 @Injectable()
 export class PatientIdentityService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Optional() @Inject(OutboxService) private readonly outbox?: OutboxService, @Optional() @Inject(FeatureFlagsService) private readonly flags?: FeatureFlagsService) {}
+
+  /** G-P1-07: identity events leave only with `pharmacy.identity_events` ON (launch-locked, OFF). Same transaction as the decision; opaque ids and closed codes only. */
+  private async identityEventsOn(db: Db, orgId: string): Promise<boolean> {
+    if (!this.outbox || !this.flags) return false;
+    const t = await db.tenant.findUnique({ where: { id: orgId }, select: { marketCode: true } });
+    return this.flags.evaluate("pharmacy.identity_events", { orgId, market: t?.marketCode ?? undefined }).enabled;
+  }
+
+  /** A pharmacist merged `mergedId` into `survivorId` (the merge itself is the human review: permission customer.merge, audited). Unmerge does not exist: the source is kept, deactivated. */
+  async emitMerged(db: Db, orgId: string, survivorId: string, mergedId: string, correlationId: string) {
+    if (!(await this.identityEventsOn(db, orgId))) return;
+    await this.outbox!.enqueue({ orgId, type: "PatientIdentityMerged", aggregateType: "PatientIdentity", aggregateId: survivorId, dedupeKey: `identity.merged:${mergedId}`,
+      data: { survivorPatientId: survivorId, mergedPatientId: mergedId, mergeId: `${survivorId}:${mergedId}`, eventVersion: 1, tenantId: orgId, correlationId } }, db as never);
+  }
 
   /** Decides whether an inbound person may reuse an existing PatientRef (see the rule at the top of this file). Org scoped. */
   async resolveExisting(db: Db, orgId: string, q: IdentityQuery): Promise<ResolveResult> {
@@ -153,6 +169,10 @@ export class PatientIdentityService {
   async auditSharedPhone(db: Db, orgId: string, actorId: string | null, newId: string, sharedWith: string[], via: string) {
     if (!sharedWith.length) return;
     await db.auditLog.create({ data: { orgId, actorId, action: "SHARED_PHONE_NEW_RECORD", entityType: "Customer", entityId: newId, meta: { via, sharedWithCount: sharedWith.length, sharedWith: sharedWith.slice(0, 10) } } });
+    // G-P1-07: the possible duplicate is a conflict for review (merge screen), never an automatic merge
+    if (await this.identityEventsOn(db, orgId)) for (const other of sharedWith.slice(0, 10))
+      await this.outbox!.enqueue({ orgId, type: "PatientIdentityConflictDetected", aggregateType: "PatientIdentity", aggregateId: newId, dedupeKey: `identity.conflict:${newId}:${other}`,
+        data: { patientId: newId, otherPatientId: other, conflictCodes: ["SHARED_PHONE_NEW_RECORD"], eventVersion: 1, tenantId: orgId, correlationId: `${via}:${newId}` } }, db as never);
   }
 
   /** Indexed, org-scoped candidate retrieval (phone, national-id hash, customer number / external id, name prefix), at most 50 rows. */

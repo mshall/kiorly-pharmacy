@@ -3,7 +3,9 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsString } from "class-validator";
 import { CurrentUser, Perm } from "../auth/decorators";
 import type { AuthUser } from "../auth/auth-user";
+import { outboxRunner } from "@kiorex/engines";
 import { PrismaService } from "../prisma/prisma.service";
+import { PrismaOutboxStore } from "./prisma-outbox.store";
 
 class OutboxReplayDto { @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @IsString({ each: true }) eventIds!: string[]; }
 
@@ -28,9 +30,10 @@ export class OutboxOpsController {
   @Post("replay") @Perm("inbox.replay")
   async replay(@CurrentUser() u: AuthUser, @Body() d: OutboxReplayDto) {
     return this.prisma.$transaction(async (tx) => {
-      const r = await tx.outboxEvent.updateMany({ where: { orgId: u.orgId, id: { in: d.eventIds }, status: "FAILED" }, data: { status: "PENDING", attempts: 0, nextAttemptAt: new Date(), lastError: null } });
-      await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "outbox.replay", entityType: "OutboxEvent", entityId: d.eventIds[0]!, meta: { eventIds: d.eventIds, reset: r.count } } });
-      return { reset: r.count, requested: d.eventIds.length };
+      // Scope (this organisation, FAILED only) is the shared engine's replay over the store; the reset and its audit row commit together.
+      const r = await outboxRunner.replayFailed(new PrismaOutboxStore(this.prisma, tx), u.orgId, d.eventIds);
+      await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "outbox.replay", entityType: "OutboxEvent", entityId: d.eventIds[0]!, meta: { eventIds: d.eventIds, reset: r.reset } } });
+      return r;
     });
   }
 }

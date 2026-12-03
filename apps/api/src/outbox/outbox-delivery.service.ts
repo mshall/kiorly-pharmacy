@@ -1,7 +1,9 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { PARTNER_WEBHOOK_PATH, signWebhook, verifyWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
 import { open } from "../common/secret-box";
+import { outboxRunner } from "@kiorex/engines";
 import { PrismaService } from "../prisma/prisma.service";
+import { PrismaOutboxStore } from "./prisma-outbox.store";
 
 const MAX_ATTEMPTS = 8;
 export type KiorexMode = "mock" | "real";
@@ -22,7 +24,8 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
   /** Mock mode: every delivered, signature-verified envelope (dev inbox). */
   readonly mockInbox: Array<{ eventId: string; type: string; body: string }> = [];
 
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  private readonly store: PrismaOutboxStore;
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) { this.store = new PrismaOutboxStore(prisma); }
 
   onModuleInit() {
     this.announceMode();
@@ -49,43 +52,26 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
     return { secret, url, clientKey: c?.key };
   }
 
+  /** Claim lease, backoff, FAILED after MAX_ATTEMPTS: the shared engine (@kiorex/engines outboxRunner, G-P1-04). This service only signs and sends. */
   async deliverDue(limit = 50): Promise<{ sent: number; failed: number }> {
-    const due = await this.prisma.outboxEvent.findMany({
-      where: { status: "PENDING", OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: new Date() } }] },
-      orderBy: { occurredAt: "asc" }, take: limit,
-    });
-    let sent = 0, failed = 0;
-    for (const ev of due) {
-      // E39-G1: claim with a lease so parallel runs cannot deliver the same event; a crash lets the lease expire. OUTBOX_CLAIM_LEASE=off restores the old behaviour.
-      if ((process.env.OUTBOX_CLAIM_LEASE ?? "").trim().toLowerCase() !== "off") {
-        const claim = await this.prisma.outboxEvent.updateMany({ where: { id: ev.id, status: "PENDING", OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: new Date() } }] }, data: { nextAttemptAt: new Date(Date.now() + 120_000) } });
-        if (claim.count === 0) continue;
-      }
-      const body = JSON.stringify(ev.payload);
-      try {
-        const t = await this.target(ev.orgId);
-        const signed = signWebhook({ secret: t.secret, eventType: ev.type, eventId: ev.id, body, clientKey: t.clientKey });
-        if (kiorexMode() === "mock") {
-          const ok = verifyWebhook({ secret: t.secret, body, timestamp: signed.timestamp, signature: signed.signature });
-          if (!ok.ok) throw new Error(`mock receiver rejected signature: ${ok.reason}`);
-          this.mockInbox.push({ eventId: ev.id, type: ev.type, body });
-          if (this.mockInbox.length > 500) this.mockInbox.shift();
-        } else {
-          const res = await fetch(t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
-          if (!res.ok) throw new Error(`Kiorex responded ${res.status}`);
-        }
-        await this.prisma.outboxEvent.update({ where: { id: ev.id }, data: { status: "SENT", sentAt: new Date(), attempts: { increment: 1 }, lastError: null } });
-        sent++;
-      } catch (err) {
-        failed++;
-        const attempts = ev.attempts + 1;
-        await this.prisma.outboxEvent.update({
-          where: { id: ev.id },
-          data: { attempts, lastError: (err as Error).message.slice(0, 500), status: attempts >= MAX_ATTEMPTS ? "FAILED" : "PENDING", nextAttemptAt: new Date(Date.now() + Math.min(2 ** attempts, 600) * 1000) },
-        });
-      }
+    const claim = (process.env.OUTBOX_CLAIM_LEASE ?? "").trim().toLowerCase() !== "off"; // E39-G1: OUTBOX_CLAIM_LEASE=off restores the old behaviour
+    const r = await outboxRunner.deliverDue(this.store, (ev) => this.send(ev), { limit, policy: { maxAttempts: MAX_ATTEMPTS, claim } });
+    return { sent: r.sent, failed: r.failed };
+  }
+
+  private async send(ev: outboxRunner.OutboxRow): Promise<void> {
+    const body = JSON.stringify(ev.payload);
+    const t = await this.target(ev.orgId);
+    const signed = signWebhook({ secret: t.secret, eventType: ev.type, eventId: ev.id, body, clientKey: t.clientKey });
+    if (kiorexMode() === "mock") {
+      const ok = verifyWebhook({ secret: t.secret, body, timestamp: signed.timestamp, signature: signed.signature });
+      if (!ok.ok) throw new Error(`mock receiver rejected signature: ${ok.reason}`);
+      this.mockInbox.push({ eventId: ev.id, type: ev.type, body });
+      if (this.mockInbox.length > 500) this.mockInbox.shift();
+    } else {
+      const res = await fetch(t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(`Kiorex responded ${res.status}`);
     }
-    return { sent, failed };
   }
 }
 export { WEBHOOK_HEADERS };

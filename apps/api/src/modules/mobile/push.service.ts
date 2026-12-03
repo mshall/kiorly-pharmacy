@@ -9,6 +9,7 @@ import { ProviderError, type FetchLike } from "../../providers/http";
 import { validateProviderConfig } from "../../providers/provider-env";
 import { sendPush } from "../../providers/push-provider";
 import { MobileEntitlementService } from "./mobile-entitlement.service";
+import { CommsHubService } from "../../providers/comms/comms-hub.service";
 
 export type PushKind = "GENERAL" | "SAFETY" | "CLINICAL" | "OPS";
 export interface PushInput {
@@ -44,7 +45,7 @@ export class PushService {
   private readonly log = new Logger(PushService.name);
   /** Test seam for the real push gateway. */
   static fetchImpl?: FetchLike;
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(MobileEntitlementService) private readonly ent: MobileEntitlementService, @Optional() @Inject(ProviderHostService) private readonly hostSvc?: ProviderHostService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(MobileEntitlementService) private readonly ent: MobileEntitlementService, @Optional() @Inject(ProviderHostService) private readonly hostSvc?: ProviderHostService, @Optional() @Inject(CommsHubService) private readonly hub?: CommsHubService) {}
 
   /** Pharmacy decides per organisation (and behind KX_PROVIDER_HOST_PUSH, default OFF) whether push goes through the shared provider host; otherwise the existing sender is used unchanged. */
   private async useHost(orgId: string): Promise<boolean> { return process.env.KX_PROVIDER_HOST_PUSH === "true" && !!this.hostSvc && (await this.hostSvc.enabled("push", orgId)); }
@@ -68,7 +69,7 @@ export class PushService {
   async send(i: PushInput): Promise<{ delivered: number }> {
     try {
       if (i.kind !== "SAFETY" && !i.allowUnentitled && !(await this.ent.evaluate(i.orgId)).enabled) return { delivered: 0 };
-      const users = await this.prisma.staffUser.findMany({
+      let users = await this.prisma.staffUser.findMany({
         where: { orgId: i.orgId, active: true, ...(i.userIds ? { id: { in: i.userIds } } : {}), ...(i.roles ? { role: { in: i.roles } } : {}), ...(i.branchId ? { OR: [{ branchId: null }, { branchId: i.branchId }] } : {}) },
         select: { id: true },
       });
@@ -79,18 +80,28 @@ export class PushService {
       await this.prisma.pushMessage.createMany({
         data: users.map((u) => ({ orgId: i.orgId, userId: u.id, kind: i.kind, title: i.title, titleAr: i.titleAr, body: i.body, bodyAr: i.bodyAr, data: (i.data ?? {}) as Prisma.InputJsonValue, provider: mode === "real" ? "push" : "mock", deliveredAt: mode === "real" ? null : now })),
       });
-      if (await this.useHost(i.orgId)) {
-        const tokens = (await this.prisma.mobileDevice.findMany({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } }, select: { pushToken: true } })).map((d) => d.pushToken!).filter((t) => t && !t.startsWith("mock-"));
-        const r = await this.sendViaHost(i.orgId, tokens.map((to) => ({ to, title: i.title, body: i.body, data: i.data, channelId: PushService.channelFor(i.kind) })), `${i.orgId}|${i.kind}|${i.title}|${now.getTime()}`);
-        if (r.invalid.length) await this.prisma.mobileDevice.updateMany({ where: { orgId: i.orgId, pushToken: { in: r.invalid } }, data: { pushToken: null, pushProvider: null } });
-      } else if (mode === "real") {
-        // The inbox rows above are the in-app inbox; hand the same message to the push gateway for every registered device.
-        const tokens = (await this.prisma.mobileDevice.findMany({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } }, select: { pushToken: true } })).map((d) => d.pushToken!).filter((t) => t && !t.startsWith("mock-"));
-        if (tokens.length) {
-          const r = await sendPush(tokens.map((to) => ({ to, title: i.title, body: i.body, data: i.data, channelId: PushService.channelFor(i.kind) })), process.env, PushService.fetchImpl);
-          if (r.invalid.length) await this.prisma.mobileDevice.updateMany({ where: { orgId: i.orgId, pushToken: { in: r.invalid } }, data: { pushToken: null, pushProvider: null } }); // dead token (uninstalled): stop pushing to it
+      // ADR-101 seam (pharmacy.comms_via_hub, OFF by default): primary = the hub pushes to the devices (the inbox rows above stay the in-app inbox);
+      // shadow = existing sender plus a dryRun request. SAFETY pushes never route to the hub (CommsHubService.routePush). A request that cannot be built
+      // falls back to the existing sender, so a push is never lost.
+      const hubMode = this.hub ? await this.hub.routePush(i.orgId, i.kind).catch(() => null) : null;
+      if (hubMode) {
+        const devices = await this.prisma.mobileDevice.findMany({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } }, select: { id: true, userId: true, platform: true, pushToken: true, pushProvider: true } });
+        const messageKey = `${i.orgId}|${i.kind}|${i.title}|${now.getTime()}`;
+        const failed = new Set<string>();
+        for (const u of users) {
+          const mine = devices.filter((d) => d.userId === u.id && d.pushToken && !d.pushToken.startsWith("mock-")).map((d) => ({ id: d.id, token: d.pushToken!, platform: d.platform, provider: d.pushProvider }));
+          await this.hub!.enqueuePush({ orgId: i.orgId, userId: u.id, messageKey, devices: mine, locale: "ar", refId: typeof i.data?.template === "string" ? i.data.template : undefined }, hubMode === "shadow")
+            .catch((e) => { failed.add(u.id); this.log.warn(`comms push ${hubMode} enqueue failed (${String((e as Error).message).slice(0, 60)})`); });
+        }
+        if (hubMode === "primary") {
+          if (!failed.size) return { delivered: users.length };
+          this.log.warn(`comms push primary: ${failed.size} request(s) not built; existing sender used for those staff only`);
+          const all = users.length; users = users.filter((u) => failed.has(u.id));
+          await this.deliverDevices(i, users, mode, now);
+          return { delivered: all };
         }
       }
+      await this.deliverDevices(i, users, mode, now);
       if (mode === "mock") {
         const devices = await this.prisma.mobileDevice.count({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } } });
         this.log.debug(`[mock push] ${i.kind} "${i.title}" -> ${users.length} inbox(es), ${devices} device(s)`);
@@ -99,6 +110,22 @@ export class PushService {
     } catch (e) {
       this.log.warn(`push failed (ignored): ${(e as Error).message}`);
       return { delivered: 0 };
+    }
+  }
+
+  /** The existing device sender (provider host or the direct gateway); the in-app inbox rows are already written. */
+  private async deliverDevices(i: PushInput, users: Array<{ id: string }>, mode: string, now: Date) {
+    if (await this.useHost(i.orgId)) {
+      const tokens = (await this.prisma.mobileDevice.findMany({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } }, select: { pushToken: true } })).map((d) => d.pushToken!).filter((t) => t && !t.startsWith("mock-"));
+      const r = await this.sendViaHost(i.orgId, tokens.map((to) => ({ to, title: i.title, body: i.body, data: i.data, channelId: PushService.channelFor(i.kind) })), `${i.orgId}|${i.kind}|${i.title}|${now.getTime()}`);
+      if (r.invalid.length) await this.prisma.mobileDevice.updateMany({ where: { orgId: i.orgId, pushToken: { in: r.invalid } }, data: { pushToken: null, pushProvider: null } });
+    } else if (mode === "real") {
+      // The inbox rows above are the in-app inbox; hand the same message to the push gateway for every registered device.
+      const tokens = (await this.prisma.mobileDevice.findMany({ where: { orgId: i.orgId, status: "ACTIVE", userId: { in: users.map((u) => u.id) }, pushToken: { not: null } }, select: { pushToken: true } })).map((d) => d.pushToken!).filter((t) => t && !t.startsWith("mock-"));
+      if (tokens.length) {
+        const r = await sendPush(tokens.map((to) => ({ to, title: i.title, body: i.body, data: i.data, channelId: PushService.channelFor(i.kind) })), process.env, PushService.fetchImpl);
+        if (r.invalid.length) await this.prisma.mobileDevice.updateMany({ where: { orgId: i.orgId, pushToken: { in: r.invalid } }, data: { pushToken: null, pushProvider: null } }); // dead token (uninstalled): stop pushing to it
+      }
     }
   }
 

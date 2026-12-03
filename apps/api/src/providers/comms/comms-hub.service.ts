@@ -129,6 +129,11 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
     // close-e2e F4: the hub refuses a channel outside the purpose chain (CHANNEL_NOT_ALLOWED), e.g. a WhatsApp staff alert (STAFF_ALERT = PUSH, EMAIL).
     // Such a message stays on the existing sender so it is still delivered on the channel the pharmacy chose.
     if (!purposeChain(TEMPLATE_PURPOSE[template]!.purpose).includes(channel)) return null;
+    return this.modeFor(orgId);
+  }
+
+  /** Flag, configuration and the organisation's chosen mode (shared by messages and staff push). */
+  private async modeFor(orgId: string): Promise<HubMode | null> {
     const t = await this.prisma.tenant.findUnique({ where: { id: orgId }, select: { marketCode: true, settings: true } });
     if (!t || !this.flags.evaluate("pharmacy.comms_via_hub", { orgId, market: t.marketCode }).enabled) return null;
     if (!this.config()) { this.log.warn("pharmacy.comms_via_hub is ON but the hub is not configured (KIOREX_COMMS_BASE_URL): legacy sender used"); return null; }
@@ -158,6 +163,39 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
     try { return await hub.dispatcher.enqueue(req); } finally { this.store.pendingNotificationId = null; }
   }
 
+  /**
+   * ADR-101 brief C, staff device push (PushService): business pushes (GENERAL, CLINICAL, OPS) follow pharmacy.comms_via_hub as purpose STAFF_ALERT on PUSH.
+   * SAFETY pushes (controlled-drug discrepancy) always stay on the existing sender: a safety alert to the pharmacist on duty must not depend on the hub
+   * (ADR-101 safety rule: local fallback mandatory; ADR-025). Null = existing sender only.
+   */
+  async routePush(orgId: string, kind: string): Promise<HubMode | null> {
+    if (kind === "SAFETY" || !purposeChain("STAFF_ALERT").includes("PUSH")) return null;
+    return this.modeFor(orgId);
+  }
+
+  /** One STAFF_ALERT push request for one staff member and their registered devices. Only the org name travels; the alert detail stays in the in-app inbox. */
+  async enqueuePush(p: { orgId: string; userId: string; messageKey: string; devices: Array<{ id: string; token: string; platform: string; provider: string | null }>; locale: "ar" | "en"; refId?: string }, dryRun: boolean) {
+    const push = p.devices.map((d) => ({ deviceRef: d.id, token: d.token, platform: (d.provider === "expo" || d.token.startsWith("ExponentPushToken") ? "expo" : ["ios", "android", "web"].includes(d.platform.toLowerCase()) ? d.platform.toLowerCase() : "android") as "ios" | "android" | "expo" | "web", app: "com.kiorly.app" }));
+    if (!push.length) return null;
+    const org = (await this.prisma.tenant.findUnique({ where: { id: p.orgId }, select: { name: true } }))?.name?.slice(0, 120) ?? "Kiorly Pharmacy";
+    const templateKey = templateKeyFor(PRODUCT_KEY_DEFAULT, "STAFF_ALERT" as never);
+    if (!templateKey) throw new Error("COMMS_TEMPLATE_UNKNOWN");
+    const variables = { org };
+    const bad = checkTemplateVariables(templateKey, "STAFF_ALERT" as never, variables);
+    if (bad) throw new Error(`COMMS_${bad.code}:${bad.paths.join(",")}`);
+    const key = createHash("sha256").update(`${p.messageKey}|${p.userId}`).digest("hex").slice(0, 40);
+    const req: commsClient.CommsRequest = {
+      idempotencyKey: `${dryRun ? "pharm-shadow-push" : "pharm-push"}:${key}`, orgId: p.orgId, purpose: "STAFF_ALERT", templateKey, locale: p.locale,
+      recipient: { ref: `staff:${p.userId}`.slice(0, 128), kind: "STAFF", push }, variables, consent: { basis: "TRANSACTIONAL" },
+      deepLink: { kind: "ALERT", ...(p.refId ? { ref: p.refId.slice(0, 128) } : {}) }, channels: ["PUSH" as commsClient.CommsChannel], ...(dryRun ? { dryRun: true } : {}),
+    };
+    const v = validateCommunicationRequest(req) as { valid?: boolean; ok?: boolean };
+    if (v && (v.valid === false || v.ok === false)) throw new Error("COMMS_CONTRACT_VIOLATION");
+    const hub = this.ensure(); if (!hub) throw new Error("COMMS_NOT_CONFIGURED");
+    this.store.pendingNotificationId = null;
+    return hub.dispatcher.enqueue(req);
+  }
+
   /** One dispatch pass (the scheduler calls it every few seconds; safe in parallel through the claim lease). */
   async tick() {
     const hub = this.ensure(); if (!hub) return null;
@@ -179,6 +217,9 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
       if (d.orgId) await this.prisma.auditLog.create({ data: { orgId: d.orgId, action: "comms.opt_out", entityType: "CommsRecipient", entityId: String((e.data as { recipientRef?: string }).recipientRef ?? "unknown"), meta: { channel: String(e.data.channel ?? ""), scope: String(e.data.scope ?? ""), source: String(e.data.source ?? ""), lifted: e.data.lifted === true } } });
       return { matched: !!d.orgId, status: "OPT_OUT_RECORDED" };
     }
+    // the provider declared these push tokens dead: stop pushing to those devices of this organisation (contract: deadDeviceRefs)
+    const dead = (e.data as { deadDeviceRefs?: unknown }).deadDeviceRefs;
+    if (d.orgId && Array.isArray(dead) && dead.length) await this.prisma.mobileDevice.updateMany({ where: { orgId: d.orgId, id: { in: dead.map(String).slice(0, 10) } }, data: { pushToken: null, pushProvider: null } });
     if (!d.orgId || !d.idempotencyKey) return { matched: false };
     const o = await this.prisma.commsOutbox.findUnique({ where: { orgId_idempotencyKey: { orgId: d.orgId, idempotencyKey: d.idempotencyKey } }, select: { notificationId: true } });
     if (!o?.notificationId) return { matched: false };

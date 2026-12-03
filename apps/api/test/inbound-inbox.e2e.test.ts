@@ -79,4 +79,46 @@ describe("E46 inbound inbox for Kiorex orders (retry, dead-letter, org-scoped re
       assert.equal(again.body.reset, 0, "a processed event is not replayed twice");
     } finally { (svc as unknown as { ingest: unknown }).ingest = real; }
   });
+
+  const cancel = (fx: Fixture, orderId: string) => {
+    const path = `/marketplace/v1/orders/${orderId}/cancel`; const raw = JSON.stringify({ reason: "PATIENT_REQUEST" });
+    const s = signKiorlyRequest({ clientKey: fx.client.key, clientSecret: fx.client.secret, method: "POST", path, body: raw });
+    return t.http.post(path).set({ ...s.headers, "content-type": "application/json" }).send(raw);
+  };
+
+  it("G-P1-05 order cancel, flag OFF: unchanged (idempotent on the order state) and no inbox row", async () => {
+    t.flags.setSnapshot(null);
+    const o = order(); assert.ok((await post(f, o)).status < 300);
+    assert.equal((await cancel(f, o.orderId)).body.status, "CANCELLED");
+    assert.equal((await cancel(f, o.orderId)).body.status, "CANCELLED");
+    assert.equal(await t.prisma.inboxEvent.count({ where: { orgId: f.orgId, consumer: "kiorex.order.cancel" } }), 0);
+  });
+
+  it("G-P1-05 order cancel, flag ON: duplicate answered from the inbox; transient failure dead-letters; only the org's audited replay re-applies it; a 4xx passes through", async () => {
+    t.flags.setSnapshot(snap(true));
+    const o = order(); assert.ok((await post(f, o)).status < 300);
+    const first = await cancel(f, o.orderId); assert.equal(first.body.status, "CANCELLED", JSON.stringify(first.body));
+    const dup = await cancel(f, o.orderId); assert.equal(dup.status, 201); assert.equal(dup.body.replayed, true);
+    assert.equal((await t.prisma.inboxEvent.findFirstOrThrow({ where: { consumer: "kiorex.order.cancel", eventId: `${f.orgId}:${o.orderId}` } })).state, "PROCESSED");
+    const unknown = await cancel(f, `ord-${randomUUID()}`); assert.equal(unknown.status, 404, "a business answer passes through");
+    assert.equal(await t.prisma.inboxEvent.count({ where: { consumer: "kiorex.order.cancel", orgId: f.orgId, state: { not: "PROCESSED" } } }), 0, "a deterministic rejection is not a failed event");
+
+    const svc = t.app.get(MarketplaceService); const real = svc.cancelByKiorex.bind(svc); let broken = true;
+    (svc as unknown as { cancelByKiorex: unknown }).cancelByKiorex = async (...a: Parameters<typeof real>) => { if (broken) throw new Error("database briefly unavailable"); return real(...a); };
+    try {
+      const o2 = order(); assert.ok((await post(f, o2)).status < 300); const key = `${f.orgId}:${o2.orderId}`;
+      assert.equal((await cancel(f, o2.orderId)).status, 503);
+      let row = await t.prisma.inboxEvent.findFirstOrThrow({ where: { consumer: "kiorex.order.cancel", eventId: key } });
+      for (let i = 2; i <= 5; i++) { await t.prisma.inboxEvent.update({ where: { id: row.id }, data: { nextAttemptAt: new Date(0) } }); await cancel(f, o2.orderId); }
+      row = await t.prisma.inboxEvent.findUniqueOrThrow({ where: { id: row.id } }); assert.equal(row.state, "DEAD");
+      broken = false;
+      const dead = await cancel(f, o2.orderId); assert.equal(dead.status, 409); assert.equal(dead.body.code, "EVENT_DEAD_LETTERED");
+      assert.notEqual((await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: o2.orderId } })).status, "CANCELLED");
+      assert.equal((await t.http.post("/api/v1/ops/inbox/replay").set(auth(g.users.owner.token)).send({ consumer: "kiorex.order.cancel", eventIds: [key] })).body.reset, 0, "another organisation cannot replay it");
+      const rep = await t.http.post("/api/v1/ops/inbox/replay").set(auth(f.users.owner.token)).send({ consumer: "kiorex.order.cancel", eventIds: [key] });
+      assert.deepEqual(rep.body.results, [{ eventId: key, outcome: "APPLIED" }], JSON.stringify(rep.body));
+      assert.equal((await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: o2.orderId } })).status, "CANCELLED");
+      assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "inbox.replay", entityId: "kiorex.order.cancel" } }));
+    } finally { (svc as unknown as { cancelByKiorex: unknown }).cancelByKiorex = real; t.flags.setSnapshot(null); }
+  });
 });

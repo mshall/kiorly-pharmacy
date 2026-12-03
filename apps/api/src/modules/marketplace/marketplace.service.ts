@@ -23,6 +23,8 @@ import { KiorexRxRecheck } from "../dispensing/kiorex-rx-recheck.service";
 import { acquisitionColumns, creditLinkOnce, parseAcquisitionBlock } from "../growth/acquisition-fact";
 import { randomBytes } from "node:crypto";
 
+/** E46 consumer name for the Kiorex order cancel callback (G-P1-05). */
+export const ORDER_CANCEL_CONSUMER = "kiorex.order.cancel";
 const toMinor = (v: DecimalValue) => Math.round(D(v).mul(100).toNumber());
 
 export interface IngestOrderInput {
@@ -64,7 +66,8 @@ export class MarketplaceService implements OnModuleInit {
 
   /** KPMKT05: DispenseCompleted fires from the dispensing transaction hook (outbox row commits atomically with the dispense). */
   onModuleInit() {
-    this.inboxSvc.register("kiorex.order", (orgId, payload) => this.ingest(orgId, payload as IngestOrderInput)); // E46 operator replay re-applies a dead-lettered order (ingest is idempotent on externalOrderId)
+    this.inboxSvc.register("kiorex.order", (orgId, payload) => this.ingest(orgId, payload as IngestOrderInput));
+    this.inboxSvc.register(ORDER_CANCEL_CONSUMER, (orgId, payload) => this.cancelByKiorex(orgId, (payload as { orderId: string }).orderId)); // G-P1-05: replay of a dead-lettered Kiorex cancel (idempotent on the order state) // E46 operator replay re-applies a dead-lettered order (ingest is idempotent on externalOrderId)
     this.hooks.register(async (tx, c) => {
       if (!c.kiorexOrderRef) return;
       const order = await tx.kiorexOrder.findFirst({ where: { id: c.kiorexOrderRef, orgId: c.orgId }, include: { lines: true } });

@@ -8,6 +8,7 @@ import { commsClient } from "@kiorex/engines";
 import { bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { NotificationsService } from "../src/platform/adapters/notifications.service";
 import { CommsHubService } from "../src/providers/comms/comms-hub.service";
+import { PushService } from "../src/modules/mobile/push.service";
 import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
 
 const SECRET = "comms_test_secret_synthetic";
@@ -187,5 +188,40 @@ describe("ADR-101 Pharmacy -> Kiorex MessagingHub (shadow and primary, OFF by de
     }
     for (const id of keep) assert.equal(((await t.prisma.commsOutbox.findUniqueOrThrow({ where: { id } })).request as { recipient: { phone?: string } }).recipient.phone, "+201012345678");
     assert.equal((await hub().purgeContacts()).purged, 0, "idempotent");
+  });
+
+  it("staff push (brief C seam in PushService): shadow = existing sender plus a dryRun STAFF_ALERT on PUSH; primary = the hub pushes; SAFETY never routes to the hub; a dead device ref from the hub revokes the token", async () => {
+    const push = () => t.app.get(PushService);
+    const dev = await t.prisma.mobileDevice.create({ data: { orgId: g.orgId, userId: g.users.pharmacist.id, deviceId: `dev-${randomUUID().slice(0, 6)}`, platform: "android", name: "Phone", tokenHash: "x", pushToken: "ExponentPushToken[synthetic-hub-1]", pushProvider: "expo" } });
+    const ops = () => push().send({ orgId: g.orgId, kind: "OPS", title: "Expiry alert", titleAr: "تنبيه", body: "SecretDrug 5mg lot L1 expires", bodyAr: "SecretDrug", userIds: [g.users.pharmacist.id], allowUnentitled: true, data: { template: "stock.expiry" } });
+    const pushRows = () => t.prisma.commsOutbox.findMany({ where: { orgId: g.orgId, purpose: "STAFF_ALERT" }, orderBy: { createdAt: "asc" } });
+
+    t.flags.setSnapshot(null);
+    assert.equal((await ops()).delivered, 1); assert.equal((await pushRows()).length, 0, "OFF: nothing for the hub");
+
+    t.flags.setSnapshot(snap(true)); await mode(g);
+    assert.equal((await ops()).delivered, 1);
+    let rows = await pushRows(); assert.equal(rows.length, 1);
+    const shadowReq = rows[0]!.request as { dryRun?: boolean; channels: string[]; templateKey: string; recipient: { kind: string; ref: string; push: Array<{ deviceRef: string; platform: string }> }; variables: object };
+    assert.equal(shadowReq.dryRun, true); assert.deepEqual(shadowReq.channels, ["PUSH"]); assert.equal(shadowReq.templateKey, "pharmacy.staff_alert");
+    assert.deepEqual([shadowReq.recipient.kind, shadowReq.recipient.ref, shadowReq.recipient.push[0]!.deviceRef, shadowReq.recipient.push[0]!.platform], ["STAFF", `staff:${g.users.pharmacist.id}`, dev.id, "expo"]);
+    assert.doesNotMatch(JSON.stringify(rows[0]!.request), /SecretDrug|Expiry alert|"body"|"title"|"text"/, "the alert detail stays in the in-app inbox");
+
+    await mode(g, "primary");
+    const inboxBefore = await t.prisma.pushMessage.count({ where: { orgId: g.orgId } });
+    assert.equal((await ops()).delivered, 1);
+    rows = await pushRows(); const primary = rows[rows.length - 1]!;
+    assert.equal((primary.request as { dryRun?: boolean }).dryRun, undefined, "primary: the hub sends");
+    assert.equal(await t.prisma.pushMessage.count({ where: { orgId: g.orgId } }), inboxBefore + 1, "the in-app inbox row is still written");
+    const safety = await push().send({ orgId: g.orgId, kind: "SAFETY", title: "Controlled-drug discrepancy", titleAr: "فرق", body: "x", bodyAr: "x", userIds: [g.users.pharmacist.id] });
+    assert.equal(safety.delivered, 1); assert.equal((await pushRows()).length, rows.length, "SAFETY stays on the existing sender");
+
+    await hub().tick();
+    const raw = JSON.stringify({ eventId: `ev_${randomUUID()}`, type: "CommunicationFailed", aggregateType: "Communication", aggregateId: "com_push", occurredAt: new Date().toISOString(), data: { communicationId: "com_push", idempotencyKey: primary.idempotencyKey, orgId: g.orgId, purpose: "STAFF_ALERT", eventVersion: 1, failureCode: "PROVIDER_REJECTED", failedAt: new Date().toISOString(), deadDeviceRefs: [dev.id] } });
+    const ts = String(Math.floor(Date.now() / 1000));
+    const r = await t.http.post("/api/v1/webhooks/kiorex/communications").set({ "content-type": "application/json", "x-kiorly-timestamp": ts, "x-kiorly-event-id": `ev_${randomUUID()}`, "x-kiorly-signature": `sha256=${createHmac("sha256", SECRET).update(`${ts}.${raw}`).digest("hex")}` }).send(raw);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal((await t.prisma.mobileDevice.findUniqueOrThrow({ where: { id: dev.id } })).pushToken, null, "a dead device ref revokes the token");
+    t.flags.setSnapshot(null); await mode(g);
   });
 });

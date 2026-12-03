@@ -24,6 +24,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.inbound_inbox_erx", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "eRx webhook works as before (de-duplicated on eventId); transient failures answer 5xx with no retry bookkeeping or dead-letter queue" },
   /** ADR-101: messages to customers and staff go through the Kiorex MessagingHub (shadow by default per organisation, primary when chosen). Launch-locked: OFF = the existing senders, unchanged. */
   { key: "pharmacy.comms_via_hub", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "SMS, WhatsApp and e-mail go through the existing Pharmacy senders exactly as before; nothing is queued for the hub" },
+  /** G-P1-07 (ADR-102 adoption): Pharmacy emits PatientIdentityMerged when a pharmacist merges two customers and PatientIdentityConflictDetected when a new customer shares a phone with existing ones (opaque ids and closed codes only). Launch-locked: needs PDPL counsel and a Kiorex consumer for Pharmacy before it is turned on. */
+  { key: "pharmacy.identity_events", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Merges and shared-phone records stay inside the Pharmacy (audit log only); no identity event leaves" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" },
 ];
 

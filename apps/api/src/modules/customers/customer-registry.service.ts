@@ -287,6 +287,7 @@ export class CustomerRegistryService {
       if (points) await adjustPoints(tx, { orgId: u.orgId, patientId: id, points, note: `Merged from ${s.customerNo ?? s.id}`, by: u.userId, kind: "MERGE" }, cfg);
       await tx.patientRef.update({ where: { id }, data: { lifetimeSpend: spend } });
       await this.audit(tx, u, "customer.merge", id, { sourceId, ...counts, points });
+      await this.identity.emitMerged(tx, u.orgId, id, sourceId, `customer.merge:${id}:${sourceId}`);
       return { mergedInto: id, source: sourceId, moved: counts };
     }, { timeout: 30_000 }).then(async (r) => ({ ...r, customer: await this.profile(u.orgId, id) }));
   }
