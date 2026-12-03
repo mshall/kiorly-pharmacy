@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { computeDowngradeImpact, decidePeriodEnd, DEFAULT_SUBSCRIPTION_POLICY, effectiveAutoRenew, loadPolicy, nextOutsideQuietHours, parseSubscriptionPolicy, reminderOffsetsDue } from "./subscription-policy";
-import { MockBillingCharge, billingChargeFromEnv, UnwiredRealBillingCharge } from "./billing.port";
+import { KiorlyPayBillingCharge, MockBillingCharge, billingChargeFromEnv } from "./billing.port";
 
 const D = 86_400_000;
 describe("SUB-01 pharmacy policy (pure)", () => {
@@ -36,6 +36,8 @@ describe("SUB-01 pharmacy policy (pure)", () => {
     const a = await m.charge({ orgId: "o", tokenRef: "tok_ok", amount: "1.00", currency: "EGP", invoiceId: "i", idempotencyKey: "k" });
     assert.equal(a.status, "succeeded"); assert.deepEqual(await m.charge({ orgId: "o", tokenRef: "tok_fail", amount: "1.00", currency: "EGP", invoiceId: "i", idempotencyKey: "k" }), a);
     assert.equal((await m.charge({ orgId: "o", tokenRef: "tok_fail", amount: "1", currency: "EGP", invoiceId: "i", idempotencyKey: "k2" })).status, "failed");
-    assert.ok(billingChargeFromEnv({ BILLING_MODE: "real" } as never) instanceof UnwiredRealBillingCharge);
+    const real = billingChargeFromEnv({ BILLING_MODE: "real" } as never);
+    assert.ok(real instanceof KiorlyPayBillingCharge);
+    await assert.rejects(() => real.charge({ orgId: "o", tokenRef: "pmt_1", amount: "1.00", currency: "EGP", invoiceId: "i", idempotencyKey: "k-123456" }), /KIORLY_PAY_DISABLED/);
   });
 });

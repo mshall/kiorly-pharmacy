@@ -14,8 +14,9 @@ const SYSTEM = "system:paylink";
 type Via = { channel: "SMS" | "EMAIL" | "WHATSAPP"; to?: string };
 
 /**
- * Pay-by-link for a customer's credit balance: PspAdapter.createPayLink -> optional SMS / email / WhatsApp with the link -> the PSP's signed webhook drives the status
- * (payment.succeeded books ONE PAYMENT credit entry; payment.failed / expired close the link; refund.* finish a refund). Identical in mock mode (dev simulator).
+ * Pay-by-link for a customer's credit balance: PspAdapter.createPayLink (mock, or Kiorly Pay behind pharmacy.kiorly_pay) -> optional SMS / email / WhatsApp
+ * with the link -> a signed callback drives the status (mock: the provider webhook simulator; Kiorly Pay: kiorly-pay-events.service.ts). payment succeeded
+ * books ONE PAYMENT credit entry; failed / expired close the link; refund outcomes finish a refund.
  */
 @Injectable()
 export class PayLinksService {
@@ -45,12 +46,14 @@ export class PayLinksService {
     const key = idemKey ?? `paylink:${accountId}:${randomUUID()}`;
     const existing = await this.prisma.payLink.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey: key } } });
     if (existing) return { link: this.view(existing), replayed: true };
+    const route = await this.psp.assertNewPaymentsAllowed(user.orgId); // Kiorly Pay WS5: real mode needs pharmacy.kiorly_pay for this organisation (before any row is written)
     const c = await this.ctx(user.orgId);
     const expiresAt = new Date(Date.now() + (b.expiresInHours ?? 72) * 3_600_000);
-    const link = await this.prisma.payLink.create({ data: { orgId: user.orgId, accountId, amount, currency: c.currency, idempotencyKey: key, expiresAt, createdBy: user.userId } });
+    const link = await this.prisma.payLink.create({ data: { orgId: user.orgId, accountId, amount, currency: c.currency, idempotencyKey: key, expiresAt, createdBy: user.userId, route } });
     try {
-      const r = await this.psp.createPayLink({ amount: money(amount), currency: c.currency, reference: link.id, description: `Account balance ${acc.patient.displayName}`, idempotencyKey: key, expiresAt: expiresAt.toISOString(), customer: { name: acc.patient.displayName, email: acc.patient.email ?? undefined, phone: acc.patient.phone ?? undefined } });
-      const upd = await this.prisma.payLink.update({ where: { id: link.id }, data: { providerRef: r.providerRef, payUrl: r.payUrl } });
+      // no customer name, phone or e-mail leaves the Pharmacy with the payment: the link id is the only reference (Kiorly Pay WS5)
+      const r = await this.psp.createPayLink({ orgId: user.orgId, amount: money(amount), currency: c.currency, reference: link.id, description: "Account balance", idempotencyKey: key, expiresAt: expiresAt.toISOString() }, route);
+      const upd = await this.prisma.payLink.update({ where: { id: link.id }, data: { providerRef: r.providerRef || null, payUrl: r.payUrl, gatewayLinkId: r.gatewayLinkId ?? null } });
       await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "paylink.create", entityType: "CustomerAccount", entityId: accountId, meta: { linkId: link.id, amount: money(amount) } } });
       let notification: { id: string; status: string } | undefined;
       if (b.sendVia) {
@@ -127,7 +130,7 @@ export class PayLinksService {
     if (amount.lte(0) || amount.gt(left)) throw new DomainError("REFUND_EXCEEDS_PAYMENT", "Refund exceeds what is left of the payment", 422, { refundable: money(left) });
     let r;
     try {
-      r = await this.psp.refundPayment({ providerRef: link.providerRef, amount: money(amount), currency: link.currency, reason: b.reason, idempotencyKey: `refund:${link.id}:${money(D(link.refundedAmount).plus(amount))}` });
+      r = await this.psp.refundPayment({ orgId: link.orgId, providerRef: link.providerRef, amount: money(amount), currency: link.currency, reason: b.reason, idempotencyKey: `refund:${link.id}:${money(D(link.refundedAmount).plus(amount))}` }, link.route);
     } catch (e) {
       if (e instanceof ProviderError) throw new BadGatewayException({ code: "PSP_UNAVAILABLE", providerCode: e.code, message: e.message });
       throw e;

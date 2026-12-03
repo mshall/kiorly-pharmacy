@@ -11428,6 +11428,20 @@
         ]
       }
     },
+    "/api/v1/integration/v1/kiorly-pay/events": {
+      "post": {
+        "operationId": "KiorlyPayEventsController_receive",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "provider-webhooks"
+        ]
+      }
+    },
     "/api/v1/dev/providers/status": {
       "get": {
         "operationId": "DevProvidersController_status",

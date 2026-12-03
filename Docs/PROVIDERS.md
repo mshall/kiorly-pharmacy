@@ -7,7 +7,7 @@ Every external provider sits behind a port with `<KIND>_MODE=mock|real` (default
 | SMS | `src/platform/adapters/notifications.service.ts` -> `src/providers/messaging-provider.ts` | `SMS_MODE` | `src/providers/mapping/sms.mapping.ts` |
 | Email | same | `EMAIL_MODE` | `.../email.mapping.ts` |
 | WhatsApp | same | `WHATSAPP_MODE` | `.../whatsapp.mapping.ts` |
-| Payment (PSP, pay-by-link, refund) | `src/platform/adapters/psp.adapter.ts` -> `src/providers/payment-provider.ts` | `PAYMENT_MODE` | `.../payment.mapping.ts` |
+| Payment (till card/wallet, pay-by-link, refund, SaaS renewal) | `src/platform/adapters/psp.adapter.ts` -> `src/providers/payment-provider.ts` -> `src/providers/kiorly-pay.ts` | `PAYMENT_MODE`, `BILLING_MODE` | none: real = Kiorly Pay product API (see below); mock = `.../payment.mapping.ts` simulator shape |
 | Push (Kiorly) | `src/modules/mobile/push.service.ts` -> `src/providers/push-provider.ts` | `PUSH_MODE` | n/a (Expo-compatible gateway) |
 | Consent registry | `src/platform/adapters/consent.adapter.ts` (token verify) + `consent.service.ts` (capture/query/revoke) -> `src/providers/consent-provider.ts` | `CONSENT_MODE` | `.../consent.mapping.ts` |
 | AI gateway | `src/platform/adapters/ai.gateway.ts` (+ `ai.adapter.ts` forecasting) -> `src/providers/ai-provider.ts`, `phi-redaction.ts` | `AI_MODE` | `.../ai.mapping.ts` |
@@ -22,8 +22,18 @@ Every external provider sits behind a port with `<KIND>_MODE=mock|real` (default
 
 ## Generic shapes (identical across repos)
 * Send message: `POST {URL}/messages` `{to, from, text, reference, templateId, locale}` (email adds `subject`/`html`; WhatsApp sends `template:{name,language,params}`) -> `{id, status}`. Headers: `Authorization: Bearer <KEY>`, `Idempotency-Key` (= our notification row id, identical on every retry). The template key (`order.ready`, `rx.refill_reminder`, ...) is the template name sent to the provider.
-* PSP: `POST {URL}/charges` -> `{id, status: captured|declined|pending}` (a till charge must answer synchronously; `pending` is treated as declined `PAYMENT_PENDING`); `POST {URL}/pay-links` `{amount,currency,reference,description,expiresAt,customer}` -> `{id, payUrl}`; `POST {URL}/refunds` `{chargeId,amount,currency,reason}` -> `{id, status: succeeded|pending}`.
+* Payments: no provider shape any more. Mock mode keeps the simulator's signed webhook shape (`payment.mapping.ts`); real mode is Kiorly Pay (next section).
 * Retries: network errors, timeouts, 408, 429 (honours Retry-After) and 5xx, with exponential backoff + jitter; 401/403/4xx are never retried. Errors map to `TIMEOUT | NETWORK | AUTH | RATE_LIMITED | REJECTED | PROVIDER_5XX | BAD_RESPONSE`; a failed send is stored as `FAILED` with `CODE: message` (never a secret). A provider failure never fails the business flow (sale, order, reminder); the till PSP maps outages to a declined charge `PSP_<CODE>`.
+
+## Payments: Kiorly Pay (WS5, contracts 1.51.0, flag `pharmacy.kiorly_pay`)
+The Pharmacy is a thin client of the Kiorex product payment API (`@kiorex/pay-contract` 1.2.0 `./client`, base `/api/v1/kiorly-pay/v1`, product-key HMAC, an Idempotency-Key on every POST). It holds no provider code, provider key or card data; `PAYMENT_API_URL` / `PAYMENT_API_KEY` / `PAYMENT_PROVIDER` are refused at startup.
+* **Till** (model A, channel `pos`): CARD -> `card`, WALLET -> `wallet`, INSTAPAY -> `bank_transfer`, FAWRY -> `cash_reference`. The till waits up to `KIORLY_PAY_TILL_WAIT_MS` (8000) for a final state in Kiorly Pay's own answer; not final in time = cancelled, declined `PAYMENT_PENDING`, marked ABANDONED, and a later success is refunded in full on its signed callback. Cash, customer credit, loyalty points and terminal recording stay local.
+* **Pay links** (model A): an intent with method `card`, channel `web`; `nextAction.url` is the link. Paid only by the signed callback. `PayLink.route` (MOCK | KIORLY_PAY) keeps refunds on the route a link was paid on.
+* **Refunds** (returns, voids, dispensing compensation, pay links): asked of Kiorly Pay, recorded REQUESTED (`KiorlyPayRefund`), settled only by `PaymentRefundStatusChanged`.
+* **SaaS renewal** (model C): `POST saved-methods/{id}/charges` (MIT) for the Kiorly SaaS merchant `KIORLY_PAY_SAAS_ORG_ID`, never the pharmacy's merchant; the answer is pending or failed, the invoice is paid by the signed callback.
+* **Callbacks**: `POST /api/v1/integration/v1/kiorly-pay/events`, `verifyWebhook` with `KIORLY_PAY_CALLBACK_SECRET` (+ `_PREVIOUS`), contract-validated, product PHARMACY and organisation checked, recorded in `KiorlyPayEvent` (history, dedupe on eventId), an older sequence never moves a state back. Accepted with the flag off, so past payments stay serviceable.
+* **Nothing clinical goes to the gateway**: subjects are `pharmacy_sale:<digest>`, `pharmacy_paylink:<link id>`, `pharmacy_subscription_invoice:<invoice id>`; idempotency keys of till payments and refunds are digests; no names, phones, e-mails, products, prescriptions or metadata.
+* **Joint run with the real platform API** (no fake on either side): `test/kiorly-pay-joint.e2e.test.ts` here and `test/joint-pharmacy-ws5.int.spec.ts` in a kiorex-platform worktree (pay-core's fixtures: maker-checker control plane, synthetic provider account, `KX_PAY_ORCHESTRATION=true`). Start the platform spec with `JOINT_ORG_FILE`, `JOINT_READY_FILE`, `JOINT_DONE_FILE`, `JOINT_CB_SECRET`, `JOINT_CALLBACK_URL=http://127.0.0.1:3198/api/v1/integration/v1/kiorly-pay/events`, `JOINT_PLATFORM_PORT=4561` and a `TEST_DATABASE_URL`; then run this repo's joint test with the same files, `JOINT_CB_SECRET` and `KIORLY_PAY_JOINT_URL=http://127.0.0.1:4561`. Evidence lands next to `JOINT_DONE_FILE`.
 
 ## Consent registry (`CONSENT_*`)
 Purposes: `DATA_PROCESSING`, `MARKETING`, `DATA_SHARING`, `CONTROLLED_DRUG`, `ERX_DISPENSE`. Local table `ConsentRecord` (status ACTIVE | REVOKED | EXPIRED, `providerRef`, `tokenHash`, `syncError`) is what the pharmacy enforces; the registry is mirrored.
@@ -51,7 +61,7 @@ State is persisted in `Notification` (status QUEUED -> SENT -> DELIVERED | FAILE
 ## Flows (all work in mock mode)
 * Order ready: `POST /kiorex-orders/:id/ready` -> WhatsApp `order.ready` to the customer's phone; refill reminder: `POST /api/v1/prescriptions/refills/reminders/run` (WhatsApp `rx.refill_reminder`).
 * Receipt: `POST /pos/sales/:id/receipt/send {channel: EMAIL|SMS|WHATSAPP, to?}` (template `receipt.email`; the customer's contact on the sale is the default).
-* Pay-by-link (customer credit balance): `POST /pos/customers/:id/pay-link {amount?, sendVia?}` -> `payment.succeeded` books ONE `PAYMENT` credit entry and sends a receipt; `payment.failed|expired` closes the link; `POST /pos/pay-links/:id/refund` refunds through the PSP and puts the money back on the balance (a pending refund is booked on `refund.succeeded`).
+* Pay-by-link (customer credit balance): `POST /pos/customers/:id/pay-link {amount?, sendVia?}` -> paid (mock: `payment.succeeded`; real: the signed Kiorly Pay callback) books ONE `PAYMENT` credit entry and sends a receipt; `payment.failed|expired` closes the link; `POST /pos/pay-links/:id/refund` refunds through the PSP and puts the money back on the balance (a pending refund is booked on `refund.succeeded`).
 
 ## Dev-only tools (404 in production or with `PROVIDER_DEV_TOOLS=false`; need `settings.write`, i.e. owner)
 * `GET /api/v1/dev/providers/status` (modes, which credentials are set: booleans only)

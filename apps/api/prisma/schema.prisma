@@ -2120,6 +2120,10 @@ model PayLink {
   /// Provider refund id while a refund is in flight.
   refundRef      String?
   refundAmount   Decimal?      @db.Decimal(14, 2)
+  /// Kiorly Pay WS5: MOCK | KIORLY_PAY (null = before WS5). Refunds follow the route the link was paid on, so history stays serviceable when the flag or mode changes.
+  route          String?
+  /// Kiorly Pay WS5: the gateway's payment link id (providerRef is the payment intent id, set by the first signed callback).
+  gatewayLinkId  String?
   expiresAt      DateTime?
   createdBy      String
   createdAt      DateTime      @default(now())
@@ -2709,4 +2713,55 @@ model SupplierOrderResponse {
   createdAt            DateTime  @default(now())
 
   @@index([orgId, purchaseOrderId])
+}
+
+/// Kiorly Pay WS5: a payment intent the Pharmacy created at Kiorly Pay (purpose TILL | PAYLINK | SAAS). Moved by signed callbacks; nothing clinical.
+model KiorlyPayIntent {
+  id            String   @id
+  orgId         String
+  purpose       String
+  subjectType   String
+  subjectId     String
+  amountMinor   Int
+  currency      String
+  status        String
+  refundedMinor Int      @default(0)
+  lastSequence  Int      @default(0)
+  /// TILL only: CAPTURED (sale recorded) | DECLINED | ABANDONED (the till stopped waiting; a later success is refunded automatically).
+  tillOutcome   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  @@index([orgId])
+  @@index([subjectType, subjectId], map: "KiorlyPayIntent_subject_idx")
+}
+
+/// Kiorly Pay WS5: a refund asked of Kiorly Pay for a till payment; status REQUESTED | SUCCEEDED | FAILED, settled only by the signed callback.
+model KiorlyPayRefund {
+  id          String   @id
+  intentId    String
+  orgId       String
+  amountMinor Int
+  status      String   @default("REQUESTED")
+  source      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@index([intentId])
+}
+
+/// Kiorly Pay WS5: every signed callback received (history and dedupe on eventId).
+model KiorlyPayEvent {
+  eventId    String   @id
+  type       String
+  orgId      String
+  intentId   String
+  refundId   String?
+  status     String
+  sequence   Int
+  outcome    String?
+  data       Json
+  receivedAt DateTime @default(now())
+
+  @@index([intentId])
 }

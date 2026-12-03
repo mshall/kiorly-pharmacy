@@ -201,7 +201,7 @@ export class SalesService {
     const hasCash = payments.some((p) => p.method === "CASH");
     if (change.gt(0) && (!hasCash || change.gt(sum(payments.filter((p) => p.method === "CASH").map((p) => p.amount))))) throw new DomainError("OVERPAID_NON_CASH", "Only cash can be over-tendered", 400);
     const out: Array<{ method: PaymentMethod; amount: Prisma.Decimal; reference?: string; status: string }> = [];
-    let changeLeft = change;
+    let changeLeft = change; let currency: string | undefined;
     for (const [i, p] of payments.entries()) {
       let amount = D(p.amount);
       if (amount.lte(0)) throw new DomainError("INVALID_AMOUNT", "Payment amounts must be positive", 400);
@@ -220,7 +220,8 @@ export class SalesService {
         continue;
       }
       if (offline) throw new DomainError("OFFLINE_METHOD_NOT_SUPPORTED", `${p.method} cannot be taken offline`, 409);
-      const r = await this.psp.charge({ orgId: user.orgId, method: p.method as PspMethod, amount: money(amount), idempotencyKey: `${key}:${i}`, walletRef: p.walletRef });
+      currency ??= this.packs.get((await this.prisma.tenant.findUniqueOrThrow({ where: { id: user.orgId }, select: { marketCode: true } })).marketCode).currency;
+      const r = await this.psp.charge({ orgId: user.orgId, method: p.method as PspMethod, amount: money(amount), currency, idempotencyKey: `${key}:${i}`, walletRef: p.walletRef });
       if (r.status !== "CAPTURED") throw new DomainError("PAYMENT_DECLINED", `Payment declined (${r.declineReason ?? "declined"})`, 402, { method: p.method, reference: r.reference });
       out.push({ method: p.method, amount, reference: r.reference, status: "CAPTURED" });
     }

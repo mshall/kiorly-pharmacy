@@ -28,6 +28,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.identity_events", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Merges and shared-phone records stay inside the Pharmacy (audit log only); no identity event leaves" },
   /** Contracts 1.43.0: purchase orders go to the supplier as a signed, expiring, single-use link to a read-only order page (accept, decline, propose changes for approval). Launch-locked, catalogued. */
   { key: "pharmacy.supplier_order_link", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Purchase orders go to the supplier exactly as today; no link is issued and the public order page answers FEATURE_DISABLED" },
+  /** Contracts 1.51.0, Kiorly Pay WS5: till card and wallet payments, customer-credit pay links, refunds and SaaS renewals through the Kiorly Pay product API. Launch-locked, catalogued. */
+  { key: "pharmacy.kiorly_pay", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No new card, wallet or link payment goes through Kiorly Pay (mock works as today; real refuses new gateway payments); cash and terminal recording stay local; payments already made stay serviceable" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" },
 ];
 

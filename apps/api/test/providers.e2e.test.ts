@@ -171,51 +171,15 @@ describe("provider go-live wiring: messaging + pay-by-link (mock end to end, rea
     } finally { await fake.close(); }
   });
 
-  it("REAL mode PSP: pay link from the fake PSP, payment.succeeded books it, a pending refund completes on refund.succeeded, charge maps to the till", async () => {
-    const fake = await startFakeProvider(undefined, `fake${RUN}`);
-    try {
-      await withEnv({ PAYMENT_MODE: "real", PAYMENT_API_URL: fake.url, PAYMENT_API_KEY: "k_pay", PAYMENT_WEBHOOK_SECRET: "whsec_pay" }, async () => {
-        const acc = await creditCustomer(120);
-        const a = await t.http.post(`/api/v1/pos/customers/${acc.id}/pay-link`).set(owner()).send({ amount: "70.00" });
-        assert.equal(a.status, 201, JSON.stringify(a.body));
-        assert.match(a.body.link.payUrl, /^https:\/\/pay\.fake\.test\//);
-        const plReq = fake.requests.find((q) => q.path === "/pay-links")!;
-        assert.equal(plReq.headers.authorization, "Bearer k_pay");
-        assert.deepEqual([plReq.body.amount, plReq.body.reference], ["70.00", a.body.link.id]);
-        assert.equal((await t.http.post("/api/v1/dev/providers/simulate/webhook").set(owner()).send({ kind: "payment", type: "payment.succeeded", providerRef: a.body.link.providerRef })).status, 409, "no simulating in real mode");
-        assert.equal((await hook("payment", evt("e_ok", "payment.succeeded", a.body.link.providerRef, { amount: "70.00" }), MOCK_WEBHOOK_SECRET)).status, 401);
-        assert.equal((await hook("payment", evt("e_ok", "payment.succeeded", a.body.link.providerRef, { amount: "70.00" }), "whsec_pay")).status, 200);
-        assert.equal(await balanceOf(acc.id), 50);
-        const rf = await t.http.post(`/api/v1/pos/pay-links/${a.body.link.id}/refund`).set(owner()).send({ amount: "20.00" });
-        assert.deepEqual([rf.status, rf.body.pending, rf.body.link.status], [201, true, "REFUND_PENDING"]);
-        assert.equal(await balanceOf(acc.id), 50, "not booked until the PSP confirms");
-        assert.equal((await hook("payment", evt("e_rf", "refund.succeeded", rf.body.link.refundRef), "whsec_pay")).status, 200);
-        assert.equal(await balanceOf(acc.id), 70);
-        const rf2 = await t.http.post(`/api/v1/pos/pay-links/${a.body.link.id}/refund`).set(owner()).send({ amount: "10.00" });
-        await hook("payment", evt("e_rf2", "refund.failed", rf2.body.link.refundRef, { error: "insufficient settlement balance" }), "whsec_pay");
-        const l = (await t.http.get(`/api/v1/pos/customers/${acc.id}/pay-links`).set(owner())).body[0];
-        assert.equal(l.status, "PAID");
-        assert.match(l.failureReason, /REFUND_FAILED/);
-        assert.equal(await balanceOf(acc.id), 70);
-        // till charge through the same PSP
-        const { PspAdapter } = await import("../src/platform/adapters/psp.adapter");
-        const psp = t.app.get(PspAdapter);
-        const c = await psp.charge({ orgId: f.orgId, method: "CARD", amount: "10.00", idempotencyKey: `till-${RUN}` });
-        assert.equal(c.status, "CAPTURED");
-        assert.equal(c.reference, `fake${RUN}_ch_${fake.requests.findIndex((q) => q.path === "/charges") + 1}`);
-        const ch = fake.requests.find((q) => q.path === "/charges")!;
-        assert.deepEqual([ch.headers["idempotency-key"], ch.body.method, ch.body.amount], [`till-${RUN}`, "CARD", "10.00"]);
-        // PSP outage -> 502 with a mapped code
-        const down = await startFakeProvider(() => ({ status: 500, body: {} }));
-        try {
-          await withEnv({ PAYMENT_API_URL: down.url, PAYMENT_MAX_RETRIES: "0" }, async () => {
-            const bad = await t.http.post(`/api/v1/pos/customers/${acc.id}/pay-link`).set(owner()).send({ amount: "10.00" });
-            assert.equal(bad.status, 502);
-            assert.equal(bad.body.providerCode, "PROVIDER_5XX");
-            assert.equal((await psp.charge({ orgId: f.orgId, method: "CARD", amount: "10.00", idempotencyKey: `till2-${RUN}` })).declineReason, "PSP_PROVIDER_5XX");
-          });
-        } finally { await down.close(); }
-      });
-    } finally { await fake.close(); }
+  it("REAL mode payments go through Kiorly Pay only (WS5): the legacy payment webhook is gone and a new link needs pharmacy.kiorly_pay", async () => {
+    await withEnv({ PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorex.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: "kp_cb" }, async () => {
+      const acc = await creditCustomer(120);
+      const gone = await hook("payment", evt("e_legacy", "payment.succeeded", "anything", { amount: "70.00" }), "whsec_pay");
+      assert.deepEqual([gone.status, gone.body.code], [410, "PAYMENT_CALLBACKS_VIA_KIORLY_PAY"]);
+      const off = await t.http.post(`/api/v1/pos/customers/${acc.id}/pay-link`).set(owner()).send({ amount: "70.00" });
+      assert.deepEqual([off.status, off.body.code], [503, "KIORLY_PAY_DISABLED"]);
+      assert.equal(await t.prisma.payLink.count({ where: { accountId: acc.id } }), 0, "nothing written before the flag check");
+      assert.equal(await balanceOf(acc.id), 120);
+    });
   });
 });

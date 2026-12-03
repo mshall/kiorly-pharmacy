@@ -33,6 +33,8 @@ export interface ChargeRequest {
 export interface ChargeResult { status: "CAPTURED" | "DECLINED" | "PENDING"; providerRef: string; declineReason?: string; payUrl?: string }
 
 export interface PayLinkRequest {
+  /** Organisation (merchant reference at Kiorly Pay). */
+  orgId?: string;
   amount: string;
   currency: string;
   reference: string;
@@ -41,9 +43,9 @@ export interface PayLinkRequest {
   expiresAt?: string;
   customer?: { name?: string; email?: string; phone?: string };
 }
-export interface PayLinkResult { providerRef: string; payUrl: string; status: "PENDING" }
+export interface PayLinkResult { providerRef: string; payUrl: string; status: "PENDING"; /** Kiorly Pay: the gateway link id (providerRef is then empty until the first callback names the payment intent). */ gatewayLinkId?: string }
 
-export interface RefundRequest { providerRef: string; amount: string; currency: string; reason?: string; idempotencyKey: string }
+export interface RefundRequest { orgId?: string; providerRef: string; amount: string; currency: string; reason?: string; idempotencyKey: string }
 export interface RefundResult { providerRef: string; status: "SUCCEEDED" | "PENDING" }
 
 /** What every webhook is normalised to, whatever the vendor sends. */
