@@ -1,0 +1,6 @@
+{
+  "_comment": "Pharmacy web performance and accessibility budget (UX pass, 3 Dec 2026). Checked by scripts/lighthouse-budget.mjs against a production build (vite preview). Mobile = Lighthouse default (simulated slow 4G, mid-tier phone).",
+  "pages": ["/login", "/supplier-orders/sl1AAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"],
+  "mobile": { "performance": 75, "accessibility": 100, "lcpMs": 4600, "cls": 0.02, "tbtMs": 200, "scriptKiB": 280, "totalKiB": 450 },
+  "desktop": { "performance": 95, "accessibility": 100, "lcpMs": 1500, "cls": 0.02, "tbtMs": 100 }
+}

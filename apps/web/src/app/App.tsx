@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, type ReactNode } from "react";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { ToastProvider } from "@/lib/toast";
 import { ConfirmProvider } from "@/components/confirm";
@@ -10,31 +10,71 @@ import { Spinner } from "@/components/ui";
 import { registerServiceWorker } from "@/lib/offline";
 import { Login, Signup } from "@/pages/Login";
 import { AuthCallback } from "@/pages/AuthCallback";
-import { SupplierOrder } from "@/pages/SupplierOrder";
 import { MfaRequired } from "@/pages/MfaRequired";
 import { Dashboard } from "@/pages/Dashboard";
-import { Catalogue } from "@/pages/Catalogue";
-import { Inventory } from "@/pages/Inventory";
-import { Receiving } from "@/pages/Receiving";
-import { RxQueue } from "@/pages/RxQueue";
-import { DispensingPage, RxDetail } from "@/pages/RxDetail";
 import { Pos } from "@/pages/Pos";
-import { Purchasing } from "@/pages/Purchasing";
-import { Orders } from "@/pages/Orders";
-import { Reports } from "@/pages/Reports";
-import { Settings } from "@/pages/Settings";
-import { Onboarding } from "@/pages/Onboarding";
-import { Customers } from "@/pages/Customers";
-import { Controlled } from "@/pages/Controlled";
-import { Safety } from "@/pages/Safety";
-import { Promotions } from "@/pages/Promotions";
-import { Finance } from "@/pages/Finance";
-import { Audit } from "@/pages/Audit";
-import { Notifications } from "@/pages/Notifications";
-import { KiorexConnect } from "@/pages/KiorexConnect";
-import { KiorexFrontDoor } from "@/pages/KiorexFrontDoor";
-import { GrowthPage } from "@/features/growth/GrowthPage";
-import { Plan } from "@/pages/Plan";
+
+
+/**
+ * Route-level code splitting (UX pass, 3 Dec 2026): the till (POS, dashboard, sign-in, layout) stays in the first download; back-office pages load on demand.
+ * Once the app is idle every page chunk is prefetched, so the service worker's runtime cache holds them and the whole app still opens offline after one online visit.
+ */
+const PAGES = {
+  SupplierOrder: () => import("@/pages/SupplierOrder").then((x) => ({ default: x.SupplierOrder })),
+  Catalogue: () => import("@/pages/Catalogue").then((x) => ({ default: x.Catalogue })),
+  Inventory: () => import("@/pages/Inventory").then((x) => ({ default: x.Inventory })),
+  Receiving: () => import("@/pages/Receiving").then((x) => ({ default: x.Receiving })),
+  RxQueue: () => import("@/pages/RxQueue").then((x) => ({ default: x.RxQueue })),
+  RxDetail: () => import("@/pages/RxDetail").then((x) => ({ default: x.RxDetail })),
+  DispensingPage: () => import("@/pages/RxDetail").then((x) => ({ default: x.DispensingPage })),
+  Purchasing: () => import("@/pages/Purchasing").then((x) => ({ default: x.Purchasing })),
+  Orders: () => import("@/pages/Orders").then((x) => ({ default: x.Orders })),
+  Reports: () => import("@/pages/Reports").then((x) => ({ default: x.Reports })),
+  Settings: () => import("@/pages/Settings").then((x) => ({ default: x.Settings })),
+  Onboarding: () => import("@/pages/Onboarding").then((x) => ({ default: x.Onboarding })),
+  Customers: () => import("@/pages/Customers").then((x) => ({ default: x.Customers })),
+  Controlled: () => import("@/pages/Controlled").then((x) => ({ default: x.Controlled })),
+  Safety: () => import("@/pages/Safety").then((x) => ({ default: x.Safety })),
+  Promotions: () => import("@/pages/Promotions").then((x) => ({ default: x.Promotions })),
+  Finance: () => import("@/pages/Finance").then((x) => ({ default: x.Finance })),
+  Audit: () => import("@/pages/Audit").then((x) => ({ default: x.Audit })),
+  Notifications: () => import("@/pages/Notifications").then((x) => ({ default: x.Notifications })),
+  KiorexConnect: () => import("@/pages/KiorexConnect").then((x) => ({ default: x.KiorexConnect })),
+  KiorexFrontDoor: () => import("@/pages/KiorexFrontDoor").then((x) => ({ default: x.KiorexFrontDoor })),
+  GrowthPage: () => import("@/features/growth/GrowthPage").then((x) => ({ default: x.GrowthPage })),
+  Plan: () => import("@/pages/Plan").then((x) => ({ default: x.Plan })),
+} as const;
+const SupplierOrder = lazy(PAGES.SupplierOrder);
+const Catalogue = lazy(PAGES.Catalogue);
+const Inventory = lazy(PAGES.Inventory);
+const Receiving = lazy(PAGES.Receiving);
+const RxQueue = lazy(PAGES.RxQueue);
+const RxDetail = lazy(PAGES.RxDetail);
+const DispensingPage = lazy(PAGES.DispensingPage);
+const Purchasing = lazy(PAGES.Purchasing);
+const Orders = lazy(PAGES.Orders);
+const Reports = lazy(PAGES.Reports);
+const Settings = lazy(PAGES.Settings);
+const Onboarding = lazy(PAGES.Onboarding);
+const Customers = lazy(PAGES.Customers);
+const Controlled = lazy(PAGES.Controlled);
+const Safety = lazy(PAGES.Safety);
+const Promotions = lazy(PAGES.Promotions);
+const Finance = lazy(PAGES.Finance);
+const Audit = lazy(PAGES.Audit);
+const Notifications = lazy(PAGES.Notifications);
+const KiorexConnect = lazy(PAGES.KiorexConnect);
+const KiorexFrontDoor = lazy(PAGES.KiorexFrontDoor);
+const GrowthPage = lazy(PAGES.GrowthPage);
+const Plan = lazy(PAGES.Plan);
+/** Signed-in staff only: public pages (sign-in, the supplier order page) never download the back office. */
+function PrefetchPages() {
+  useEffect(() => { const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }; const id = w.requestIdleCallback ? w.requestIdleCallback(prefetchPages) : window.setTimeout(prefetchPages, 3000); return () => { if (!w.requestIdleCallback) clearTimeout(id); }; }, []);
+  return null;
+}
+function prefetchPages() { for (const load of Object.values(PAGES)) void load().catch(() => undefined); }
+/** Reserves the page area while a chunk loads, so nothing jumps (no layout shift). */
+const PageFallback = () => <div className="grid min-h-[60vh] place-items-center" aria-busy="true"><Spinner /></div>;
 
 const qc = new QueryClient({ /** networkMode "always": the till must keep running (and queue sales) while offline; react-query would otherwise pause mutations. */
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: 15_000, networkMode: "always" }, mutations: { networkMode: "always" } } });
@@ -45,7 +85,7 @@ function Guard({ children }: { children: ReactNode }) {
   if (loading) return <div className="grid min-h-screen place-items-center"><Spinner /></div>;
   if (!signedIn) return <Navigate to="/login" replace />;
   if (me && !me.tenant.onboarded && me.permissions.includes("settings.write")) return <Navigate to="/onboarding" replace />;
-  return <>{children}</>;
+  return <><PrefetchPages />{children}</>;
 }
 
 /** Touch-first POS PWA + back-office. Routes are permission/flag aware (the API enforces; the UI only avoids dead ends). */
@@ -57,6 +97,7 @@ export function App() {
       <ConfirmProvider>
         <AuthProvider>
           <BrowserRouter>
+            <Suspense fallback={<PageFallback />}>
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
@@ -90,6 +131,7 @@ export function App() {
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </Suspense>
             <DeployVersionBanner />
           </BrowserRouter>
         </AuthProvider>
