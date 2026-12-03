@@ -25,8 +25,8 @@ export function Button({ className, variant, size, ...p }: ButtonHTMLAttributes<
 
 export function Card({ className, children, title, actions }: { className?: string; children: ReactNode; title?: ReactNode; actions?: ReactNode }) {
   return (
-    <section className={cn("rounded-xl border border-border/80 bg-card p-4 shadow-kx-1", className)}>
-      {(title || actions) && <header className="mb-3 flex items-center justify-between gap-2"><h2 className="text-base font-semibold tracking-tight">{title}</h2><div className="flex gap-2">{actions}</div></header>}
+    <section className={cn("min-w-0 rounded-xl border border-border/80 bg-card p-4 shadow-kx-1", className)}>
+      {(title || actions) && <header className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-base font-semibold tracking-tight">{title}</h2><div className="flex flex-wrap gap-2">{actions}</div></header>}
       {children}
     </section>
   );
@@ -92,7 +92,7 @@ export function Table({ head, children, empty, numeric = [], dense, hideOnPhone 
   const { t } = useTranslation();
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard-scrollable region (axe scrollable-region-focusable)
-    <div className="kx-sticky-head kx-table-wrap overflow-auto" tabIndex={0} role="region" aria-label={head.filter(Boolean).slice(0, 2).join(" / ")}>
+    <div className="kx-sticky-head kx-table-wrap relative overflow-auto" tabIndex={0} role="region" aria-label={head.filter(Boolean).slice(0, 2).join(" / ")}>
       <table className={cn("kx-table w-full text-start text-sm", dense && "kx-dense", hideOnPhone.map((n) => `kx-hp-${n}`))}>
         <thead><tr className="border-b border-border text-xs uppercase tracking-wide text-foreground/70 rtl:normal-case rtl:tracking-normal">{head.map((h, i) => <th key={`${h}-${i}`} scope="col" className={cn("whitespace-nowrap px-3 py-2.5 text-[11px] font-semibold", numeric.includes(i) ? "text-end" : "text-start")}>{h || <span className="sr-only">{t("common.actions")}</span>}</th>)}</tr></thead>
         <tbody className="divide-y divide-border">{children}</tbody>

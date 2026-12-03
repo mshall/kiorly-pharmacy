@@ -171,7 +171,7 @@ function ReorderTab() {
             <Td><Select aria-label={t("rcv.supplier")} value={sup[i.drugId] ?? i.supplierId ?? ""} onChange={(e) => setSup({ ...sup, [i.drugId]: e.target.value })}><option value="">—</option>{suppliers.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Td></tr>)}
         </Table>
       )}
-      <div className="flex gap-2 border-t border-border/70 px-4 py-3">
+      <div className="flex flex-wrap gap-2 border-t border-border/70 px-4 py-3">
         {can("po.write") && <Button disabled={!Object.values(pick).some(Boolean) || create.isPending} onClick={() => create.mutate()}><Wand2 aria-hidden className="size-4" />{t("sup.createPos")}{Object.values(pick).some(Boolean) && ` (${Object.values(pick).filter(Boolean).length})`}</Button>}
         {can("inventory.adjust") && <Button variant="outline" onClick={() => setPolicy(true)}>{t("sup.setPolicy")}</Button>}
       </div>

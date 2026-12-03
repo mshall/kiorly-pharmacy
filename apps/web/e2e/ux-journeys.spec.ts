@@ -30,6 +30,8 @@ async function shot(page: Page, name: string) {
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
   await page.locator('[aria-busy="true"], [data-skeleton]').first().waitFor({ state: "detached", timeout: 8000 }).catch(() => undefined);
+  // measure what the user sees at rest: the page-enter fade (kx-page-in) lowers contrast while it runs
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"), undefined, { timeout: 5000 }).catch(() => undefined);
 }
 
 for (const [lang, theme, width] of [["en", "light", 1366], ["ar", "light", 1366], ["en", "dark", 1366], ["ar", "dark", 1366], ["en", "light", 390], ["ar", "light", 390]] as const) {
