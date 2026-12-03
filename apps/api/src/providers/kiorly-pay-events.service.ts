@@ -39,8 +39,8 @@ export class KiorlyPayEventsService {
     const cfg = kiorlyPayConfig();
     if (!cfg.callbackSecrets.length) throw new ServiceUnavailableException({ code: "WEBHOOK_NOT_CONFIGURED", message: "KIORLY_PAY_CALLBACK_SECRET is not set" });
     const h = (n: string) => { const v = headers[n.toLowerCase()]; return Array.isArray(v) ? String(v[0]) : v === undefined ? undefined : String(v); };
-    const ok = cfg.callbackSecrets.some((secret) => verifyWebhook({ secret, body: rawBody, timestamp: h("x-kiorly-timestamp"), signature: h("x-kiorly-signature") }).ok);
-    if (!ok) throw new UnauthorizedException({ code: "INVALID_WEBHOOK_SIGNATURE" });
+    const checks = cfg.callbackSecrets.map((secret) => verifyWebhook({ secret, body: rawBody, timestamp: h("x-kiorly-timestamp"), signature: h("x-kiorly-signature") }));
+    if (!checks.some((c) => c.ok)) throw new UnauthorizedException({ code: "INVALID_WEBHOOK_SIGNATURE", reason: (checks[0] as { reason?: string }).reason ?? (rawBody ? "MISMATCH" : "NO_BODY") });
     let env: Envelope;
     try { env = JSON.parse(rawBody); } catch { throw new BadRequestException({ code: "INVALID_JSON" }); }
     if (!env || typeof env.eventId !== "string" || !env.eventId) throw new BadRequestException({ code: "INVALID_EVENT" });

@@ -166,6 +166,11 @@ describe("Kiorly Pay WS5: Pharmacy payments through the product API (flag pharma
     const subject = { type: "pharmacy_paylink", id: a.body.link.id }; const intentId = `pay_link_${RUN}_${++seq}`; // the payer's payment, created by Kiorly Pay when the link is opened
 
     assert.equal((await callback(t, "PaymentIntentStatusChanged", intentEvt(f.orgId, subject, intentId, "SUCCEEDED", 7000), { secret: "wrong" })).status, 401);
+    // the platform merges its two Content-Type headers into "application/json, application/json": the raw bytes are still what is verified
+    { const raw = JSON.stringify({ eventId: `kpe_${RUN}_ct`, type: "PaymentIntentStatusChanged", aggregateType: "PaymentIntent", aggregateId: intentId, occurredAt: new Date().toISOString(), data: { ...intentEvt(f.orgId, subject, intentId, "PROCESSING", 7000), sequence: 1, occurredAt: new Date().toISOString() } });
+      const sg = signWebhook({ secret: SECRET, body: raw, eventType: "PaymentIntentStatusChanged" });
+      const r = await t.http.post("/api/v1/integration/v1/kiorly-pay/events").set({ ...sg.headers, "content-type": "application/json, application/json" }).send(raw);
+      assert.equal(r.status, 200, JSON.stringify(r.body)); }
     const cross = await callback(t, "PaymentIntentStatusChanged", intentEvt(g.orgId, subject, intentId, "SUCCEEDED", 7000));
     assert.deepEqual([cross.status, cross.body.code], [422, "MERCHANT_MISMATCH"]);
     const lab = await callback(t, "PaymentIntentStatusChanged", { ...intentEvt(f.orgId, subject, intentId, "SUCCEEDED", 7000), merchantRef: { product: "LAB", orgId: f.orgId } });

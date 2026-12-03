@@ -1,0 +1,62 @@
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createCtx } from './harness';
+import { OutboxService } from '../src/outbox/outbox-public';
+import { SyntheticPspAdapter } from '../src/pay/orchestration/adapter-registry';
+import { GrowthConfigService } from '../src/growth/growth-public';
+import { __resetPaySecrets } from '../src/pay/pay-secrets';
+import { activate, baseDoc } from './pay-orchestration-fixtures';
+
+/**
+ * Joint run, Kiorly Pay WS5 Pharmacy x WS2 (platform side). Not part of the platform suite: run only with JOINT_* set (Pharmacy close session, 4 Dec 2026).
+ * The real platform app, in-process on its own test database, with pay-core's fixtures (baseDoc, maker-checker activate, synthetic provider account),
+ * KX_PAY_ORCHESTRATION=true, a STANDALONE merchant for the Pharmacy organisation and a product callback to the running Pharmacy. Serves HTTP on JOINT_PLATFORM_PORT,
+ * delivers outbox events (product callbacks) every 250 ms, and approves till payments (subject pharmacy_sale) through the synthetic provider's signed webhook
+ * after 300 ms, as a card terminal would. Pay links are captured by the Pharmacy side with the same signed synthetic webhook. Stops when JOINT_DONE_FILE exists.
+ */
+const on = !!process.env.JOINT_ORG_FILE;
+(on ? describe : describe.skip)('joint run: Pharmacy WS5 against the platform product API', () => {
+  jest.setTimeout(20 * 60_000);
+  it('serves the product API and delivers signed callbacks until the Pharmacy side is done', async () => {
+    const wait = async (f: string) => { while (!existsSync(f)) await new Promise((r) => setTimeout(r, 200)); };
+    await wait(process.env.JOINT_ORG_FILE!);
+    const org = readFileSync(process.env.JOINT_ORG_FILE!, 'utf8').trim();
+    process.env.KX_PAY_ORCHESTRATION = 'true'; process.env.KX_TEST_PAY_CB_SECRET = process.env.JOINT_CB_SECRET!;
+    const c = await createCtx();
+    await c.reset(); SyntheticPspAdapter.reset(); __resetPaySecrets(); c.get(GrowthConfigService).invalidate();
+    const d = baseDoc();
+    d.merchants.push({ id: 'm_pharmacy', tenantRef: org, product: 'kiorly-pharmacy', country: 'EG', operatingModel: 'STANDALONE', status: 'ACTIVE', kybStatus: 'PROVIDER_MANAGED_PENDING', accounts: [{ providerAccountId: 'acct_synth_eg', status: 'ACTIVE' }] } as never);
+    d.routing.rules = [{ id: 'pharmacy_synth', match: {}, order: ['acct_synth_eg'] }] as never;
+    // the control plane accepts only https callback URLs: register one and hand that host's requests, unchanged (body and signature headers), to the local Pharmacy
+    const CB_HTTPS = 'https://pharmacy.joint.invalid/api/v1/integration/v1/kiorly-pay/events';
+    const orig = globalThis.fetch;
+    globalThis.fetch = (async (u: unknown, init?: RequestInit) => {
+      if (!String(u).startsWith('https://pharmacy.joint.invalid/')) return orig(u as never, init);
+      const h = Object.fromEntries(new Headers(init?.headers).entries());
+      const { verifyWebhook } = await import('@kiorex/contracts');
+      const res = await orig(process.env.JOINT_CALLBACK_URL!, init);
+      const txt = await res.clone().text();
+      appendFileSync(process.env.JOINT_DONE_FILE! + '.callbacks.log', JSON.stringify({ status: res.status, answer: txt.slice(0, 200), verifiesWithJointSecret: verifyWebhook({ secret: process.env.JOINT_CB_SECRET!, body: String(init?.body), timestamp: h['x-kiorly-timestamp'], signature: h['x-kiorly-signature'] }).ok, headers: Object.keys(h) }) + '\n');
+      return res;
+    }) as typeof fetch;
+    (d as any).productCallbacks = [{ product: 'kiorly-pharmacy', url: CB_HTTPS, secretRef: 'env:KX_TEST_PAY_CB_SECRET' }];
+    const version = await activate(c, d);
+    await c.app.listen(Number(process.env.JOINT_PLATFORM_PORT ?? 4561), '127.0.0.1');
+    writeFileSync(process.env.JOINT_READY_FILE!, JSON.stringify({ version, org }));
+    const approved = new Set<string>();
+    while (!existsSync(process.env.JOINT_DONE_FILE!)) {
+      const till = await c.prisma.paymentIntent.findMany({ where: { product: 'kiorly-pharmacy', status: 'CREATED', productRef: { startsWith: 'pharmacy_sale:' } } as never });
+      for (const p of till as any[]) {
+        if (approved.has(p.id) || Date.now() - new Date(p.createdAt).getTime() < 300) continue;
+        approved.add(p.id);
+        const ev = JSON.stringify({ eventId: `cap_${p.id}`, type: 'payment.captured', pspRef: p.pspRef, paymentId: p.id, amountMinor: p.amountMinor, currency: p.currency, occurredAt: new Date().toISOString() });
+        await c.http().post('/api/v1/pay/webhooks/synth').set('content-type', 'application/json').set('x-synthetic-signature', SyntheticPspAdapter.sign(ev)).send(ev);
+      }
+      await c.get(OutboxService).processBatch(200);
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    const sent = await c.prisma.outboxEvent.findMany({ where: { type: 'kiorly_pay.product_event' } as never });
+    writeFileSync(process.env.JOINT_DONE_FILE! + '.platform.json', JSON.stringify({ productEvents: sent.length, statuses: (sent as any[]).reduce((m: Record<string, number>, e) => ({ ...m, [e.status]: (m[e.status] ?? 0) + 1 }), {}), lastErrors: (sent as any[]).filter((e) => e.lastError).map((e) => e.lastError).slice(0, 5), tillApproved: approved.size}, null, 1));
+    globalThis.fetch = orig;
+    await c.close();
+  });
+});

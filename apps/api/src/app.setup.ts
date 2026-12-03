@@ -34,6 +34,17 @@ export function configureApp(app: INestApplication): void {
     const scanRoute = new RegExp(`^/${apiPrefix().replace(/[.]/g, "\\.")}/prescriptions/(manual|paper)/?$`);
     app.use((req: { method: string; path: string }, res: unknown, next: () => void) => (req.method === "POST" && scanRoute.test(req.path) ? scanJson(req, res, next) : next()));
   }
+  // Kiorly Pay callbacks (WS5) are verified over the exact raw bytes, whatever Content-Type the sender sets (the platform's merged
+  // "application/json, application/json" is not recognised by the JSON parser, which then left no raw body): read them raw, the service parses.
+  {
+    const expressRaw = (createRequire(require.resolve("@nestjs/platform-express"))("express") as { raw: (o: object) => (req: unknown, res: unknown, next: () => void) => void }).raw;
+    const rawAny = expressRaw({ type: () => true, limit: "100kb" });
+    const cbRoute = new RegExp(`^/${apiPrefix().replace(/[.]/g, "\\.")}/integration/v1/kiorly-pay/events/?$`);
+    app.use((req: { method: string; path: string; body?: unknown; rawBody?: Buffer }, res: unknown, next: () => void) => {
+      if (req.method !== "POST" || !cbRoute.test(req.path)) return next();
+      rawAny(req, res, () => { if (Buffer.isBuffer(req.body)) req.rawBody = req.body; next(); });
+    });
+  }
   app.useGlobalPipes(new RejectNulBytesPipe(), new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   app.useGlobalFilters(new AllExceptionsFilter());
   if (swaggerEnabled()) { // off in production unless SWAGGER_ENABLED=true

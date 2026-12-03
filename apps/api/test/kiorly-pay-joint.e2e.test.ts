@@ -30,6 +30,8 @@ async function until<T>(what: string, fn: () => Promise<T | null | undefined | f
   before(async () => {
     Object.assign(process.env, { PAYMENT_MODE: "real", KIORLY_PAY_API_URL: URL_, KIORLY_PAY_PRODUCT_KEY: "ff_kiorly-pharmacy_dev", KIORLY_PAY_PRODUCT_SECRET: process.env.JOINT_PRODUCT_SECRET ?? "ff_dev_secret_change_me", KIORLY_PAY_CALLBACK_SECRET: process.env.JOINT_CB_SECRET, KIORLY_PAY_TILL_WAIT_MS: "8000", PUBLIC_BASE_URL: "https://pharmacy.joint.invalid" });
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);
+    const { kiorlyPayConfig } = await import("../src/providers/kiorly-pay");
+    assert.ok(process.env.JOINT_CB_SECRET && kiorlyPayConfig().callbackSecrets[0] === process.env.JOINT_CB_SECRET, `callback secret configured (${kiorlyPayConfig().callbackSecrets.length} secrets)`);
     t.flags.setSnapshot({ product: "kiorly-pharmacy", version: Date.now(), generatedAt: new Date().toISOString(), flags: [{ key: "pharmacy.kiorly_pay", class: "Launch-locked", launchLocked: true, gateSatisfied: true, scopes: {}, values: { global: "ON" } }] } as never);
     await t.app.listen(PORT, "127.0.0.1");
     writeFileSync(ORG_FILE, f.orgId);
@@ -68,12 +70,18 @@ async function until<T>(what: string, fn: () => Promise<T | null | undefined | f
     const bal = async () => Number((await t.prisma.customerAccount.findUniqueOrThrow({ where: { id: acc.id } })).balance);
     const a = await t.http.post(`/api/v1/pos/customers/${acc.id}/pay-link`).set(owner()).send({ amount: "70.00" });
     assert.equal(a.status, 201, JSON.stringify(a.body));
-    assert.equal(a.body.link.route, "KIORLY_PAY"); assert.match(a.body.link.payUrl, /^https:\/\//);
-    const intentId = a.body.link.providerRef as string;
+    assert.equal(a.body.link.route, "KIORLY_PAY"); assert.match(a.body.link.payUrl, /\/pay\/l\/[^/]+$/);
     assert.equal(await bal(), 100, "creating the link pays nothing");
+    // the payer opens the link: the platform redeems the token and starts one orchestrated payment for it (subject = this pay link)
+    const token = new URL(a.body.link.payUrl).pathname.split("/").pop()!;
+    const co = await fetch(`${URL_}/api/v1/pay/l/${token}/checkout`, { method: "POST" });
+    const coBody = await co.json() as { paymentId?: string; id?: string };
+    assert.ok(co.ok, `link checkout ${co.status} ${JSON.stringify(coBody)}`);
+    const intentId = (coBody.paymentId ?? coBody.id)!;
     const cap = await synthCapture(intentId, 7000);
     assert.ok(cap.ok, `synthetic capture accepted by the platform (${cap.status})`);
     await until("balance paid by the signed callback", async () => (await bal()) === 30);
+    assert.equal((await t.prisma.payLink.findUniqueOrThrow({ where: { id: a.body.link.id } })).providerRef, intentId, "the callback named the payment");
     const rf = await t.http.post(`/api/v1/pos/pay-links/${a.body.link.id}/refund`).set(owner()).send({ amount: "20.00", reason: "joint run refund" });
     assert.deepEqual([rf.status, rf.body.pending], [201, true], JSON.stringify(rf.body));
     await until("refund booked by the signed callback", async () => (await bal()) === 50);
