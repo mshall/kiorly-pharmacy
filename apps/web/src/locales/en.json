@@ -46,7 +46,8 @@
     "keep": "Keep",
     "irreversible": "This cannot be undone.",
     "retry": "Try again",
-    "loading": "Loading"
+    "loading": "Loading",
+    "change": "Change"
   },
   "nav": {
     "main": "Main navigation",
@@ -1080,7 +1081,10 @@
     "posEmptyHint": "Create orders from the reorder suggestions.",
     "recallsEmptyHint": "A recall blocks the affected lots instantly and lists them here.",
     "received": "Received",
-    "subtitle": "Suppliers, purchase orders, reorder suggestions and recalls."
+    "subtitle": "Suppliers, purchase orders, reorder suggestions and recalls.",
+    "nameNeeded": "Enter the supplier name (2 characters or more).",
+    "emailInvalid": "Enter an e-mail like orders@example.com, or leave it empty.",
+    "moneyInvalid": "Enter an amount above 0 with up to two decimals, or leave it empty."
   },
   "ledger": {
     "INVOICE": "Invoice",
@@ -1995,8 +1999,15 @@
       "accept": "Accept variance",
       "acceptReason": "Why is the variance accepted?",
       "accepted": "Variance accepted",
-      "enforced": "Payments to this supplier wait until the variance is accepted"
-    }
+      "enforced": "Payments to this supplier wait until the variance is accepted",
+      "acceptHint": "At least 5 characters. Recorded in the audit log with your name."
+    },
+    "policyMinMax": "Use whole numbers, with the minimum not above the maximum.",
+    "policyPick": "Choose a medicine first.",
+    "selectAll": "Select all suggestions",
+    "rfqNeedSupplier": "Choose at least one supplier to ask.",
+    "rfqNeedLine": "Add at least one medicine.",
+    "rfqQtyInvalid": "Quantities must be whole numbers of 1 or more."
   },
   "fin": {
     "title": "Finance",
@@ -2721,7 +2732,9 @@
     "reissueWa": "Send new link (WhatsApp)",
     "reissueEmail": "Send new link (e-mail)",
     "revoke": "Withdraw link",
-    "revokeReason": "Reason to withdraw"
+    "revokeReason": "Reason to withdraw",
+    "revokeHint": "At least 3 characters. The supplier will no longer be able to open or answer the link.",
+    "lineChange": "{{name}}: ordered {{from}}, supplier proposes {{to}}"
   },
   "confirm": {
     "poCancel": {
@@ -2787,6 +2800,21 @@
       "title": "Reject this count?",
       "body": "The count is closed without changing stock. A new count has to be started.",
       "action": "Reject count"
+    },
+    "linkRevoke": {
+      "title": "Withdraw the supplier link?",
+      "body": "The supplier can no longer open or answer this order from the link. You can send a new link later.",
+      "action": "Withdraw link"
+    },
+    "proposalReject": {
+      "title": "Reject the supplier's changes?",
+      "body": "The order stays as you sent it. The supplier is told the changes were not accepted.",
+      "action": "Reject changes"
+    },
+    "supplierPay": {
+      "title": "Record a payment of {{amount}} to {{name}}?",
+      "body": "This records money already paid to the supplier and lowers what you owe. It does not send any money.",
+      "action": "Record payment"
     }
   },
   "pick": {

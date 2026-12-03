@@ -144,3 +144,42 @@ for (const lang of ["en", "ar"] as const) {
     await expect(adj.getByText(lang === "ar" ? "الرصيد بعد التعديل" : "On hand after this")).toBeVisible();
   });
 }
+
+for (const lang of ["en", "ar"] as const) {
+  test(`purchasing: supplier payment is checked and confirmed; min/max needs a sane range (${lang})`, async ({ page, request }) => {
+    const token = await apiLogin(request, demo.owner); const h = { Authorization: `Bearer ${token}` };
+    const name = `Journey Supplier ${lang} ${Date.now().toString(36)}`;
+    const sup = await (await request.post(`${API}/api/v1/suppliers`, { headers: h, data: { name, phone: "01000000008" } })).json() as { id: string };
+    const ledger = async () => ((await (await request.get(`${API}/api/v1/suppliers/${sup.id}/ledger`, { headers: h })).json()) as unknown[]).length;
+    const A = lang === "ar" ? { ledger: "كشف الحساب", amt: "مبلغ الدفعة", pay: "تسجيل الدفعة", reorder: "اقتراحات إعادة الطلب", policy: "تحديد حد أدنى/أقصى لمنتج", min: "الحد الأدنى", bad: "أكبر من صفر", range: "الحد الأدنى عن الحد الأقصى", save: "حفظ" }
+      : { ledger: "Ledger", amt: "Payment amount", pay: "Record payment", reorder: "Reorder suggestions", policy: "Set min/max for a product", min: "Minimum", bad: "above 0", range: "minimum not above the maximum", save: "Save" };
+    await login(page, demo.owner, lang);
+    await page.goto("/purchasing");
+    await page.getByRole("row").filter({ hasText: name }).getByRole("button", { name: A.ledger }).click();
+    const dlg = page.getByRole("dialog");
+    await dlg.getByRole("textbox", { name: A.amt }).fill("12,5x");
+    await dlg.getByRole("button", { name: A.pay }).click();
+    await expect(dlg.getByRole("alert").first()).toContainText(A.bad);
+    await dlg.getByRole("textbox", { name: A.amt }).fill("25.50");
+    await dlg.getByRole("button", { name: A.pay }).click();
+    await expect(page.getByTestId("confirm-action")).toBeVisible();
+    await page.keyboard.press("Escape");
+    expect(await ledger()).toBe(0);
+    await dlg.getByRole("button", { name: A.pay }).click();
+    await page.getByTestId("confirm-action").click();
+    await expect.poll(ledger).toBe(1);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("tab", { name: A.reorder }).click();
+    await page.getByRole("button", { name: A.policy }).click();
+    const pol = page.getByRole("dialog");
+    const combo = pol.getByRole("combobox");
+    await combo.fill("Amo");
+    await expect(pol.getByRole("option").first()).toBeVisible();
+    await combo.press("ArrowDown"); await combo.press("Enter");
+    await expect(pol.getByRole("combobox")).toHaveCount(0); // replaced by the chosen medicine
+    await pol.getByRole("spinbutton", { name: A.min }).fill("30");
+    await pol.getByRole("button", { name: A.save, exact: true }).click();
+    await expect(pol.getByRole("alert")).toContainText(A.range);
+  });
+}

@@ -106,13 +106,17 @@ export class SupplierLinkService {
   }
 
   async status(orgId: string, poId: string) {
-    const po = await this.prisma.purchaseOrder.findFirst({ where: { id: poId, orgId }, select: { id: true, supplierStatus: true } });
+    const po = await this.prisma.purchaseOrder.findFirst({ where: { id: poId, orgId }, select: { id: true, supplierStatus: true, lines: { select: { id: true, drugId: true, qtyOrdered: true } } } });
     if (!po) throw notFound("Purchase order", poId);
+    // staff see a supplier's proposed quantities against the product names (the answer itself only carries line ids)
+    const drugs = await this.prisma.drug.findMany({ where: { id: { in: po.lines.map((l) => l.drugId) }, OR: [{ orgId }, { orgId: null }] }, select: { id: true, brandName: true, brandNameAr: true, strength: true } });
+    const dm = new Map(drugs.map((d) => [d.id, d]));
+    const lines = po.lines.map((l) => ({ id: l.id, qtyOrdered: l.qtyOrdered, brandName: dm.get(l.drugId)?.brandName ?? null, brandNameAr: dm.get(l.drugId)?.brandNameAr ?? null, strength: dm.get(l.drugId)?.strength ?? null }));
     const [links, responses] = await Promise.all([
       this.prisma.supplierOrderLink.findMany({ where: { orgId, purchaseOrderId: poId }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, status: true, expiresAt: true, createdAt: true, sentVia: true, revokedAt: true, revokeReason: true, replacedById: true, viewCount: true, firstViewedAt: true, lastViewedAt: true } }),
       this.prisma.supplierOrderResponse.findMany({ where: { orgId, purchaseOrderId: poId }, orderBy: { createdAt: "desc" }, take: 20 }),
     ]);
-    return { purchaseOrderId: poId, supplierStatus: po.supplierStatus, enabled: await this.enabled(orgId), links, responses: responses.map((r) => this.responseView(r, true)) };
+    return { purchaseOrderId: poId, supplierStatus: po.supplierStatus, enabled: await this.enabled(orgId), lines, links, responses: responses.map((r) => this.responseView(r, true)) };
   }
 
   /** The buyer approves or rejects a PROPOSE_CHANGES answer (po.approve). Approval applies the quantities and the date to the order. Same decision again = no-op. */

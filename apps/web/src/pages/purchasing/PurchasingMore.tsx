@@ -6,7 +6,7 @@ import { Plus, Wand2 } from "lucide-react";
 import { api, newKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction, useForm } from "@/lib/hooks";
-import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, Table, Td, type Tone } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, Table, Td, type Tone, ListState } from "@/components/ui";
 import { DrugPicker } from "@/components/pickers";
 import { StatCard } from "@/brand/ui-kit";
 import { drugName, fmtDate, fmtDateTime, fmtMoney, fmtNum } from "@/lib/format";
@@ -52,18 +52,20 @@ export function RfqTab({ suppliers }: { suppliers: Supplier[] }) {
   const list = useQuery({ queryKey: ["rfqs", branchId], queryFn: () => api<RfqRow[]>("/purchasing/rfqs", { query: { branchId } }), enabled: !!branchId });
   const [open, setOpen] = useState(false); const [sel, setSel] = useState<string | null>(null);
   const [f, , bind, reset] = useForm({ notes: "", dueAt: "" }); const [lines, setLines] = useState<Array<{ drug: Drug; qty: string; k: string }>>([]); const [sup, setSup] = useState<string[]>([]);
-  const create = useAction(() => api<{ id: string }>("/purchasing/rfqs", { body: { branchId, notes: f.notes || undefined, dueAt: f.dueAt ? new Date(f.dueAt).toISOString() : undefined, lines: lines.map((l) => ({ drugId: l.drug.id, qty: Number(l.qty) })), supplierIds: sup } }), ["rfqs"], { onDone: (r) => { reset(); setLines([]); setSup([]); setOpen(false); setSel(r.id); } });
+  const create = useAction(() => api<{ id: string }>("/purchasing/rfqs", { body: { branchId, notes: f.notes || undefined, dueAt: f.dueAt ? new Date(f.dueAt).toISOString() : undefined, lines: lines.map((l) => ({ drugId: l.drug.id, qty: Number(l.qty) })), supplierIds: sup } }), ["rfqs"], { onDone: (r) => { reset(); setLines([]); setSup([]); setTried(false); setOpen(false); setSel(r.id); } });
+  const [tried, setTried] = useState(false);
+  const rfqErr = !sup.length ? t("pur.rfqNeedSupplier") : !lines.length ? t("pur.rfqNeedLine") : lines.some((l) => !/^\d+$/.test(l.qty.trim()) || Number(l.qty) < 1) ? t("pur.rfqQtyInvalid") : undefined;
   const fromSug = useAction(() => api<{ id: string }>("/purchasing/rfqs/from-suggestions", { body: { branchId, supplierIds: sup.length ? sup : suppliers.slice(0, 3).map((s) => s.id) } }), ["rfqs"], { silent: true, onDone: (r) => { setSel(r.id); toast(t("common.saved")); } });
   return <Card title={t("pur.tabRfq")} actions={can("po.write") && <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => fromSug.mutate()} disabled={fromSug.isPending}><Wand2 aria-hidden className="size-4" />{t("pur.rfqFromSugg")}</Button><Button size="sm" onClick={() => setOpen(true)}><Plus aria-hidden className="size-4" />{t("pur.rfqNew")}</Button></div>}>
     <ErrorNote error={fromSug.error} />
-    <Table head={[t("pur.rfqNumber"), t("common.date"), t("pur.rfqLines"), t("pur.rfqQuoted"), t("common.status"), ""]} numeric={[2]} empty={!list.data?.length ? <Empty>{t("pur.rfqEmpty")}</Empty> : null}>
+    <Table head={[t("pur.rfqNumber"), t("common.date"), t("pur.rfqLines"), t("pur.rfqQuoted"), t("common.status"), ""]} numeric={[2]} empty={<ListState q={list} isEmpty={!list.data?.length} empty={<Empty>{t("pur.rfqEmpty")}</Empty>} />}>
       {list.data?.map((r) => <tr key={r.id}><Td className="font-mono text-xs">{r.number}</Td><Td>{fmtDate(r.createdAt)}</Td><Td className="kx-num text-end">{r.lineCount}</Td><Td>{r.quoted}/{r.invited}</Td><Td><Badge tone={RFQ_TONE[r.status] ?? "neutral"}>{t(`pur.rfqStatus.${r.status}`)}</Badge></Td><Td className="text-end"><Button size="sm" variant="outline" onClick={() => setSel(r.id)}>{t("common.open")}</Button></Td></tr>)}</Table>
-    <Modal open={open} onClose={() => setOpen(false)} title={t("pur.rfqNew")} wide><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
+    <Modal open={open} onClose={() => setOpen(false)} title={t("pur.rfqNew")} wide><form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!rfqErr) create.mutate(); }}>
       <div className="grid gap-3 sm:grid-cols-2"><Field label={t("pur.rfqNotes")}>{(id) => <Input id={id} {...bind("notes")} />}</Field><Field label={t("pur.rfqDue")}>{(id) => <Input id={id} type="date" {...bind("dueAt")} />}</Field></div>
       <fieldset className="rounded-xl border border-border p-3"><legend className="px-1 text-xs font-semibold text-muted-foreground">{t("pur.rfqSuppliers")}</legend><div className="flex flex-wrap gap-3">{suppliers.map((s) => <label key={s.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sup.includes(s.id)} onChange={(e) => setSup(e.target.checked ? [...sup, s.id] : sup.filter((x) => x !== s.id))} />{s.name}</label>)}</div></fieldset>
       <h3 className="text-sm font-semibold">{t("pur.rfqLines")}</h3><DrugPicker label={t("rx.addDrug")} onPick={(d) => setLines((x) => [...x, { drug: d, qty: "10", k: newKey() }])} />
-      {lines.map((l) => <div key={l.k} className="flex items-center gap-2"><span className="flex-1 text-sm">{drugName(l.drug)} <bdi className="text-muted-foreground">{l.drug.strength}</bdi></span><Input aria-label={t("inv.qty")} type="number" min={1} className="w-24" value={l.qty} onChange={(e) => setLines(lines.map((x) => x.k === l.k ? { ...x, qty: e.target.value } : x))} /><Button type="button" variant="ghost" size="sm" onClick={() => setLines(lines.filter((x) => x.k !== l.k))}>✕</Button></div>)}
-      <ErrorNote error={create.error} /><Button type="submit" disabled={create.isPending || !lines.length || !sup.length}>{t("common.save")}</Button></form></Modal>
+      {lines.map((l) => <div key={l.k} className="flex items-center gap-2"><span className="flex-1 text-sm">{drugName(l.drug)} <bdi className="text-muted-foreground">{l.drug.strength}</bdi></span><Input aria-label={t("inv.qty")} type="number" className="w-24" value={l.qty} onChange={(e) => setLines(lines.map((x) => x.k === l.k ? { ...x, qty: e.target.value } : x))} /><Button type="button" variant="ghost" size="sm" onClick={() => setLines(lines.filter((x) => x.k !== l.k))}>✕</Button></div>)}
+      {tried && rfqErr && <p role="alert" className="text-sm text-danger">{rfqErr}</p>}<ErrorNote error={create.error} /><Button type="submit" disabled={create.isPending}>{t("common.save")}</Button></form></Modal>
     <RfqModal id={sel} onClose={() => setSel(null)} /></Card>;
 }
 
@@ -71,7 +73,7 @@ export function Statement({ supplierId, onClose }: { supplierId: string | null; 
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ["statement", supplierId], queryFn: () => api<{ supplier: { name: string }; openingBalance: string; closingBalance: string; entries: Array<{ id: string; at: string; type: string; note: string | null; amount: string; balance: string }> }>(`/purchasing/suppliers/${supplierId}/statement`), enabled: !!supplierId });
   return <Modal open={!!supplierId} onClose={onClose} title={`${t("pur.statementTitle")}${q.data ? ` · ${q.data.supplier.name}` : ""}`} wide>
-    <Table dense numeric={[2, 3]} head={[t("common.date"), t("pur.entryType"), t("fin.expAmount"), t("cus.balance")]} empty={!q.data?.entries.length ? <Empty>{t("common.none")}</Empty> : null}>
+    <Table dense numeric={[2, 3]} head={[t("common.date"), t("pur.entryType"), t("fin.expAmount"), t("cus.balance")]} empty={<ListState q={q} isEmpty={!q.data?.entries.length} empty={<Empty>{t("common.none")}</Empty>} />}>
       {q.data?.entries.map((e) => <tr key={e.id}><Td>{fmtDateTime(e.at)}</Td><Td>{t(`ledger.${e.type}`)}{e.note ? ` · ${e.note}` : ""}</Td><Td className={`kx-num text-end ${Number(e.amount) < 0 ? "text-[hsl(var(--success))]" : ""}`}>{fmtMoney(e.amount)}</Td><Td className="kx-num text-end font-semibold">{fmtMoney(e.balance)}</Td></tr>)}</Table>
     {q.data && <p className="mt-3 flex justify-between text-sm"><span>{t("pur.opening")}: <b className="kx-num">{fmtMoney(q.data.openingBalance)}</b></span><span>{t("pur.closing")}: <b className="kx-num">{fmtMoney(q.data.closingBalance)}</b></span></p>}</Modal>;
 }
@@ -98,13 +100,13 @@ export function VarianceTab() {
   const q = useQuery({ queryKey: ["variance", branchId, min], queryFn: () => api<{ count: number; extraCostVsPo: string; items: Array<{ receiptLineId: string; receivedAt: string; brandName: string; brandNameAr: string | null; supplier: string | null; quantity: number; unitCost: string; poUnitCost: string | null; prevUnitCost: string | null; pctVsPo: number | null; pctVsPrev: number | null; extraCost: string | null }> }>("/purchasing/cost-variance", { query: { branchId, minPct: min, from } }), enabled: !!branchId });
   const pct = (v: number | null) => v == null ? "—" : <Badge tone={Math.abs(v) >= 10 ? "bad" : "warn"}>{v > 0 ? "+" : ""}{v}%</Badge>;
   return <Card><div className="mb-3 flex flex-wrap items-end gap-3"><Field label={t("pur.varianceMin")}>{(id) => <Input id={id} type="number" min={0} className="w-28" value={min} onChange={(e) => setMin(e.target.value)} />}</Field><StatCard label={t("pur.varExtra")} value={fmtMoney(q.data?.extraCostVsPo ?? 0)} tone="warn" className="min-w-48" /></div>
-    <Table dense numeric={[3, 4, 5]} head={[t("common.date"), t("common.product"), t("sup.suppliers"), t("pur.varPo"), t("pur.varPrev"), t("pur.varExtra")]} hideOnPhone={[2]} empty={!q.data?.items.length ? <Empty>{t("pur.varEmpty")}</Empty> : null}>
+    <Table dense numeric={[3, 4, 5]} head={[t("common.date"), t("common.product"), t("sup.suppliers"), t("pur.varPo"), t("pur.varPrev"), t("pur.varExtra")]} hideOnPhone={[2]} empty={<ListState q={q} isEmpty={!q.data?.items.length} empty={<Empty>{t("pur.varEmpty")}</Empty>} />}>
       {q.data?.items.map((r) => <tr key={r.receiptLineId}><Td>{fmtDate(r.receivedAt)}</Td><Td className="font-medium">{drugName(r)}</Td><Td>{r.supplier ?? "—"}</Td><Td className="kx-num text-end">{fmtMoney(r.unitCost)} <span className="text-xs text-muted-foreground">/ {r.poUnitCost ? fmtMoney(r.poUnitCost) : "—"}</span> {pct(r.pctVsPo)}</Td><Td className="kx-num text-end">{pct(r.pctVsPrev)}</Td><Td className="kx-num text-end">{r.extraCost ? fmtMoney(r.extraCost) : "—"}</Td><Td /></tr>)}</Table></Card>;
 }
 
 export function SupplierReturnsTab() {
   const { t } = useTranslation(); const { branchId } = useAuth();
   const q = useQuery({ queryKey: ["supplier-returns", branchId], queryFn: () => api<Array<{ id: string; createdAt: string; supplierName: string | null; brandName: string | null; brandNameAr: string | null; lotNumber: string | null; quantity: number; creditAmount: string; reason: string }>>("/purchasing/supplier-returns", { query: { branchId } }), enabled: !!branchId });
-  return <Card><Table dense numeric={[3, 4]} head={[t("common.date"), t("sup.suppliers"), t("common.product"), t("inv.qty"), t("pur.credit"), t("common.reason")]} empty={!q.data?.length ? <Empty>{t("pur.returnsEmpty")}</Empty> : null}>
+  return <Card><Table dense numeric={[3, 4]} head={[t("common.date"), t("sup.suppliers"), t("common.product"), t("inv.qty"), t("pur.credit"), t("common.reason")]} empty={<ListState q={q} isEmpty={!q.data?.length} empty={<Empty>{t("pur.returnsEmpty")}</Empty>} />}>
     {q.data?.map((r) => <tr key={r.id}><Td>{fmtDate(r.createdAt)}</Td><Td>{r.supplierName}</Td><Td className="font-medium">{drugName({ brandName: r.brandName ?? "", brandNameAr: r.brandNameAr })} <span className="font-mono text-xs text-muted-foreground">{r.lotNumber}</span></Td><Td className="kx-num text-end">{fmtNum(r.quantity)}</Td><Td className="kx-num text-end">{fmtMoney(r.creditAmount)}</Td><Td>{r.reason}</Td></tr>)}</Table></Card>;
 }

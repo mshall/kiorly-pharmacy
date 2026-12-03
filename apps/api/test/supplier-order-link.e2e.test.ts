@@ -150,6 +150,8 @@ describe("Supplier order link: signed, expiring, single-use, read-only, business
     const st = await t.http.get(`/api/v1/purchase-orders/${poId}/supplier-link`).set(owner());
     assert.equal(st.status, 200); assert.ok(st.body.links.every((l: { status: string }) => l.status === "REVOKED"));
     assert.ok(!JSON.stringify(st.body).match(/sl1[A-Za-z0-9_-]{65}/), "the status view never shows a token");
+    // staff read the supplier's proposal against product names, not line ids
+    assert.equal(st.body.lines.length, 2); assert.ok(st.body.lines.every((l: { id: string; brandName: string | null; qtyOrdered: number }) => l.id && l.brandName && l.qtyOrdered > 0));
   });
 
   it("propose changes: waits for approval; approval (po.approve) applies quantities, date and total once; rejection keeps the order; a proposal below what was received is refused", async () => {
