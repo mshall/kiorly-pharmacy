@@ -7,7 +7,8 @@ import { CustomerPicker } from "@/components/pickers";
 import { CashModal, ExchangeModal, HeldModal, XReportModal, type HeldCartRow } from "@/pages/pos/PosExtras";
 import { api, ApiError, newKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { Badge, Button, Empty, ErrorNote, Field, Input, Modal, Select, Table, Td, cn, errorMessage } from "@/components/ui";
+import { Badge, Button, Empty, ErrorNote, Field, Input, ListState, Modal, Select, Table, Td, cn, errorMessage, parseAmount } from "@/components/ui";
+import { useConfirm } from "@/components/confirm";
 import { useOnline } from "@/components/Layout";
 import { drugName, fmtDateTime, fmtMoney } from "@/lib/format";
 import { listQueue, loadCatalogue, queueSale, removeQueued, saveCatalogue, searchOffline, type OfflineItem, type QueuedSale } from "@/lib/offline";
@@ -56,6 +57,7 @@ export function Pos() {
     const code = q.trim(); if (!code) return;
     const hit = items.find((i) => i.gtin === code || i.gtin === code.padStart(14, "0") || i.gtin === code.replace(/^0+/, ""));
     if (hit) { add(hit); setQ(""); return; }
+    if (!online && /^\d{6,14}$/.test(code)) { toast(t("pos.notFoundOffline"), "err"); return; }
     if (online && /^\d{6,14}$/.test(code)) {
       const r = await api<{ found: boolean; requiresPrescription?: boolean }>("/pos/lookup", { query: { code, branchId } }).catch(() => null);
       if (r?.found && r.requiresPrescription) { toast(t("pos.rxRequired"), "err"); setQ(""); return; }
@@ -73,6 +75,7 @@ export function Pos() {
 
   // --- sale
   const [pays, setPays] = useState<Pay[]>([]); const [customerId, setCustomerId] = useState(""); const [amount, setAmount] = useState(""); const [method, setMethod] = useState<string>("CASH");
+  const [payErr, setPayErr] = useState<{ amount?: string; customer?: string }>({});
   const customers = useQuery({ queryKey: ["customers"], queryFn: () => api<Customer[]>("/pos/customers"), enabled: pay && can("customer.credit") && online });
   const paid = pays.reduce((a, p) => a + Number(p.amount), 0);
   const due = Math.max(total - paid, 0);
@@ -98,8 +101,21 @@ export function Pos() {
     onError: (e, vars) => { if (e instanceof ApiError && e.code === "INSUFFICIENT_STOCK") setApproval({ retry: () => undefined }); void vars; },
   });
   const [saleKey, setSaleKey] = useState(newKey());
-  const startPay = () => { setPays([]); setAmount(""); setMethod("CASH"); setSaleKey(newKey()); setPay(true); };
-  const addPay = () => { const a = amount || due.toFixed(2); if (Number(a) <= 0) return; setPays([...pays, { method, amount: Number(a).toFixed(2) }]); setAmount(""); };
+  const startPay = () => { setPays([]); setAmount(""); setMethod("CASH"); setPayErr({}); setSaleKey(newKey()); setPay(true); };
+  // validate next to the field: a typed amount must be a real money value; store credit needs an account and must fit its available credit
+  const addPay = () => {
+    const a = amount.trim() ? parseAmount(amount) : due > 0 ? Number(due.toFixed(2)) : null;
+    const err: { amount?: string; customer?: string } = {};
+    if (a === null) err.amount = t("pos.amountInvalid");
+    if (method === "CUSTOMER_CREDIT" && online && can("customer.credit")) {
+      const acct = customers.data?.find((c) => c.id === (customerId || cust?.customerAccount?.id));
+      if (!acct) err.customer = t("pos.creditCustomerRequired");
+      else if (a !== null && a > Number(acct.available)) err.amount = t("pos.creditOverLimit", { available: fmtMoney(acct.available) });
+    }
+    setPayErr(err);
+    if (err.amount || err.customer || a === null) return;
+    setPays([...pays, { method, amount: a.toFixed(2) }]); setAmount("");
+  };
 
   // --- sync
   const sync = useMutation({
@@ -114,7 +130,7 @@ export function Pos() {
   useEffect(() => { if (online && (queueQ.data?.length ?? 0) > 0 && !sync.isPending) sync.mutate(); /* auto-sync when connectivity returns */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online]);
 
-  const needShift = online && !shift && !shiftQ.isLoading;
+  const needShift = online && !shift && !shiftQ.isLoading && !shiftQ.isError;
   const itemCount = cart.reduce((a, l) => a + l.qty, 0);
   const queuedCount = queueQ.data?.length ?? 0;
   // keyboard-first till: "/" or F2 focuses scan, F9 (or Ctrl+Enter) opens payment, Esc clears the scan field
@@ -147,6 +163,7 @@ export function Pos() {
         </div>
       </div>
       <ErrorNote error={sync.error} />
+      {online && shiftQ.isError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[hsl(var(--danger-text)/0.3)] bg-[hsl(var(--danger-text)/0.08)] p-3 text-sm text-[hsl(var(--danger-text))]"><span>{t("pos.shiftLoadFailed")} {errorMessage(shiftQ.error, t as never)}</span><Button size="sm" variant="outline" onClick={() => void shiftQ.refetch()}>{t("common.retry")}</Button></div>}
       {needShift && <p role="alert" className="rounded-lg border border-[hsl(var(--warning)/0.4)] bg-[hsl(var(--warning)/0.14)] p-3 text-sm">{t("pos.needShift")}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-3">
@@ -209,16 +226,16 @@ export function Pos() {
             <div className="rounded-xl bg-muted p-4"><div className="text-xs font-medium text-muted-foreground">{t("pos.total")}</div><div className="mt-1 text-3xl font-bold tabular-nums">{fmtMoney(total)}</div></div>
             <div className={cn("rounded-xl p-4", due > 0 ? "bg-(--kx-coral-50) ring-1 ring-inset ring-(--kx-coral-200) dark:bg-[hsl(var(--warning)/0.14)] dark:ring-0" : "bg-[hsl(var(--success)/0.14)]")} aria-live="polite"><div className="text-xs font-medium text-muted-foreground">{due > 0 ? t("pos.due") : t("pos.change")}</div><div className="mt-1 text-3xl font-bold tabular-nums">{fmtMoney(due > 0 ? due : paid - total)}</div></div>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={t("pos.method")}>{METHODS.filter((m) => m !== "LOYALTY_POINTS" || (!!cust && cust.loyaltyPoints > 0 && online)).map((m) => <Button key={m} size="lg" className="min-h-14" variant={method === m ? "primary" : "outline"} aria-pressed={method === m} disabled={!online && !["CASH", "CUSTOMER_CREDIT"].includes(m)} onClick={() => setMethod(m)}>{t(`method.${m}`)}</Button>)}</div>
-          {method === "CUSTOMER_CREDIT" && <Field label={t("pos.customer")}>{(id) => <Select id={id} value={customerId} onChange={(e) => setCustomerId(e.target.value)}><option value="">—</option>{customers.data?.map((c) => <option key={c.id} value={c.id}>{c.displayName} ({t("pos.creditAvailable")}: {fmtMoney(c.available)})</option>)}</Select>}</Field>}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={t("pos.method")}>{METHODS.filter((m) => m !== "LOYALTY_POINTS" || (!!cust && cust.loyaltyPoints > 0 && online)).map((m) => <Button key={m} size="lg" className="min-h-14" variant={method === m ? "primary" : "outline"} aria-pressed={method === m} disabled={!online && !["CASH", "CUSTOMER_CREDIT"].includes(m)} onClick={() => { setMethod(m); setPayErr({}); }}>{t(`method.${m}`)}</Button>)}</div>
+          {method === "CUSTOMER_CREDIT" && <Field label={t("pos.customer")} error={payErr.customer}>{(id) => <Select id={id} value={customerId} aria-invalid={!!payErr.customer} onChange={(e) => { setCustomerId(e.target.value); setPayErr((x) => ({ ...x, customer: undefined })); }}><option value="">—</option>{customers.data?.map((c) => <option key={c.id} value={c.id}>{c.displayName} ({t("pos.creditAvailable")}: {fmtMoney(c.available)})</option>)}</Select>}</Field>}
           <div className="space-y-2">
-            <div className="flex items-end gap-2">
-              <Field label={t("pos.amount")} className="min-w-0 flex-1">{(id) => <Input id={id} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPay(); } }} placeholder={due.toFixed(2)} className="min-h-14 text-xl tabular-nums" />}</Field>
-              <Button size="lg" className="min-h-14 shrink-0" onClick={addPay}>{t("pos.addPayment")}</Button>
+            <div className="flex items-start gap-2">
+              <Field label={t("pos.amount")} className="min-w-0 flex-1" error={payErr.amount}>{(id) => <Input id={id} inputMode="decimal" aria-invalid={!!payErr.amount} value={amount} onChange={(e) => { setAmount(e.target.value); setPayErr((x) => ({ ...x, amount: undefined })); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPay(); } }} placeholder={due.toFixed(2)} className="min-h-14 text-xl tabular-nums" />}</Field>
+              <Button size="lg" className="mt-7 min-h-14 shrink-0" onClick={addPay}>{t("pos.addPayment")}</Button>
             </div>
             {method === "CASH" && <div className="grid grid-cols-4 gap-2"><Button size="lg" variant="secondary" className="px-2" onClick={() => setAmount(due.toFixed(2))}>{t("pos.exact")}</Button>{[50, 100, 200].map((n) => <Button key={n} size="lg" variant="outline" className="tabular-nums" onClick={() => setAmount(String(n))}>{n}</Button>)}</div>}
           </div>
-          {pays.length > 0 && <ul className="space-y-1">{pays.map((p, i) => <li key={i} className="flex items-center justify-between rounded-lg bg-secondary px-3 py-2 text-sm"><span>{t(`method.${p.method}`)}</span><span className="flex items-center gap-2 font-semibold tabular-nums">{fmtMoney(p.amount)}<Button size="sm" variant="ghost" aria-label={t("common.remove")} onClick={() => setPays(pays.filter((_, k) => k !== i))}><X aria-hidden="true" className="size-4" /></Button></span></li>)}</ul>}
+          {pays.length > 0 && <ul className="space-y-1" aria-label={t("pos.paymentsList")}>{pays.map((p, i) => <li key={i} className="flex items-center justify-between rounded-lg bg-secondary px-3 py-2 text-sm"><span>{t(`method.${p.method}`)}</span><span className="flex items-center gap-2 font-semibold tabular-nums">{fmtMoney(p.amount)}<Button size="sm" variant="ghost" aria-label={t("common.remove")} onClick={() => setPays(pays.filter((_, k) => k !== i))}><X aria-hidden="true" className="size-4" /></Button></span></li>)}</ul>}
           {checkout.error && !approval && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-danger">{errorMessage(checkout.error, t as never)}</p>}
           <Button size="lg" className="w-full" disabled={due > 0 || checkout.isPending || !pays.length} onClick={() => checkout.mutate({ key: saleKey })}>{t("pos.complete")}</Button>
         </div>
@@ -326,7 +343,7 @@ function HistoryModal({ open, onClose, shiftId, onExchange }: { open: boolean; o
   return (
     <Modal open={open} onClose={onClose} title={t("pos.sales")} wide>
       <ErrorNote error={act.error} />
-      <Table head={[t("pos.receiptNo"), t("common.date"), t("pos.total"), t("common.status"), ""]} empty={!res.data?.items.length ? <Empty>{t("common.none")}</Empty> : null}>
+      <Table head={[t("pos.receiptNo"), t("common.date"), t("pos.total"), t("common.status"), ""]} empty={<ListState q={res} isEmpty={!res.data?.items.length} empty={<Empty>{t("common.none")}</Empty>} />}>
         {res.data?.items.map((s) => <tr key={s.id}><Td className="font-mono text-xs">{s.receiptNo}</Td><Td>{new Date(s.soldAt).toLocaleTimeString()}</Td><Td>{fmtMoney(s.total)}</Td><Td><Badge tone={s.status === "COMPLETED" ? "good" : "warn"}>{t(`saleStatus.${s.status}`)}</Badge></Td>
           <Td><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => void printHtml(`/pos/sales/${s.id}/receipt.html`, { lang: document.documentElement.lang })}>{t("pos.printReceipt")}</Button>
             {s.status === "COMPLETED" && can("pos.sell") && <><Button size="sm" variant="outline" onClick={() => setAppr({ sale: s, kind: "return" })}>{t("pos.return")}</Button><Button size="sm" variant="outline" onClick={() => onExchange(s)}>{t("pos.exchange")}</Button><Button size="sm" variant="danger" onClick={() => setAppr({ sale: s, kind: "void" })}>{t("pos.void")}</Button></>}</div></Td></tr>)}
@@ -342,13 +359,14 @@ function ConflictsModal({ open, onClose }: { open: boolean; onClose: () => void 
   const qc = useQueryClient(); const toast = useToast();
   const res = useQuery({ queryKey: ["conflicts"], queryFn: () => api<Conflict[]>("/pos/sync/conflicts"), enabled: open });
   const [force, setForce] = useState<Conflict | null>(null);
+  const confirm = useConfirm();
   const resolve = useMutation({ mutationFn: (v: { id: string; action: "FORCE" | "DISCARD"; approval?: { email: string; password: string } }) => api(`/pos/sync/conflicts/${v.id}/resolve`, { body: { action: v.action, approval: v.approval } }), onSuccess: () => { toast(t("common.saved")); setForce(null); void qc.invalidateQueries({ queryKey: ["conflicts"] }); void qc.invalidateQueries({ queryKey: ["dashboard"] }); } });
   return (
     <Modal open={open} onClose={onClose} title={t("pos.conflicts")} wide>
       <p className="mb-3 text-sm text-muted-foreground">{t("pos.conflictsHelp")}</p>
       <ErrorNote error={resolve.error} />
-      <Table head={[t("common.date"), t("common.reason"), ""]} empty={!res.data?.length ? <Empty>{t("common.none")}</Empty> : null}>
-        {res.data?.map((c) => <tr key={c.id}><Td>{new Date(c.createdAt).toLocaleString()}</Td><Td className="text-xs">{c.reason}</Td><Td><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => resolve.mutate({ id: c.id, action: "DISCARD" })}>{t("pos.discard")}</Button><Button size="sm" onClick={() => setForce(c)}>{t("pos.forceApply")}</Button></div></Td></tr>)}
+      <Table head={[t("common.date"), t("common.reason"), ""]} empty={<ListState q={res} isEmpty={!res.data?.length} empty={<Empty>{t("common.none")}</Empty>} />}>
+        {res.data?.map((c) => <tr key={c.id}><Td>{new Date(c.createdAt).toLocaleString()}</Td><Td className="text-xs">{c.reason}</Td><Td><div className="flex gap-1"><Button size="sm" variant="outline" disabled={resolve.isPending} onClick={() => void confirm({ title: t("confirm.conflictDiscard.title"), body: t("confirm.conflictDiscard.body"), confirmLabel: t("confirm.conflictDiscard.action") }).then((ok) => ok && resolve.mutate({ id: c.id, action: "DISCARD" }))}>{t("pos.discard")}</Button><Button size="sm" onClick={() => setForce(c)}>{t("pos.forceApply")}</Button></div></Td></tr>)}
       </Table>
       {force && <ApprovalModal onClose={() => setForce(null)} message={t("pos.negativeStock")} onApprove={(a) => resolve.mutate({ id: force.id, action: "FORCE", approval: a })} />}
     </Modal>

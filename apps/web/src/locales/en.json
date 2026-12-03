@@ -44,7 +44,9 @@
     "total": "{{count}} total",
     "type": "Type",
     "keep": "Keep",
-    "irreversible": "This cannot be undone."
+    "irreversible": "This cannot be undone.",
+    "retry": "Try again",
+    "loading": "Loading"
   },
   "nav": {
     "main": "Main navigation",
@@ -971,7 +973,13 @@
     "printThermal": "Print receipt (80 mm)",
     "openingFloatShort": "Opening float",
     "cashInOut": "Cash in / out",
-    "sold": "Sold"
+    "sold": "Sold",
+    "amountInvalid": "Enter an amount above 0, with up to two decimals (for example 25.50).",
+    "creditCustomerRequired": "Choose the customer account to charge.",
+    "creditOverLimit": "This is more than the customer's available credit ({{available}}).",
+    "notFoundOffline": "No item with this barcode in the offline catalogue.",
+    "shiftLoadFailed": "Could not check whether a shift is open.",
+    "paymentsList": "Payments added"
   },
   "method": {
     "CASH": "Cash",
@@ -2737,6 +2745,11 @@
     "merge": {
       "title": "Merge these customers?",
       "action": "Merge"
+    },
+    "conflictDiscard": {
+      "title": "Discard this offline sale?",
+      "body": "The sale recorded offline will not be applied: no stock moves and no money is recorded for it. Use this only when the sale did not really happen.",
+      "action": "Discard sale"
     }
   }
 }

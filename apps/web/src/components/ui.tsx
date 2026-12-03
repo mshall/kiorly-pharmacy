@@ -210,3 +210,22 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
     </button>
   );
 }
+
+/**
+ * Loading / error / empty slot for a list or table driven by one query: a skeleton while it loads (no "nothing here" flash),
+ * the error with a retry button when it fails, and the empty message only when it really came back empty.
+ */
+export function ListState({ q, empty, isEmpty }: { q: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown }; empty: ReactNode; isEmpty: boolean }) {
+  const { t } = useTranslation();
+  if (q.isLoading) return <div aria-busy="true" aria-label={t("common.loading")} className="space-y-2 p-3">{[0, 1, 2].map((i) => <div key={i} className="h-9 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />)}</div>;
+  if (q.isError) return <div className="space-y-2 p-3"><ErrorNote error={q.error} /><Button size="sm" variant="outline" onClick={() => void q.refetch()}>{t("common.retry")}</Button></div>;
+  return isEmpty ? <>{empty}</> : null;
+}
+
+/** Parse a money amount typed by staff: digits with up to two decimals, > 0. Returns null when it is not one. */
+export function parseAmount(v: string): number | null {
+  const s = v.trim().replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace("٫", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const n = Number(s);
+  return n > 0 ? n : null;
+}
