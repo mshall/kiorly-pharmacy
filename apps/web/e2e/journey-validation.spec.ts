@@ -183,3 +183,56 @@ for (const lang of ["en", "ar"] as const) {
     await expect(pol.getByRole("alert")).toContainText(A.range);
   });
 }
+
+for (const lang of ["en", "ar"] as const) {
+  test(`returns: choose the line and quantity, give a reason, confirm; credit: receive a payment (${lang})`, async ({ page, request }) => {
+    await ensureShift(request);
+    const token = await apiLogin(request, demo.owner); const h = { Authorization: `Bearer ${token}` };
+    const me = await (await request.get(`${API}/api/v1/auth/me`, { headers: h })).json() as { branches: Array<{ id: string; code: string }> };
+    const branchId = me.branches.find((b) => b.code === "MAIN")!.id;
+    const bundle = await (await request.get(`${API}/api/v1/pos/offline-bundle`, { params: { branchId }, headers: h })).json() as { items: Array<{ id: string; available: number; rxOnly?: boolean; controlledSchedule?: string; coldChain?: boolean }> };
+    const item = bundle.items.find((i) => i.available >= 5 && !i.rxOnly && (i.controlledSchedule ?? "NONE") === "NONE" && !i.coldChain)!;
+    expect(item).toBeTruthy();
+    // a credit customer with a 2-unit credit sale
+    const cust = await (await request.post(`${API}/api/v1/customers`, { headers: h, data: { displayName: `Journey Credit ${lang} ${Date.now().toString(36)}`, phone: `0100${Math.floor(1e6 + Math.random() * 8e6)}` } })).json() as { id: string; displayName: string };
+    await request.post(`${API}/api/v1/customers/${cust.id}/credit-account`, { headers: h, data: { creditLimit: "5000.00" } });
+    const prof = await (await request.get(`${API}/api/v1/customers/${cust.id}`, { headers: h })).json() as { customerAccount: { id: string } };
+    const quote = await (await request.post(`${API}/api/v1/pos/cart/quote`, { headers: h, data: { branchId, lines: [{ drugId: item.id, quantity: 2 }] } })).json() as { total: string };
+    const sale = await (await request.post(`${API}/api/v1/pos/sales`, { headers: h, data: { branchId, idempotencyKey: `jv-${Date.now()}-${lang}`, lines: [{ drugId: item.id, quantity: 2 }], payments: [{ method: "CUSTOMER_CREDIT", amount: quote.total }], customerAccountId: prof.customerAccount.id, patientId: cust.id } })).json() as { sale: { id: string; receiptNo: string; status: string } };
+    expect(sale.sale.status).toBe("COMPLETED");
+    const saleStatus = async () => ((await (await request.get(`${API}/api/v1/pos/sales/${sale.sale.id}`, { headers: h })).json()) as { status: string }).status;
+
+    const L = lang === "ar" ? { sales: "المبيعات", ret: "مرتجع", need: "صنفًا واحدًا", refund: /^استرداد/, account: "الآجل والموافقة", payAmt: "المبلغ المستلم", recv: "استلام دفعة", over: "أكبر من المستحق" }
+      : { sales: "Sales", ret: "Return", need: "at least one item", refund: /^Refund /, account: "Credit & consent", payAmt: "Amount received", recv: "Receive payment", over: "more than the customer owes" };
+    await login(page, demo.owner, lang);
+    await page.goto("/pos");
+    await page.getByRole("button", { name: L.sales, exact: true }).click();
+    const hist = page.getByRole("dialog");
+    await hist.getByRole("row").filter({ hasText: sale.sale.receiptNo }).getByRole("button", { name: L.ret, exact: true }).click();
+    const ret = page.getByRole("dialog").filter({ hasText: sale.sale.receiptNo }).last();
+    await ret.getByRole("button", { name: L.refund }).click();
+    await expect(ret.getByRole("alert")).toContainText(L.need);
+    await ret.getByRole("spinbutton").first().fill("1");
+    await ret.getByRole("button", { name: L.refund }).click();
+    await expect(page.getByTestId("confirm-action")).toBeVisible();
+    await page.getByTestId("confirm-action").click();
+    await expect.poll(saleStatus).toBe("PARTIALLY_RETURNED");
+    await page.keyboard.press("Escape");
+
+    // credit: what remains owed can be received, never more
+    await page.goto("/customers");
+    await page.getByRole("searchbox").fill(cust.displayName);
+    await page.getByRole("row").filter({ hasText: cust.displayName }).click();
+    await page.getByRole("tab", { name: L.account }).click();
+    const cd = page.getByRole("dialog");
+    await cd.getByRole("textbox", { name: L.payAmt }).fill("999999");
+    await cd.getByRole("button", { name: L.recv }).click();
+    await expect(cd.getByRole("alert").first()).toContainText(L.over);
+    const owed = async () => Number(((await (await request.get(`${API}/api/v1/customers/${cust.id}`, { headers: h })).json()) as { customerAccount: { balance: string } }).customerAccount.balance);
+    const before = await owed(); expect(before).toBeGreaterThan(0);
+    await cd.getByRole("textbox", { name: L.payAmt }).fill("1.00");
+    await cd.getByRole("button", { name: L.recv }).click();
+    await page.getByTestId("confirm-action").click();
+    await expect.poll(owed).toBeCloseTo(before - 1, 2);
+  });
+}

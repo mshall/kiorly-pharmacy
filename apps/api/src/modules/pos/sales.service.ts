@@ -301,7 +301,7 @@ export class SalesService {
   async getSale(orgId: string, id: string) {
     const sale = await this.prisma.sale.findFirst({ where: { id, orgId }, include: { lines: { include: { lot: { select: { lotNumber: true, expiryDate: true } } } }, payments: true, returns: true } });
     if (!sale) throw notFound("Sale", id);
-    const drugs = await this.prisma.drug.findMany({ where: { id: { in: sale.lines.map((l) => l.drugId) } }, select: { id: true, brandName: true, brandNameAr: true, strength: true } });
+    const drugs = await this.prisma.drug.findMany({ where: { id: { in: sale.lines.map((l) => l.drugId) } }, select: { id: true, brandName: true, brandNameAr: true, strength: true, rxOnly: true, controlledSchedule: true, coldChain: true } }); // the flags let the till show which lines cannot go back to stock before a return is tried
     const dm = new Map(drugs.map((d) => [d.id, d]));
     return { ...sale, lines: sale.lines.map((l) => ({ ...l, drug: dm.get(l.drugId) })) };
   }

@@ -1002,7 +1002,42 @@
     "creditOverLimit": "This is more than the customer's available credit ({{available}}).",
     "notFoundOffline": "No item with this barcode in the offline catalogue.",
     "shiftLoadFailed": "Could not check whether a shift is open.",
-    "paymentsList": "Payments added"
+    "paymentsList": "Payments added",
+    "ret": {
+      "title": "Return items",
+      "sold": "Sold",
+      "returnable": "Can return",
+      "qty": "Return",
+      "all": "Return everything that can go back",
+      "notRestockable": "Prescription-only, controlled or cold-chain: cannot go back to stock. Use a manager adjustment.",
+      "reason": "Reason",
+      "reasons": {
+        "changedMind": "Customer changed their mind",
+        "wrongItem": "Wrong item given",
+        "damaged": "Damaged or faulty",
+        "other": "Other"
+      },
+      "note": "Details",
+      "noteHint": "Required for \"Other\" (3 characters or more).",
+      "method": "Refund by",
+      "total": "Refund",
+      "submit": "Refund {{amount}}",
+      "needLine": "Choose at least one item and how many to return.",
+      "qtyInvalid": "Use a whole number from 0 to {{max}}.",
+      "needReason": "Describe the reason (3 characters or more).",
+      "done": "Refunded {{amount}}",
+      "nothing": "Nothing on this sale can be returned any more."
+    },
+    "confirmRefund": {
+      "title": "Refund {{amount}} by {{method}}?",
+      "body": "The items go back to stock in the lot they were sold from, and the refund is recorded on this shift.",
+      "action": "Refund"
+    },
+    "confirmVoid": {
+      "title": "Void sale {{receipt}}?",
+      "body": "The whole sale is cancelled: every item goes back to stock and the payment is reversed on this shift. This cannot be undone.",
+      "action": "Void sale"
+    }
   },
   "method": {
     "CASH": "Cash",
@@ -1781,7 +1816,15 @@
         "nidLast4": "National ID (last 4)"
       },
       "never": "Matching never links or merges by itself: you choose."
-    }
+    },
+    "receivePay": "Receive payment",
+    "payAmount": "Amount received",
+    "payHint": "Up to the balance of {{balance}}.",
+    "payOver": "This is more than the customer owes ({{balance}}).",
+    "payDone": "Payment of {{amount}} recorded",
+    "limitInvalid": "Enter a credit limit of 0 or more, with up to two decimals.",
+    "limitBelow": "The customer already owes {{balance}}; a lower limit stops new credit sales until they pay.",
+    "nothingOwed": "Nothing is owed on this account."
   },
   "ctl": {
     "title": "Controlled-substance register",
@@ -2814,6 +2857,11 @@
     "supplierPay": {
       "title": "Record a payment of {{amount}} to {{name}}?",
       "body": "This records money already paid to the supplier and lowers what you owe. It does not send any money.",
+      "action": "Record payment"
+    },
+    "creditPay": {
+      "title": "Record {{amount}} received from {{name}}?",
+      "body": "The balance goes down by this amount and the payment is recorded on this branch. Only record money you have actually received.",
       "action": "Record payment"
     }
   },

@@ -9,7 +9,8 @@ import { useAction, useForm } from "@/lib/hooks";
 import { PossibleExistingCustomers } from "@/components/possible-existing-customers";
 import { PassportScanPanel } from "@/components/passport-scan-panel";
 import { draftToForm } from "@/lib/kiorex-passport-scan";
-import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, SearchInput, Segmented, Select, Table, Tabs, Td, Textarea } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, SearchInput, Segmented, Select, Table, Tabs, Td, Textarea, parseAmount } from "@/components/ui";
+import { useToast } from "@/lib/toast";
 import { StatCard, TableSkeleton } from "@/brand/ui-kit";
 import { drugName, fmtDate, fmtDateTime, fmtMoney, fmtNum } from "@/lib/format";
 import type { Customer, CustomerProfile, Page } from "@/lib/types";
@@ -77,7 +78,11 @@ function Profile({ id, onClose }: { id: string | null; onClose: () => void }) {
   const [pf, , pb, preset] = useForm({ points: "", note: "" });
   const adjust = useAction(() => api(`/customers/${id}/loyalty/adjust`, { body: { points: Number(pf.points), note: pf.note } }), ["customer", "customers"], { onDone: () => preset() });
   const [limit, setLimit] = useState("");
-  const credit = useAction(() => api(`/customers/${id}/credit-account`, { body: { creditLimit: limit } }), ["customer", "customers"]);
+  const credit = useAction(() => api(`/customers/${id}/credit-account`, { body: { creditLimit: Number(limit.trim()).toFixed(2) } }), ["customer", "customers"], { onDone: () => setLimitTried(false) });
+  // a customer settling their credit balance: amount checked against what is owed, confirmed, one key per attempt (a retry never posts twice)
+  const { branchId } = useAuth(); const toast = useToast(); const [limitTried, setLimitTried] = useState(false);
+  const [payAmt, setPayAmt] = useState(""); const [payTried, setPayTried] = useState(false); const [payKey, setPayKey] = useState(() => crypto.randomUUID());
+  const custPay = useAction((amount: string) => api(`/pos/customers/${p.data?.customerAccount?.id}/payments`, { body: { amount, branchId: branchId ?? undefined, idempotencyKey: payKey } }), ["customer", "customers", "receivables"], { silent: true, onDone: () => { toast(t("cus.payDone", { amount: fmtMoney(parseAmount(payAmt) ?? 0) })); setPayAmt(""); setPayTried(false); setPayKey(crypto.randomUUID()); } });
   const consent = useAction((b: { dataProcessing: boolean; marketing: boolean }) => api(`/customers/${id}/consent`, { method: "PUT", body: b }), ["customer"]);
   const active = useAction((v: boolean) => api(`/customers/${id}`, { method: "PATCH", body: { active: v } }), ["customer", "customers"]);
   const d = p.data;
@@ -118,7 +123,12 @@ function Profile({ id, onClose }: { id: string | null; onClose: () => void }) {
         </div>}
         {tab === "account" && <div className="grid gap-5 md:grid-cols-2">
           <Card title={t("cus.credit")}>{d.customerAccount ? <div className="grid grid-cols-3 gap-3 text-sm"><div><div className="text-muted-foreground">{t("cus.creditLimit")}</div><div className="kx-num font-semibold">{fmtMoney(d.customerAccount.creditLimit)}</div></div><div><div className="text-muted-foreground">{t("cus.balance")}</div><div className="kx-num font-semibold">{fmtMoney(d.customerAccount.balance)}</div></div><div><div className="text-muted-foreground">{t("cus.available")}</div><div className="kx-num font-semibold">{fmtMoney(d.customerAccount.available)}</div></div></div> : <p className="text-sm text-muted-foreground">{t("cus.noCredit")}</p>}
-            {can("customer.credit") && can("pos.refund_approve") && <form className="mt-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); credit.mutate(); }}><Field label={t("cus.creditLimit")}>{(i) => <Input id={i} inputMode="decimal" required pattern="[0-9]+(\.[0-9]{1,2})?" value={limit} onChange={(e) => setLimit(e.target.value)} className="w-32" />}</Field><Button type="submit" size="sm">{t("cus.openCredit")}</Button></form>}</Card>
+            {d.customerAccount && can("customer.credit") && (() => { const bal = Number(d.customerAccount.balance); const amt = parseAmount(payAmt); const perr = amt === null ? t("pos.amountInvalid") : amt > bal ? t("cus.payOver", { balance: fmtMoney(bal) }) : undefined;
+              return bal > 0 ? <form className="mt-4 flex flex-wrap items-start gap-2 border-t border-border pt-4" noValidate onSubmit={(e) => { e.preventDefault(); setPayTried(true); if (perr || amt === null) return; const a = amt.toFixed(2); void confirm({ title: t("confirm.creditPay.title", { amount: fmtMoney(a), name: d.displayName }), body: t("confirm.creditPay.body"), confirmLabel: t("confirm.creditPay.action"), danger: false }).then((ok) => ok && custPay.mutate(a)); }}>
+                <Field label={t("cus.payAmount")} hint={t("cus.payHint", { balance: fmtMoney(bal) })} error={payTried ? perr : undefined} className="min-w-0 flex-1">{(i) => <Input id={i} inputMode="decimal" aria-invalid={payTried && !!perr} value={payAmt} onChange={(e) => { setPayAmt(e.target.value); setPayTried(false); }} />}</Field>
+                <Button type="submit" size="sm" className="mt-7" disabled={custPay.isPending}>{t("cus.receivePay")}</Button><ErrorNote error={custPay.error} /></form> : <p className="mt-3 text-xs text-muted-foreground">{t("cus.nothingOwed")}</p>; })()}
+            {can("customer.credit") && can("pos.refund_approve") && (() => { const v = limit.trim(); const lerr = !/^\d+(\.\d{1,2})?$/.test(v) ? t("cus.limitInvalid") : undefined; const bal = Number(d.customerAccount?.balance ?? 0); const warn = !lerr && bal > 0 && Number(v) < bal ? t("cus.limitBelow", { balance: fmtMoney(bal) }) : undefined;
+              return <form className="mt-4 flex flex-wrap items-start gap-2" noValidate onSubmit={(e) => { e.preventDefault(); setLimitTried(true); if (!lerr) credit.mutate(); }}><Field label={t("cus.creditLimit")} error={limitTried ? lerr : undefined} hint={warn} className="min-w-0 flex-1">{(i) => <Input id={i} inputMode="decimal" aria-invalid={limitTried && !!lerr} value={limit} onChange={(e) => { setLimit(e.target.value); setLimitTried(false); }} className="max-w-40" />}</Field><Button type="submit" size="sm" className="mt-7" disabled={credit.isPending}>{t("cus.openCredit")}</Button><ErrorNote error={credit.error} /></form>; })()}</Card>
           <Card title={t("cus.consent")}><div className="space-y-3 text-sm">
             <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={d.consentDataProcessing} disabled={!can("customer.write")} onChange={(e) => consent.mutate({ dataProcessing: e.target.checked, marketing: d.consentMarketing })} />{t("cus.consentData")}</label>
             <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={d.consentMarketing} disabled={!can("customer.write")} onChange={(e) => consent.mutate({ dataProcessing: d.consentDataProcessing, marketing: e.target.checked })} />{t("cus.consentMarketing")}</label>

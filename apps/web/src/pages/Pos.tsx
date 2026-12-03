@@ -9,6 +9,7 @@ import { api, ApiError, newKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Empty, ErrorNote, Field, Input, ListState, Modal, Select, Table, Td, cn, errorMessage, parseAmount } from "@/components/ui";
 import { useConfirm } from "@/components/confirm";
+import { ReturnModal } from "@/pages/pos/ReturnModal";
 import { useOnline } from "@/components/Layout";
 import { drugName, fmtDateTime, fmtMoney } from "@/lib/format";
 import { listQueue, loadCatalogue, queueSale, removeQueued, saveCatalogue, searchOffline, type OfflineItem, type QueuedSale } from "@/lib/offline";
@@ -328,27 +329,30 @@ function ShiftModal({ mode, shift, onClose, branchId }: { mode: "open" | "close"
 function HistoryModal({ open, onClose, shiftId, onExchange }: { open: boolean; onClose: () => void; shiftId?: string; onExchange: (s: Sale) => void }) {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const qc = useQueryClient(); const toast = useToast();
-  const [appr, setAppr] = useState<{ sale: Sale; kind: "void" | "return" } | null>(null);
+  const qc = useQueryClient(); const toast = useToast(); const confirm = useConfirm();
+  const [ret, setRet] = useState<string | null>(null);
+  // manager approval as a promise: only staff without pos.refund_approve are asked for a manager's sign-in; holders confirm instead
+  const [ask, setAsk] = useState<{ message: string; resolve: (a: { email: string; password: string } | null) => void } | null>(null);
+  const askApproval = (message: string) => new Promise<{ email: string; password: string } | null>((resolve) => setAsk({ message, resolve }));
   const res = useQuery({ queryKey: ["sales-shift", shiftId], queryFn: () => api<{ items: Sale[] }>("/pos/sales", { query: { shiftId, pageSize: 30 } }), enabled: open && !!shiftId });
-  const act = useMutation({
-    mutationFn: async (a: { sale: Sale; kind: "void" | "return"; approval?: { email: string; password: string } }) => {
-      const full = await api<Sale>(`/pos/sales/${a.sale.id}`);
-      if (a.kind === "void") return api(`/pos/sales/${a.sale.id}/void`, { body: { reason: "cashier void", approval: a.approval } });
-      // E30: one key per return of this sale, so a retried request (lost answer, double tap) never refunds twice
-      return api(`/pos/sales/${a.sale.id}/returns`, { body: { lines: full.lines.map((l) => ({ saleLineId: l.id, quantity: l.quantity })), reason: "customer return", refundMethod: "CASH", approval: a.approval, idempotencyKey: `ret-full-${a.sale.id}` } });
-    },
-    onSuccess: () => { toast(t("common.saved")); setAppr(null); void qc.invalidateQueries({ queryKey: ["sales-shift"] }); },
+  const voidSale = useMutation({
+    mutationFn: (a: { sale: Sale; approval?: { email: string; password: string } }) => api(`/pos/sales/${a.sale.id}/void`, { body: { reason: "cashier void", approval: a.approval } }),
+    onSuccess: () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["sales-shift"] }); void qc.invalidateQueries({ queryKey: ["dashboard"] }); },
   });
+  const onVoid = async (s: Sale) => {
+    if (can("pos.refund_approve")) { if (await confirm({ title: t("pos.confirmVoid.title", { receipt: s.receiptNo ?? "" }), body: t("pos.confirmVoid.body"), confirmLabel: t("pos.confirmVoid.action") })) voidSale.mutate({ sale: s }); return; }
+    const a = await askApproval(t("pos.refundApproval")); if (a) voidSale.mutate({ sale: s, approval: a });
+  };
   return (
     <Modal open={open} onClose={onClose} title={t("pos.sales")} wide>
-      <ErrorNote error={act.error} />
+      <ErrorNote error={voidSale.error} />
       <Table head={[t("pos.receiptNo"), t("common.date"), t("pos.total"), t("common.status"), ""]} empty={<ListState q={res} isEmpty={!res.data?.items.length} empty={<Empty>{t("common.none")}</Empty>} />}>
         {res.data?.items.map((s) => <tr key={s.id}><Td className="font-mono text-xs">{s.receiptNo}</Td><Td>{new Date(s.soldAt).toLocaleTimeString()}</Td><Td>{fmtMoney(s.total)}</Td><Td><Badge tone={s.status === "COMPLETED" ? "good" : "warn"}>{t(`saleStatus.${s.status}`)}</Badge></Td>
-          <Td><div className="flex gap-1"><Button size="sm" variant="outline" onClick={() => void printHtml(`/pos/sales/${s.id}/receipt.html`, { lang: document.documentElement.lang })}>{t("pos.printReceipt")}</Button>
-            {s.status === "COMPLETED" && can("pos.sell") && <><Button size="sm" variant="outline" onClick={() => setAppr({ sale: s, kind: "return" })}>{t("pos.return")}</Button><Button size="sm" variant="outline" onClick={() => onExchange(s)}>{t("pos.exchange")}</Button><Button size="sm" variant="danger" onClick={() => setAppr({ sale: s, kind: "void" })}>{t("pos.void")}</Button></>}</div></Td></tr>)}
+          <Td><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void printHtml(`/pos/sales/${s.id}/receipt.html`, { lang: document.documentElement.lang })}>{t("pos.printReceipt")}</Button>
+            {(s.status === "COMPLETED" || s.status === "PARTIALLY_RETURNED") && can("pos.sell") && <><Button size="sm" variant="outline" onClick={() => setRet(s.id)}>{t("pos.return")}</Button>{s.status === "COMPLETED" && <><Button size="sm" variant="outline" onClick={() => onExchange(s)}>{t("pos.exchange")}</Button><Button size="sm" variant="danger" disabled={voidSale.isPending} onClick={() => void onVoid(s)}>{t("pos.void")}</Button></>}</>}</div></Td></tr>)}
       </Table>
-      {appr && <ApprovalModal onClose={() => setAppr(null)} message={t("pos.refundApproval")} onApprove={(a) => act.mutate({ ...appr, approval: a })} />}
+      <ReturnModal saleId={ret} onClose={() => setRet(null)} askApproval={askApproval} />
+      {ask && <ApprovalModal onClose={() => { ask.resolve(null); setAsk(null); }} message={ask.message} onApprove={(a) => { ask.resolve(a); setAsk(null); }} />}
     </Modal>
   );
 }
