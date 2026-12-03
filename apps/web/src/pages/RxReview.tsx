@@ -6,7 +6,7 @@ import { AlertTriangle } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction } from "@/lib/hooks";
-import { Badge, Button, Empty, ErrorNote, Field, Modal, Spinner, Table, Td, Textarea } from "@/components/ui";
+import { Badge, Button, Empty, ErrorNote, Field, Modal, Spinner, Table, Td, Textarea, ListState } from "@/components/ui";
 import { fmtDateTime } from "@/lib/format";
 import type { Page, Rx } from "@/lib/types";
 import { canResolve, dispensedTotals, issuerReasonKey, noteValid, reviewReasonKey, showsLifecycleBanner, type ReviewRow } from "@/pages/rx-review.core";
@@ -82,7 +82,7 @@ export function ReviewTab() {
       </div>
       <ErrorNote error={q.error} />
       {q.isLoading ? <Spinner /> : (
-        <Table head={[t("rx.patient"), t("rxReview.why"), t("rxReview.state"), t("rxReview.dispensedCol"), ""]} empty={!q.data?.items.length ? <Empty>{resolved ? t("rxReview.emptyResolved") : t("rxReview.empty")}</Empty> : null}>
+        <Table head={[t("rx.patient"), t("rxReview.why"), t("rxReview.state"), t("rxReview.dispensedCol"), ""]} empty={<ListState q={q} isEmpty={!q.data?.items.length} empty={<Empty>{resolved ? t("rxReview.emptyResolved") : t("rxReview.empty")}</Empty>} />}>
           {q.data?.items.map((r) => (
             <tr key={r.id} data-testid="rx-review-row" data-rx-id={r.id}>
               <Td className="font-medium">{r.patient?.displayName ?? "—"}</Td>

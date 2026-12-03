@@ -236,7 +236,8 @@
       "CUSTOMER_LINKED_TO_OTHER_PASSPORT": "This customer is already linked to a different Kiorex patient.",
       "COLLECTOR_DETAILS_REQUIRED": "Record the collector's name and relationship to the patient.",
       "COLLECTOR_ID_REQUIRED": "A controlled medicine handed to someone other than the patient needs the collector's ID.",
-      "COLLECTOR_ID_INVALID": "The collector's passport number is not valid."
+      "COLLECTOR_ID_INVALID": "The collector's passport number is not valid.",
+      "PAYLOAD_TOO_LARGE": "What you sent is too large. Attach a smaller file and try again."
     }
   },
   "dash": {
@@ -766,7 +767,13 @@
       "UNSIGNED": "Not signed",
       "INVALID": "Does not verify: do not rely on it",
       "UNVERIFIABLE": "Could not be checked"
-    }
+    },
+    "scanTooLarge": "This file is too large to attach. Take a photo of the prescription instead (photos are reduced automatically), or save the PDF at a lower size.",
+    "scanType": "Attach a photo (JPG, PNG) or a PDF.",
+    "scanReady": "Scan attached and ready to send.",
+    "scanReading": "Preparing the scan…",
+    "needLine": "Add at least one medicine before creating the prescription.",
+    "qtyInvalid": "Quantity must be a whole number of 1 or more."
   },
   "rxStatus": {
     "RECEIVED": "Received",
@@ -2751,5 +2758,11 @@
       "body": "The sale recorded offline will not be applied: no stock moves and no money is recorded for it. Use this only when the sale did not really happen.",
       "action": "Discard sale"
     }
+  },
+  "pick": {
+    "searching": "Searching…",
+    "failed": "Search failed. Check the connection and type again.",
+    "none": "No matches for “{{q}}”.",
+    "count": "Matches: {{count}}. Use the arrow keys to choose."
   }
 }
