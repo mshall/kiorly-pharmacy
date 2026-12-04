@@ -30,6 +30,11 @@ export const PERMISSIONS = [
   "price.approve",
   /** Choose the provider mode and adapter per organisation (owner only by default). */
   "providers.manage",
+  // vertical world-class programme (wave 2)
+  /** P02: create delivery orders, build and reconcile runs. */
+  "delivery.manage",
+  /** P02: see one's own run and record handover or failure as the driver. */
+  "delivery.drive",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -48,9 +53,10 @@ export const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<Permission>> = {
     "controlled.read", "safety.rule.approve", "pos.sell", "pos.shift", "pos.refund_approve", "customer.credit", "supplier.read", "orders.read", "orders.respond",
     "forecast.read", "reports.read",
     "customer.read", "customer.write", "rx.refill", "rx.transfer", "prescriber.manage", "controlled.manage", "pos.cash_drawer", "pos.discount_override", "promo.manage", "notifications.read", "expense.read", "finance.read",
+    "delivery.manage", "delivery.drive",
   ]),
-  CASHIER: new Set<Permission>(["catalogue.read", "inventory.read", "pos.sell", "pos.shift", "customer.credit", "rx.read", "dispense.create", "dispense.complete", "customer.read", "customer.write", "pos.cash_drawer", "notifications.read"]),
-  ASSISTANT: new Set<Permission>(["catalogue.read", "inventory.read", "inventory.receive", "inventory.count", "pos.sell", "pos.shift", "customer.credit", "customer.read", "customer.write", "rx.read", "rx.intake", "dispense.create", "dispense.complete", "notifications.read"]),
+  CASHIER: new Set<Permission>(["catalogue.read", "inventory.read", "pos.sell", "pos.shift", "customer.credit", "rx.read", "dispense.create", "dispense.complete", "customer.read", "customer.write", "pos.cash_drawer", "notifications.read", "delivery.drive"]),
+  ASSISTANT: new Set<Permission>(["catalogue.read", "inventory.read", "inventory.receive", "inventory.count", "pos.sell", "pos.shift", "customer.credit", "customer.read", "customer.write", "rx.read", "rx.intake", "dispense.create", "dispense.complete", "notifications.read", "delivery.manage", "delivery.drive"]),
   /** Branch manager approves negative stock, refunds, count variances. Not a dispensing signer unless also licensed (service check). */
   BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "roles.manage", "safety.kb.manage", "safety.rule.approve", "catalogue.reset", "inbox.replay", "audit.verify", "providers.manage"),
   CHAIN_OPS: new Set<Permission>([

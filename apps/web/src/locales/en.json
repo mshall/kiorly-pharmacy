@@ -75,7 +75,8 @@
     "audit": "Audit log",
     "notifications": "Notifications",
     "kiorexConnect": "Connect to Kiorex",
-    "serials": "Track & trace"
+    "serials": "Track & trace",
+    "delivery": "Delivery"
   },
   "auth": {
     "email": "Email",
@@ -253,7 +254,22 @@
       "SERIAL_VERIFICATION_FAILED": "National verification failed for this pack.",
       "SERIAL_OTHER_BRANCH": "This pack belongs to another branch. Transfer it first.",
       "SERIAL_STATE_INVALID": "This action is not possible in the pack's current state.",
-      "SERIAL_STATE_CHANGED": "The pack changed meanwhile. Reload."
+      "SERIAL_STATE_CHANGED": "The pack changed meanwhile. Reload.",
+      "DELIVERY_WINDOW_INVALID": "Give both delivery times, the start before the end.",
+      "DRIVER_OTHER_BRANCH": "This driver belongs to another branch.",
+      "DRIVER_BUSY": "This driver already has a run that is not finished.",
+      "DELIVERY_NOT_FOUND": "Some orders are not in this branch.",
+      "DELIVERY_NOT_NEW": "Only new orders can be put on a run.",
+      "RUN_NOT_OPEN": "This run already left.",
+      "NOT_YOUR_RUN": "Only the driver of this run or a manager can do this.",
+      "DELIVERY_NOT_OUT": "This order is not out for delivery.",
+      "HANDOVER_CODE_INVALID": "The handover code does not match.",
+      "COD_AMOUNT_MISMATCH": "Collect exactly the amount due, or record the delivery as not delivered.",
+      "DELIVERY_NOT_CANCELLABLE": "This order already left and cannot be cancelled.",
+      "DELIVERY_NOT_FAILED": "Only an order that was not delivered can be tried again.",
+      "RUN_NOT_RECONCILED": "Reconcile the run this order was on first.",
+      "RUN_NOT_OUT": "This run cannot be reconciled now.",
+      "RUN_HAS_OPEN_ORDERS": "Record every order as delivered or not delivered first."
     }
   },
   "dash": {
@@ -995,7 +1011,8 @@
       "SUPPLIER_PAYMENT": "Supplier payment",
       "EXPENSE": "Expense",
       "OWNER_WITHDRAWAL": "Owner withdrawal",
-      "OTHER_OUT": "Other (out)"
+      "OTHER_OUT": "Other (out)",
+      "DELIVERY_COD": "Delivery cash"
     },
     "xReport": "X report",
     "xReportNote": "Live snapshot of the open shift — does not close it.",
@@ -2890,7 +2907,9 @@
   },
   "wc": {
     "common": {
-      "min3": "Write at least 3 characters."
+      "min3": "Write at least 3 characters.",
+      "yes": "Yes",
+      "no": "No"
     },
     "ser": {
       "title": "Track & trace",
@@ -2935,6 +2954,83 @@
         "restock": "Back to stock",
         "quarantine": "Quarantine",
         "destroy": "Destroyed"
+      }
+    },
+    "dlv": {
+      "title": "Home delivery",
+      "subtitle": "Delivery orders, driver runs, proof of delivery and cash on delivery.",
+      "tabOrders": "Orders",
+      "tabRuns": "Runs",
+      "tabMine": "My deliveries",
+      "status": "Status",
+      "new": "New delivery",
+      "codeOnce": "Give the customer this handover code now. It is shown only once:",
+      "empty": "No delivery orders",
+      "emptyHint": "Create one when a customer orders by phone.",
+      "number": "Number",
+      "recipient": "Recipient",
+      "address": "Address",
+      "cod": "Cash on delivery",
+      "created": "Created",
+      "prepaid": "Prepaid",
+      "retry": "Try again",
+      "phone": "Phone",
+      "phoneBad": "Enter a phone number, digits only, e.g. +201000000111.",
+      "area": "Area",
+      "codField": "Cash to collect",
+      "codHint": "Leave empty or 0 when the order is already paid.",
+      "amountBad": "Enter an amount like 120 or 120.50.",
+      "from": "Deliver from",
+      "to": "Deliver until",
+      "windowBad": "Give both times as HH:MM, the start before the end.",
+      "requireCode": "Ask for a handover code",
+      "requireCodeHint": "The customer gets a 4-digit code and gives it to the driver.",
+      "buildRun": "New run",
+      "driver": "Driver",
+      "chooseDriver": "Choose a driver",
+      "pickOrders": "Orders for this run",
+      "noNew": "No new orders waiting.",
+      "noLocation": "No location",
+      "unplanned": "{{n}} orders could not be placed on the suggested route and come last.",
+      "createRun": "Create run ({{n}})",
+      "noRuns": "No runs yet.",
+      "reconciled": "Expected {{expected}}, counted {{counted}}, difference {{variance}}",
+      "reconcile": "Reconcile cash",
+      "counted": "Cash handed in by the driver",
+      "countedHint": "Count the cash. It goes into the open shift.",
+      "noRun": "No delivery run for you right now",
+      "noRunHint": "When a manager gives you a run it shows here in delivery order.",
+      "start": "Start the run",
+      "collect": "Collect {{amount}}",
+      "needsCode": "needs code",
+      "call": "Call",
+      "map": "Map",
+      "delivered": "Delivered",
+      "failed": "Not delivered",
+      "allDone": "All stops are done. Hand the cash to the pharmacy.",
+      "receivedBy": "Received by",
+      "code": "Handover code",
+      "codeHint": "Ask the customer for the 4-digit code.",
+      "cashCollected": "Cash collected ({{amount}})",
+      "cashExact": "Collect exactly the amount shown, or record the delivery as not delivered.",
+      "st": {
+        "NEW": "New",
+        "ASSIGNED": "On a run",
+        "OUT_FOR_DELIVERY": "Out for delivery",
+        "DELIVERED": "Delivered",
+        "FAILED": "Not delivered",
+        "CANCELLED": "Cancelled"
+      },
+      "run": {
+        "OPEN": "Not left",
+        "OUT": "Out",
+        "RETURNED": "Returned",
+        "RECONCILED": "Reconciled"
+      },
+      "basis": {
+        "ESTIMATED": "Suggested route (estimate)",
+        "PROVIDER": "Suggested route",
+        "MANUAL": "Order as given"
       }
     }
   }

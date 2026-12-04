@@ -301,6 +301,9 @@ model Branch {
   active         Boolean  @default(true)
   /// Atomic counter for receipt numbers (KPPOS06).
   receiptCounter Int      @default(0)
+  /// P02/S25: branch location, start and end of delivery runs (optional; without it runs keep the order given).
+  lat            Float?
+  lng            Float?
   createdAt      DateTime @default(now())
 
   tenant Tenant @relation(fields: [orgId], references: [id])
@@ -2819,4 +2822,80 @@ model SerialisedPack {
   @@unique([orgId, gtin, serial])
   @@index([orgId, branchId, state])
   @@index([orgId, dispenseRefType, dispenseRefId])
+}
+
+/// P02 home delivery.
+enum DeliveryStatus {
+  NEW
+  ASSIGNED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+/// P02: one delivery to a customer's address. Cash on delivery (codAmount) is collected by the driver and reconciled with the run.
+model DeliveryOrder {
+  id            String         @id @default(cuid())
+  orgId         String
+  branchId      String
+  /// DLV-<branch>-<n>, shown to staff and the customer.
+  number        String
+  patientId     String?
+  recipientName String
+  phone         String
+  address       String
+  area          String?
+  lat           Float?
+  lng           Float?
+  notes         String?
+  saleId        String?
+  /// 0 = prepaid.
+  codAmount     Decimal        @default(0) @db.Decimal(14, 2)
+  codCollected  Decimal?       @db.Decimal(14, 2)
+  /// Local minutes of the day (0..1440) the customer can receive.
+  windowFrom    Int?
+  windowTo      Int?
+  priority      Int            @default(0)
+  status        DeliveryStatus @default(NEW)
+  runId         String?
+  sequence      Int?
+  /// sha256 of the 4-digit handover code the customer gives the driver (proof of delivery).
+  otpHash       String?
+  podKind       String?
+  podName       String?
+  deliveredAt   DateTime?
+  failedReason  String?
+  createdBy     String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([orgId, number])
+  @@index([orgId, branchId, status])
+  @@index([runId])
+}
+
+/// P02: one driver's trip. Reconciled when every order is closed: counted cash vs collected cash, posted to the open shift.
+model DeliveryRun {
+  id               String    @id @default(cuid())
+  orgId            String
+  branchId         String
+  driverId         String
+  /// OPEN | OUT | RETURNED | RECONCILED
+  status           String    @default("OPEN")
+  /// ESTIMATED (straight-line matrix) | PROVIDER | MANUAL
+  planBasis        String    @default("MANUAL")
+  plannedMinutes   Int?
+  codExpected      Decimal?  @db.Decimal(14, 2)
+  codCounted       Decimal?  @db.Decimal(14, 2)
+  variance         Decimal?  @db.Decimal(14, 2)
+  cashMovementId   String?
+  reconciledBy     String?
+  reconciledAt     DateTime?
+  startedAt        DateTime?
+  createdBy        String
+  createdAt        DateTime  @default(now())
+
+  @@index([orgId, branchId, status])
+  @@index([orgId, driverId, status])
 }

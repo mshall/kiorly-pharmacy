@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { gs1CheckDigitValid, parseGs1, toGtin14 } from "../inventory";
-import { decideDispense, readSerialScan } from "./serials.core";
+import { decideDispense, readSerialScan, type PackState } from "./serials.core";
 import { MockTrackTrace, NoTrackTrace, trackTraceFor } from "./track-trace.port";
 
 const GS = "\u001d";
@@ -37,11 +37,11 @@ describe("P01 GS1 DataMatrix reading", () => {
 });
 
 describe("P01 dispense decision", () => {
-  const ok = { state: "IN_STOCK" as const, expiry: "2027-06-30", verification: "NOT_CHECKED", branchId: "b1" };
+  const ok: { state: PackState; expiry: string; verification: string; branchId: string } = { state: "IN_STOCK", expiry: "2027-06-30", verification: "NOT_CHECKED", branchId: "b1" };
   const at = { today: "2027-06-30", branchId: "b1" };
   it("an in-stock pack is dispensable up to and including its expiry day", () => { assert.deepEqual(decideDispense(ok, at), { ok: true }); });
   it("refuses with a stable reason", () => {
-    const cases: Array<[Partial<typeof ok> & Record<string, string>, string]> = [
+    const cases: Array<[Partial<typeof ok>, string]> = [
       [{ state: "DISPENSED" }, "ALREADY_DISPENSED"], [{ state: "QUARANTINED" }, "QUARANTINED"], [{ state: "DESTROYED" }, "DESTROYED"],
       [{ state: "RETURNED" }, "RETURNED_NOT_RESTOCKED"], [{ verification: "FAILED" }, "VERIFICATION_FAILED"], [{ expiry: "2027-06-29" }, "EXPIRED"], [{ branchId: "b2" }, "OTHER_BRANCH"],
     ];

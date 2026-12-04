@@ -4,7 +4,7 @@ import { DomainError, notFound } from "../../common/errors";
 import { D, money } from "../../common/money";
 import type { AuthUser } from "../../auth/auth-user";
 
-export const CASH_IN_CATEGORIES = ["FLOAT_TOP_UP", "OWNER_DEPOSIT", "OTHER_IN"] as const;
+export const CASH_IN_CATEGORIES = ["FLOAT_TOP_UP", "OWNER_DEPOSIT", "OTHER_IN", "DELIVERY_COD"] as const;
 export const CASH_OUT_CATEGORIES = ["PETTY_CASH", "BANK_DEPOSIT", "SUPPLIER_PAYMENT", "EXPENSE", "OWNER_WITHDRAWAL", "OTHER_OUT"] as const;
 
 /** Cash drawer in/out inside the open shift. Z-report / X-report / shift close include them in the expected cash. */
