@@ -1,3 +1,4 @@
+import { providerOnboarding, providerPolicyPacks } from "@kiorex/engines";
 import type { ConnectStatus, ConnectStep, StepStatus } from "./kiorex-connect.core";
 
 /** Kiorly Pharmacy: step checklist computed from real state (pure). */
@@ -29,4 +30,26 @@ export function computePharmacySteps(f: PharmacyConnectFacts): ConnectStep[] {
   s.push({ key: "request", status: f.status === "CHANGES_REQUESTED" || f.status === "REJECTED" ? (prereq ? "action_needed" : "blocked") : requested, detail: { connectStatus: f.status } });
   s.push({ key: "live", status: f.status === "APPROVED" && f.liveOnKiorex ? "done" : "blocked", detail: {} });
   return s;
+}
+
+/**
+ * E09 provider-policy advice for Pharmacy Connect through @kiorex/engines providerOnboarding.adviceFor (ADR-109, OB-26). Advice only: it never approves
+ * a credential or turns anything LIVE, verification stays FIXTURE (never straight-through), and a market without a policy pack gives no advice (the
+ * engine fails closed) instead of borrowing Egypt's.
+ */
+export function pharmacyProviderAdvice(input: { marketCode?: string | null; connectStatus: string; agreementsSigned?: boolean; licenceDocument?: boolean }) {
+  const marketplaceIntent = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED", "LIVE"].includes(input.connectStatus.toUpperCase());
+  try {
+    return providerOnboarding.adviceFor({
+      verticals: ["PHARMACY"], market: input.marketCode ?? "EG", organizationType: "SINGLE_BRANCH",
+      operatingMode: marketplaceIntent ? "KIOREX_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
+      verification: {
+        tasks: input.licenceDocument ? { pharmacy_licence: "SUBMITTED", eda_pharmacy: "SUBMITTED" } : {},
+        agreementsSigned: Boolean(input.agreementsSigned), subscriptionReady: true, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent,
+      },
+    });
+  } catch (e) {
+    if (e instanceof providerPolicyPacks.PolicyPackError && e.code === "UNKNOWN_MARKET") return null;
+    throw e;
+  }
 }

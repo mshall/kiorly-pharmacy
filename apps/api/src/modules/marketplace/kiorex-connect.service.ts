@@ -9,8 +9,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { StorageAdapter } from "../../platform/adapters/storage.adapter";
 import { MarketplaceService } from "./marketplace.service";
 import { KIOREX_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, kiorexHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorex-connect.core";
-import { computePharmacySteps } from "./kiorex-connect.logic";
-import { pharmacyProviderPolicy } from "./provider-policy-advice";
+import { computePharmacySteps, pharmacyProviderAdvice } from "./kiorex-connect.logic";
 
 interface Doc { status: ConnectStatus; terms?: { at: string; userId: string; version: string }; payoutLabel?: string; licenceDocument?: { at: string; bytes: number }; request?: { id: string; submittedAt: string; clientKey: string }; intakeKeyEnc?: string; kiorex?: { status: string; at: string }; contactEmail?: string }
 
@@ -53,7 +52,7 @@ export class KiorexConnectService {
       branchesMissingLicenceNo: branches.filter((b) => !b.licenceNo?.trim()).length, licenceDocument: !!d?.licenceDocument, payoutLabel: !!d?.payoutLabel, termsAccepted: !!d?.terms,
       liveOnKiorex: status === "APPROVED",
     });
-    const providerPolicy = pharmacyProviderPolicy({
+    const providerPolicy = pharmacyProviderAdvice({
       marketCode: (t as { marketCode?: string }).marketCode ?? "EG",
       connectStatus: status,
       agreementsSigned: !!d?.terms,
