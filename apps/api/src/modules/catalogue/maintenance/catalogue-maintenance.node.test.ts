@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readTable } from "../reference/table-reader";
 import { buildSupplierRows, mapSupplierHeaders } from "../reference/supplier-import";
 import { CatalogueIndex, planRows, summarisePlan, type ExistingDrug } from "./import-plan";
-import { toCsv, writeXlsx } from "./xlsx-writer";
+import { xlsxWriter } from "@kiorex/engines";
+import { toCsv } from "./xlsx-writer";
 import { confirmMatches } from "./catalogue-guard";
 import { TEMPLATE_HEADERS, CatalogueImportService } from "./catalogue-import.service";
 
@@ -25,7 +26,7 @@ describe("template and files", () => {
     assert.equal(table.format, "xlsx"); assert.deepEqual(table.headers, TEMPLATE_HEADERS); assert.match(table.rows[0]![1]!, /مثال/);
   });
   it("xlsx writer keeps special characters; csv neutralises formulas and quotes commas", () => {
-    const x = readTable(writeXlsx([{ name: "S", rows: [["a", "b"], ["x & <y>", "عربي"]] }]), "a.xlsx");
+    const x = readTable(xlsxWriter.xlsxSimple("S", ["a", "b"], [["x & <y>", "عربي"]]), "a.xlsx");
     assert.deepEqual(x.rows[0], ["x & <y>", "عربي"]);
     const c = toCsv([["a", "b"], ["=SUM(A1)", 'he said "hi", ok'], ["-12.5", "ok"]]);
     assert.ok(c.includes("'=SUM(A1)")); assert.ok(c.includes('"he said ""hi"", ok"')); assert.ok(c.includes("-12.5"));
