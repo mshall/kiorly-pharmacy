@@ -45,7 +45,7 @@ export class FeedbackService {
       if (!plan) continue;
       const token = randomBytes(18).toString("base64url");
       try { await this.prisma.feedbackInvitation.create({ data: { orgId, saleId: s.id, patientId: s.patientId!, token } }); } catch { continue; }
-      const n = await this.notify.send({ orgId, channel: "WHATSAPP", recipient: p!.phone!, template: "feedback.invite", locale: plan.locale ?? "ar", vars: { pharmacy: tenant.name, link: `${this.base()}/feedback/${token}` }, refType: "FeedbackInvitation", refId: s.id });
+      const n = await this.notify.send({ orgId, channel: "WHATSAPP", recipient: p!.phone!, template: "feedback.invite", locale: plan.locale ?? "ar", vars: { pharmacy: tenant.name, link: `${this.base()}/feedback/${token}` }, refType: "FeedbackInvitation", refId: token });
       await this.prisma.feedbackInvitation.update({ where: { token }, data: { sentAt: new Date() } });
       void n; sent++;
     }

@@ -34,7 +34,9 @@ export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT"
   "order.ready": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "order.out_for_delivery": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "rx.refill_reminder": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
-  // feedback.invite (S08) has no hub entry: contracts 1.56.0 has no kiorly-pharmacy REVIEW_INVITATION catalogue template yet, so it stays on the Pharmacy sender
+  // S08 (contracts 1.60.0: kiorly-pharmacy may use REVIEW_INVITATION, hub template pharmacy.review_invitation, org only). Contracts has no SURVEY deep-link kind
+  // nor a link variable yet, so the invitation token travels as deepLink.ref with kind NONE; the Pharmacy-sender path keeps the full survey URL.
+  "feedback.invite": { purpose: "REVIEW_INVITATION", kind: "PATIENT", basis: "OPTED_IN", link: "NONE", vars: () => ({}) },
   "followup.medsync": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
   "receipt.email": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.total, v.currency), date: v.date }) as Vars },
   "paylink.send": { purpose: "PAYMENT_REMINDER", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.amount, v.currency) }) as Vars },
