@@ -82,7 +82,8 @@
     "analytics": "Analytics",
     "credentials": "Licences",
     "privacy": "Data protection",
-    "care": "Customer care"
+    "care": "Customer care",
+    "feedback": "Feedback"
   },
   "auth": {
     "email": "Email",
@@ -324,7 +325,13 @@
       "MEDSYNC_CHANGED": "The plan changed meanwhile. Reload.",
       "REFILL_REQUEST_CHANGED": "The request changed meanwhile. Reload.",
       "SERVICE_VALUES_INVALID": "Some values are missing or not plausible.",
-      "FOLLOW_UP_PAST": "The follow-up date is in the past."
+      "FOLLOW_UP_PAST": "The follow-up date is in the past.",
+      "FEEDBACK_LINK_INVALID": "This feedback link is not valid.",
+      "FEEDBACK_ALREADY_GIVEN": "Your answer was already received.",
+      "FEEDBACK_INVALID": "Please answer every required question.",
+      "COMPLAINT_EXISTS": "A complaint for this sale is already open.",
+      "COMPLAINT_CHANGED": "The complaint changed meanwhile. Reload.",
+      "RESOLUTION_NOTE_REQUIRED": "Write what was done."
     }
   },
   "dash": {
@@ -2284,7 +2291,8 @@
       "SERIAL_SUSPECT": "Possible counterfeit",
       "CREDENTIAL_MISSING": "Sign-off without a verified licence",
       "CREDENTIAL_EXPIRY": "Licence expiring",
-      "REFILL_REQUEST": "Refill request"
+      "REFILL_REQUEST": "Refill request",
+      "COMPLAINT_OPENED": "Customer complaint"
     },
     "msg": {
       "LOW_STOCK": "items at or below their minimum",
@@ -2303,7 +2311,8 @@
       "SERIAL_SUSPECT": "A serial number was scanned twice. Set the pack aside and check it.",
       "CREDENTIAL_MISSING": "A pharmacist signed off without a verified, in-date licence. Record and verify it.",
       "CREDENTIAL_EXPIRY": "A staff licence or certificate is expiring or has expired.",
-      "REFILL_REQUEST": "A customer asked for a refill. Prepare it."
+      "REFILL_REQUEST": "A customer asked for a refill. Prepare it.",
+      "COMPLAINT_OPENED": "A customer gave a low score. Contact them."
     }
   },
   "lang": {
@@ -3283,7 +3292,13 @@
       "language": "Language",
       "addSchedule": "Add",
       "next": "next {{at}}",
-      "stop": "Stop"
+      "stop": "Stop",
+      "ledger": "Accountant export",
+      "ledgerHint": "The same columns in every Kiorly product, per branch and month. Records only: nothing is sent to any authority.",
+      "month": "Month",
+      "branch": "Branch",
+      "ledgerRows": "{{n}} rows",
+      "ledgerProblems": "Fix these before sending to your accountant:"
     },
     "crd": {
       "title": "Licences and certificates",
@@ -3495,6 +3510,39 @@
         "FASTING": "Fasting",
         "RANDOM": "Random",
         "POST_MEAL": "After a meal"
+      }
+    },
+    "fb": {
+      "title": "Customer feedback",
+      "subtitle": "How customers rate your pharmacy, and complaints with deadlines.",
+      "invite": "Invite recent customers",
+      "invited": "{{n}} invitations sent.",
+      "nps": "Net promoter score",
+      "csat": "Satisfied (4-5 stars)",
+      "responses": "Answers / invited",
+      "open": "Open complaints",
+      "complaints": "Complaints",
+      "noComplaints": "No open complaints.",
+      "note": "What was done",
+      "ack": "Acknowledge",
+      "resolve": "Resolve",
+      "close": "Close",
+      "reopen": "Reopen",
+      "comments": "Latest comments",
+      "noComments": "No comments yet.",
+      "low": "low score",
+      "thanks": "Thank you for your feedback.",
+      "linkProblem": "This link is not valid or was already used.",
+      "send": "Send",
+      "st": {
+        "OPEN": "Open",
+        "ACKNOWLEDGED": "Acknowledged",
+        "RESOLVED": "Resolved",
+        "CLOSED": "Closed"
+      },
+      "breach": {
+        "ACK": "Not acknowledged in time",
+        "RESOLVE": "Not resolved in time"
       }
     }
   }

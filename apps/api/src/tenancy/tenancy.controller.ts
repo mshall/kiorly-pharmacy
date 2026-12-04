@@ -75,6 +75,9 @@ class SettingsDto {
   @IsOptional() @IsNumber() @Min(0) @Max(100) costVarianceTolerancePct?: number;
   @IsOptional() @IsInt() @Min(0) @Max(365) customerCreditDays?: number;
   @IsOptional() @IsIn(["WARN", "ENFORCE"]) credentialEnforcement?: "WARN" | "ENFORCE";
+  /** S17/S18: printed on documents and exports as recorded (ADR-011: no filing). */
+  @IsOptional() @IsString() @MaxLength(40) taxNumber?: string;
+  @IsOptional() @IsString() @MaxLength(40) commercialRegister?: string;
   @IsOptional() @IsNumberString() vatRate?: string;
   @IsOptional() @IsNumberString() shiftVarianceThreshold?: string;
   @IsOptional() @IsString() ownerPhone?: string;

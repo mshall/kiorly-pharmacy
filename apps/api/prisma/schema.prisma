@@ -3288,3 +3288,70 @@ model ServiceRecord {
 
   @@index([orgId, patientId, recordedAt])
 }
+
+/// S08: the pharmacy's survey (engines feedback). One active version per organisation.
+model FeedbackSurvey {
+  id        String   @id @default(cuid())
+  orgId     String
+  version   Int
+  questions Json
+  lowNps    Int      @default(6)
+  lowRating Int      @default(2)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([orgId, version])
+}
+
+/// S08: one invitation per visit (sale); the token opens the public survey page.
+model FeedbackInvitation {
+  id          String    @id @default(cuid())
+  orgId       String
+  saleId      String
+  patientId   String
+  token       String    @unique
+  sentAt      DateTime?
+  respondedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([orgId, saleId])
+}
+
+/// S08: a survey answer (answers stay in the Pharmacy).
+model FeedbackResponse {
+  id            String   @id @default(cuid())
+  orgId         String
+  surveyId      String
+  surveyVersion Int
+  invitationId  String   @unique
+  patientId     String
+  answers       Json
+  npsScore      Int?
+  rating        Int?
+  lowScore      Boolean  @default(false)
+  submittedAt   DateTime @default(now())
+
+  @@index([orgId, submittedAt])
+}
+
+/// S08: complaint ticket (low score or direct), with acknowledgement and resolution deadlines.
+model ComplaintTicket {
+  id           String    @id @default(cuid())
+  orgId        String
+  visitRef     String
+  patientId    String
+  /// LOW_SCORE | DIRECT
+  source       String
+  /// OPEN | ACKNOWLEDGED | RESOLVED | CLOSED
+  state        String    @default("OPEN")
+  summary      String?
+  ownerId      String?
+  openedAt     DateTime  @default(now())
+  ackDueAt     DateTime
+  resolveDueAt DateTime
+  reopenCount  Int       @default(0)
+  history      Json      @default("[]")
+
+  @@unique([orgId, visitRef])
+  @@index([orgId, state])
+}

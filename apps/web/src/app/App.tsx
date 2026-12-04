@@ -22,6 +22,7 @@ import { Credentials } from "@/pages/wc/Credentials";
 import { Verify } from "@/pages/wc/Verify";
 import { Privacy } from "@/pages/wc/Privacy";
 import { Care } from "@/pages/wc/Care";
+import { Feedback, FeedbackPublic } from "@/pages/wc/Feedback";
 
 
 /**
@@ -113,6 +114,7 @@ export function App() {
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/supplier-orders/:token" element={<SupplierOrder />} />
               <Route path="/verify/:code" element={<Verify />} />
+              <Route path="/feedback/:token" element={<FeedbackPublic />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route element={<Guard><Layout /></Guard>}>
                 <Route index element={<Dashboard />} />
@@ -143,6 +145,7 @@ export function App() {
                 <Route path="credentials" element={<Credentials />} />
                 <Route path="privacy" element={<Privacy />} />
                 <Route path="care" element={<Care />} />
+                <Route path="feedback" element={<Feedback />} />
                 <Route path="growth" element={<GrowthPage />} />
                 <Route path="kiorex-connect" element={<KiorexFrontDoor />} />
                 <Route path="kiorex-connect/steps" element={<KiorexConnect />} />

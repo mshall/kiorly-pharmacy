@@ -36,6 +36,7 @@ export function Analytics() {
           {groups.map((g) => { const v = q.data!.values.find((x) => x.id === d.id && x.group === g.id); return <Td key={g.id} className="text-end tabular-nums">{show(d, v)}</Td>; })}</tr>)}
       </Table>}
     </Card>
+    {can("finance.read") && <LedgerExport />}
     {can("settings.write") && <Schedules />}
   </>);
 }
@@ -57,5 +58,24 @@ function Schedules() {
       <div className="sm:col-span-4"><ErrorNote error={add.error} /><Button type="submit" disabled={!valid || add.isPending}>{t("wc.ana.addSchedule")}</Button></div>
     </form>
     <ul className="mt-3 divide-y divide-border">{q.data?.filter((s) => s.active).map((s) => <li key={s.id} className="flex flex-wrap items-center gap-2 py-2 text-sm"><span className="flex-1">{t(s.frequency === "WEEKLY" ? "wc.ana.weekly" : "wc.ana.monthly")} · <span dir="ltr">{s.recipients.join(", ")}</span> · {t("wc.ana.next", { at: fmtDateTime(s.nextRunAt) })}</span><Button size="sm" variant="ghost" aria-label={t("wc.ana.stop")} onClick={() => stop.mutate(s.id)}><Trash2 aria-hidden className="size-4" /></Button></li>)}</ul>
+  </Card>);
+}
+
+/** S18: the uniform accountant export (same columns in every Kiorly product), one branch and month; records only. */
+function LedgerExport() {
+  const { t } = useTranslation(); const { me } = useAuth();
+  const [month, setMonth] = useState(todayIso().slice(0, 7)); const [branchId, setBranchId] = useState(me?.branches[0]?.id ?? "");
+  const q = useQuery({ queryKey: ["ledger", month, branchId], queryFn: () => api<{ rows: number; totals: Record<string, { netMinor: number; vatMinor: number; grossMinor: number }>; problems: string[] }>("/accounting/export", { query: { month, branchId } }), enabled: /^\d{4}-\d{2}$/.test(month) && !!branchId });
+  return (<Card className="mt-4" title={t("wc.ana.ledger")}>
+    <p className="mb-3 text-sm text-muted-foreground">{t("wc.ana.ledgerHint")}</p>
+    <div className="flex flex-wrap items-end gap-3">
+      <Field label={t("wc.ana.month")}>{(id) => <Input id={id} type="month" value={month} onChange={(e) => setMonth(e.target.value)} />}</Field>
+      <Field label={t("wc.ana.branch")}>{(id) => <Select id={id} value={branchId} onChange={(e) => setBranchId(e.target.value)}>{me?.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>}</Field>
+      <Button variant="outline" disabled={!q.data} onClick={() => void download("/accounting/export.csv", `ledger-${month}.csv`, { month, branchId })}><Download aria-hidden className="size-4" />CSV</Button>
+    </div>
+    <ListState q={q} isEmpty={false} empty={null} />
+    {q.data && <div className="mt-3 text-sm"><p>{t("wc.ana.ledgerRows", { n: q.data.rows })}</p>
+      <ul className="mt-1 space-y-1">{Object.entries(q.data.totals).map(([k, v]) => <li key={k} dir="ltr" className="tabular-nums">{k}: net {(v.netMinor / 100).toFixed(2)} · VAT {(v.vatMinor / 100).toFixed(2)} · gross {(v.grossMinor / 100).toFixed(2)}</li>)}</ul>
+      {q.data.problems.length > 0 && <div role="alert" className="mt-2 rounded-lg bg-[hsl(var(--warning)/0.12)] p-2"><p className="font-medium">{t("wc.ana.ledgerProblems")}</p><ul className="list-disc ps-5 text-xs" dir="ltr">{q.data.problems.slice(0, 10).map((p, i) => <li key={i}>{p}</li>)}</ul></div>}</div>}
   </Card>);
 }
