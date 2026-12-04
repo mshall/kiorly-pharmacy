@@ -3324,6 +3324,8 @@ model FeedbackResponse {
   surveyId      String
   surveyVersion Int
   invitationId  String   @unique
+  /// Kiorex's response id (shared survey page, contracts 1.63.0): the same id replays, another one is ALREADY_ANSWERED.
+  responseRef   String?  @unique
   patientId     String
   answers       Json
   npsScore      Int?

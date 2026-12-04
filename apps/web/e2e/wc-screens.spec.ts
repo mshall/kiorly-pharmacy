@@ -52,5 +52,5 @@ test("public pages: verify and feedback links answer clearly without signing in"
   await expect(page.getByRole("heading", { name: "Document not found" })).toBeVisible();
   await audit(page, "verify");
   await page.goto("/feedback/not-a-token");
-  await expect(page.getByText("This link is not valid or was already used.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ratings moved to Kiorex" })).toBeVisible();
 });

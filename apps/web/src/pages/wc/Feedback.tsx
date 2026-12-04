@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Send } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/hooks";
-import { Badge, Button, Card, Empty, ErrorNote, Field, Input, ListState, PageHeader, Textarea, type Tone } from "@/components/ui";
+import { Badge, Button, Card, Empty, Field, Input, ListState, PageHeader, type Tone } from "@/components/ui";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 
 interface Ticket { id: string; state: string; source: string; summary: string | null; openedAt: string; breach: "ACK" | "RESOLVE" | null; customer: { displayName: string; phone: string | null } | null }
@@ -40,24 +39,8 @@ export function Feedback() {
   </>);
 }
 
-/** S08 public survey page (link from the invitation message). */
+/** S08: the old public survey link. Ratings are now given on the one Kiorex review page, so this page only says so (nothing is collected here). */
 export function FeedbackPublic() {
-  const { token = "" } = useParams(); const { t, i18n } = useTranslation();
-  const q = useQuery({ queryKey: ["public-feedback", token], queryFn: async () => { const r = await fetch(`/api/v1/public/feedback/${encodeURIComponent(token)}`); const b = await r.json(); if (!r.ok) throw Object.assign(new Error(b.message), { code: b.code }); return b as { pharmacy: string; questions: Array<{ id: string; kind: string; required: boolean; label: { en: string; ar: string } }> }; }, retry: false });
-  const [a, setA] = useState<Record<string, number | string>>({}); const [done, setDone] = useState(false); const [err, setErr] = useState<unknown>(null);
-  const send = async () => { setErr(null); const r = await fetch(`/api/v1/public/feedback/${encodeURIComponent(token)}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers: a }) }); if (r.ok) setDone(true); else setErr(new Error((await r.json()).message)); };
-  const L = (l: { en: string; ar: string }) => (i18n.language === "ar" ? l.ar : l.en);
-  const missing = q.data?.questions.some((x) => x.required && a[x.id] === undefined);
-  return (<main className="mx-auto max-w-lg p-4 pt-10">
-    {done ? <Card><p className="text-center text-lg font-semibold">{t("wc.fb.thanks")}</p></Card> : q.isError ? <Card><p className="text-center">{t("wc.fb.linkProblem")}</p></Card> : q.data && <Card title={q.data.pharmacy}>
-      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (!missing) void send(); }}>
-        {q.data.questions.map((x) => <fieldset key={x.id}><legend className="mb-2 font-medium">{L(x.label)}{x.required ? " *" : ""}</legend>
-          {x.kind === "NPS" && <div className="flex flex-wrap gap-1" dir="ltr">{Array.from({ length: 11 }, (_, n) => <label key={n} className={`grid size-11 cursor-pointer place-items-center rounded-lg border ${a[x.id] === n ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}><input type="radio" className="sr-only" name={x.id} checked={a[x.id] === n} onChange={() => setA((v) => ({ ...v, [x.id]: n }))} />{n}</label>)}</div>}
-          {x.kind === "RATING_5" && <div className="flex gap-1" dir="ltr">{[1, 2, 3, 4, 5].map((n) => <label key={n} className={`grid size-11 cursor-pointer place-items-center rounded-lg border ${a[x.id] === n ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}><input type="radio" className="sr-only" name={x.id} checked={a[x.id] === n} onChange={() => setA((v) => ({ ...v, [x.id]: n }))} />{"★".repeat(n)}</label>)}</div>}
-          {x.kind === "TEXT" && <Textarea aria-label={L(x.label)} value={String(a[x.id] ?? "")} onChange={(e) => setA((v) => ({ ...v, [x.id]: e.target.value }))} maxLength={2000} />}
-        </fieldset>)}
-        <ErrorNote error={err} />
-        <Button type="submit" size="lg" className="w-full" disabled={missing}>{t("wc.fb.send")}</Button>
-      </form></Card>}
-  </main>);
+  const { t } = useTranslation();
+  return (<main className="mx-auto max-w-lg p-4 pt-10"><Card><h1 className="mb-2 text-lg font-semibold">{t("wc.fb.movedTitle")}</h1><p className="text-sm">{t("wc.fb.moved")}</p></Card></main>);
 }

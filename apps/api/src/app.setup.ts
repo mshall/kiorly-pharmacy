@@ -12,7 +12,7 @@ import { createRequire } from "node:module";
 /** JSON body bound for the two prescription-intake routes that carry a scan (the global default stays 100 kB). */
 export const SCAN_JSON_LIMIT = "1mb";
 
-export const PREFIX_EXCLUDES = ["marketplace/v1/(.*)"];
+export const PREFIX_EXCLUDES = ["marketplace/v1/(.*)", "vertical/v1/(.*)"];
 
 /** Shared by main.ts and e2e tests so they boot identically. Create the app with `{ rawBody: true }` (webhook/HMAC verification needs raw bytes). */
 export function configureApp(app: INestApplication): void {

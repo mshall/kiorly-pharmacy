@@ -1,14 +1,15 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { IsIn, IsObject, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 import { CurrentUser, Perm, Public } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
-import { Gated } from "../../feature-flags/requires-flag.guard";
+import { Gated, RequiresFlag, RequiresFlagGuard } from "../../feature-flags/requires-flag.guard";
+import { DomainError } from "../../common/errors";
+import { MarketplaceHmacGuard } from "../marketplace";
 import { FeedbackService } from "./feedback.service";
 
 class DirectDto { @IsString() patientId!: string; @IsString() @MinLength(3) @MaxLength(1000) summary!: string; @IsOptional() @IsString() saleId?: string }
 class MoveDto { @IsIn(["ACKNOWLEDGED", "RESOLVED", "CLOSED", "OPEN"]) to!: string; @IsOptional() @IsString() @MaxLength(1000) note?: string }
-class AnswersDto { @IsObject() answers!: Record<string, number | boolean | string> }
 
 /** S08 feedback and complaints (pharmacy.feedback). */
 @ApiTags("feedback") @ApiBearerAuth()
@@ -23,11 +24,26 @@ export class FeedbackController {
   @Post("complaints/:id/move") @HttpCode(200) @Perm("customer.write") move(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: MoveDto) { return this.svc.move(u, id, d.to, d.note); }
 }
 
-/** S08 public survey behind the invitation link (the flag is checked per organisation inside). */
+/** S08 retired public page: answers are given on the shared Kiorex review page now; old links answer 410 so nothing is collected twice. */
 @ApiTags("feedback")
 @Controller("public/feedback")
 export class PublicFeedbackController {
+  @Public() @Get(":token") gone() { return moved(); }
+  @Public() @Post(":token") goneToo() { return moved(); }
+}
+const moved = () => { throw new DomainError("FEEDBACK_MOVED", "Ratings are given on the Kiorex review page; this link is no longer used", 410); };
+
+/**
+ * S08: the answer a patient gave on the shared Kiorex survey/review page (contracts 1.63.0, verticals 0.3.0). Signed like the marketplace API with this
+ * organisation's integration client; X-Kiorly-Org-Ref must be the same organisation. Unknown extra fields (star dimensions, additive) are accepted.
+ */
+@ApiTags("feedback")
+@Controller("vertical/v1/surveys")
+export class KiorexSurveyResponsesController {
   constructor(@Inject(FeedbackService) private readonly svc: FeedbackService) {}
-  @Public() @Get(":token") survey(@Param("token") token: string) { return this.svc.publicSurvey(token); }
-  @Public() @Post(":token") @HttpCode(200) respond(@Param("token") token: string, @Body() d: AnswersDto) { return this.svc.respond(token, d.answers); }
+  @Public() @Post(":surveyRef/responses") @HttpCode(200) @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard) @RequiresFlag("pharmacy.feedback")
+  respond(@Param("surveyRef") surveyRef: string, @Req() req: { tenant?: { id: string }; body: Record<string, unknown> }, @Headers("x-kiorly-org-ref") orgRef?: string) {
+    if (!req.tenant || !orgRef || orgRef !== req.tenant.id) throw new DomainError("NOT_FOUND", "Survey not found", 404);
+    return this.svc.receiveKiorexResponse(req.tenant.id, surveyRef.slice(0, 64), (req.body ?? {}) as Record<string, unknown>);
+  }
 }

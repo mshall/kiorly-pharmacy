@@ -17,7 +17,7 @@ Status: DONE = backend + UI + tests + seed. Paths are relative to `apps/api/src/
 
 Cross-cutting: migrations 0007-0014, seed `apps/api/prisma/demo/seed-suite.ts`, i18n ar/en (`apps/web/src/locales`, parity + usage tests), no tax-authority reporting anywhere (CI scan).
 
-## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.61.0, engines 0.13.2, KVF 1.4.0)
+## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.63.0, engines 0.13.2, KVF 1.4.0)
 
 Gap rows from `kiorex-v2/_docs/verticals/gap-table.json`. Evidence labels as in the handoff (FIXTURE_TESTED = backend, UI and automated tests on a private database; nothing deployed). Flags as catalogued; `pharmacy.storefront` is launch-locked OFF.
 
@@ -34,7 +34,7 @@ Gap rows from `kiorex-v2/_docs/verticals/gap-table.json`. Evidence labels as in 
 | P03 + S07 | Medication sync and adherence (PDC); follow-up reminders on the shared engine | FIXTURE_TESTED | `modules/care/care.*`; web `pages/wc/Care.tsx` | `wc-care.e2e`, `care.node` |
 | P04 | Refill requests from staff, the patient app and WhatsApp replies (signed ingress) | FIXTURE_TESTED (platform ingress OFF) | `modules/care/refill-requests.service.ts` | `wc-care.e2e` |
 | P05 | Pharmacist service records (medication review, blood pressure, glucose, counselling) | FIXTURE_TESTED | `modules/care/services.*` | `wc-care.e2e`, `care.node` |
-| S08 | Feedback: invitation per sale, public survey, NPS and satisfaction, complaint desk with deadlines | FIXTURE_TESTED | `modules/feedback/*`; web `pages/wc/Feedback.tsx` | `wc-feedback-ledger.e2e` |
+| S08 | Feedback: invitation per sale with a signed Kiorex survey link (sv1, contracts 1.63.0), answers received at `POST /vertical/v1/surveys/{surveyRef}/responses` (signed, idempotent, ALREADY_ANSWERED), internal NPS and complaint desk with deadlines; the public Pharmacy page is retired (410) | FIXTURE_TESTED | `modules/feedback/*`; web `pages/wc/Feedback.tsx` | `wc-feedback-ledger.e2e` |
 | S18 | Uniform accountant export (shared columns, VAT categories, credit notes) | FIXTURE_TESTED | `modules/accounting/*` | `wc-feedback-ledger.e2e` |
 | P06 | Own storefront, click and collect (OTC only, pay at collection) | FIXTURE_TESTED, flag OFF (NH-PH-004) | `modules/storefront/*`; web `pages/wc/Storefront.tsx` | `wc-storefront.e2e` |
 | P08 | Rx priority (NORMAL, URGENT first in the queue) | FIXTURE_TESTED (existed before wave 2) | `modules/prescriptions/*` | `rx-suite.e2e` |
@@ -49,4 +49,4 @@ Plan to switch the vertical events on (wave 3), in this order:
 3. kx-test: set `KX_EMIT_VERTICAL_EVENTS=true` for the Pharmacy with `kiorex.vertical_events` ON on the platform; watch the outbox for FAILED rows for a day.
 4. Production only after step 3 is clean; turning it off again only stops new enqueues (rows already queued still deliver).
 
-Feedback invitations (S08) go through the MessagingHub as `pharmacy.review_invitation` when `pharmacy.comms_via_hub` is on, with the invitation token as deepLink SURVEY (contracts 1.61.0). The platform renders the link from `COMMS_SURVEY_BASE_URL` (or `COMMS_LINK_BASE_URL_PHARMACY`), which must be set to the Pharmacy web origin followed by `/feedback/`; without it the hub sends its in-app wording. Kiorex consumers for the vertical events: kiorex-platform 25899904 (step 1 of the plan above done).
+Feedback invitations (S08): one review page for every provider, owned by Kiorex (founder decision). The Pharmacy signs an sv1 survey token with its integration client and sends REVIEW_INVITATION with `variables.link`; the hub renders the Kiorex page from `COMMS_SURVEY_BASE_URL`, and the Pharmacy sender path uses `KIOREX_SURVEY_BASE_URL` (unset = no invitation). Kiorex sends the 0-10 answer back signed; extra fields (star dimensions) are kept. Kiorex consumers for the vertical events: kiorex-platform 25899904.

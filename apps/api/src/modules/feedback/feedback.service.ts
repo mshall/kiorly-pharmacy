@@ -1,6 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { randomBytes } from "node:crypto";
 import { feedback } from "@kiorex/engines";
+import { signSurveyToken } from "@kiorex/contracts";
+import { open } from "../../common/secret-box";
+import { createId } from "../../common/ids";
 import { PrismaService } from "../../prisma/prisma.service";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
@@ -18,8 +20,9 @@ export const DEFAULT_QUESTIONS: feedback.SurveyQuestion[] = [
 const NEXT: Record<string, string[]> = { OPEN: ["ACKNOWLEDGED", "RESOLVED"], ACKNOWLEDGED: ["RESOLVED"], RESOLVED: ["CLOSED", "OPEN"], CLOSED: [] };
 
 /**
- * S08 patient feedback on the shared engine: one invitation per visit (sale) with consent, a public survey page, NPS and satisfaction, and a complaint
- * desk (a low score opens one ticket per visit; acknowledgement 24 h, resolution 72 h; overdue list). Answers stay in the Pharmacy.
+ * S08 patient feedback on the shared engine: one invitation per visit (sale) with consent, answered on the ONE Kiorex review/survey page (contracts 1.63.0:
+ * a signed sv1 survey token in REVIEW_INVITATION; Kiorex sends the 0-10 answer back, signed, to POST /vertical/v1/surveys/:surveyRef/responses). The Pharmacy
+ * keeps NPS, satisfaction and the complaint desk internal (a low score opens one ticket per visit; acknowledgement 24 h, resolution 72 h; overdue list).
  */
 @Injectable()
 export class FeedbackService {
@@ -32,59 +35,68 @@ export class FeedbackService {
     catch { return this.prisma.feedbackSurvey.findFirstOrThrow({ where: { orgId, active: true }, orderBy: { version: "desc" } }); }
   }
   private engineSurvey(s: { id: string; version: number; orgId: string; questions: unknown; lowNps: number; lowRating: number }): feedback.Survey { return { surveyId: s.id, version: s.version, orgRef: s.orgId, questions: s.questions as feedback.SurveyQuestion[], lowScore: { nps: s.lowNps, rating: s.lowRating } }; }
-  private base() { return (process.env.PHARMACY_PUBLIC_WEB_URL?.trim() || "http://localhost:5173").replace(/\/+$/, ""); }
+  /** Kiorex's survey page base (e.g. https://<kiorex marketplace>/survey/); without it the Pharmacy sender has no link to give, so nothing is sent. */
+  private base() { const b = process.env.KIOREX_SURVEY_BASE_URL?.trim(); return b ? (b.endsWith("/") ? b : `${b}/`) : null; }
 
-  /** Invites the customers of recent sales (2 to 48 hours ago) who consented and have a phone: one invitation per sale, never twice. */
+  /**
+   * Invites the customers of recent sales (2 to 48 hours ago) who consented and have a phone: one invitation per sale, never twice. The link is a signed
+   * survey token for the shared Kiorex page; an organisation not connected to Kiorex (no integration client) is not invited.
+   */
   async inviteRecent(orgId: string, now = new Date()) {
-    const sales = await this.prisma.sale.findMany({ where: { orgId, patientId: { not: null }, status: { in: ["COMPLETED", "PARTIALLY_RETURNED"] }, soldAt: { gte: new Date(now.getTime() - 48 * H), lte: new Date(now.getTime() - 2 * H) } }, select: { id: true, patientId: true, soldAt: true }, take: 500 });
+    const base = this.base();
+    const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true, webhookSecretEnc: { not: null } } });
+    if (!client || !base) return { sales: 0, sent: 0, skipped: !client ? "NOT_CONNECTED_TO_KIOREX" : "KIOREX_SURVEY_BASE_URL_NOT_SET" };
+    const sales = await this.prisma.sale.findMany({ where: { orgId, patientId: { not: null }, status: { in: ["COMPLETED", "PARTIALLY_RETURNED"] }, soldAt: { gte: new Date(now.getTime() - 48 * H), lte: new Date(now.getTime() - 2 * H) } }, select: { id: true, patientId: true, soldAt: true, branchId: true }, take: 500 });
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { name: true, settings: true } });
+    const locale = ((tenant.settings ?? {}) as { defaultLocale?: "ar" | "en" }).defaultLocale ?? "ar";
     let sent = 0;
     for (const s of sales) {
       const p = await this.prisma.patientRef.findUnique({ where: { id: s.patientId! }, select: { phone: true, consentMarketing: true, active: true } });
-      const plan = feedback.planInvitation({ orgRef: orgId, visitRef: s.id, subjectRef: s.patientId!, visitEndedAt: s.soldAt.toISOString(), delayHours: 2, consent: !!p?.consentMarketing && !!p.phone && p.active, optedOut: false, templateKey: "feedback.invite", channels: ["WHATSAPP", "SMS"], locale: ((tenant.settings ?? {}) as { defaultLocale?: "ar" | "en" }).defaultLocale ?? "ar" });
+      const plan = feedback.planInvitation({ orgRef: orgId, visitRef: s.id, subjectRef: s.patientId!, visitEndedAt: s.soldAt.toISOString(), delayHours: 2, consent: !!p?.consentMarketing && !!p.phone && p.active, optedOut: false, templateKey: "feedback.invite", channels: ["WHATSAPP", "SMS"], locale });
       if (!plan) continue;
-      const token = randomBytes(18).toString("base64url");
-      try { await this.prisma.feedbackInvitation.create({ data: { orgId, saleId: s.id, patientId: s.patientId!, token } }); } catch { continue; }
-      const n = await this.notify.send({ orgId, channel: "WHATSAPP", recipient: p!.phone!, template: "feedback.invite", locale: plan.locale ?? "ar", vars: { pharmacy: tenant.name, link: `${this.base()}/feedback/${token}` }, refType: "FeedbackInvitation", refId: token });
-      await this.prisma.feedbackInvitation.update({ where: { token }, data: { sentAt: new Date() } });
-      void n; sent++;
+      const id = createId();
+      const token = signSurveyToken(open(client.webhookSecretEnc!), { product: "PHARMACY", clientKey: client.key, orgRef: orgId, orgName: tenant.name.slice(0, 80), surveyRef: id, expiresAt: new Date(now.getTime() + 14 * 86_400_000), locale: plan.locale ?? locale });
+      try { await this.prisma.feedbackInvitation.create({ data: { id, orgId, saleId: s.id, patientId: s.patientId!, token } }); } catch { continue; }
+      await this.notify.send({ orgId, channel: "WHATSAPP", recipient: p!.phone!, template: "feedback.invite", locale: plan.locale ?? locale, vars: { pharmacy: tenant.name, link: `${base}${token}`, token }, refType: "FeedbackInvitation", refId: id });
+      await this.prisma.feedbackInvitation.update({ where: { id }, data: { sentAt: new Date() } });
+      sent++;
     }
     return { sales: sales.length, sent };
   }
 
-  /** Public: the survey behind an invitation (pharmacy name and questions only). */
-  async publicSurvey(token: string) {
-    const inv = await this.prisma.feedbackInvitation.findUnique({ where: { token } });
-    if (!inv) throw new DomainError("FEEDBACK_LINK_INVALID", "This feedback link is not valid", 404);
-    if (inv.respondedAt) throw new DomainError("FEEDBACK_ALREADY_GIVEN", "Thank you, your answer was already received", 409);
-    if (!this.flags.isEnabled("pharmacy.feedback", { orgId: inv.orgId })) throw new DomainError("FEATURE_DISABLED", "Feedback is not available", 403);
-    const [s, t] = await Promise.all([this.survey(inv.orgId), this.prisma.tenant.findUniqueOrThrow({ where: { id: inv.orgId }, select: { name: true } })]);
-    return { pharmacy: t.name, questions: s.questions };
-  }
-
-  async respond(token: string, answers: Record<string, feedback.Answer>) {
-    const inv = await this.prisma.feedbackInvitation.findUnique({ where: { token } });
-    if (!inv) throw new DomainError("FEEDBACK_LINK_INVALID", "This feedback link is not valid", 404);
-    if (!this.flags.isEnabled("pharmacy.feedback", { orgId: inv.orgId })) throw new DomainError("FEATURE_DISABLED", "Feedback is not available", 403);
-    const s = await this.survey(inv.orgId);
-    const es = this.engineSurvey(s);
-    const r: feedback.SurveyResponse = { responseId: inv.id, surveyId: s.id, surveyVersion: s.version, orgRef: inv.orgId, visitRef: inv.saleId, subjectRef: inv.patientId, answers, submittedAt: new Date().toISOString() };
-    const problems = feedback.validateResponse(es, r);
-    if (problems.length) throw new DomainError("FEEDBACK_INVALID", "Please answer every required question", 422, { problems });
-    const low = feedback.isLowScore(es, r);
+  /**
+   * The answer from the shared Kiorex survey page (verticals 0.3.0, contracts 1.63.0), already signed and tied to the organisation by the guard. Idempotent on
+   * responseId; another response for the same survey is ALREADY_ANSWERED. Extra fields Kiorex may add later (star dimensions) are kept with the answer.
+   */
+  async receiveKiorexResponse(orgId: string, surveyRef: string, b: Record<string, unknown>) {
+    const responseId = typeof b.responseId === "string" ? b.responseId : "";
+    const nps = b.nps;
+    if (responseId.length < 8 || responseId.length > 64 || typeof nps !== "number" || !Number.isInteger(nps) || nps < 0 || nps > 10 || typeof b.answeredAt !== "string" || Number.isNaN(Date.parse(b.answeredAt)) || (b.comment !== undefined && (typeof b.comment !== "string" || b.comment.length > 1000))) throw new DomainError("VALIDATION_FAILED", "responseId, nps 0-10, answeredAt and an optional comment of at most 1000 characters are required", 400);
+    const inv = await this.prisma.feedbackInvitation.findFirst({ where: { id: surveyRef, orgId } });
+    if (!inv) throw new DomainError("NOT_FOUND", "Survey not found", 404);
+    const prior = await this.prisma.feedbackResponse.findUnique({ where: { invitationId: inv.id } });
+    if (prior) { if (prior.responseRef === responseId) return { recorded: true, replayed: true }; throw new DomainError("ALREADY_ANSWERED", "Another response was recorded for this survey", 409); }
+    const extra = Object.fromEntries(Object.entries(b).filter(([k, v]) => !["responseId", "nps", "comment", "answeredAt"].includes(k) && JSON.stringify(v ?? null).length <= 2000).slice(0, 20));
+    const answers: Record<string, unknown> = { nps, ...(typeof b.comment === "string" && b.comment.trim() ? { comment: b.comment } : {}), ...(Object.keys(extra).length ? { kiorex: extra } : {}) };
+    const s = await this.survey(orgId);
+    const low = feedback.isLowScore(this.engineSurvey(s), { responseId, surveyId: s.id, surveyVersion: s.version, orgRef: orgId, visitRef: inv.saleId, subjectRef: inv.patientId, answers: { nps }, submittedAt: b.answeredAt });
     try {
       await this.prisma.$transaction(async (tx) => {
-        const n = await tx.feedbackInvitation.updateMany({ where: { id: inv.id, respondedAt: null }, data: { respondedAt: new Date() } });
-        if (!n.count) throw new DomainError("FEEDBACK_ALREADY_GIVEN", "Thank you, your answer was already received", 409);
-        await tx.feedbackResponse.create({ data: { orgId: inv.orgId, surveyId: s.id, surveyVersion: s.version, invitationId: inv.id, patientId: inv.patientId, answers: answers as never, npsScore: typeof answers.nps === "number" ? answers.nps : null, rating: typeof answers.rating === "number" ? answers.rating : null, lowScore: low } });
+        await tx.feedbackInvitation.updateMany({ where: { id: inv.id, respondedAt: null }, data: { respondedAt: new Date(b.answeredAt as string) } });
+        await tx.feedbackResponse.create({ data: { orgId, surveyId: s.id, surveyVersion: s.version, invitationId: inv.id, responseRef: responseId, patientId: inv.patientId, answers: answers as never, npsScore: nps, lowScore: low, submittedAt: new Date(b.answeredAt as string) } });
         if (low) {
           const now = new Date();
-          await tx.complaintTicket.createMany({ data: [{ orgId: inv.orgId, visitRef: inv.saleId, patientId: inv.patientId, source: "LOW_SCORE", summary: typeof answers.comment === "string" ? answers.comment.slice(0, 500) : null, ackDueAt: new Date(now.getTime() + SLA.ackHours * H), resolveDueAt: new Date(now.getTime() + SLA.resolveHours * H), history: [{ state: "OPEN", at: now.toISOString(), byRef: "survey" }] as never }], skipDuplicates: true });
-          await tx.alert.createMany({ data: [{ orgId: inv.orgId, kind: "COMPLAINT_OPENED", severity: "WARN", title: "Low score from a customer", link: "/feedback", refType: "Sale", refId: inv.saleId, dedupeKey: `complaint:${inv.saleId}` }], skipDuplicates: true });
+          await tx.complaintTicket.createMany({ data: [{ orgId, visitRef: inv.saleId, patientId: inv.patientId, source: "LOW_SCORE", summary: typeof b.comment === "string" ? b.comment.slice(0, 500) : null, ackDueAt: new Date(now.getTime() + SLA.ackHours * H), resolveDueAt: new Date(now.getTime() + SLA.resolveHours * H), history: [{ state: "OPEN", at: now.toISOString(), byRef: "kiorex-survey" }] as never }], skipDuplicates: true });
+          await tx.alert.createMany({ data: [{ orgId, kind: "COMPLAINT_OPENED", severity: "WARN", title: "Low score from a customer", link: "/feedback", refType: "Sale", refId: inv.saleId, dedupeKey: `complaint:${inv.saleId}` }], skipDuplicates: true });
         }
       });
-    } catch (e) { if ((e as { code?: string }).code === "P2002") throw new DomainError("FEEDBACK_ALREADY_GIVEN", "Thank you, your answer was already received", 409); throw e; }
-    return { ok: true };
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002") throw e;
+      const again = await this.prisma.feedbackResponse.findUnique({ where: { invitationId: inv.id } });
+      if (again?.responseRef === responseId) return { recorded: true, replayed: true };
+      throw new DomainError("ALREADY_ANSWERED", "Another response was recorded for this survey", 409);
+    }
+    return { recorded: true, replayed: false };
   }
 
   async summary(u: AuthUser, days = 90) {

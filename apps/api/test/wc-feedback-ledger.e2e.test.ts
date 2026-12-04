@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { flagsOff } from "./wc-helpers";
 import { FeedbackService } from "../src/modules/feedback/feedback.service";
+import { signKiorlyRequest, verifySurveyToken } from "@kiorex/contracts";
 
 describe("S08 feedback and S18 accountant export", () => {
-  let t: TestApp, f: Fixture, patientId: string, saleId: string, lineId: string;
+  let t: TestApp, f: Fixture, other: Fixture, patientId: string, saleId: string, lineId: string;
   before(async () => {
-    t = await bootApp(); f = await seedTenant(t, { settings: { ownerPhone: "+201000000000", taxNumber: "TN-9", taxRates: [{ code: "STD", label: "Standard 14%", rate: "0.14" }] } });
+    t = await bootApp(); f = await seedTenant(t, { settings: { ownerPhone: "+201000000000", taxNumber: "TN-9", taxRates: [{ code: "STD", label: "Standard 14%", rate: "0.14" }] } }); other = await seedTenant(t);
     patientId = (await t.prisma.patientRef.create({ data: { orgId: f.orgId, displayName: "Feedback Customer", phone: "+201000000654", consentMarketing: true } })).id;
     const d = await seedDrug(t, f, { price: "114.00" });
     await receive(t, f, { drugId: d.id });
@@ -16,25 +17,47 @@ describe("S08 feedback and S18 accountant export", () => {
     saleId = s.body.sale.id; lineId = s.body.sale.lines[0].id;
     await t.prisma.sale.update({ where: { id: saleId }, data: { soldAt: new Date(Date.now() - 3 * 3_600_000) } });
   });
-  after(async () => { t.flags.setSnapshot(null); await t.close(); });
+  after(async () => { t.flags.setSnapshot(null); delete process.env.KIOREX_SURVEY_BASE_URL; await t.close(); });
   const own = () => auth(f.users.owner.token);
 
-  it("one invitation per sale even when the job runs twice; a low score opens one complaint; the link answers once", async () => {
+  it("one invitation per sale with a signed Kiorex survey link; Kiorex posts the answer back signed (idempotent, one answer per survey); a low score opens one complaint; the old public page is gone", async () => {
     const svc = t.app.get(FeedbackService);
+    delete process.env.KIOREX_SURVEY_BASE_URL;
+    assert.equal((await svc.inviteRecent(f.orgId)).skipped, "KIOREX_SURVEY_BASE_URL_NOT_SET", "no Kiorex page base: nothing is sent");
+    process.env.KIOREX_SURVEY_BASE_URL = "https://kiorex.example/survey/";
     const [a, b] = await Promise.all([svc.inviteRecent(f.orgId), svc.inviteRecent(f.orgId)]);
-    assert.equal(a.sent + b.sent, 1);
+    assert.equal((a.sent ?? 0) + (b.sent ?? 0), 1);
     const inv = await t.prisma.feedbackInvitation.findFirstOrThrow({ where: { orgId: f.orgId, saleId } });
-    assert.match((await t.prisma.notification.findFirstOrThrow({ where: { orgId: f.orgId, template: "feedback.invite" } })).body, /\/feedback\//);
-    const s = await t.http.get(`/api/v1/public/feedback/${inv.token}`);
-    assert.equal(s.status, 200); assert.equal(s.body.questions.length, 3);
-    assert.equal((await t.http.post(`/api/v1/public/feedback/${inv.token}`).send({ answers: { nps: 11, rating: 3 } })).body.code, "FEEDBACK_INVALID");
-    assert.equal((await t.http.post(`/api/v1/public/feedback/${inv.token}`).send({ answers: { nps: 3, rating: 2, comment: "long wait" } })).status, 200);
-    assert.equal((await t.http.post(`/api/v1/public/feedback/${inv.token}`).send({ answers: { nps: 9, rating: 5 } })).body.code, "FEEDBACK_ALREADY_GIVEN");
-    assert.equal((await t.http.get("/api/v1/public/feedback/nope")).status, 404);
+    const v = verifySurveyToken(inv.token, [f.client.webhookSecret]);
+    assert.ok(v.ok, JSON.stringify(v));
+    assert.deepEqual(v.ok && [v.claims.product, v.claims.clientKey, v.claims.orgRef, v.claims.surveyRef], ["PHARMACY", f.client.key, f.orgId, inv.id]);
+    const msg = await t.prisma.notification.findFirstOrThrow({ where: { orgId: f.orgId, template: "feedback.invite" } });
+    assert.ok(msg.body.includes(`https://kiorex.example/survey/${inv.token}`), msg.body);
+    // the Kiorex answer, signed like the marketplace API with this organisation's client
+    const post = (surveyRef: string, body: object, orgRef = f.orgId, client = f.client) => {
+      const raw = JSON.stringify(body); const path = `/vertical/v1/surveys/${surveyRef}/responses`;
+      const sgn = signKiorlyRequest({ clientKey: client.key, clientSecret: client.secret, method: "POST", path, body: raw });
+      return t.http.post(path).set({ ...sgn.headers, "x-kiorly-org-ref": orgRef, "content-type": "application/json" }).send(raw);
+    };
+    const answer = { responseId: "kx-resp-0001", nps: 3, comment: "long wait", answeredAt: new Date().toISOString(), stars: { service: 2 } };
+    assert.equal((await t.http.post(`/vertical/v1/surveys/${inv.id}/responses`).send(answer)).status, 401, "unsigned is refused");
+    assert.equal((await post(inv.id, answer, other.orgId)).status, 404, "another organisation reference is refused");
+    assert.equal((await post(inv.id, answer, other.orgId, other.client)).status, 404, "another organisation's client cannot answer this survey");
+    assert.equal((await post(inv.id, { ...answer, nps: 11 })).status, 400);
+    const r1 = await post(inv.id, answer);
+    assert.deepEqual([r1.status, r1.body.replayed], [200, false], JSON.stringify(r1.body));
+    assert.equal((await post(inv.id, answer)).body.replayed, true, "the same responseId replays");
+    const r3 = await post(inv.id, { ...answer, responseId: "kx-resp-0002" });
+    assert.deepEqual([r3.status, r3.body.code], [409, "ALREADY_ANSWERED"]);
+    const resp = await t.prisma.feedbackResponse.findFirstOrThrow({ where: { invitationId: inv.id } });
+    assert.deepEqual(resp.answers, { nps: 3, comment: "long wait", kiorex: { stars: { service: 2 } } }, "extra fields from Kiorex are kept");
+    assert.equal((await t.http.get(`/api/v1/public/feedback/${inv.token}`)).status, 410);
     const tickets = (await t.http.get("/api/v1/feedback/complaints").set(own())).body;
     assert.equal(tickets.length, 1); assert.equal(tickets[0].source, "LOW_SCORE");
     const sum = await t.http.get("/api/v1/feedback/summary").set(own());
-    assert.deepEqual([sum.body.responses, sum.body.nps.nps, sum.body.csatBps], [1, -100, 0]);
+    assert.deepEqual([sum.body.responses, sum.body.nps.nps], [1, -100]);
+    flagsOff(t, "pharmacy.feedback");
+    try { assert.equal((await post(inv.id, answer)).status, 403); } finally { t.flags.setSnapshot(null); }
   });
 
   it("complaint desk: resolving needs a note; reopening restarts the clock; closed is final", async () => {

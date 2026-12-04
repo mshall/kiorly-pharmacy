@@ -335,7 +335,8 @@
       "RESOLUTION_NOTE_REQUIRED": "Write what was done.",
       "STOREFRONT_ITEM_NOT_AVAILABLE": "Some items cannot be ordered online.",
       "STOREFRONT_ORDER_CHANGED": "The order changed meanwhile. Reload.",
-      "CREDIT_REFUND_EXCEEDS_BALANCE": "This refund is more than the customer still owes on credit. Refund the rest in cash or to the card."
+      "CREDIT_REFUND_EXCEEDS_BALANCE": "This refund is more than the customer still owes on credit. Refund the rest in cash or to the card.",
+      "FEEDBACK_MOVED": "Ratings are given on the Kiorex review page now."
     }
   },
   "dash": {
@@ -3549,7 +3550,9 @@
       "breach": {
         "ACK": "Not acknowledged in time",
         "RESOLVE": "Not resolved in time"
-      }
+      },
+      "movedTitle": "Ratings moved to Kiorex",
+      "moved": "Your pharmacy now asks for your rating on the Kiorex review page. Use the newest link in your messages."
     },
     "shop": {
       "title": "Online orders",

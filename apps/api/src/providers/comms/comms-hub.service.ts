@@ -34,9 +34,9 @@ export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT"
   "order.ready": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "order.out_for_delivery": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "rx.refill_reminder": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
-  // S08: REVIEW_INVITATION (contracts 1.61.0): the survey token goes as deepLink SURVEY; the hub renders "<base><token>" from COMMS_SURVEY_BASE_URL (or
-  // COMMS_LINK_BASE_URL_PHARMACY), which must be the Pharmacy web origin + "/feedback/"; without a base the hub uses its in-app wording and never sends a bare token.
-  "feedback.invite": { purpose: "REVIEW_INVITATION", kind: "PATIENT", basis: "OPTED_IN", link: "SURVEY", vars: () => ({}) },
+  // S08: REVIEW_INVITATION (contracts 1.63.0): the signed sv1 survey token travels as variables.link (linkToken, up to 256); the hub renders the Kiorex survey
+  // or review page from COMMS_SURVEY_BASE_URL and never sends a bare token
+  "feedback.invite": { purpose: "REVIEW_INVITATION", kind: "PATIENT", basis: "OPTED_IN", link: "NONE", vars: (v) => ({ link: v.token }) as Vars },
   "followup.medsync": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
   "receipt.email": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.total, v.currency), date: v.date }) as Vars },
   "paylink.send": { purpose: "PAYMENT_REMINDER", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.amount, v.currency) }) as Vars },
