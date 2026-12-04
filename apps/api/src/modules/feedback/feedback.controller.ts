@@ -28,8 +28,8 @@ export class FeedbackController {
 @ApiTags("feedback")
 @Controller("public/feedback")
 export class PublicFeedbackController {
-  @Public() @Get(":token") gone() { return moved(); }
-  @Public() @Post(":token") goneToo() { return moved(); }
+  @Public() @Get(":token") gone(@Param("token") _token: string) { return moved(); }
+  @Public() @Post(":token") goneToo(@Param("token") _token: string) { return moved(); }
 }
 const moved = () => { throw new DomainError("FEEDBACK_MOVED", "Ratings are given on the Kiorex review page; this link is no longer used", 410); };
 
