@@ -17,7 +17,7 @@ Status: DONE = backend + UI + tests + seed. Paths are relative to `apps/api/src/
 
 Cross-cutting: migrations 0007-0014, seed `apps/api/prisma/demo/seed-suite.ts`, i18n ar/en (`apps/web/src/locales`, parity + usage tests), no tax-authority reporting anywhere (CI scan).
 
-## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.60.0, engines 0.13.2, KVF 1.4.0)
+## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.61.0, engines 0.13.2, KVF 1.4.0)
 
 Gap rows from `kiorex-v2/_docs/verticals/gap-table.json`. Evidence labels as in the handoff (FIXTURE_TESTED = backend, UI and automated tests on a private database; nothing deployed). Flags as catalogued; `pharmacy.storefront` is launch-locked OFF.
 
@@ -49,4 +49,4 @@ Plan to switch the vertical events on (wave 3), in this order:
 3. kx-test: set `KX_EMIT_VERTICAL_EVENTS=true` for the Pharmacy with `kiorex.vertical_events` ON on the platform; watch the outbox for FAILED rows for a day.
 4. Production only after step 3 is clean; turning it off again only stops new enqueues (rows already queued still deliver).
 
-Feedback invitations (S08) go through the MessagingHub as `pharmacy.review_invitation` (contracts 1.60.0) when `pharmacy.comms_via_hub` is on. The catalogue has no SURVEY deep-link kind or link variable yet, so the hub message carries the invitation token as deepLink.ref (kind NONE); the Pharmacy sender path keeps the survey URL. A SURVEY kind (or a link variable) in contracts is needed before hub-primary invitations can open the survey.
+Feedback invitations (S08) go through the MessagingHub as `pharmacy.review_invitation` when `pharmacy.comms_via_hub` is on, with the invitation token as deepLink SURVEY (contracts 1.61.0). The platform renders the link from `COMMS_SURVEY_BASE_URL` (or `COMMS_LINK_BASE_URL_PHARMACY`), which must be set to the Pharmacy web origin followed by `/feedback/`; without it the hub sends its in-app wording. Kiorex consumers for the vertical events: kiorex-platform 25899904 (step 1 of the plan above done).
