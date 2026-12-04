@@ -3033,7 +3033,7 @@ model ClaimBatch {
   @@index([orgId, payerId])
 }
 
-/// S03 digital forms (KVF forms): one version of a provider-authored form. A signed form is published only with the legal-review reference.
+/// S03 digital forms (KVF forms): one version of a provider-authored form. A form that is signed is published only with the legal-review reference.
 model FormTemplate {
   id                String    @id @default(cuid())
   orgId             String
@@ -3042,7 +3042,8 @@ model FormTemplate {
   kind              String
   title             Json
   fields            Json
-  requiresSignature Boolean   @default(false)
+  /// The form collects the customer's (or guardian's) sign-off.
+  signRequired      Boolean   @default(false)
   /// DRAFT | PUBLISHED | RETIRED
   status            String    @default("DRAFT")
   approvedBy        String?
@@ -3055,7 +3056,7 @@ model FormTemplate {
   @@index([orgId, status])
 }
 
-/// S03: a filled form; answers kept with their digest, the signature only as a digest bound to the wording digest.
+/// S03: a filled form; answers kept with their digest, the sign-off only as a digest bound to the wording digest (never the drawing).
 model FormSubmission {
   id              String   @id @default(cuid())
   orgId           String
@@ -3067,7 +3068,8 @@ model FormSubmission {
   channel         String
   answers         Json
   answersSha256   String
-  signature       Json?
+  /// {signedAt, sha256, by, signerName, guardianRef?, templateSha256}
+  attestation     Json?
   supersedes      String?
   submittedBy     String?
   submittedAt     DateTime @default(now())
