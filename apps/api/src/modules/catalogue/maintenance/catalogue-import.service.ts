@@ -9,8 +9,7 @@ import { buildSupplierRows, IMPORT_FIELDS, IMPORT_MODES, type ColumnMapping, typ
 import { CatalogueResetService } from "./catalogue-reset.service";
 import { protectedDrugs } from "./catalogue-guard";
 import { CatalogueIndex, planRows, summarisePlan, type ExistingDrug, type PlanItem } from "./import-plan";
-import { xlsxWriter } from "@kiorex/engines";
-import { toCsv } from "./xlsx-writer";
+import { csvWriter, xlsxWriter } from "@kiorex/engines";
 /** First row = header; every cell is text (the template is filled in by hand). */
 const textSheet = (name: string, rows: string[][]): xlsxWriter.XlsxSheet => ({ name, columns: rows[0]!.map((header) => ({ header, kind: "text" as const })), rows: rows.slice(1), freezeHeader: true });
 
@@ -36,7 +35,7 @@ export class CatalogueImportService {
 
   template(format: "csv" | "xlsx"): { body: Buffer | string; type: string; ext: string } {
     if (format === "xlsx") return { body: xlsxWriter.xlsxWorkbook([textSheet("Catalogue", [TEMPLATE_HEADERS, ...TEMPLATE_EXAMPLES]), textSheet("Help", HELP)]), type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx" };
-    return { body: toCsv([TEMPLATE_HEADERS, ...TEMPLATE_EXAMPLES]), type: "text/csv; charset=utf-8", ext: "csv" };
+    return { body: csvWriter.toCsv([TEMPLATE_HEADERS, ...TEMPLATE_EXAMPLES]), type: "text/csv; charset=utf-8", ext: "csv" };
   }
 
   private read(file: ImportInput): Lines {

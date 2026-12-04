@@ -1,10 +1,10 @@
+import { csvWriter } from "@kiorex/engines";
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "../../../generated/prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { DomainError } from "../../../common/errors";
 import { PgRateLimiter, type RawSql } from "../../../common/pg-rate-limit";
 import { PriceService } from "../price.service";
-import { toCsv } from "./xlsx-writer";
 import { confirmMatches, protectedDrugs, resetsPerHour, retentionDays } from "./catalogue-guard";
 
 /**
@@ -112,7 +112,7 @@ export class CatalogueResetService {
     const price = await this.prices.pricesAt(orgId, "", drugs.map((d) => d.id));
     await this.prisma.auditLog.create({ data: { orgId, actorId, action: "catalogue.backup_download", entityType: "Drug", entityId: "bulk", meta: { items: drugs.length } } });
     const prefix = `${orgId}:`;
-    return toCsv([BACKUP_HEADERS, ...drugs.map((d) => [d.brandName, d.brandNameAr, d.activeIngredient, d.strength, d.dosageForm, d.packSize, d.gtin, d.manufacturer, price.get(d.id)?.toFixed(2) ?? "", d.category, d.edaRegNo ?? "", d.sourceKey?.startsWith(`${prefix}supplier:`) ? d.sourceKey.slice(prefix.length + 9) : "", d.rxOnly ? "yes" : "no", d.otc ? "yes" : "no", d.coldChain ? "yes" : "no", d.controlledSchedule, d.baseUnit])]);
+    return csvWriter.toCsv([BACKUP_HEADERS, ...drugs.map((d) => [d.brandName, d.brandNameAr, d.activeIngredient, d.strength, d.dosageForm, d.packSize, d.gtin, d.manufacturer, price.get(d.id)?.toFixed(2) ?? "", d.category, d.edaRegNo ?? "", d.sourceKey?.startsWith(`${prefix}supplier:`) ? d.sourceKey.slice(prefix.length + 9) : "", d.rxOnly ? "yes" : "no", d.otc ? "yes" : "no", d.coldChain ? "yes" : "no", d.controlledSchedule, d.baseUnit])]);
   }
 }
 
