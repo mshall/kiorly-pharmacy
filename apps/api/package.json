@@ -38,6 +38,7 @@
     "@kiorex/patient-identity": "file:../../vendor/kiorex-patient-identity-0.1.1.tgz",
     "@kiorex/pay-contract": "file:../../vendor/kiorex-pay-contract-1.2.0.tgz",
     "@kiorly/pharmacy-shared": "*",
+    "@kiorly/vertical-framework": "file:../../vendor/kiorly-vertical-framework-1.4.0.tgz",
     "@nestjs/common": "^12.5.1",
     "@nestjs/core": "^12.5.1",
     "@nestjs/platform-express": "^12.5.1",

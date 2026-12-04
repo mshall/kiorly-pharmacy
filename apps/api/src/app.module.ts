@@ -43,11 +43,12 @@ import { PlanPricesModule } from "./plan-prices/plan-prices.module";
 import { SerialsModule } from "./modules/serials/serials.module";
 import { DeliveryModule } from "./modules/delivery/delivery.module";
 import { InsuranceModule } from "./modules/insurance/insurance.module";
+import { FormsModule } from "./modules/forms/forms.module";
 
 @Module({
   imports: [
     PrismaModule, HooksModule, AuditModule, OutboxModule, CommsHubModule, ObservabilityModule, LayeredConfigModule, KernelAdapterModule, PlatformModule, FeatureFlagsModule, AuthModule, MobileModule, ApprovalModule, HealthModule, TenancyModule,
-    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule,
+    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule, FormsModule,
   ],
 })
 export class AppModule {}

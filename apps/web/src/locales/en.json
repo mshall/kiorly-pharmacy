@@ -77,7 +77,8 @@
     "kiorexConnect": "Connect to Kiorex",
     "serials": "Track & trace",
     "delivery": "Delivery",
-    "insurance": "Insurance"
+    "insurance": "Insurance",
+    "forms": "Forms"
   },
   "auth": {
     "email": "Email",
@@ -288,7 +289,16 @@
       "ALREADY_RESUBMITTED": "A corrected claim already exists.",
       "CLAIM_NOT_STRUCTURED": "This older claim uses the basic claim actions.",
       "INSURANCE_REAL_NOT_ALLOWED": "Live insurer connections are not available.",
-      "BAD_TRANSITION": "This step is not possible in the current state."
+      "BAD_TRANSITION": "This step is not possible in the current state.",
+      "FORM_INVALID": "The form or the answers are not valid.",
+      "FORM_STATE_INVALID": "This step is not possible for this form version.",
+      "ANSWER_REQUIRED": "A required question is not answered.",
+      "LEGAL_REVIEW_REQUIRED": "A signed form needs the reference of the legal review.",
+      "SIGNATURE_REQUIRED": "The signer's name and signature are required.",
+      "GUARDIAN_REQUIRED": "A minor's form is signed by a guardian.",
+      "TEMPLATE_NOT_PUBLISHED": "This form is not published.",
+      "FORM_EXISTS": "A form with this code already exists.",
+      "FORM_DRAFT_EXISTS": "This form already has a draft version."
     }
   },
   "dash": {
@@ -3143,6 +3153,81 @@
       "partial": "Partly approved",
       "short": "Paid short",
       "outstanding": "Still owed"
+    },
+    "frm": {
+      "title": "Forms",
+      "subtitle": "Your own intake, consent and questionnaire forms, filled at the counter or on the tablet.",
+      "tabFill": "Fill",
+      "tabReview": "To review",
+      "tabTemplates": "Form templates",
+      "form": "Form",
+      "noPublished": "No published forms yet. Create one under Form templates.",
+      "handTablet": "Hand the tablet to the customer",
+      "signature": "Signature",
+      "minor": "The customer is a minor (a guardian signs)",
+      "guardianName": "Guardian's full name",
+      "signerName": "Full name",
+      "guardianRef": "Guardian's ID or relation",
+      "guardianRefHint": "For example: mother, ID ending 1234.",
+      "signHere": "Sign in the box with a finger or the mouse.",
+      "clear": "Clear",
+      "missing": "{{n}} required answers missing.",
+      "submit": "Submit",
+      "thanks": "Thank you. The form is saved.",
+      "nothingToReview": "No forms waiting for review.",
+      "markReviewed": "Mark as reviewed",
+      "signedBy": "signed by {{name}}",
+      "noChanges": "First submission or no changes.",
+      "new": "New form",
+      "wordingNote": "Write your own wording. A form that is signed can only be published with the reference of your lawyer's review.",
+      "noForms": "No forms yet.",
+      "publish": "Publish",
+      "retire": "Retire",
+      "signed": "Signed",
+      "legalRef": "Legal review reference",
+      "legalRefHint": "The reference of the lawyer's review of this wording.",
+      "publishNote": "Publishing makes this version fillable and retires the earlier version.",
+      "ref": "Form code",
+      "refHint": "2 to 40 lower-case letters, digits, - or _.",
+      "kindLabel": "Type",
+      "titleEn": "Title in English",
+      "titleAr": "Title in Arabic",
+      "needsSignature": "Collect a signature",
+      "fieldId": "Field code",
+      "fieldKind": "Field type",
+      "labelEn": "Question in English",
+      "labelAr": "Question in Arabic",
+      "options": "Choices",
+      "optionsHint": "One per line: code | English | Arabic",
+      "required": "Required",
+      "addField": "Add question",
+      "saveDraft": "Save draft",
+      "channel": {
+        "STAFF": "filled by staff",
+        "KIOSK": "filled on the tablet",
+        "PATIENT_APP": "filled in the patient app"
+      },
+      "st": {
+        "DRAFT": "Draft",
+        "PUBLISHED": "Published",
+        "RETIRED": "Retired"
+      },
+      "kind": {
+        "INTAKE": "Intake",
+        "CONSENT": "Consent",
+        "QUESTIONNAIRE": "Questionnaire",
+        "MEDICAL_HISTORY": "Medicine history"
+      },
+      "fk": {
+        "TEXT": "Short text",
+        "LONG_TEXT": "Long text",
+        "NUMBER": "Number",
+        "DATE": "Date",
+        "YES_NO": "Yes or no",
+        "SINGLE_CHOICE": "One choice",
+        "MULTI_CHOICE": "Several choices",
+        "SECTION": "Section heading"
+      }
     }
   }
 }

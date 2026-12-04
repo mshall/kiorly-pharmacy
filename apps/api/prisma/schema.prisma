@@ -3032,3 +3032,47 @@ model ClaimBatch {
   @@unique([orgId, payerId, reference])
   @@index([orgId, payerId])
 }
+
+/// S03 digital forms (KVF forms): one version of a provider-authored form. A signed form is published only with the legal-review reference.
+model FormTemplate {
+  id                String    @id @default(cuid())
+  orgId             String
+  templateRef       String
+  version           Int
+  kind              String
+  title             Json
+  fields            Json
+  requiresSignature Boolean   @default(false)
+  /// DRAFT | PUBLISHED | RETIRED
+  status            String    @default("DRAFT")
+  approvedBy        String?
+  legalReviewRef    String?
+  publishedAt       DateTime?
+  createdBy         String
+  createdAt         DateTime  @default(now())
+
+  @@unique([orgId, templateRef, version])
+  @@index([orgId, status])
+}
+
+/// S03: a filled form; answers kept with their digest, the signature only as a digest bound to the wording digest.
+model FormSubmission {
+  id              String   @id @default(cuid())
+  orgId           String
+  templateId      String
+  templateRef     String
+  templateVersion Int
+  patientId       String
+  /// STAFF | KIOSK | PATIENT_APP
+  channel         String
+  answers         Json
+  answersSha256   String
+  signature       Json?
+  supersedes      String?
+  submittedBy     String?
+  submittedAt     DateTime @default(now())
+  reviewedBy      String?
+  reviewedAt      DateTime?
+
+  @@index([orgId, patientId, templateRef])
+}
