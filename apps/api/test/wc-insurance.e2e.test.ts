@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { auth, bootApp, isoDate, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
-import { flagsOff } from "./wc-helpers";
+import { flagsOff, lockedFlagOn } from "./wc-helpers";
 
 describe("S06/P07 insurance: payers, formulary and contracted prices, insured sales, TPA batches, adjudication, remittance and denials", () => {
   let t: TestApp, f: Fixture, other: Fixture;
@@ -13,7 +13,7 @@ describe("S06/P07 insurance: payers, formulary and contracted prices, insured sa
     await receive(t, f, { drugId: drug.id, quantity: 50 }); await receive(t, f, { drugId: preDrug.id, quantity: 10 });
     patientId = (await t.prisma.patientRef.create({ data: { orgId: f.orgId, displayName: "Insured Customer", phone: "+201000000555" } })).id;
   });
-  after(async () => { t.flags.setSnapshot(null); delete process.env.KX_EMIT_VERTICAL_EVENTS; await t.close(); });
+  after(async () => { t.flags.setSnapshot(null); await t.close(); });
   const own = () => auth(f.users.owner.token);
   const cash = () => auth(f.users.cashier.token);
 
@@ -128,8 +128,8 @@ describe("S06/P07 insurance: payers, formulary and contracted prices, insured sa
     assert.equal((await t.http.post(`/api/v1/insurance/batches/${manualBatch.id}/mock-adjudicate`).set(own())).body.code, "PAYER_NOT_MOCK");
   });
 
-  it("rejection and resubmission: the original stays REJECTED, the correction is a new DRAFT; events only with KX_EMIT_VERTICAL_EVENTS", async () => {
-    process.env.KX_EMIT_VERTICAL_EVENTS = "true";
+  it("rejection and resubmission: the original stays REJECTED, the correction is a new DRAFT; events only while pharmacy.vertical_events is ON", async () => {
+    lockedFlagOn(t, "pharmacy.vertical_events");
     try {
       const s = await t.http.post("/api/v1/pos/sales").set(cash()).send({ branchId: f.branchId, idempotencyKey: key(), patientId, lines: [{ drugId: drug.id, quantity: 1 }], payments: [{ method: "INSURANCE", amount: "24.00", insurance: { payerId, planId, memberRef: "M-1001" } }, { method: "CASH", amount: "26.00" }] });
       assert.equal(s.status, 201, JSON.stringify(s.body)); // (40 - 10) x 80% = 24.00
@@ -148,7 +148,7 @@ describe("S06/P07 insurance: payers, formulary and contracted prices, insured sa
       for (const e of evs) assert.ok(!JSON.stringify(e.payload).includes("M-1001"), "the member number never leaves the Pharmacy");
       const d = (await t.http.get("/api/v1/insurance/denials").set(own()).query({ payerId })).body[0];
       assert.equal(d.rejected.byCode["MEMBER-EXPIRED"], undefined, "a corrected rejection is no longer an open denial");
-    } finally { delete process.env.KX_EMIT_VERTICAL_EVENTS; }
+    } finally { t.flags.setSnapshot(null); }
   });
 
   it("insured prescription: dispensing completion takes the INSURANCE tender and creates the claim for the Rx patient", async () => {

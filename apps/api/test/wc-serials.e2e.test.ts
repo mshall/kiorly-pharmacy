@@ -2,7 +2,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { auth, bootApp, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
-import { dm, flagsOff } from "./wc-helpers";
+import { dm, flagsOff, lockedFlagOn } from "./wc-helpers";
 
 describe("P01 GS1 serial scanning (pharmacy.serial_scan)", () => {
   let t: TestApp, f: Fixture, other: Fixture, drug: { id: string };
@@ -11,7 +11,7 @@ describe("P01 GS1 serial scanning (pharmacy.serial_scan)", () => {
     drug = await seedDrug(t, f, { gtin: "6223000000014" });
     await receive(t, f, { drugId: drug.id, lotNumber: "LOTA" });
   });
-  after(async () => { t.flags.setSnapshot(null); delete process.env.KX_EMIT_VERTICAL_EVENTS; delete process.env.KX_WIRE_TRACK_TRACE; await t.close(); });
+  after(async () => { t.flags.setSnapshot(null); delete process.env.KX_WIRE_TRACK_TRACE; await t.close(); });
   const ph = () => auth(f.users.pharmacist.token);
   const sn = () => `S${randomUUID().slice(0, 10)}`;
 
@@ -95,12 +95,12 @@ describe("P01 GS1 serial scanning (pharmacy.serial_scan)", () => {
     } finally { delete process.env.KX_WIRE_TRACK_TRACE; }
   });
 
-  it("SerialDispensed is enqueued (contract-valid, no patient data) only when KX_EMIT_VERTICAL_EVENTS=true", async () => {
+  it("SerialDispensed is enqueued (contract-valid, no patient data) only while pharmacy.vertical_events is ON", async () => {
     const s1 = sn();
     await t.http.post("/api/v1/serials/receive").set(ph()).send({ scan: dm(s1) });
     const a = await t.http.post("/api/v1/serials/dispense").set(ph()).send({ scan: dm(s1) });
     assert.equal(await t.prisma.outboxEvent.count({ where: { orgId: f.orgId, type: "SerialDispensed", aggregateId: a.body.pack.id } }), 0);
-    process.env.KX_EMIT_VERTICAL_EVENTS = "true";
+    lockedFlagOn(t, "pharmacy.vertical_events");
     try {
       const s2 = sn();
       await t.http.post("/api/v1/serials/receive").set(ph()).send({ scan: dm(s2) });
@@ -110,7 +110,7 @@ describe("P01 GS1 serial scanning (pharmacy.serial_scan)", () => {
       const allowed = new Set(["aggregateId", "aggregateType", "dispensedAt", "expiry", "gtin", "lot", "orgRef", "packId", "serial", "verification"]);
       assert.deepEqual(Object.keys(data).filter((k) => !allowed.has(k)), []);
       assert.equal(data.serial, s2);
-    } finally { delete process.env.KX_EMIT_VERTICAL_EVENTS; }
+    } finally { t.flags.setSnapshot(null); }
   });
 
   it("organisations are isolated: another tenant cannot see or dispense this tenant's pack", async () => {

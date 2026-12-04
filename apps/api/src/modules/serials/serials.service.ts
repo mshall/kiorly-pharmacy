@@ -5,6 +5,7 @@ import { DomainError, conflict, notFound } from "../../common/errors";
 import { resolveBranchId } from "../../common/branch-scope";
 import { marketToday } from "../../common/dates";
 import { emitVerticalEvents } from "../../common/vertical-events";
+import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import type { AuthUser } from "../../auth/auth-user";
 import { toGtin14 } from "../inventory";
 import { SERIAL_TRANSITIONS, decideDispense, readSerialScan, type PackState, type ScannedPack } from "./serials.core";
@@ -19,7 +20,7 @@ const scanError = (problems: string[]) => new DomainError("SERIAL_SCAN_INVALID",
  */
 @Injectable()
 export class SerialsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(OutboxService) private readonly outbox: OutboxService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(OutboxService) private readonly outbox: OutboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService) {}
 
   private read(scan: string): ScannedPack {
     const r = readSerialScan(scan);
@@ -95,7 +96,7 @@ export class SerialsService {
       const n = await tx.serialisedPack.updateMany({ where: { id: row.id, state: row.state }, data: { state: "DISPENSED", dispensedAt: at, dispensedBy: user.userId, dispenseRefType: d.refType ?? null, dispenseRefId: d.refId ?? null, stateReason: null } });
       if (n.count !== 1) throw new DomainError("SERIAL_ALREADY_DISPENSED", dispenseMessage.ALREADY_DISPENSED, 409, { packId: row.id });
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "serial.dispensed", entityType: "SerialisedPack", entityId: row.id, meta: { refType: d.refType ?? null } } });
-      if (emitVerticalEvents()) {
+      if (emitVerticalEvents(this.flags, { orgId: user.orgId, market: user.market })) {
         await this.outbox.enqueue({ orgId: user.orgId, type: "SerialDispensed", aggregateType: "SerialisedPack", aggregateId: row.id, dedupeKey: `serial-dispensed:${row.id}:${at.toISOString()}`, data: { packId: row.id, orgRef: user.orgId, gtin: row.gtin, serial: row.serial, lot: row.lot, expiry: row.expiry.toISOString().slice(0, 10), verification: row.verification, dispensedAt: at.toISOString() } }, tx);
       }
       return tx.serialisedPack.findUniqueOrThrow({ where: { id: row.id } });

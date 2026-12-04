@@ -17,7 +17,7 @@ Status: DONE = backend + UI + tests + seed. Paths are relative to `apps/api/src/
 
 Cross-cutting: migrations 0007-0014, seed `apps/api/prisma/demo/seed-suite.ts`, i18n ar/en (`apps/web/src/locales`, parity + usage tests), no tax-authority reporting anywhere (CI scan).
 
-## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.63.0, engines 0.13.2, KVF 1.4.0)
+## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.64.1, engines 0.13.2, KVF 1.4.0)
 
 Gap rows from `kiorex-v2/_docs/verticals/gap-table.json`. Evidence labels as in the handoff (FIXTURE_TESTED = backend, UI and automated tests on a private database; nothing deployed). Flags as catalogued; `pharmacy.storefront` is launch-locked OFF.
 
@@ -41,12 +41,12 @@ Gap rows from `kiorex-v2/_docs/verticals/gap-table.json`. Evidence labels as in 
 | P09 | Staff app pharmacy screens | Staff app side by wc-staff-app (`kiorly` 42f6d6b, e04769f); the Pharmacy endpoints they call exist | `modules/inventory`, `modules/purchasing` | - |
 
 Browser: `apps/web/e2e/wc-screens.spec.ts` (9 screens in EN and AR with axe serious/critical = 0, phone width without horizontal scroll, public verify and feedback pages).
-Cross-product events SerialDispensed, InsuranceClaimStateChanged and FormSubmitted are enqueued only with `KX_EMIT_VERTICAL_EVENTS=true`, which stays **off**.
+Cross-product events SerialDispensed, InsuranceClaimStateChanged and FormSubmitted are enqueued only while the launch-locked flag `pharmacy.vertical_events` (contracts 1.64.0, gate VE-WC) is ON for the organisation; it is **OFF**. (The earlier `KX_EMIT_VERTICAL_EVENTS` environment switch is retired.)
 
 Plan to switch the vertical events on (wave 3), in this order:
 1. Kiorex consumes them (contracts 1.59.0, platform flag `kiorex.vertical_events`, idempotent on eventId, acknowledged and recorded, never dead-lettered).
 2. wc-e2e proves the chain end to end on the private stack (Pharmacy emits -> signed outbox delivery -> Kiorex records once; replay is a no-op; no patient data in the payloads).
-3. kx-test: set `KX_EMIT_VERTICAL_EVENTS=true` for the Pharmacy with `kiorex.vertical_events` ON on the platform; watch the outbox for FAILED rows for a day.
+3. kx-test: turn `pharmacy.vertical_events` ON (gate VE-WC: wc-e2e evidence plus founder approval) with `kiorex.vertical_events` ON on the platform; watch the outbox for FAILED rows for a day.
 4. Production only after step 3 is clean; turning it off again only stops new enqueues (rows already queued still deliver).
 
 Feedback invitations (S08): one review page for every provider, owned by Kiorex (founder decision). The Pharmacy signs an sv1 survey token with its integration client and sends REVIEW_INVITATION with `variables.link`; the hub renders the Kiorex page from `COMMS_SURVEY_BASE_URL`, and the Pharmacy sender path uses `KIOREX_SURVEY_BASE_URL` (unset = no invitation). Kiorex sends the 0-10 answer back signed; extra fields (star dimensions) are kept. Kiorex consumers for the vertical events: kiorex-platform 25899904.

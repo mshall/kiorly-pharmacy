@@ -6,6 +6,7 @@ import { DomainError, conflict, notFound } from "../../common/errors";
 import { D, money } from "../../common/money";
 import { marketToday } from "../../common/dates";
 import { emitVerticalEvents } from "../../common/vertical-events";
+import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import type { Prisma } from "../../generated/prisma/client";
 import type { AuthUser } from "../../auth/auth-user";
 import { adjudicationState, engineClaim, fromMinor, toMinor } from "./insurance.core";
@@ -23,7 +24,7 @@ const ins = <T>(fn: () => T): T => { try { return fn(); } catch (e) { if (e inst
  */
 @Injectable()
 export class InsuranceService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(OutboxService) private readonly outbox: OutboxService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(OutboxService) private readonly outbox: OutboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService) {}
 
   // ---------- registry
   async createPayer(u: AuthUser, d: { code: string; name: string; kind?: string; mode: string }) {
@@ -239,7 +240,7 @@ export class InsuranceService {
   }
   private async audit(u: AuthUser, action: string, entityType: string, entityId: string, meta?: Record<string, unknown>) { await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType, entityId, meta: (meta ?? {}) as never } }); }
   private async event(orgId: string, stage: "PREAUTHORISATION" | "CLAIM", r: insuranceCore.InsuranceClaim | insuranceCore.Preauthorisation, id: string, tx?: Prisma.TransactionClient) {
-    if (!emitVerticalEvents()) return;
+    if (!emitVerticalEvents(this.flags, { orgId })) return;
     const data = insuranceCore.claimStateChangedData(stage, r);
     await this.outbox.enqueue({ orgId, type: "InsuranceClaimStateChanged", aggregateType: "InsuranceClaim", aggregateId: id, dedupeKey: `ins:${id}:${String(data.status)}:${String(data.changedAt)}`, data }, tx);
   }

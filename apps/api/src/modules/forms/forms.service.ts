@@ -5,6 +5,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../../outbox/outbox.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import { emitVerticalEvents } from "../../common/vertical-events";
+import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import type { AuthUser } from "../../auth/auth-user";
 
 type Row = { id: string; orgId: string; templateRef: string; version: number; kind: string; title: unknown; fields: unknown; signRequired: boolean; status: string; approvedBy: string | null; legalReviewRef: string | null; publishedAt: Date | null };
@@ -24,7 +25,7 @@ const view = <T extends { attestation: unknown }>(r: T) => { const { attestation
 
 @Injectable()
 export class FormsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(OutboxService) private readonly outbox: OutboxService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(OutboxService) private readonly outbox: OutboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService) {}
 
   async templates(u: AuthUser, status?: string) {
     return (await this.prisma.formTemplate.findMany({ where: { orgId: u.orgId, ...(status ? { status } : {}) }, orderBy: [{ templateRef: "asc" }, { version: "desc" }] })).map(tview);
@@ -90,7 +91,7 @@ export class FormsService {
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.formSubmission.create({ data: { id, orgId: u.orgId, templateId: r.id, templateRef: r.templateRef, templateVersion: r.version, patientId: d.patientId, channel: d.channel, answers: s.answers as never, answersSha256: s.answersSha256, attestation: (s.signature ?? null) as never, supersedes: s.supersedes ?? null, submittedBy: u.userId, submittedAt: new Date(s.submittedAt) } });
       await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "form.submitted", entityType: "FormSubmission", entityId: id, meta: { templateRef: r.templateRef, version: r.version, signed: !!s.signature } } });
-      if (emitVerticalEvents()) await this.outbox.enqueue({ orgId: u.orgId, type: "FormSubmitted", aggregateType: "FormSubmission", aggregateId: id, dedupeKey: `form:${id}`, data: kvf.formSubmittedData(tpl(r), s) }, tx);
+      if (emitVerticalEvents(this.flags, { orgId: u.orgId, market: u.market })) await this.outbox.enqueue({ orgId: u.orgId, type: "FormSubmitted", aggregateType: "FormSubmission", aggregateId: id, dedupeKey: `form:${id}`, data: kvf.formSubmittedData(tpl(r), s) }, tx);
       return { ...view(row), changed: kvf.diffAnswers(previous?.answers, s.answers) };
     });
   }
