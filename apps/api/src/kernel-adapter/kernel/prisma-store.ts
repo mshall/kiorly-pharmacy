@@ -2,6 +2,7 @@ import { toDecimal, toMinor, type BillingInterval, type EventRow, type InvoiceRo
 import type { Edition, OrgSubscription, Prisma, SubscriptionInvoice } from "../../generated/prisma/client";
 import type { PrismaService } from "../../prisma/prisma.service";
 import type { AuditService } from "../../audit/audit.service";
+import { planPriceAt } from "./plan-price-at";
 
 type Db = PrismaService | Prisma.TransactionClient;
 
@@ -80,8 +81,10 @@ class PrismaStoreTx implements StoreTx {
     return (await this.db.subscriptionNotice.findMany({ where: { orgId, dedupeKey: { startsWith: prefix } }, select: { dedupeKey: true } })).map((n) => n.dedupeKey);
   }
   async planPrice(edition: string, marketCode: string, interval: BillingInterval, at: Date): Promise<PlanPrice | null> {
-    const p = await this.db.planPrice.findFirst({ where: { edition: edition as Edition, marketCode, interval, validFrom: { lte: at }, OR: [{ validTo: null }, { validTo: { gt: at } }] }, orderBy: { validFrom: "desc" } });
-    return p ? { edition: p.edition, marketCode: p.marketCode, interval: p.interval as BillingInterval, amountMinor: toMinor(p.amount.toFixed(2), p.currency), currency: p.currency, validFrom: p.validFrom, validTo: p.validTo } : null;
+    const p = await planPriceAt(this.db, edition, marketCode, interval, at);
+    if (!p) return null;
+    const { amount: _a, ...price } = p;
+    return price;
   }
 }
 

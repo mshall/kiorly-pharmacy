@@ -1,3 +1,4 @@
+import { PriceBookError, nextPlanPrice, toMinor } from "@kiorly/commerce-kernel";
 import { DomainError } from "../common/errors";
 
 /**
@@ -66,12 +67,25 @@ export function parsePriceRequest(raw: unknown, now: Date): PriceRequest {
 
 export interface SegmentRow { id: string; priceVersion: number; validFrom: Date; validTo: Date | null; amount: string; currency: string }
 
-/** Rows of one segment (edition, market, interval) that are in force at `at`. */
-export const activeAt = (rows: readonly SegmentRow[], at: Date): SegmentRow[] => rows.filter((r) => r.validFrom <= at && (!r.validTo || r.validTo > at));
-
-/** Next version of a segment, and the rows the new version ends. A start at or before the newest version is refused: history is append-only and ordered. */
-export function planNextVersion(rows: readonly SegmentRow[], validFrom: Date): { priceVersion: number; supersedes: SegmentRow[] } {
-  const newest = rows.reduce<SegmentRow | null>((m, r) => (!m || r.validFrom > m.validFrom ? r : m), null);
-  if (newest && validFrom <= newest.validFrom) throw new DomainError("PRICE_NOT_AFTER_LATEST", "The new price must start after the newest existing version of this plan, market and period", 409, { newestValidFrom: newest.validFrom.toISOString(), newestVersion: newest.priceVersion });
-  return { priceVersion: rows.reduce((m, r) => Math.max(m, r.priceVersion), 0) + 1, supersedes: activeAt(rows, validFrom) };
+/**
+ * Next version of a segment (edition, market, interval) and the row it ends, decided by @kiorly/commerce-kernel nextPlanPrice (E24): a new version starts
+ * strictly after the newest one (409 PRICE_NOT_AFTER_LATEST; history is append-only and ordered), the open row is closed at its start, and a segment keeps
+ * one currency (409 PRICE_CURRENCY_MISMATCH). The stored priceVersion stays this product's counter (max + 1).
+ */
+export function planNextVersion(rows: readonly SegmentRow[], validFrom: Date, price: { amount: string; currency: string }): { priceVersion: number; supersedes: SegmentRow[] } {
+  const seg = { edition: "SEGMENT", marketCode: "SEGMENT", interval: "MONTHLY" as const };
+  const prices = rows.map((r) => ({ ...seg, amountMinor: toMinor(r.amount, r.currency), currency: r.currency, validFrom: r.validFrom, validTo: r.validTo }));
+  let next;
+  try {
+    next = nextPlanPrice(prices, { ...seg, amountMinor: toMinor(price.amount, price.currency), currency: price.currency, at: validFrom });
+  } catch (e) {
+    if (e instanceof PriceBookError && e.code === "PRICE_NOT_AFTER_LATEST") {
+      const newest = rows.reduce<SegmentRow | null>((m, r) => (!m || r.validFrom > m.validFrom ? r : m), null);
+      throw new DomainError("PRICE_NOT_AFTER_LATEST", "The new price must start after the newest existing version of this plan, market and period", 409, { newestValidFrom: String(e.details?.newestEffectiveFrom), newestVersion: newest?.priceVersion ?? null });
+    }
+    if (e instanceof PriceBookError && e.code === "PRICE_CURRENCY_MISMATCH") throw new DomainError("PRICE_CURRENCY_MISMATCH", "This plan, market and period is priced in another currency", 409, e.details);
+    throw e;
+  }
+  const closed = next.close;
+  return { priceVersion: rows.reduce((m, r) => Math.max(m, r.priceVersion), 0) + 1, supersedes: closed ? rows.filter((r) => r.validTo === null && r.validFrom.getTime() === closed.validFrom.getTime()) : [] };
 }

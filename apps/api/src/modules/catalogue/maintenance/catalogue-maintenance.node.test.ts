@@ -12,7 +12,7 @@ const H = ["name", "active ingredient", "strength", "dosage form", "pack size", 
 
 describe("template and files", () => {
   it("the CSV template is UTF-8 with a BOM and the auto-detection maps every template column", () => {
-    const t = new CatalogueImportService(null as never, null as never, null as never).template("csv");
+    const t = new CatalogueImportService(null as never, null as never, null as never, null as never).template("csv");
     assert.equal((t.body as string).charCodeAt(0), 0xfeff);
     const table = readTable(Buffer.from(t.body as string, "utf8"), "t.csv");
     const m = mapSupplierHeaders(table.headers);
@@ -20,7 +20,7 @@ describe("template and files", () => {
     assert.match(table.rows[0]![1]!, /مثال/);
   });
   it("the XLSX template round-trips through the reader, Arabic included", () => {
-    const t = new CatalogueImportService(null as never, null as never, null as never).template("xlsx");
+    const t = new CatalogueImportService(null as never, null as never, null as never, null as never).template("xlsx");
     const table = readTable(t.body as Buffer, "t.xlsx");
     assert.equal(table.format, "xlsx"); assert.deepEqual(table.headers, TEMPLATE_HEADERS); assert.match(table.rows[0]![1]!, /مثال/);
   });

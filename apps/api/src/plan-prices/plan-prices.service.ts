@@ -39,7 +39,7 @@ export class PlanPricesService {
 
     if (q.preview) {
       const rows = (await this.prisma.planPrice.findMany({ where: segWhere })).map(seg);
-      const { priceVersion, supersedes } = planNextVersion(rows, q.validFrom);
+      const { priceVersion, supersedes } = planNextVersion(rows, q.validFrom, q);
       const count = await this.prisma.tenant.count({ where: { edition, marketCode: q.marketCode } });
       const current = supersedes[0] ?? null;
       return { preview: true as const, priceVersion, supersedes: supersedes.length > 0, validFrom: q.validFrom.toISOString(), impact: { organisationsAffected: count, from: current ? { amount: current.amount, currency: current.currency, priceVersion: current.priceVersion } : null, to: { amount: q.amount, currency: q.currency } } };
@@ -52,7 +52,7 @@ export class PlanPricesService {
       const created = await this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`planprice:${q.edition}:${q.marketCode}:${q.interval}`}))`;
         const rows = (await tx.planPrice.findMany({ where: segWhere })).map(seg);
-        const { priceVersion, supersedes } = planNextVersion(rows, q.validFrom);
+        const { priceVersion, supersedes } = planNextVersion(rows, q.validFrom, q);
         for (const r of supersedes) await tx.planPrice.update({ where: { id: r.id }, data: { validTo: q.validFrom } });
         return tx.planPrice.create({ data: { edition, marketCode: q.marketCode, interval: q.interval, currency: q.currency, amount: new Prisma.Decimal(q.amount), validFrom: q.validFrom, priceVersion, proposalId: approval.proposalId, proposedBy: approval.proposedBy, publishedBy: q.actorId } });
       });

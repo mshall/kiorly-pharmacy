@@ -6,6 +6,7 @@ import { AuditService } from "../audit/audit.service";
 import { DomainError, forbidden } from "../common/errors";
 import { KERNEL, type PlansPort } from "../kernel-adapter/ports";
 import { PrismaSubscriptionStore } from "../kernel-adapter/kernel/prisma-store";
+import { planPriceAt } from "../kernel-adapter/kernel/plan-price-at";
 import type { AuthUser } from "../auth/auth-user";
 import { BILLING_CHARGE } from "./renewal-charge";
 
@@ -52,10 +53,8 @@ export class SubscriptionService {
 
   impact(orgId: string, to?: Edition) { return k(this.engine.impact(orgId, to)); }
 
-  async priceFor(edition: Edition, marketCode: string, interval: string) {
-    const now = new Date();
-    return this.prisma.planPrice.findFirst({ where: { edition, marketCode, interval, validFrom: { lte: now }, OR: [{ validTo: null }, { validTo: { gt: now } }] }, orderBy: { validFrom: "desc" } });
-  }
+  /** The plan price in force now (kernel planPriceFor); null = not decided (NEEDS_HUMAN), never invented. */
+  priceFor(edition: Edition, marketCode: string, interval: string) { return planPriceAt(this.prisma, edition, marketCode, interval, new Date()); }
 
   state(u: AuthUser) { return k(this.engine.view(u.orgId, { isOwner: u.role === "OWNER" })); }
 
@@ -71,7 +70,7 @@ export class SubscriptionService {
       const relation = this.plans.relation(t.edition, p.edition);
       out.push({
         edition: p.edition, relation, maxUsers: p.maxUsers, maxBranches: p.maxBranches, capabilities: [...p.capabilities], addOns: [...p.addOns],
-        prices: [price, annual].filter(Boolean).map((x) => ({ interval: x!.interval, amount: x!.amount.toFixed(2), currency: x!.currency })),
+        prices: [price, annual].filter(Boolean).map((x) => ({ interval: x!.interval, amount: x!.amount, currency: x!.currency })),
         priceNeedsHuman: p.edition !== "LITE" && !price,
         downgradeImpact: relation === "DOWNGRADE" ? await this.impact(u.orgId, p.edition as Edition) : null,
       });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parsePriceRequest, planNextVersion, activeAt, type SegmentRow } from "./plan-price-logic";
+import { parsePriceRequest, planNextVersion, type SegmentRow } from "./plan-price-logic";
 import { readPlansAdminCredential } from "./platform-admin-hmac.guard";
 
 const now = new Date("2026-12-01T10:00:00Z");
@@ -32,18 +32,19 @@ describe("plan price request (pure)", () => {
     assert.equal(code(() => parsePriceRequest({ ...base, actor: { id: "maker-1" } }, now)), "TWO_PERSON_RULE");
     assert.equal(parsePriceRequest({ ...base, approval: undefined, preview: true }, now).approval, null);
   });
+  const P = { amount: "100.00", currency: "EGP" };
   it("versions are ordered and append-only", () => {
-    assert.deepEqual(planNextVersion([], new Date("2027-01-01")), { priceVersion: 1, supersedes: [] });
+    assert.deepEqual(planNextVersion([], new Date("2027-01-01"), P), { priceVersion: 1, supersedes: [] });
     const rows = [row(1, "2026-01-01", "2026-06-01"), row(2, "2026-06-01")];
-    const n = planNextVersion(rows, new Date("2026-09-01"));
+    const n = planNextVersion(rows, new Date("2026-09-01"), P);
     assert.equal(n.priceVersion, 3); assert.deepEqual(n.supersedes.map((r) => r.id), ["r2"]);
-    assert.equal(code(() => planNextVersion(rows, new Date("2026-06-01"))), "PRICE_NOT_AFTER_LATEST");
-    assert.equal(code(() => planNextVersion(rows, new Date("2026-03-01"))), "PRICE_NOT_AFTER_LATEST");
+    assert.equal(code(() => planNextVersion(rows, new Date("2026-06-01"), P)), "PRICE_NOT_AFTER_LATEST");
+    assert.equal(code(() => planNextVersion(rows, new Date("2026-03-01"), P)), "PRICE_NOT_AFTER_LATEST");
+    assert.equal(code(() => planNextVersion(rows, new Date("2026-09-01"), { amount: "1.00", currency: "SAR" })), "PRICE_CURRENCY_MISMATCH", "a segment keeps one currency (kernel nextPlanPrice)");
   });
   it("a scheduled future version is never superseded by an earlier start", () => {
     const rows = [row(1, "2026-01-01"), row(2, "2027-01-01")];
-    assert.equal(code(() => planNextVersion(rows, new Date("2026-08-01"))), "PRICE_NOT_AFTER_LATEST");
-    assert.deepEqual(activeAt(rows, new Date("2026-08-01")).map((r) => r.id), ["r1"]);
+    assert.equal(code(() => planNextVersion(rows, new Date("2026-08-01"), P)), "PRICE_NOT_AFTER_LATEST");
   });
   it("the platform credential is read from configuration only and a placeholder is not a credential", () => {
     assert.equal(readPlansAdminCredential({}), null);

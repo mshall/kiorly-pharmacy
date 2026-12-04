@@ -3,6 +3,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "../../../generated/prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { DomainError } from "../../../common/errors";
+import { PriceService } from "../price.service";
 import { CatalogueService } from "../catalogue.service";
 import { readTable, TableReadError } from "../reference/table-reader";
 import { buildSupplierRows, IMPORT_FIELDS, IMPORT_MODES, type ColumnMapping, type ImportMode, type SupplierRow } from "../reference/supplier-import";
@@ -31,7 +32,7 @@ export interface ImportInput { name: string; body: Buffer }
 
 @Injectable()
 export class CatalogueImportService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(CatalogueService) private readonly catalogue: CatalogueService, @Inject(CatalogueResetService) private readonly reset: CatalogueResetService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(CatalogueService) private readonly catalogue: CatalogueService, @Inject(CatalogueResetService) private readonly reset: CatalogueResetService, @Inject(PriceService) private readonly prices: PriceService) {}
 
   template(format: "csv" | "xlsx"): { body: Buffer | string; type: string; ext: string } {
     if (format === "xlsx") return { body: xlsxWriter.xlsxWorkbook([textSheet("Catalogue", [TEMPLATE_HEADERS, ...TEMPLATE_EXAMPLES]), textSheet("Help", HELP)]), type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx" };
@@ -152,10 +153,10 @@ export class CatalogueImportService {
             await tx.drug.update({ where: { id: cur.id }, data: { substitutionGroupId: await this.catalogue.ensureGroup(tx, cur) } });
           }
           if (p.price) {
-            const open = await tx.priceBookEntry.findFirst({ where: { orgId, drugId: p.existingId!, branchId: null, effectiveTo: null } });
-            const from = new Date(Math.max(Date.now(), (open?.effectiveFrom.getTime() ?? 0) + 1));
-            if (open) await tx.priceBookEntry.update({ where: { id: open.id }, data: { effectiveTo: from } });
-            await tx.priceBookEntry.create({ data: { orgId, drugId: p.existingId!, price: p.price, effectiveFrom: from, createdBy: actorId } });
+            // a new central version now (or just after the newest one), through the kernel's nextPrice (append-only)
+            const newest = await tx.priceBookEntry.findFirst({ where: { orgId, drugId: p.existingId!, branchId: null }, orderBy: { effectiveFrom: "desc" }, select: { effectiveFrom: true } });
+            const from = new Date(Math.max(Date.now(), (newest?.effectiveFrom.getTime() ?? 0) + 1));
+            await this.prices.writeVersion(tx, { orgId, drugId: p.existingId!, branchId: null, price: String(p.price), at: from, actorId });
           }
           updated++;
         }
