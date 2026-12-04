@@ -3188,3 +3188,103 @@ model RetentionRule {
 
   @@unique([orgId, recordType])
 }
+
+/// P03 medication synchronisation: a customer's chronic medicines collected together on one date every cycle.
+model MedSyncPlan {
+  id             String    @id @default(cuid())
+  orgId          String
+  branchId       String
+  patientId      String
+  cycleDays      Int       @default(30)
+  /// The next date every medicine of the plan is collected together.
+  nextSyncOn     DateTime  @db.Date
+  lastSyncOn     DateTime? @db.Date
+  active         Boolean   @default(true)
+  createdBy      String
+  createdAt      DateTime  @default(now())
+
+  items MedSyncItem[]
+
+  @@unique([orgId, patientId])
+  @@index([orgId, nextSyncOn])
+}
+
+/// P03: one chronic medicine in a sync plan, with how much the customer takes per day (units of the dispensing unit).
+model MedSyncItem {
+  id          String   @id @default(cuid())
+  planId      String
+  drugId      String
+  dailyUnits  Decimal  @db.Decimal(8, 2)
+  createdAt   DateTime @default(now())
+
+  plan MedSyncPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, drugId])
+}
+
+/// S07: a follow-up reminder sent (one row per attempt; the idempotency key stops a re-run sending twice).
+model FollowupAttempt {
+  id             String   @id @default(cuid())
+  orgId          String
+  ruleId         String
+  subjectRef     String
+  dueOn          DateTime @db.Date
+  sentOn         DateTime @db.Date
+  idempotencyKey String   @unique
+  notificationId String?
+  createdAt      DateTime @default(now())
+
+  @@index([orgId, ruleId, subjectRef])
+}
+
+/// S07: what happened after a reminder (collected, declined, no answer, unreachable).
+model FollowupOutcome {
+  id         String   @id @default(cuid())
+  orgId      String
+  ruleId     String
+  subjectRef String
+  dueOn      DateTime @db.Date
+  outcome    String
+  recordedBy String?
+  at         DateTime @default(now())
+
+  @@unique([orgId, ruleId, subjectRef, dueOn])
+}
+
+/// P04: a refill request from a WhatsApp reply, the patient app, a phone call or the counter, queued for the pharmacist.
+model RefillRequest {
+  id             String   @id @default(cuid())
+  orgId          String
+  branchId       String?
+  patientId      String
+  /// WHATSAPP_REPLY | PATIENT_APP | PHONE | COUNTER
+  source         String
+  prescriptionId String?
+  note           String?
+  /// NEW | PREPARING | READY | COLLECTED | CANCELLED
+  status         String   @default("NEW")
+  externalRef    String?
+  handledBy      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([orgId, source, externalRef])
+  @@index([orgId, status])
+}
+
+/// P05: a pharmacy clinical service delivered to a customer (medication review, blood pressure, glucose, counselling). Readings are recorded, not interpreted.
+model ServiceRecord {
+  id          String    @id @default(cuid())
+  orgId       String
+  branchId    String
+  patientId   String
+  /// MEDICATION_REVIEW | BLOOD_PRESSURE | GLUCOSE | COUNSELLING
+  kind        String
+  values      Json      @default("{}")
+  notes       String?
+  followUpOn  DateTime? @db.Date
+  recordedBy  String
+  recordedAt  DateTime  @default(now())
+
+  @@index([orgId, patientId, recordedAt])
+}

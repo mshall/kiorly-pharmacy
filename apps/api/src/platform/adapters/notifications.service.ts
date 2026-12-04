@@ -7,6 +7,7 @@ import { providerConfig } from "../../providers/provider-env";
 
 /** Placeholder templates (TODO_NEEDS_HUMAN: approved WhatsApp/SMS/email template ids + legal wording; the template key is the provider template name). Same rendering path in mock and real. */
 export const TEMPLATES: Record<string, { en: string; ar: string }> = {
+  "followup.medsync": { en: "{pharmacy}: your monthly medicines are due for collection on {date}. Reply REFILL and we will prepare them.", ar: "{pharmacy}: موعد استلام أدويتك الشهرية {date}. رد بكلمة تجديد وسنجهزها لك." },
   "report.scheduled": { en: "{pharmacy} report {from} to {to}: net sales {sales}, average basket {basket}, gross margin {margin}%, out of stock {stockouts}%. Open Reports in Kiorly Pharmacy for the branch comparison.", ar: "تقرير {pharmacy} من {from} إلى {to}: صافي المبيعات {sales}، متوسط الفاتورة {basket}، هامش الربح {margin}٪، نفاد المخزون {stockouts}٪. افتح التقارير في كيورلي فارمسي لمقارنة الفروع." },
   "shift.variance": { en: "Shift variance alert: branch {branch}, variance {variance} {currency} (threshold {threshold}).", ar: "تنبيه فرق الوردية: فرع {branch}، الفرق {variance} {currency} (الحد {threshold})." },
   "expiry.alert": { en: "Expiry alert: {drug} lot {lot} expires in {days} days ({qty} on hand).", ar: "تنبيه انتهاء صلاحية: {drug} تشغيلة {lot} تنتهي خلال {days} يوم (الكمية {qty})." },
@@ -25,6 +26,7 @@ export const TEMPLATES: Record<string, { en: string; ar: string }> = {
 
 /** Email subjects (other channels ignore them). */
 export const SUBJECTS: Record<string, { en: string; ar: string }> = {
+  "followup.medsync": { en: "Your medicines are due", ar: "موعد أدويتك" },
   "report.scheduled": { en: "{pharmacy} report", ar: "تقرير {pharmacy}" },
   "rx.refill_reminder": { en: "Prescription refill reminder", ar: "تذكير بإعادة صرف الروشتة" },
   "order.ready": { en: "Your order is ready", ar: "طلبك جاهز" },

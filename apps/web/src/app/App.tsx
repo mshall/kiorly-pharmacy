@@ -21,6 +21,7 @@ import { Analytics } from "@/pages/wc/Analytics";
 import { Credentials } from "@/pages/wc/Credentials";
 import { Verify } from "@/pages/wc/Verify";
 import { Privacy } from "@/pages/wc/Privacy";
+import { Care } from "@/pages/wc/Care";
 
 
 /**
@@ -141,6 +142,7 @@ export function App() {
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="credentials" element={<Credentials />} />
                 <Route path="privacy" element={<Privacy />} />
+                <Route path="care" element={<Care />} />
                 <Route path="growth" element={<GrowthPage />} />
                 <Route path="kiorex-connect" element={<KiorexFrontDoor />} />
                 <Route path="kiorex-connect/steps" element={<KiorexConnect />} />

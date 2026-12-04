@@ -16,7 +16,7 @@ import { OrgIdentityBar } from "@/components/org-identity-bar";
 import { FindMedicine } from "@/components/find-medicine";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
-import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShieldPlus, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShieldPlus, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -47,6 +47,7 @@ export function Layout() {
     { to: "/orders", label: t("nav.orders"), perm: "orders.read", flag: "pharmacy.kiorex_orders", icon: Inbox, group: "counter" },
     { to: "/delivery", label: t("nav.delivery"), perm: "delivery.drive", flag: "pharmacy.delivery", icon: Bike, group: "counter" },
     { to: "/rx", label: t("nav.rx"), perm: "rx.read", icon: Pill, group: "clinical" },
+    { to: "/care", label: t("nav.care"), perm: "customer.read", icon: HeartPulse, group: "clinical" },
     { to: "/controlled", label: t("nav.controlled"), perm: "controlled.read", icon: BookLock, group: "clinical" },
     { to: "/safety", label: t("nav.safety"), perm: "rx.read", icon: ShieldCheck, group: "clinical" },
     { to: "/catalogue", label: t("nav.catalogue"), perm: "catalogue.read", icon: BookOpen, group: "stock" },

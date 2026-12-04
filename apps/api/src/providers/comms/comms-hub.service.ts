@@ -34,6 +34,7 @@ export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT"
   "order.ready": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "order.out_for_delivery": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "rx.refill_reminder": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
+  "followup.medsync": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
   "receipt.email": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.total, v.currency), date: v.date }) as Vars },
   "paylink.send": { purpose: "PAYMENT_REMINDER", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.amount, v.currency) }) as Vars },
   "paylink.receipt": { purpose: "RECEIPT", kind: "PATIENT", basis: "TRANSACTIONAL", link: "INVOICE", vars: (v) => ({ money: money(v.amount, v.currency) }) as Vars },

@@ -81,7 +81,8 @@
     "forms": "Forms",
     "analytics": "Analytics",
     "credentials": "Licences",
-    "privacy": "Data protection"
+    "privacy": "Data protection",
+    "care": "Customer care"
   },
   "auth": {
     "email": "Email",
@@ -316,7 +317,14 @@
       "IDENTITY_NOT_VERIFIED": "Verify the requester's identity first.",
       "DATA_REQUEST_KIND": "This action does not apply to this kind of request.",
       "DATA_REQUEST_CHANGED": "The request changed meanwhile. Reload.",
-      "RETENTION_NOT_ALLOWED": "The controlled register is kept for ever."
+      "RETENTION_NOT_ALLOWED": "The controlled register is kept for ever.",
+      "SYNC_DATE_PAST": "The collection date cannot be in the past.",
+      "MEDSYNC_CONTROLLED": "Controlled medicines are never synced.",
+      "MEDSYNC_EXISTS": "This customer already has a sync plan.",
+      "MEDSYNC_CHANGED": "The plan changed meanwhile. Reload.",
+      "REFILL_REQUEST_CHANGED": "The request changed meanwhile. Reload.",
+      "SERVICE_VALUES_INVALID": "Some values are missing or not plausible.",
+      "FOLLOW_UP_PAST": "The follow-up date is in the past."
     }
   },
   "dash": {
@@ -2275,7 +2283,8 @@
       "CREDIT_LIMIT": "Over credit limit",
       "SERIAL_SUSPECT": "Possible counterfeit",
       "CREDENTIAL_MISSING": "Sign-off without a verified licence",
-      "CREDENTIAL_EXPIRY": "Licence expiring"
+      "CREDENTIAL_EXPIRY": "Licence expiring",
+      "REFILL_REQUEST": "Refill request"
     },
     "msg": {
       "LOW_STOCK": "items at or below their minimum",
@@ -2293,7 +2302,8 @@
       "CREDIT_LIMIT": "customer is over their credit limit",
       "SERIAL_SUSPECT": "A serial number was scanned twice. Set the pack aside and check it.",
       "CREDENTIAL_MISSING": "A pharmacist signed off without a verified, in-date licence. Record and verify it.",
-      "CREDENTIAL_EXPIRY": "A staff licence or certificate is expiring or has expired."
+      "CREDENTIAL_EXPIRY": "A staff licence or certificate is expiring or has expired.",
+      "REFILL_REQUEST": "A customer asked for a refill. Prepare it."
     }
   },
   "lang": {
@@ -3390,6 +3400,101 @@
         "INSURANCE_CLAIM": "Insurance claims",
         "DELIVERY": "Deliveries",
         "CONTROLLED_REGISTER": "Controlled register"
+      }
+    },
+    "care": {
+      "title": "Customer care",
+      "subtitle": "Refill requests, chronic medicines on one collection date, reminders and pharmacist services.",
+      "tabRefills": "Refill requests",
+      "tabSync": "Medication sync",
+      "tabFollowups": "Reminders",
+      "tabServices": "Services",
+      "phoneRequest": "Customer asking by phone",
+      "addRequest": "Add request",
+      "noRequests": "No open refill requests.",
+      "plans": "Sync plans",
+      "newPlan": "New sync plan",
+      "noPlans": "No sync plans",
+      "noPlansHint": "Put a customer's chronic medicines on one monthly collection date.",
+      "medicines": "{{n}} medicines",
+      "late": "Late",
+      "syncIn": "in {{n}} days ({{date}})",
+      "adherence": "Low adherence",
+      "adherenceHint": "Medicines with less than 80% of days covered in the last 180 days.",
+      "allAdherent": "No low adherence found.",
+      "firstSync": "First collection date",
+      "cycle": "Cycle (days)",
+      "cycleHint": "7 to 120, usually 30.",
+      "addMedicine": "Add a medicine",
+      "daily": "Per day",
+      "medicine": "Medicine",
+      "today": "Give today",
+      "perCycle": "Per cycle",
+      "pdc": "Days covered",
+      "todayHint": "'Give today' brings every medicine to the same collection date.",
+      "everyDays": "every {{n}} days",
+      "stop": "Stop plan",
+      "collected": "Collected today",
+      "sendDue": "Send due reminders",
+      "sent": "{{sent}} sent, {{skipped}} skipped (no consent, too soon or limit reached).",
+      "nothingDue": "Nothing due.",
+      "attempts": "{{n}} reminders",
+      "outcome": "Outcome",
+      "record": "Record a service",
+      "pharmacistOnly": "Only a licensed pharmacist can record a service.",
+      "kind": "Service",
+      "systolic": "Systolic (mmHg)",
+      "diastolic": "Diastolic (mmHg)",
+      "pulse": "Pulse",
+      "mgdl": "Glucose (mg/dL)",
+      "timing": "When",
+      "medsReviewed": "Medicines reviewed",
+      "topics": "Topics (comma separated)",
+      "issues": "Problems found",
+      "actions": "Actions",
+      "onePerLine": "One per line.",
+      "followUp": "Follow up on",
+      "noServices": "No services recorded.",
+      "src": {
+        "WHATSAPP_REPLY": "WhatsApp reply",
+        "PATIENT_APP": "Patient app",
+        "PHONE": "Phone",
+        "COUNTER": "Counter"
+      },
+      "rs": {
+        "NEW": "New",
+        "PREPARING": "Preparing",
+        "READY": "Ready",
+        "COLLECTED": "Collected",
+        "CANCELLED": "Cancelled"
+      },
+      "to": {
+        "PREPARING": "Start preparing",
+        "READY": "Ready",
+        "COLLECTED": "Collected"
+      },
+      "ds": {
+        "UPCOMING": "Coming up",
+        "DUE": "Due",
+        "OVERDUE": "Overdue",
+        "LAPSED": "Lapsed"
+      },
+      "oc": {
+        "BOOKED": "Collected",
+        "DECLINED": "Declined",
+        "NO_RESPONSE": "No answer",
+        "UNREACHABLE": "Unreachable"
+      },
+      "sk": {
+        "BLOOD_PRESSURE": "Blood pressure",
+        "GLUCOSE": "Blood glucose",
+        "MEDICATION_REVIEW": "Medication review",
+        "COUNSELLING": "Counselling"
+      },
+      "tm": {
+        "FASTING": "Fasting",
+        "RANDOM": "Random",
+        "POST_MEAL": "After a meal"
       }
     }
   }
