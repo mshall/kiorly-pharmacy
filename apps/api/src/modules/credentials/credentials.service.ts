@@ -13,6 +13,9 @@ const cred = (r: Row): credentialExpiry.Credential => ({ credentialId: r.id, org
 /** S12: the right a pharmacist's sign-off needs: a VERIFIED, in-date professional licence or syndicate registration. */
 export const SIGNOFF_RULE: credentialExpiry.RightRule = { right: "DISPENSE_SIGNOFF", requires: [{ anyOf: ["PROFESSIONAL_LICENCE", "SYNDICATE_REGISTRATION"] }] };
 export type Enforcement = "WARN" | "ENFORCE";
+/** The pharmacist's own clinical acts that need a verified, in-date licence (a safety control, ADR-025). */
+export type PharmacistAct = "SIGN_OFF" | "SAFETY_OVERRIDE" | "SUBSTITUTION" | "COUNSELLING";
+const ACT_TEXT: Record<PharmacistAct, string> = { SIGN_OFF: "sign-off", SAFETY_OVERRIDE: "overriding a safety check", SUBSTITUTION: "deciding a substitution", COUNSELLING: "recording counselling" };
 
 /**
  * S12 staff licences and certificates on the shared credentialExpiry rule (fail-safe: unverified, suspended, revoked, expired or missing never grant).
@@ -63,19 +66,24 @@ export class CredentialsService {
   async enforcement(orgId: string): Promise<Enforcement> { return (await this.modes.settings(orgId)).credentialEnforcement === "ENFORCE" ? "ENFORCE" : "WARN"; }
 
   /**
-   * Safety control for pharmacist sign-off (called by dispensing). ENFORCE: refused without a valid credential. WARN (default until the organisation
-   * has recorded its licences): allowed, audited and one CRITICAL alert per pharmacist and day.
+   * Safety control for a pharmacist's own clinical acts (called by dispensing): sign-off, safety override, substitution decision and counselling. It reads
+   * only THIS pharmacist's credentials, so a lapsed licence restricts that pharmacist alone (OB-26); other pharmacists and non-clinical work are unaffected.
+   * ENFORCE: refused without a valid credential. WARN (default until the organisation has recorded its licences): allowed, audited and one CRITICAL alert
+   * per pharmacist and day.
    */
-  async assertSignoffRight(u: AuthUser): Promise<{ allowed: boolean; mode: Enforcement; reasons: string[] }> {
+  async assertPharmacistRight(u: AuthUser, act: PharmacistAct = "SIGN_OFF"): Promise<{ allowed: boolean; mode: Enforcement; reasons: string[] }> {
     const rows = await this.prisma.staffCredential.findMany({ where: { orgId: u.orgId, staffId: u.userId } });
     const on = day(marketToday())!;
     const d = credentialExpiry.decideRight(SIGNOFF_RULE, rows.map(cred), { orgRef: u.orgId, staffRef: u.userId, on });
     const mode = await this.enforcement(u.orgId);
     if (d.allowed) return { allowed: true, mode, reasons: [] };
-    if (mode === "ENFORCE") throw new DomainError("CREDENTIAL_NOT_VALID", "Your pharmacist licence is not recorded, verified and in date; sign-off is refused", 403, { reasons: d.reasons });
+    if (mode === "ENFORCE") throw new DomainError("CREDENTIAL_NOT_VALID", `Your pharmacist licence is not recorded, verified and in date; ${ACT_TEXT[act]} is refused`, 403, { reasons: d.reasons, act });
     await this.prisma.alert.createMany({ data: [{ orgId: u.orgId, kind: "CREDENTIAL_MISSING", severity: "CRITICAL", title: `Sign-off without a verified licence: ${u.displayName}`, body: d.reasons.join("; ").slice(0, 300), link: "/credentials", refType: "StaffUser", refId: u.userId, dedupeKey: `cred-missing:${u.userId}:${on}` }], skipDuplicates: true });
     return { allowed: false, mode, reasons: d.reasons };
   }
+
+  /** Kept for callers of the S12 name. */
+  assertSignoffRight(u: AuthUser) { return this.assertPharmacistRight(u, "SIGN_OFF"); }
 
   /** Daily: expiry alerts from the engine (each threshold once per credential and expiry date). Returns how many were raised. */
   async scanExpiry(orgId: string) {

@@ -126,6 +126,7 @@ export class DispensingService {
       }
       return { it, drug, line, substitution };
     });
+    if (bound.some((b) => b.substitution)) await this.credentials.assertPharmacistRight(user, "SUBSTITUTION"); // OB-26: only this pharmacist's own licence counts
 
     // E16 partial fulfilment of an eRx only per the organisation policy (settings.erxPartialFill, default ALLOW = unchanged)
     if (rx?.source === "KIORLY_E_RX") {
@@ -204,6 +205,7 @@ export class DispensingService {
   // ----------------------------------------------------------------------------------------------- override a safety BLOCK (pharmacist only, attributed)
   async override(user: AuthUser, id: string, checkId: string, reason: string) {
     if (!isPharmacist(user)) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist can override a safety check", 403);
+    await this.credentials.assertPharmacistRight(user, "SAFETY_OVERRIDE"); // OB-26
     const d = await this.get(user.orgId, id);
     if (!["RESERVED", "VALIDATED"].includes(d.status)) throw new DomainError("BAD_STATE", `Dispensing is ${d.status}`, 409);
     const c = d.safetyChecks.find((x) => x.id === checkId);
@@ -263,7 +265,7 @@ export class DispensingService {
   async signOff(user: AuthUser, id: string, counsellingNotes?: string) {
     if (!isPharmacist(user)) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist can sign off a dispensing", 403);
     // S12 safety control: a verified, in-date licence (ENFORCE refuses; WARN records it and raises an alert)
-    const right = await this.credentials.assertSignoffRight(user);
+    const right = await this.credentials.assertPharmacistRight(user, "SIGN_OFF");
     const d = await this.get(user.orgId, id);
     if (d.prescriptionId) await this.assertRxNotWithdrawn(this.prisma, user.orgId, d.prescriptionId);
     if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "SIGN_OFF"); // P3-2: marketplace orders ask Kiorex again (withdrawn since validation?)
@@ -453,6 +455,7 @@ export class DispensingService {
   /** Counselling record (topics + notes) by the pharmacist; kept on the dispensing and on the customer's notes. Allowed until dispensed and as an addendum after. */
   async setCounselling(user: AuthUser, id: string, d: { notes: string; topics?: string[] }) {
     if (!isPharmacist(user)) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist records counselling", 403);
+    await this.credentials.assertPharmacistRight(user, "COUNSELLING"); // OB-26
     const disp = await this.get(user.orgId, id);
     if (disp.status === "CANCELLED") throw new DomainError("BAD_STATE", "Dispensing is cancelled", 409);
     await this.prisma.$transaction(async (tx) => {
