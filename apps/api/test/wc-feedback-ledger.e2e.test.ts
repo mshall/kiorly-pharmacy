@@ -33,7 +33,7 @@ describe("S08 feedback and S18 accountant export", () => {
     assert.ok(v.ok, JSON.stringify(v));
     assert.deepEqual(v.ok && [v.claims.product, v.claims.clientKey, v.claims.orgRef, v.claims.surveyRef], ["PHARMACY", f.client.key, f.orgId, inv.id]);
     const pr = v.ok ? (v.claims as { providerRef?: string }).providerRef : undefined;
-    assert.ok(pr === undefined || pr === f.branchId, "providerRef, when it fits the token, is the listed branch");
+    assert.equal(pr, f.branchId, "a branch listed on Kiorex is the providerRef (contracts 1.68.0)");
     const msg = await t.prisma.notification.findFirstOrThrow({ where: { orgId: f.orgId, template: "feedback.invite" } });
     assert.ok(msg.body.includes(`https://kiorex.example/survey/${inv.token}`), msg.body);
     // the Kiorex answer, signed like the marketplace API with this organisation's client
