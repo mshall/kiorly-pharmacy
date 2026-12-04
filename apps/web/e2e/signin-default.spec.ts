@@ -149,11 +149,18 @@ const EMAIL = "owner@demo.kiorly.local", PW = "Demo@12345";
   test.afterAll(async ({ request }) => { await setDefault(request, null); });
   test("org set to PASSWORD vs PASSPORT preselects accordingly (real API)", async ({ page, request }) => {
     const { org } = await session(request);
+    // the live stack may run without Passport (CI: AUTH_MODE=local): then only the password panel shows, whatever the org default (ADR-061)
+    const offered = ((await (await request.get(`/api/v1/auth/config?org=${org}`)).json()) as { passport: unknown }).passport !== null;
+    const live = async () => {
+      await expect(page.getByTestId("unified-signin")).toBeVisible();
+      await expect(page.getByTestId("signin-password-panel")).toBeVisible();
+      if (offered) await expect(page.getByTestId("signin-passport-panel")).toBeVisible(); else await expect(page.getByTestId("signin-passport-panel")).toHaveCount(0);
+      await expect(tabs(page)).toHaveCount(0);
+    };
     await setDefault(request, "PASSWORD");
-    await page.goto(`${LOGIN}?org=${org}`); await selected(page, "password");
+    await page.goto(`${LOGIN}?org=${org}`); await live();
     await setDefault(request, "PASSPORT");
-    await page.goto(`${LOGIN}?org=${org}`); await selected(page, "passport");
-    await expect(tabs(page)).toHaveCount(0);
+    await page.goto(`${LOGIN}?org=${org}`); await live();
   });
   test("an unknown org answers exactly like no org", async ({ request }) => {
     const a = await (await request.get("/api/v1/auth/config?org=no-such-org-xyz")).json();
