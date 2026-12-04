@@ -18,6 +18,7 @@ export function Feedback() {
   const invite = useAction(() => api<{ sent: number }>("/feedback/invite", { method: "POST" }), ["feedback-summary"], { silent: true });
   const [note, setNote] = useState<Record<string, string>>({});
   const move = useAction((v: { id: string; to: string }) => api(`/feedback/complaints/${v.id}/move`, { body: { to: v.to, note: note[v.id] || undefined } }), ["complaints"]);
+  const pub = useQuery({ queryKey: ["public-ratings"], queryFn: () => api<Array<{ ratingId: string; branch: string | null; average: number; count: number; dimensions: Record<string, number>; updatedAt: string }>>("/feedback/public-ratings") });
   const s = sum.data;
   return (<>
     <PageHeader title={t("wc.fb.title")} subtitle={t("wc.fb.subtitle")} actions={<Button variant="outline" onClick={() => invite.mutate()} disabled={invite.isPending}><Send aria-hidden className="size-4" />{t("wc.fb.invite")}</Button>} />
@@ -25,6 +26,7 @@ export function Feedback() {
     <div className="mb-4 grid gap-3 sm:grid-cols-4">
       {[[t("wc.fb.nps"), s?.nps.nps == null ? "—" : fmtNum(s.nps.nps)], [t("wc.fb.csat"), s?.csatBps == null ? "—" : `${fmtNum(s.csatBps / 100)}%`], [t("wc.fb.responses"), s ? `${s.responses} / ${s.invited}` : "—"], [t("wc.fb.open"), String(tickets.data?.filter((x) => x.state !== "RESOLVED").length ?? "—")]].map(([k, v]) => <Card key={k}><div className="text-xs text-muted-foreground">{k}</div><div className="mt-1 text-2xl font-bold tabular-nums">{v}</div></Card>)}
     </div>
+    {!!pub.data?.length && <Card className="mb-4" title={t("wc.fb.publicTitle")}><ul className="space-y-2 text-sm">{pub.data.map((r) => <li key={r.ratingId} className="flex flex-wrap items-center gap-2"><b>{r.branch ?? t("wc.fb.allBranches")}</b><span className="tabular-nums">{"★".repeat(Math.round(r.average))} {r.average.toFixed(2)} · {t("wc.fb.reviews", { n: r.count })}</span><span className="text-xs text-muted-foreground">{Object.entries(r.dimensions).map(([k, v]) => `${t(`wc.fb.dim.${k}`, k)} ${v.toFixed(1)}`).join(" · ")}</span></li>)}</ul><p className="mt-2 text-xs text-muted-foreground">{t("wc.fb.publicHint")}</p></Card>}
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title={t("wc.fb.complaints")} className="p-0"><ListState q={tickets} isEmpty={!tickets.data?.length} empty={<Empty>{t("wc.fb.noComplaints")}</Empty>} />
         <ul className="divide-y divide-border">{tickets.data?.map((c) => <li key={c.id} className="space-y-2 p-3 text-sm"><div className="flex flex-wrap items-center gap-2"><b dir="auto">{c.customer?.displayName ?? "—"}</b><span dir="ltr" className="text-muted-foreground">{c.customer?.phone}</span><Badge tone={TONE[c.state]}>{t(`wc.fb.st.${c.state}`)}</Badge>{c.breach && <Badge tone="bad">{t(`wc.fb.breach.${c.breach}`)}</Badge>}<span className="text-xs text-muted-foreground">{fmtDateTime(c.openedAt)}</span></div>

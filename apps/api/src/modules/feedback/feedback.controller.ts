@@ -19,6 +19,7 @@ export class FeedbackController {
   constructor(@Inject(FeedbackService) private readonly svc: FeedbackService) {}
   @Get("summary") @Perm("reports.read") summary(@CurrentUser() u: AuthUser, @Query("days") days?: string) { return this.svc.summary(u, Math.min(Math.max(Number(days) || 90, 7), 365)); }
   @Post("invite") @HttpCode(200) @Perm("customer.write") invite(@CurrentUser() u: AuthUser) { return this.svc.inviteRecent(u.orgId); }
+  @Get("public-ratings") @Perm("reports.read") publicRatings(@CurrentUser() u: AuthUser) { return this.svc.publicRatings(u); }
   @Get("complaints") @Perm("customer.read") tickets(@CurrentUser() u: AuthUser, @Query("state") state?: string) { return this.svc.tickets(u, state); }
   @Post("complaints") @Perm("customer.write") direct(@CurrentUser() u: AuthUser, @Body() d: DirectDto) { return this.svc.direct(u, d); }
   @Post("complaints/:id/move") @HttpCode(200) @Perm("customer.write") move(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: MoveDto) { return this.svc.move(u, id, d.to, d.note); }
@@ -45,5 +46,17 @@ export class KiorexSurveyResponsesController {
   respond(@Param("surveyRef") surveyRef: string, @Req() req: { tenant?: { id: string }; body: Record<string, unknown> }, @Headers("x-kiorly-org-ref") orgRef?: string) {
     if (!req.tenant || !orgRef || orgRef !== req.tenant.id) throw new DomainError("NOT_FOUND", "Survey not found", 404);
     return this.svc.receiveKiorexResponse(req.tenant.id, surveyRef.slice(0, 64), (req.body ?? {}) as Record<string, unknown>);
+  }
+}
+
+/** S08: the provider's public Kiorex rating (ProviderRatingUpdated, contracts 1.67.0), signed like the marketplace API; X-Kiorly-Org-Ref must match. */
+@ApiTags("feedback")
+@Controller("vertical/v1/ratings")
+export class KiorexRatingsController {
+  constructor(@Inject(FeedbackService) private readonly svc: FeedbackService) {}
+  @Public() @Post() @HttpCode(200) @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard) @RequiresFlag("pharmacy.feedback")
+  receive(@Req() req: { tenant?: { id: string }; body: Record<string, unknown> }, @Headers("x-kiorly-org-ref") orgRef?: string) {
+    if (!req.tenant || !orgRef || orgRef !== req.tenant.id) throw new DomainError("NOT_FOUND", "Organisation not found", 404);
+    return this.svc.receiveRating(req.tenant.id, (req.body ?? {}) as Record<string, unknown>);
   }
 }

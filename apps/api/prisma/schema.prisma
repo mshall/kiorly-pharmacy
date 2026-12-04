@@ -3325,7 +3325,7 @@ model FeedbackResponse {
   surveyVersion Int
   invitationId  String   @unique
   /// Kiorex's response id (shared survey page, contracts 1.63.0): the same id replays, another one is ALREADY_ANSWERED.
-  responseRef   String?  @unique
+  responseRef   String?
   patientId     String
   answers       Json
   npsScore      Int?
@@ -3333,6 +3333,7 @@ model FeedbackResponse {
   lowScore      Boolean  @default(false)
   submittedAt   DateTime @default(now())
 
+  @@unique([orgId, responseRef])
   @@index([orgId, submittedAt])
 }
 
@@ -3376,4 +3377,33 @@ model StorefrontOrder {
 
   @@unique([orgId, number])
   @@index([orgId, status])
+}
+
+/// S08: the provider's public rating on Kiorex (ProviderRatingUpdated, contracts 1.67.0): ids and numbers only, latest per ratingId.
+model ProviderRating {
+  id           String   @id @default(cuid())
+  orgId        String
+  ratingId     String
+  providerRef  String
+  average      Decimal  @db.Decimal(3, 2)
+  count        Int
+  distribution Json
+  dimensions   Json
+  updatedAt    DateTime
+  lastEventId  String
+  receivedAt   DateTime @default(now())
+
+  @@unique([orgId, ratingId])
+}
+
+/// S08: ProviderRatingUpdated deliveries already applied (idempotent on eventId).
+model ProviderRatingEvent {
+  id         String   @id @default(cuid())
+  eventId    String
+  orgId      String
+  ratingId   String
+  outcome    String
+  receivedAt DateTime @default(now())
+
+  @@unique([orgId, eventId])
 }

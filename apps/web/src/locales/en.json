@@ -2298,7 +2298,8 @@
       "CREDENTIAL_EXPIRY": "Licence expiring",
       "REFILL_REQUEST": "Refill request",
       "COMPLAINT_OPENED": "Customer complaint",
-      "STOREFRONT_ORDER": "Online order"
+      "STOREFRONT_ORDER": "Online order",
+      "PUBLIC_LOW_RATING": "Low public rating"
     },
     "msg": {
       "LOW_STOCK": "items at or below their minimum",
@@ -2319,7 +2320,8 @@
       "CREDENTIAL_EXPIRY": "A staff licence or certificate is expiring or has expired.",
       "REFILL_REQUEST": "A customer asked for a refill. Prepare it.",
       "COMPLAINT_OPENED": "A customer gave a low score. Contact them.",
-      "STOREFRONT_ORDER": "A customer ordered online for collection."
+      "STOREFRONT_ORDER": "A customer ordered online for collection.",
+      "PUBLIC_LOW_RATING": "A customer left a 1 or 2 star review on Kiorex."
     }
   },
   "lang": {
@@ -3552,7 +3554,19 @@
         "RESOLVE": "Not resolved in time"
       },
       "movedTitle": "Ratings moved to Kiorex",
-      "moved": "Your pharmacy now asks for your rating on the Kiorex review page. Use the newest link in your messages."
+      "moved": "Your pharmacy now asks for your rating on the Kiorex review page. Use the newest link in your messages.",
+      "publicTitle": "Public rating on Kiorex",
+      "allBranches": "All branches",
+      "reviews": "{{n}} reviews",
+      "publicHint": "Customers rate you once after each visit on the Kiorex review page. Reviews are published by Kiorex.",
+      "dim": {
+        "availability": "Availability",
+        "advice": "Advice",
+        "speed": "Speed",
+        "accuracy": "Accuracy",
+        "packaging": "Packaging",
+        "value": "Value"
+      }
     },
     "shop": {
       "title": "Online orders",

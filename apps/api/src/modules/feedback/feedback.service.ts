@@ -1,8 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { feedback } from "@kiorex/engines";
-import { signSurveyToken } from "@kiorex/contracts";
 import { open } from "../../common/secret-box";
-import { createId } from "../../common/ids";
+import { shortSurveyRef, signSurveyLink } from "./survey-link";
 import { PrismaService } from "../../prisma/prisma.service";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
@@ -49,13 +48,16 @@ export class FeedbackService {
     const sales = await this.prisma.sale.findMany({ where: { orgId, patientId: { not: null }, status: { in: ["COMPLETED", "PARTIALLY_RETURNED"] }, soldAt: { gte: new Date(now.getTime() - 48 * H), lte: new Date(now.getTime() - 2 * H) } }, select: { id: true, patientId: true, soldAt: true, branchId: true }, take: 500 });
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { name: true, settings: true } });
     const locale = ((tenant.settings ?? {}) as { defaultLocale?: "ar" | "en" }).defaultLocale ?? "ar";
+    const listed = new Set((await this.prisma.branchMarketplaceSetting.findMany({ where: { orgId, optedIn: true }, select: { branchId: true } })).map((b) => b.branchId));
     let sent = 0;
     for (const s of sales) {
       const p = await this.prisma.patientRef.findUnique({ where: { id: s.patientId! }, select: { phone: true, consentMarketing: true, active: true } });
       const plan = feedback.planInvitation({ orgRef: orgId, visitRef: s.id, subjectRef: s.patientId!, visitEndedAt: s.soldAt.toISOString(), delayHours: 2, consent: !!p?.consentMarketing && !!p.phone && p.active, optedOut: false, templateKey: "feedback.invite", channels: ["WHATSAPP", "SMS"], locale });
       if (!plan) continue;
-      const id = createId();
-      const token = signSurveyToken(open(client.webhookSecretEnc!), { product: "PHARMACY", clientKey: client.key, orgRef: orgId, orgName: tenant.name.slice(0, 80), surveyRef: id, expiresAt: new Date(now.getTime() + 14 * 86_400_000), locale: plan.locale ?? locale });
+      const id = shortSurveyRef();
+      const signed = signSurveyLink(open(client.webhookSecretEnc!), { clientKey: client.key, orgRef: orgId, orgName: tenant.name, surveyRef: id, expiresAt: new Date(now.getTime() + 14 * 86_400_000), locale: plan.locale ?? locale, ...(listed.has(s.branchId) ? { providerRef: s.branchId } : {}) });
+      if (!signed) continue; // nothing fits the token limit: skip this sale, never the run
+      const token = signed.token;
       try { await this.prisma.feedbackInvitation.create({ data: { id, orgId, saleId: s.id, patientId: s.patientId!, token } }); } catch { continue; }
       await this.notify.send({ orgId, channel: "WHATSAPP", recipient: p!.phone!, template: "feedback.invite", locale: plan.locale ?? locale, vars: { pharmacy: tenant.name, link: `${base}${token}`, token }, refType: "FeedbackInvitation", refId: id });
       await this.prisma.feedbackInvitation.update({ where: { id }, data: { sentAt: new Date() } });
@@ -97,6 +99,40 @@ export class FeedbackService {
       throw new DomainError("ALREADY_ANSWERED", "Another response was recorded for this survey", 409);
     }
     return { recorded: true, replayed: false };
+  }
+
+  /**
+   * ProviderRatingUpdated from Kiorex (contracts 1.67.0, POST /vertical/v1/ratings): the provider's public rating, ids and numbers only. Idempotent on eventId;
+   * an older updatedAt than the stored one is acknowledged and ignored. A new 1-2 star review (lowScoreReviewRef) raises one internal alert.
+   */
+  async receiveRating(orgId: string, b: Record<string, unknown>) {
+    const str = (v: unknown, max: number) => typeof v === "string" && v.length >= 1 && v.length <= max;
+    const dist = b.distribution as Record<string, unknown> | undefined;
+    const ok = str(b.eventId, 128) && str(b.ratingId, 160) && b.providerType === "PHARMACY" && str(b.providerRef, 128) && typeof b.average === "number" && b.average >= 0 && b.average <= 5 && Number.isInteger(b.count) && (b.count as number) >= 0
+      && !!dist && ["1", "2", "3", "4", "5"].every((k) => Number.isInteger(dist[k]) && (dist[k] as number) >= 0) && typeof b.dimensions === "object" && b.dimensions !== null && !Array.isArray(b.dimensions)
+      && Object.values(b.dimensions as object).every((v) => typeof v === "number" && v >= 1 && v <= 5) && str(b.updatedAt, 40) && !Number.isNaN(Date.parse(b.updatedAt as string)) && (b.lowScoreReviewRef === undefined || str(b.lowScoreReviewRef, 64));
+    if (!ok) throw new DomainError("VALIDATION_FAILED", "Not a ProviderRatingUpdated body for a pharmacy", 400);
+    const eventId = b.eventId as string, ratingId = b.ratingId as string, updatedAt = new Date(b.updatedAt as string);
+    if (await this.prisma.providerRatingEvent.findUnique({ where: { orgId_eventId: { orgId, eventId } } })) return { recorded: true, replayed: true };
+    const current = await this.prisma.providerRating.findUnique({ where: { orgId_ratingId: { orgId, ratingId } } });
+    const stale = !!current && current.updatedAt >= updatedAt;
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.providerRatingEvent.create({ data: { eventId, orgId, ratingId, outcome: stale ? "STALE" : "APPLIED" } });
+        if (!stale) {
+          const data = { providerRef: b.providerRef as string, average: (b.average as number).toFixed(2), count: b.count as number, distribution: dist as never, dimensions: b.dimensions as never, updatedAt, lastEventId: eventId };
+          await tx.providerRating.upsert({ where: { orgId_ratingId: { orgId, ratingId } }, create: { orgId, ratingId, ...data }, update: data });
+        }
+        if (typeof b.lowScoreReviewRef === "string") await tx.alert.createMany({ data: [{ orgId, kind: "PUBLIC_LOW_RATING", severity: "WARN", title: "New 1 or 2 star review on Kiorex", link: "/feedback", refType: "KiorexReview", refId: b.lowScoreReviewRef, dedupeKey: `kiorex-review:${b.lowScoreReviewRef}` }], skipDuplicates: true });
+      });
+    } catch (e) { if ((e as { code?: string }).code === "P2002") return { recorded: true, replayed: true }; throw e; }
+    return { recorded: true, replayed: false, stale };
+  }
+
+  async publicRatings(u: AuthUser) {
+    const rows = await this.prisma.providerRating.findMany({ where: { orgId: u.orgId }, orderBy: { providerRef: "asc" } });
+    const branches = new Map((await this.prisma.branch.findMany({ where: { orgId: u.orgId }, select: { id: true, name: true } })).map((x) => [x.id, x.name]));
+    return rows.map((r) => ({ ratingId: r.ratingId, providerRef: r.providerRef, branch: branches.get(r.providerRef) ?? null, average: Number(r.average), count: r.count, distribution: r.distribution, dimensions: r.dimensions, updatedAt: r.updatedAt }));
   }
 
   async summary(u: AuthUser, days = 90) {

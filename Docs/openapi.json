@@ -14168,6 +14168,25 @@
         ]
       }
     },
+    "/api/v1/feedback/public-ratings": {
+      "get": {
+        "operationId": "FeedbackController_publicRatings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
     "/api/v1/feedback/complaints": {
       "get": {
         "operationId": "FeedbackController_tickets",
@@ -14317,6 +14336,29 @@
               "type": "string"
             }
           },
+          {
+            "name": "x-kiorly-org-ref",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/vertical/v1/ratings": {
+      "post": {
+        "operationId": "KiorexRatingsController_receive",
+        "parameters": [
           {
             "name": "x-kiorly-org-ref",
             "required": true,
