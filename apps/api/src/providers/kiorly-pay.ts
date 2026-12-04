@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { payRedirectAllowed } from "../common/pay-redirect-allowlist";
 import { signControlPlaneRequest } from "@kiorex/contracts";
 import { createPayClient, currencyExponent, IDEMPOTENCY_KEY_PATTERN, KIORLY_PAY_API_BASE_PATH, PayApiError, type ClientFetch, type PayClient, type PaymentIntentView, type ServedMethodFamily } from "@kiorex/pay-contract/client";
 import { ProviderError } from "./http";
@@ -112,6 +113,8 @@ export class KiorlyPayPaymentProvider implements PaymentProvider {
         ...(expiresInSec ? { expiresInSec } : {}),
       } as never, { idempotencyKey: apiKey(r.idempotencyKey) });
       if (!l?.id || typeof l.url !== "string" || !/^https?:\/\//.test(l.url)) throw new ProviderError("BAD_RESPONSE", "Kiorly Pay returned no payment link url");
+      // Kiorly Pay threat 5: a payer is only ever sent to a trusted checkout host (PAY_REDIRECT_HOSTS or the Kiorly Pay host; strict in production)
+      if (!payRedirectAllowed(l.url)) throw new ProviderError("CHECKOUT_HOST_NOT_ALLOWED", `Kiorly Pay returned a payment link on a host that is not allowed (${hostOf(l.url)}); set PAY_REDIRECT_HOSTS`);
       return { providerRef: "", payUrl: l.url, status: "PENDING", gatewayLinkId: l.id };
     } catch (e) { return asProviderError(e); }
   }
@@ -148,3 +151,5 @@ export async function chargeSavedMethod(cfg: KiorlyPayConfig, x: { tokenId: stri
     return json as PaymentIntentView;
   } finally { clearTimeout(t); }
 }
+
+const hostOf = (u: string) => { try { return new URL(u).hostname; } catch { return "invalid"; } };
