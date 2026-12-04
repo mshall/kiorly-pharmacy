@@ -3078,3 +3078,21 @@ model FormSubmission {
 
   @@index([orgId, patientId, templateRef])
 }
+
+/// S09: a management report e-mailed on a schedule (aggregates only, no patient data).
+model ReportSchedule {
+  id         String    @id @default(cuid())
+  orgId      String
+  /// WEEKLY | MONTHLY
+  frequency  String
+  recipients String[]
+  locale     String    @default("ar")
+  active     Boolean   @default(true)
+  nextRunAt  DateTime
+  lastRunAt  DateTime?
+  createdBy  String
+  createdAt  DateTime  @default(now())
+
+  @@index([active, nextRunAt])
+  @@index([orgId])
+}

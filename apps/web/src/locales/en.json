@@ -78,7 +78,8 @@
     "serials": "Track & trace",
     "delivery": "Delivery",
     "insurance": "Insurance",
-    "forms": "Forms"
+    "forms": "Forms",
+    "analytics": "Analytics"
   },
   "auth": {
     "email": "Email",
@@ -298,7 +299,9 @@
       "GUARDIAN_REQUIRED": "A minor's form is signed by a guardian.",
       "TEMPLATE_NOT_PUBLISHED": "This form is not published.",
       "FORM_EXISTS": "A form with this code already exists.",
-      "FORM_DRAFT_EXISTS": "This form already has a draft version."
+      "FORM_DRAFT_EXISTS": "This form already has a draft version.",
+      "PERIOD_TOO_LONG": "Choose a period of at most one year.",
+      "RECIPIENT_NOT_STAFF": "Reports go only to active staff of this pharmacy."
     }
   },
   "dash": {
@@ -3228,6 +3231,30 @@
         "MULTI_CHOICE": "Several choices",
         "SECTION": "Section heading"
       }
+    },
+    "ana": {
+      "title": "Analytics",
+      "subtitle": "Compare branches on the same measures; each shows what it is calculated from.",
+      "noData": "No data",
+      "all": "All branches",
+      "from": "From",
+      "to": "To",
+      "periodBad": "The start must be before the end.",
+      "lastDays": "Last {{n}} days",
+      "kpi": "Measure",
+      "formula": "{{n}} ÷ {{d}}",
+      "schedules": "Report e-mails",
+      "schedulesHint": "Totals only, sent to staff of this pharmacy. No customer data.",
+      "frequency": "How often",
+      "weekly": "Weekly (Monday)",
+      "monthly": "Monthly (1st)",
+      "recipients": "Staff e-mails",
+      "recipientsHint": "Separate with commas. Up to 10.",
+      "recipientsBad": "Enter valid e-mail addresses, up to 10.",
+      "language": "Language",
+      "addSchedule": "Add",
+      "next": "next {{at}}",
+      "stop": "Stop"
     }
   }
 }

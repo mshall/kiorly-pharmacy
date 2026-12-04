@@ -41,6 +41,7 @@ export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT"
   "expiry.alert": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
   "recall.notice": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
   "order.inbox": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
+  "report.scheduled": { purpose: "STAFF_ALERT", kind: "STAFF", basis: "TRANSACTIONAL", link: "ALERT", vars: () => ({}) },
   // contracts 1.32.0 SUPPLIER_ORDER: business contact only, never patient data; the document number is the only detail
   "po.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", link: "ORDER", vars: (v) => ({ reference: reference(v.po) }) as Vars },
   "rfq.send": { purpose: "SUPPLIER_ORDER", kind: "SUPPLIER", basis: "TRANSACTIONAL", link: "ORDER", vars: (v) => ({ reference: reference(v.rfq) }) as Vars },
