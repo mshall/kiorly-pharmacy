@@ -116,3 +116,13 @@ Every integration sits behind an adapter with `*_MODE=mock|real` (default `mock`
 | LG-CL-3 | Before the next deploy: repeat the SUPERSEDED migration drill on a restored copy of the real kx-test database (TESTING.md, engine closure pass) | open |
 | LG-CL-4 | Turning on `pharmacy.identity_events` (G-P1-07) needs PDPL counsel on sharing identity decisions with Kiorex and a Kiorex consumer for Pharmacy identity events (ADR-102 consumes Clinic links only) (contracts 1.38.0 lists Pharmacy as a producer and catalogues the flag) | open |
 | LG-CL-5 | Supplier order link (contracts 1.43.0): set `SUPPLIER_LINK_SECRET` by reference and `PHARMACY_PUBLIC_WEB_URL` per environment; the hub's `pharmacy.supplier_order` template must render the `link` variable as `<public web URL>/supplier-orders/<link>`; then the founder enables `pharmacy.supplier_order_link` per organisation | open |
+
+## Vertical world-class wave 2 (4 Dec 2026): human items
+- **Track and trace (P01):** read and approve the official integration guides (Egypt EDA, Saudi SFDA RSD/DTTS, UAE Tatmeen) and obtain credentials before any national adapter is written; until then serials are stored and checked locally only (`KX_WIRE_TRACK_TRACE` unset).
+- **Arabic PDF font (S17):** a licensed Arabic-capable TrueType file for `KX_PDF_FONT_PATH`; without it server PDFs answer 503 and the HTML print stays.
+- **Data protection (S19):** counsel to confirm the data-subject response and extension days (EG and SA placeholders 30 + 30) and each retention period with its reference; until then everything is kept.
+- **Pharmacist sign-off check (S12):** decide when each pharmacy switches from WARN to ENFORCE (after licences are recorded and verified).
+- **Insurance (P07):** each payer's rule for returns of insured sales (returns are refused until the claim is corrected); contracted price lists from the payers; real payer connections stay off (MANUAL or MOCK only).
+- **Clinical services (P05):** the clinical pharmacist advisor (NH-PH-002) to define review templates and reference ranges; the software records readings and never interprets them.
+- **Storefront (P06):** NH-PH-004 counsel memo on online ordering before `pharmacy.storefront` can be enabled.
+- **Feedback (S08):** a kiorly-pharmacy REVIEW_INVITATION template in the MessagingHub catalogue (and Meta approval) before invitations can go through the hub.
