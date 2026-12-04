@@ -76,7 +76,8 @@
     "notifications": "Notifications",
     "kiorexConnect": "Connect to Kiorex",
     "serials": "Track & trace",
-    "delivery": "Delivery"
+    "delivery": "Delivery",
+    "insurance": "Insurance"
   },
   "auth": {
     "email": "Email",
@@ -269,7 +270,25 @@
       "DELIVERY_NOT_FAILED": "Only an order that was not delivered can be tried again.",
       "RUN_NOT_RECONCILED": "Reconcile the run this order was on first.",
       "RUN_NOT_OUT": "This run cannot be reconciled now.",
-      "RUN_HAS_OPEN_ORDERS": "Record every order as delivered or not delivered first."
+      "RUN_HAS_OPEN_ORDERS": "Record every order as delivered or not delivered first.",
+      "INSURANCE_PAYER_UNKNOWN": "This insurer or plan is not set up or is inactive.",
+      "INSURANCE_SHARE_MISMATCH": "The insurer's share changed. Calculate it again.",
+      "INSURANCE_PATIENT_REQUIRED": "Choose the customer for an insured sale.",
+      "INSURANCE_DETAILS_REQUIRED": "Choose the insurer, plan and member number.",
+      "INSURANCE_ONE_PAYER": "One insurer per sale.",
+      "INSURED_SALE_RETURN": "This sale was partly paid by an insurer. Correct its claim before taking a return.",
+      "PAYER_EXISTS": "An insurer with this code already exists.",
+      "PLAN_EXISTS": "This insurer already has a plan with this code.",
+      "CONTRACTED_PRICE_REQUIRED": "A covered medicine needs its contracted price.",
+      "INSURANCE_MANUAL_ANSWER_REQUIRED": "Record the answer the insurer gave.",
+      "BATCH_EMPTY": "No draft claims for this insurer in the period.",
+      "PERIOD_INVALID": "The period starts after it ends.",
+      "PAYER_NOT_MOCK": "Only the test insurer answers automatically.",
+      "REJECTION_CODE_REQUIRED": "Record the insurer's rejection code.",
+      "ALREADY_RESUBMITTED": "A corrected claim already exists.",
+      "CLAIM_NOT_STRUCTURED": "This older claim uses the basic claim actions.",
+      "INSURANCE_REAL_NOT_ALLOWED": "Live insurer connections are not available.",
+      "BAD_TRANSITION": "This step is not possible in the current state."
     }
   },
   "dash": {
@@ -1079,7 +1098,8 @@
     "WALLET": "Wallet",
     "CUSTOMER_CREDIT": "Customer credit",
     "KIOREX_PREPAID": "Prepaid (Kiorex)",
-    "LOYALTY_POINTS": "Loyalty points"
+    "LOYALTY_POINTS": "Loyalty points",
+    "INSURANCE": "Insurance"
   },
   "saleStatus": {
     "OPEN": "Open",
@@ -2177,7 +2197,10 @@
     "SUBMITTED": "Submitted",
     "APPROVED": "Approved",
     "REJECTED": "Rejected",
-    "PAID": "Paid"
+    "PAID": "Paid",
+    "IN_REVIEW": "In review",
+    "PARTIALLY_APPROVED": "Partly approved",
+    "CANCELLED": "Cancelled"
   },
   "aud": {
     "title": "Audit log",
@@ -3032,6 +3055,94 @@
         "PROVIDER": "Suggested route",
         "MANUAL": "Order as given"
       }
+    },
+    "ins": {
+      "title": "Insurance",
+      "subtitle": "Insurers and TPAs, plans, formulary and contracted prices, claim batches and denials.",
+      "tabPayers": "Insurers and plans",
+      "tabClaims": "Claims and batches",
+      "tabDenials": "Denials",
+      "newPayer": "Add insurer or TPA",
+      "noPayers": "No insurers yet",
+      "noPayersHint": "Add the insurers and TPAs you bill.",
+      "addPlan": "Add plan",
+      "formulary": "Formulary and prices",
+      "noPlans": "No plans yet.",
+      "planLine": "{{coverage}}% after copay {{copay}}, yearly limit {{limit}}",
+      "noLimit": "none",
+      "inactive": "Inactive",
+      "code": "Code",
+      "codeHint": "2 to 20 letters, digits, - or _.",
+      "name": "Name",
+      "kind": "Type",
+      "kindINSURER": "Insurer",
+      "kindTPA": "TPA (claims administrator)",
+      "modeLabel": "How answers are recorded",
+      "modeHint": "Manual: staff record what the insurer said. Test: a fixed demo insurer, never a real one.",
+      "mode": {
+        "MANUAL": "Manual",
+        "MOCK": "Test insurer"
+      },
+      "mock": "test",
+      "coverage": "Coverage after copay (%)",
+      "coverageHint": "For example 80.",
+      "coverageBad": "Enter a whole number from 0 to 100.",
+      "copay": "Copay per sale",
+      "limit": "Yearly limit",
+      "limitHint": "Leave empty for no limit.",
+      "medicine": "Medicine",
+      "coverStatus": "Coverage",
+      "fs": {
+        "COVERED": "Covered",
+        "PREAUTH": "Needs pre-approval",
+        "EXCLUDED": "Not covered"
+      },
+      "contracted": "Contracted price",
+      "allPlans": "All plans",
+      "validFrom": "From",
+      "validTo": "Until",
+      "noFormulary": "No medicines listed for this insurer.",
+      "payer": "Insurer",
+      "plan": "Plan",
+      "member": "Member number",
+      "calculate": "Calculate insurer share",
+      "notEligible": "No valid eligibility answer for this member. Record one in the customer's file first, or the customer pays everything.",
+      "split": "Insurer pays {{payer}}, customer pays {{patient}}.",
+      "addShare": "Add insurer share {{amount}}",
+      "customerFirst": "Choose the customer first: insured sales need the customer.",
+      "problem": {
+        "NO_CONTRACTED_PRICE": "A medicine has no contracted price; the shelf price is billed.",
+        "PATIENT_PAYS_PRICE_DIFFERENCE": "The shelf price is above the contracted price; the customer pays the difference.",
+        "SERVICE_EXCLUDED": "A medicine is not covered by this plan.",
+        "NOT_ON_FORMULARY": "A medicine is not on this insurer's list.",
+        "PREAUTH_MISSING": "A medicine needs an approved pre-approval.",
+        "ELIGIBILITY_NOT_USABLE": "No valid eligibility answer."
+      },
+      "allPayers": "All insurers",
+      "newBatch": "Send claims as a batch",
+      "from": "From",
+      "to": "To",
+      "reference": "Batch reference",
+      "referenceHint": "As the TPA expects it, e.g. AXA-2027-06.",
+      "submitBatch": "Submit batch",
+      "batches": "Batches",
+      "batchLine": "{{n}} claims, {{total}}",
+      "file": "File",
+      "mockAnswer": "Get test answer",
+      "noClaims": "No claims",
+      "noClaimsHint": "Insured sales create claims here.",
+      "claimed": "Claimed",
+      "copayPaid": "Customer paid",
+      "approved": "Approved",
+      "recordAnswer": "Record insurer answer",
+      "correct": "Correct and resend",
+      "approvedFor": "Approved for item {{n}} (claimed {{claimed}})",
+      "rejectionCode": "Rejection code",
+      "rejectionCodeHint": "Needed when nothing is approved.",
+      "rejected": "Rejected",
+      "partial": "Partly approved",
+      "short": "Paid short",
+      "outstanding": "Still owed"
     }
   }
 }

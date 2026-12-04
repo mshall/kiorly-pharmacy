@@ -13,12 +13,13 @@ import { PromotionsService, PROMO_KINDS } from "./promotions.service";
 import { HeldCartsService } from "./held-carts.service";
 import { CashService } from "./cash.service";
 import { PayLinksService } from "./paylinks.service";
+import { InsuranceTenderDto } from "../insurance";
 import { UomService } from "../inventory/uom.service";
 import { resolveBranchId, branchFilter } from "../../common/branch-scope";
 import { PrismaService } from "../../prisma/prisma.service";
 import { pageArgs } from "../../common/pagination";
 
-const METHODS = ["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET", "CUSTOMER_CREDIT", "LOYALTY_POINTS"] as const;
+const METHODS = ["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET", "CUSTOMER_CREDIT", "LOYALTY_POINTS", "INSURANCE"] as const;
 class CartLineDto {
   @IsString() drugId!: string;
   @IsInt() @Min(1) quantity!: number;
@@ -31,6 +32,7 @@ class PaymentDto {
   @IsIn(METHODS) method!: (typeof METHODS)[number];
   @IsNumberString() amount!: string;
   @IsOptional() @IsString() walletRef?: string;
+  @IsOptional() @ValidateNested() @Type(() => InsuranceTenderDto) insurance?: InsuranceTenderDto;
 }
 class CheckoutDto {
   @IsOptional() @IsString() branchId?: string;
@@ -67,7 +69,7 @@ class ReturnLineDto { @IsString() saleLineId!: string; @IsInt() @Min(1) quantity
 class ReturnDto {
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => ReturnLineDto) lines!: ReturnLineDto[];
   @IsString() @MinLength(3) reason!: string;
-  @IsIn(METHODS.filter((m) => m !== "LOYALTY_POINTS")) refundMethod!: Exclude<(typeof METHODS)[number], "LOYALTY_POINTS">;
+  @IsIn(METHODS.filter((m) => m !== "LOYALTY_POINTS" && m !== "INSURANCE")) refundMethod!: Exclude<(typeof METHODS)[number], "LOYALTY_POINTS" | "INSURANCE">;
   @IsOptional() @ValidateNested() @Type(() => ApprovalDto) approval?: ApprovalDto;
   /** E30: optional; a retry with the same key replays the first return (no second refund or restock). */
   @IsOptional() @IsString() @MinLength(8) idempotencyKey?: string;
@@ -75,7 +77,7 @@ class ReturnDto {
 class ExchangeDto {
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => ReturnLineDto) returnLines!: ReturnLineDto[];
   @IsString() @MinLength(3) reason!: string;
-  @IsIn(METHODS.filter((m) => m !== "LOYALTY_POINTS")) refundMethod!: Exclude<(typeof METHODS)[number], "LOYALTY_POINTS">;
+  @IsIn(METHODS.filter((m) => m !== "LOYALTY_POINTS" && m !== "INSURANCE")) refundMethod!: Exclude<(typeof METHODS)[number], "LOYALTY_POINTS" | "INSURANCE">;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => CartLineDto) newLines!: CartLineDto[];
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => PaymentDto) payments!: PaymentDto[];
   @IsString() @MinLength(8) idempotencyKey!: string;

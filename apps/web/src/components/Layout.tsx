@@ -16,7 +16,7 @@ import { OrgIdentityBar } from "@/components/org-identity-bar";
 import { FindMedicine } from "@/components/find-medicine";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
-import { BarChart3, Bell, Bike, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, Link2, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, Bell, Bike, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, Link2, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShieldPlus, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -54,6 +54,7 @@ export function Layout() {
     { to: "/purchasing", label: t("nav.purchasing"), perm: "supplier.read", icon: Truck, group: "stock" },
     { to: "/serials", label: t("nav.serials"), perm: "inventory.read", flag: "pharmacy.serial_scan", icon: ScanLine, group: "stock" },
     { to: "/finance", label: t("nav.finance"), perm: "finance.read", icon: Landmark, group: "money" },
+    { to: "/insurance", label: t("nav.insurance"), perm: "claims.manage", flag: "pharmacy.insurer_claims", icon: ShieldPlus, group: "money" },
     { to: "/promotions", label: t("nav.promotions"), perm: "promo.manage", icon: Ticket, group: "money" },
     { to: "/reports", label: t("nav.reports"), perm: "reports.read", icon: BarChart3, group: "money" },
     { to: "/notifications", label: t("nav.notifications"), perm: "notifications.read", icon: Bell, group: "admin" },

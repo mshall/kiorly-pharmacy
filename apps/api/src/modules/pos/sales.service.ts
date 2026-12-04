@@ -1,5 +1,6 @@
 import { marketToday } from "../../common/dates";
 import { Inject, Injectable } from "@nestjs/common";
+import { claimForInsuredSale, type InsuranceTender } from "../insurance";
 import { Prisma, type PaymentMethod } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
@@ -18,7 +19,7 @@ import { applyPromotions, type AppliedPromo } from "./promotions";
 type Tx = Prisma.TransactionClient;
 
 export interface CartLine { drugId: string; quantity: number; lotId?: string; discount?: string }
-export interface PaymentInput { method: PaymentMethod; amount: string; walletRef?: string }
+export interface PaymentInput { method: PaymentMethod; amount: string; walletRef?: string; /** P07: required with method INSURANCE. */ insurance?: InsuranceTender }
 export interface CheckoutInput {
   branchId: string;
   idempotencyKey: string;
@@ -152,7 +153,7 @@ export class SalesService {
 
   /** Persists a sale + lines (+ SALE movements unless stock was already posted by a dispensing) + payments. Call inside a transaction. */
   async persist(tx: Tx, p: {
-    user: AuthUser; branchId: string; shiftId: string | null; idempotencyKey: string; lines: PricedLine[]; payments: Array<{ method: PaymentMethod; amount: Prisma.Decimal; reference?: string; status?: string }>;
+    user: AuthUser; branchId: string; shiftId: string | null; idempotencyKey: string; lines: PricedLine[]; payments: Array<{ method: PaymentMethod; amount: Prisma.Decimal; reference?: string; status?: string; insurance?: InsuranceTender }>;
     customerAccountId?: string; patientId?: string; exchangeOfSaleId?: string; dispensingId?: string; stockAlreadyPosted?: boolean; approvedBy?: string; offline?: { clientCreatedAt: string }; channel?: "POS" | "KIOREX_ORDER"; promos?: AppliedPromo[];
   }) {
     const t = this.totals(p.lines);
@@ -172,6 +173,11 @@ export class SalesService {
       }
     }
     for (const pay of p.payments) await tx.salePayment.create({ data: { saleId: sale.id, method: pay.method, amount: pay.amount, reference: pay.reference, status: pay.status ?? "CAPTURED" } });
+    // P07: the insurer's share becomes a DRAFT claim in the same transaction (the tender must equal the share the server computes)
+    for (const pay of p.payments.filter((x) => x.method === "INSURANCE")) {
+      if (!pay.insurance) throw new DomainError("INSURANCE_DETAILS_REQUIRED", "Choose the insurer, plan and member number for the insured part", 400);
+      await claimForInsuredSale(tx, { orgId: p.user.orgId, userId: p.user.userId, saleId: sale.id, branchId: p.branchId, patientId, amount: pay.amount, tender: pay.insurance, lines: p.lines });
+    }
     for (const a of p.promos ?? []) {
       const ok = await tx.promotion.updateMany({ where: { id: a.promoId, orgId: p.user.orgId, OR: [{ maxUses: null }, { usedCount: { lt: (await tx.promotion.findUniqueOrThrow({ where: { id: a.promoId }, select: { maxUses: true } })).maxUses ?? 2_147_483_647 } }] }, data: { usedCount: { increment: 1 } } });
       if (!ok.count) throw new DomainError("PROMOTION_EXHAUSTED", "A promotion in this sale has reached its usage limit", 409, { promotionId: a.promoId });
@@ -200,13 +206,21 @@ export class SalesService {
     const change = paid.minus(total);
     const hasCash = payments.some((p) => p.method === "CASH");
     if (change.gt(0) && (!hasCash || change.gt(sum(payments.filter((p) => p.method === "CASH").map((p) => p.amount))))) throw new DomainError("OVERPAID_NON_CASH", "Only cash can be over-tendered", 400);
-    const out: Array<{ method: PaymentMethod; amount: Prisma.Decimal; reference?: string; status: string }> = [];
+    const out: Array<{ method: PaymentMethod; amount: Prisma.Decimal; reference?: string; status: string; insurance?: InsuranceTender }> = [];
     let changeLeft = change; let currency: string | undefined;
     for (const [i, p] of payments.entries()) {
       let amount = D(p.amount);
       if (amount.lte(0)) throw new DomainError("INVALID_AMOUNT", "Payment amounts must be positive", 400);
       if (p.method === "CASH" && changeLeft.gt(0)) { const cut = Prisma.Decimal.min(changeLeft, amount); amount = amount.minus(cut); changeLeft = changeLeft.minus(cut); if (amount.isZero()) continue; }
       if (p.method === "KIOREX_PREPAID") throw new DomainError("METHOD_NOT_ALLOWED", "KIOREX_PREPAID is only valid for Kiorex orders", 400);
+      if (p.method === "INSURANCE") {
+        if (offline) throw new DomainError("OFFLINE_METHOD_NOT_SUPPORTED", "Insured sales cannot be taken offline", 409);
+        if (!p.insurance) throw new DomainError("INSURANCE_DETAILS_REQUIRED", "Choose the insurer, plan and member number for the insured part", 400);
+        if (!patientId) throw new DomainError("INSURANCE_PATIENT_REQUIRED", "An insured sale needs the customer", 400);
+        if (payments.filter((x) => x.method === "INSURANCE").length > 1) throw new DomainError("INSURANCE_ONE_PAYER", "One insurer per sale", 400);
+        out.push({ method: "INSURANCE", amount, status: "CAPTURED", insurance: p.insurance }); // no reference: nothing is charged at a provider and nothing is refunded there
+        continue;
+      }
       if (p.method === "CUSTOMER_CREDIT") {
         if (!customerAccountId) throw new DomainError("CUSTOMER_REQUIRED", "Customer credit needs a customer account", 400);
         out.push({ method: p.method, amount, status: "CAPTURED" });

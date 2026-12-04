@@ -21,7 +21,7 @@ export class AlertsService {
       this.prisma.prescription.count({ where: { orgId, status: "DISPENSED", nextRefillDueAt: { not: null, lte: new Date(Date.now() + 3 * DAY) } } }),
       this.prisma.prescription.count({ where: { orgId, status: { in: ["RECEIVED", "VALIDATING"] }, receivedAt: { lt: new Date(Date.now() - 60 * 60_000) } } }),
       this.prisma.controlledDiscrepancy.findMany({ where: { orgId, status: "OPEN" }, select: { id: true, branchId: true, difference: true } }),
-      this.prisma.insurerClaim.count({ where: { orgId, OR: [{ status: "SUBMITTED", submittedAt: { lt: new Date(Date.now() - 30 * DAY) } }, { status: "APPROVED", dueAt: { lt: new Date() } }] } }),
+      this.prisma.insurerClaim.count({ where: { orgId, OR: [{ status: "SUBMITTED", submittedAt: { lt: new Date(Date.now() - 30 * DAY) } }, { status: { in: ["APPROVED", "PARTIALLY_APPROVED"] }, dueAt: { lt: new Date() } }] } }),
       this.prisma.syncConflict.count({ where: { orgId, resolved: false } }),
       this.prisma.stockLot.findMany({ where: { orgId, status: "QUARANTINE", drug: { coldChain: true }, qtyOnHand: { gt: 0 } }, select: { id: true, branchId: true, lotNumber: true } }),
       this.prisma.purchaseOrder.findMany({ where: { orgId, status: { in: ["SENT", "PARTIALLY_RECEIVED"] }, expectedAt: { lt: new Date() } }, select: { id: true, poNumber: true, branchId: true } }),

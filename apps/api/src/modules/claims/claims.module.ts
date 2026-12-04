@@ -28,7 +28,7 @@ class ClaimPayDto { @IsNumberString() amount!: string; @IsOptional() @IsString()
 class BatchDto { @IsArray() @ArrayMinSize(1) @IsString({ each: true }) ids!: string[]; @IsString() @MinLength(2) submissionRef!: string; }
 class TransitionDto { @IsIn(["SUBMITTED", "APPROVED", "REJECTED", "PAID"]) status!: "SUBMITTED" | "APPROVED" | "REJECTED" | "PAID"; @IsOptional() @IsString() responseNote?: string; }
 
-const NEXT: Record<ClaimStatus, ClaimStatus[]> = { DRAFT: ["SUBMITTED"], SUBMITTED: ["APPROVED", "REJECTED"], APPROVED: ["PAID", "REJECTED"], REJECTED: [], PAID: [] };
+const NEXT: Record<ClaimStatus, ClaimStatus[]> = { DRAFT: ["SUBMITTED", "CANCELLED"], SUBMITTED: ["IN_REVIEW", "APPROVED", "REJECTED"], IN_REVIEW: ["APPROVED", "REJECTED"], APPROVED: ["PAID", "REJECTED"], PARTIALLY_APPROVED: ["PAID", "REJECTED"], REJECTED: [], PAID: [], CANCELLED: [] };
 
 /**
  * Insurer claims, basic data model (pharmacy.insurer_claims; cash/self-pay is the default path and is unaffected when OFF).
@@ -58,7 +58,7 @@ export class ClaimsService {
   async approve(u: AuthUser, id: string, d: { approvedAmount?: string; note?: string }) {
     const c = await this.prisma.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
     if (!c) throw notFound("Claim", id);
-    if (c.status !== "SUBMITTED") throw new DomainError("BAD_TRANSITION", `Only a SUBMITTED claim can be approved (is ${c.status})`, 409);
+    if (c.status !== "SUBMITTED" && c.status !== "IN_REVIEW") throw new DomainError("BAD_TRANSITION", `Only a SUBMITTED claim can be approved (is ${c.status})`, 409);
     const amount = D(d.approvedAmount ?? c.amountClaimed);
     if (amount.lte(0) || amount.gt(c.amountClaimed)) throw new DomainError("INVALID_AMOUNT", "Approved amount must be between 0 and the claimed amount", 400);
     const r = await this.prisma.insurerClaim.update({ where: { id }, data: { status: "APPROVED", approvedAmount: amount, responseNote: d.note, dueAt: new Date(Date.now() + 30 * 86_400_000) } });
@@ -69,7 +69,7 @@ export class ClaimsService {
   async reject(u: AuthUser, id: string, reason: string) {
     const c = await this.prisma.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
     if (!c) throw notFound("Claim", id);
-    if (!["SUBMITTED", "APPROVED"].includes(c.status) || D(c.paidAmount).gt(0)) throw new DomainError("BAD_TRANSITION", `A ${c.status} claim${D(c.paidAmount).gt(0) ? " with payments" : ""} cannot be rejected`, 409);
+    if (!["SUBMITTED", "IN_REVIEW", "APPROVED", "PARTIALLY_APPROVED"].includes(c.status) || D(c.paidAmount).gt(0)) throw new DomainError("BAD_TRANSITION", `A ${c.status} claim${D(c.paidAmount).gt(0) ? " with payments" : ""} cannot be rejected`, 409);
     const r = await this.prisma.insurerClaim.update({ where: { id }, data: { status: "REJECTED", rejectionReason: reason, resolvedAt: new Date() } });
     await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "claim.rejected", entityType: "InsurerClaim", entityId: id, meta: { reason } } });
     return r;
@@ -79,7 +79,7 @@ export class ClaimsService {
   async pay(u: AuthUser, id: string, d: { amount: string; reference?: string }) {
     const c = await this.prisma.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
     if (!c) throw notFound("Claim", id);
-    if (c.status !== "APPROVED") throw new DomainError("BAD_TRANSITION", `Payments are recorded against APPROVED claims (is ${c.status})`, 409);
+    if (c.status !== "APPROVED" && c.status !== "PARTIALLY_APPROVED") throw new DomainError("BAD_TRANSITION", `Payments are recorded against APPROVED claims (is ${c.status})`, 409);
     const approved = D(c.approvedAmount ?? c.amountClaimed), remaining = approved.minus(c.paidAmount);
     if (D(d.amount).lte(0) || D(d.amount).gt(remaining)) throw new DomainError("INVALID_AMOUNT", `Payment must be between 0.01 and the outstanding ${money(remaining)}`, 400, { outstanding: money(remaining) });
     return this.prisma.$transaction(async (tx) => {
@@ -112,8 +112,8 @@ export class ClaimsService {
       const g = by.get(c.insurerName) ?? { insurer: c.insurerName, claims: 0, claimed: D(0), approved: D(0), rejected: D(0), paid: D(0), outstanding: D(0), shortfall: D(0), overdue: 0 };
       g.claims++; g.claimed = g.claimed.plus(c.amountClaimed); g.paid = g.paid.plus(c.paidAmount);
       if (c.status === "REJECTED") g.rejected = g.rejected.plus(c.amountClaimed);
-      if (c.status === "APPROVED" || c.status === "PAID") { const a = D(c.approvedAmount ?? c.amountClaimed); g.approved = g.approved.plus(a); g.shortfall = g.shortfall.plus(D(c.amountClaimed).minus(a)); if (c.status === "APPROVED") { g.outstanding = g.outstanding.plus(a.minus(c.paidAmount)); if (c.dueAt && c.dueAt.getTime() < now) g.overdue++; } }
-      if (c.status === "SUBMITTED") { g.outstanding = g.outstanding.plus(c.amountClaimed); if (c.submittedAt && now - c.submittedAt.getTime() > 30 * 86_400_000) g.overdue++; }
+      if (c.status === "APPROVED" || c.status === "PARTIALLY_APPROVED" || c.status === "PAID") { const a = D(c.approvedAmount ?? c.amountClaimed); g.approved = g.approved.plus(a); g.shortfall = g.shortfall.plus(D(c.amountClaimed).minus(a)); if (c.status !== "PAID") { g.outstanding = g.outstanding.plus(a.minus(c.paidAmount)); if (c.dueAt && c.dueAt.getTime() < now) g.overdue++; } }
+      if (c.status === "SUBMITTED" || c.status === "IN_REVIEW") { g.outstanding = g.outstanding.plus(c.amountClaimed); if (c.submittedAt && now - c.submittedAt.getTime() > 30 * 86_400_000) g.overdue++; }
       by.set(c.insurerName, g);
     }
     const insurers = [...by.values()].map((g) => ({ insurer: g.insurer, claims: g.claims, claimed: money(g.claimed), approved: money(g.approved), rejected: money(g.rejected), paid: money(g.paid), outstanding: money(g.outstanding), shortfall: money(g.shortfall), overdue: g.overdue }));

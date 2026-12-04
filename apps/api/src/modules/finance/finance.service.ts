@@ -42,7 +42,7 @@ export class FinanceService {
       this.prisma.$queryRaw<Array<{ day: Date; amount: string }>>`SELECT "expenseDate" AS day, SUM(amount) AS amount FROM "Expense" WHERE "orgId" = ${r.orgId} AND "voidedAt" IS NULL AND "expenseDate" >= ${r.from} AND "expenseDate" <= ${r.to} AND (${bid(r.branchId)}::text IS NULL OR "branchId" = ${bid(r.branchId)}) GROUP BY 1 ORDER BY 1`,
       this.prisma.customerAccount.aggregate({ where: { orgId: r.orgId }, _sum: { balance: true } }),
       this.prisma.supplier.aggregate({ where: { orgId: r.orgId }, _sum: { balance: true } }),
-      this.prisma.insurerClaim.findMany({ where: { orgId: r.orgId, status: { in: ["SUBMITTED", "APPROVED"] } }, select: { amountClaimed: true, approvedAmount: true, paidAmount: true, status: true } }),
+      this.prisma.insurerClaim.findMany({ where: { orgId: r.orgId, status: { in: ["SUBMITTED", "IN_REVIEW", "APPROVED", "PARTIALLY_APPROVED"] } }, select: { amountClaimed: true, approvedAmount: true, paidAmount: true, status: true } }),
     ]);
     const expTotal = expenses.reduce((a, e) => a.plus(e._sum.amount ?? 0), D(0));
     const rm = new Map(refundsByMethod.map((x) => [x.method, D(x.amount)]));
@@ -55,7 +55,7 @@ export class FinanceService {
       expenses: { total: money(expTotal), byCategory: expenses.map((e) => ({ category: e.category, amount: money(e._sum.amount ?? 0) })).sort((a, b) => Number(b.amount) - Number(a.amount)) }, netOperatingProfit: money(t.margin.minus(expTotal)),
       paymentsByMethod: pay.map((p) => ({ method: p.method, received: money(p.amount), refunded: money(rm.get(p.method) ?? 0), net: money(D(p.amount).minus(rm.get(p.method) ?? 0)) })),
       receivables: money(recv._sum.balance ?? 0), payables: money(pays._sum.balance ?? 0),
-      claimsOutstanding: money(claims.reduce((a, c) => a.plus(c.status === "APPROVED" ? D(c.approvedAmount ?? c.amountClaimed).minus(c.paidAmount) : c.amountClaimed), D(0))),
+      claimsOutstanding: money(claims.reduce((a, c) => a.plus(c.status === "APPROVED" || c.status === "PARTIALLY_APPROVED" ? D(c.approvedAmount ?? c.amountClaimed).minus(c.paidAmount) : c.amountClaimed), D(0))),
       daily: [...days].sort().map((day) => ({ day, revenue: money(dm.get(day)?.revenue ?? 0), cogs: money(dm.get(day)?.cogs ?? 0), margin: money(D(dm.get(day)?.revenue ?? 0).minus(dm.get(day)?.cogs ?? 0)), expenses: money(em.get(day) ?? 0) })),
     };
   }

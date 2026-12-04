@@ -78,6 +78,8 @@ export class PosService {
     const requestKey = input.idempotencyKey?.trim() || null;
     if (requestKey && sale.returns.some((r) => r.requestKey === requestKey)) return this.replayReturn(user, sale, requestKey, approvedBy);
     if (sale.status === "VOIDED" || sale.status === "RETURNED") throw new DomainError("SALE_NOT_RETURNABLE", `Sale is ${sale.status}`, 409);
+    // P07: the insurer paid part of this sale; a return needs the claim corrected first (NEEDS_HUMAN: the payer's rule for returned insured medicines)
+    if (sale.payments.some((p) => p.method === "INSURANCE")) throw new DomainError("INSURED_SALE_RETURN", "This sale was partly paid by an insurer. Cancel or correct its claim before taking the return", 409);
     if (!input.lines.length) throw new DomainError("NO_LINES", "Select at least one line", 400);
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: sale.lines.map((l) => l.drugId) } } });
     const dm = new Map(drugs.map((d) => [d.id, d]));

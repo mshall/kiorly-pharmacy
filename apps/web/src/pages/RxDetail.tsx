@@ -5,6 +5,7 @@ import { useParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
 import { Stepper } from "@/brand/ui-kit";
 import { useTranslation } from "react-i18next";
+import { InsuranceTender } from "@/pages/pos/InsuranceTender";
 import { api, newKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Card, ErrorNote, Field, Input, Modal, OUTCOME_TONE, PageHeader, Select, Spinner, Table, Td, Textarea } from "@/components/ui";
@@ -92,8 +93,9 @@ function SafetyPanel({ d, canOverride }: { d: Dispensing; canOverride: boolean }
 
 export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
   const { t } = useTranslation(); const confirm = useConfirm();
-  const { me, can } = useAuth();
+  const { me, can, flag } = useAuth();
   const qc = useQueryClient(); const toast = useToast();
+  const [ins, setIns] = useState<{ amount: string; insurance: { payerId: string; planId: string; memberRef: string } } | null>(null);
   const [nid, setNid] = useState({ nationalId: "", patientName: rx?.patient?.displayName ?? "" });
   const [notes, setNotes] = useState(""); const [method, setMethod] = useState("CASH"); const [tendered, setTendered] = useState(""); const [done, setDone] = useState<Sale | null>(null);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["dispensing"] }); void qc.invalidateQueries({ queryKey: ["rx"] }); void qc.invalidateQueries({ queryKey: ["dispensings-for-rx"] }); };
@@ -110,7 +112,7 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
   const repick = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/repick`, { method: "POST" }), onSuccess: refresh });
   const cancel = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/cancel`, { body: { reason: "cancelled at counter" } }), onSuccess: refresh });
   const complete = useMutation({
-    mutationFn: () => api<{ sale: Sale }>(`/dispensings/${d.id}/complete`, { body: { idempotencyKey: newKey(), ...(d.kiorexOrderRef ? {} : { payments: [{ method, amount: method === "CASH" && tendered ? tendered : total.toFixed(2) }] }) } }),
+    mutationFn: () => api<{ sale: Sale }>(`/dispensings/${d.id}/complete`, { body: { idempotencyKey: newKey(), ...(d.kiorexOrderRef ? {} : { payments: ins ? [{ method: "INSURANCE", amount: ins.amount, insurance: ins.insurance }, ...(total - Number(ins.amount) > 0.004 ? [{ method, amount: method === "CASH" && tendered ? tendered : (total - Number(ins.amount)).toFixed(2) }] : [])] : [{ method, amount: method === "CASH" && tendered ? tendered : total.toFixed(2) }] }) } }),
     onSuccess: (r) => { toast(t("disp.dispensed")); setDone(r.sale); refresh(); },
   });
   return (
@@ -177,7 +179,10 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
           {d.kiorexOrderRef ? <p className="text-sm">{t("disp.prepaid")}</p> : (
             <div className="flex flex-wrap items-end gap-3">
               <Field label={t("pos.method")}>{(id) => <Select id={id} value={method} onChange={(e) => setMethod(e.target.value)}>{["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET"].map((m) => <option key={m} value={m}>{t(`method.${m}`)}</option>)}</Select>}</Field>
-              {method === "CASH" && <Field label={t("pos.tendered")}>{(id) => <Input id={id} inputMode="decimal" placeholder={total.toFixed(2)} value={tendered} onChange={(e) => setTendered(e.target.value)} />}</Field>}
+              {method === "CASH" && <Field label={t("pos.tendered")}>{(id) => <Input id={id} inputMode="decimal" placeholder={(total - Number(ins?.amount ?? 0)).toFixed(2)} value={tendered} onChange={(e) => setTendered(e.target.value)} />}</Field>}
+              {d.patientId && flag("pharmacy.insurer_claims") && (ins
+                ? <p className="text-sm">{t("wc.ins.split", { payer: fmtMoney(ins.amount), patient: fmtMoney(total - Number(ins.amount)) })} <Button size="sm" variant="ghost" onClick={() => setIns(null)}>{t("common.remove")}</Button></p>
+                : <details className="w-full"><summary className="cursor-pointer text-sm font-medium">{t("method.INSURANCE")}</summary><div className="mt-2"><InsuranceTender patientId={d.patientId} lines={d.lines.map((l) => ({ drugId: l.drugId, quantity: l.quantity, unitPrice: Number(l.unitPrice).toFixed(2) }))} onAdd={setIns} /></div></details>)}
             </div>
           )}
           <ErrorNote error={complete.error} />

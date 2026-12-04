@@ -9,6 +9,7 @@ import { api, ApiError, newKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Empty, ErrorNote, Field, Input, ListState, Modal, Select, Table, Td, cn, errorMessage, parseAmount } from "@/components/ui";
 import { useConfirm } from "@/components/confirm";
+import { InsuranceTender } from "@/pages/pos/InsuranceTender";
 import { ReturnModal } from "@/pages/pos/ReturnModal";
 import { useOnline } from "@/components/Layout";
 import { drugName, fmtDateTime, fmtMoney } from "@/lib/format";
@@ -20,14 +21,14 @@ import type { Customer as RegistryCustomer, Sale } from "@/lib/types";
 interface CartLine { item: OfflineItem; qty: number }
 interface Customer { id: string; displayName: string; creditLimit: string; balance: string; available: string }
 interface Shift { id: string; openedAt: string; openingFloat: string }
-interface Pay { method: string; amount: string }
+interface Pay { method: string; amount: string; insurance?: { payerId: string; planId: string; memberRef: string } }
 const METHODS = ["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET", "CUSTOMER_CREDIT", "LOYALTY_POINTS"] as const;
 interface Quote { subtotal: string; discountTotal: string; vatTotal: string; total: string; promotions: Array<{ promoId: string; name: string; amount: string }>; invalidCoupons: string[] }
 
 /** Touch-first till. Search + barcode run against a local catalogue copy (IndexedDB) so the till keeps working offline; sales ring up with an idempotency key. */
 export function Pos() {
   const { t } = useTranslation();
-  const { branchId, can } = useAuth();
+  const { branchId, can, flag } = useAuth();
   const online = useOnline();
   const qc = useQueryClient(); const toast = useToast();
   const scanRef = useRef<HTMLInputElement>(null);
@@ -227,15 +228,16 @@ export function Pos() {
             <div className="rounded-xl bg-muted p-4"><div className="text-xs font-medium text-muted-foreground">{t("pos.total")}</div><div className="mt-1 text-3xl font-bold tabular-nums">{fmtMoney(total)}</div></div>
             <div className={cn("rounded-xl p-4", due > 0 ? "bg-(--kx-coral-50) ring-1 ring-inset ring-(--kx-coral-200) dark:bg-[hsl(var(--warning)/0.14)] dark:ring-0" : "bg-[hsl(var(--success)/0.14)]")} aria-live="polite"><div className="text-xs font-medium text-muted-foreground">{due > 0 ? t("pos.due") : t("pos.change")}</div><div className="mt-1 text-3xl font-bold tabular-nums">{fmtMoney(due > 0 ? due : paid - total)}</div></div>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={t("pos.method")}>{METHODS.filter((m) => m !== "LOYALTY_POINTS" || (!!cust && cust.loyaltyPoints > 0 && online)).map((m) => <Button key={m} size="lg" className="min-h-14" variant={method === m ? "primary" : "outline"} aria-pressed={method === m} disabled={!online && !["CASH", "CUSTOMER_CREDIT"].includes(m)} onClick={() => { setMethod(m); setPayErr({}); }}>{t(`method.${m}`)}</Button>)}</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={t("pos.method")}>{[...METHODS, ...(online && flag("pharmacy.insurer_claims") && can("pos.sell") ? (["INSURANCE"] as const) : [])].filter((m) => m !== "LOYALTY_POINTS" || (!!cust && cust.loyaltyPoints > 0 && online)).map((m) => <Button key={m} size="lg" className="min-h-14" variant={method === m ? "primary" : "outline"} aria-pressed={method === m} disabled={!online && !["CASH", "CUSTOMER_CREDIT"].includes(m)} onClick={() => { setMethod(m); setPayErr({}); }}>{t(`method.${m}`)}</Button>)}</div>
+          {method === "INSURANCE" && (cust ? <InsuranceTender patientId={cust.id} lines={cart.map((l) => ({ drugId: l.item.id, quantity: l.qty, unitPrice: Number(l.item.price).toFixed(2) }))} onAdd={(p) => { setPays([...pays.filter((x) => x.method !== "INSURANCE"), { method: "INSURANCE", amount: p.amount, insurance: p.insurance }]); setMethod("CASH"); }} /> : <p role="alert" className="text-sm text-[hsl(var(--danger-text))]">{t("wc.ins.customerFirst")}</p>)}
           {method === "CUSTOMER_CREDIT" && <Field label={t("pos.customer")} error={payErr.customer}>{(id) => <Select id={id} value={customerId} aria-invalid={!!payErr.customer} onChange={(e) => { setCustomerId(e.target.value); setPayErr((x) => ({ ...x, customer: undefined })); }}><option value="">—</option>{customers.data?.map((c) => <option key={c.id} value={c.id}>{c.displayName} ({t("pos.creditAvailable")}: {fmtMoney(c.available)})</option>)}</Select>}</Field>}
-          <div className="space-y-2">
+          {method !== "INSURANCE" && <div className="space-y-2">
             <div className="flex items-start gap-2">
               <Field label={t("pos.amount")} className="min-w-0 flex-1" error={payErr.amount}>{(id) => <Input id={id} inputMode="decimal" aria-invalid={!!payErr.amount} value={amount} onChange={(e) => { setAmount(e.target.value); setPayErr((x) => ({ ...x, amount: undefined })); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPay(); } }} placeholder={due.toFixed(2)} className="min-h-14 text-xl tabular-nums" />}</Field>
               <Button size="lg" className="mt-7 min-h-14 shrink-0" onClick={addPay}>{t("pos.addPayment")}</Button>
             </div>
             {method === "CASH" && <div className="grid grid-cols-4 gap-2"><Button size="lg" variant="secondary" className="px-2" onClick={() => setAmount(due.toFixed(2))}>{t("pos.exact")}</Button>{[50, 100, 200].map((n) => <Button key={n} size="lg" variant="outline" className="tabular-nums" onClick={() => setAmount(String(n))}>{n}</Button>)}</div>}
-          </div>
+          </div>}
           {pays.length > 0 && <ul className="space-y-1" aria-label={t("pos.paymentsList")}>{pays.map((p, i) => <li key={i} className="flex items-center justify-between rounded-lg bg-secondary px-3 py-2 text-sm"><span>{t(`method.${p.method}`)}</span><span className="flex items-center gap-2 font-semibold tabular-nums">{fmtMoney(p.amount)}<Button size="sm" variant="ghost" aria-label={t("common.remove")} onClick={() => setPays(pays.filter((_, k) => k !== i))}><X aria-hidden="true" className="size-4" /></Button></span></li>)}</ul>}
           {checkout.error && !approval && <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-danger">{errorMessage(checkout.error, t as never)}</p>}
           <Button size="lg" className="w-full" disabled={due > 0 || checkout.isPending || !pays.length} onClick={() => checkout.mutate({ key: saleKey })}>{t("pos.complete")}</Button>

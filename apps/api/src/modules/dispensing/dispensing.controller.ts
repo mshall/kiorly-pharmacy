@@ -8,6 +8,7 @@ import { DispensingService } from "./dispensing.service";
 import { resolveBranchId, branchFilter } from "../../common/branch-scope";
 import { PrismaService } from "../../prisma/prisma.service";
 import { pageArgs } from "../../common/pagination";
+import { InsuranceTenderDto } from "../insurance";
 
 class SubstitutionDto { @IsString() fromDrugId!: string; @IsBoolean() consent!: boolean; }
 class ItemDto {
@@ -37,7 +38,7 @@ class RecipientDto {
 class SignoffDto { @IsOptional() @IsString() counsellingNotes?: string; }
 class CounsellingDto { @IsString() @MinLength(3) notes!: string; @IsOptional() @IsArray() @IsString({ each: true }) topics?: string[]; }
 class CancelDto { @IsString() @MinLength(3) reason!: string; }
-class PayDto { @IsIn(["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET", "CUSTOMER_CREDIT"]) method!: "CASH" | "CARD" | "INSTAPAY" | "FAWRY" | "WALLET" | "CUSTOMER_CREDIT"; @IsNumberString() amount!: string; @IsOptional() @IsString() walletRef?: string; }
+class PayDto { @IsIn(["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET", "CUSTOMER_CREDIT", "INSURANCE"]) method!: "CASH" | "CARD" | "INSTAPAY" | "FAWRY" | "WALLET" | "CUSTOMER_CREDIT" | "INSURANCE"; @IsNumberString() amount!: string; @IsOptional() @IsString() walletRef?: string; @IsOptional() @ValidateNested() @Type(() => InsuranceTenderDto) insurance?: InsuranceTenderDto; }
 class CompleteDto {
   @IsString() @MinLength(8) idempotencyKey!: string;
   @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => PayDto) payments?: PayDto[];

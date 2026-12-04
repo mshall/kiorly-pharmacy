@@ -209,6 +209,8 @@ enum PaymentMethod {
   LOYALTY_POINTS
   /// Kiorex order already paid on Kiorex Pay (settled by the kernel, not at the till).
   KIOREX_PREPAID
+  /// P07/S06: the insurer's share of an insured sale; becomes an InsurerClaim (DRAFT) in the same transaction. Not cash.
+  INSURANCE
 }
 
 enum TransferStatus {
@@ -244,6 +246,10 @@ enum ClaimStatus {
   APPROVED
   REJECTED
   PAID
+  /// S06 (engines insuranceCore, contracts 1.56.0 claim states).
+  IN_REVIEW
+  PARTIALLY_APPROVED
+  CANCELLED
 }
 
 enum NotificationChannel {
@@ -1537,8 +1543,24 @@ model InsurerClaim {
   responseNote  String?
   createdBy     String
   createdAt     DateTime    @default(now())
+  /// S06/P07 structured claims (null on claims recorded before the payer registry).
+  payerId         String?
+  planId          String?
+  patientId       String?
+  eligibilityId   String?
+  preauthId       String?
+  batchId         String?
+  /// [{drugId, quantity, amountMinor, approvedMinor?}] in minor units (serviceRef = drugId).
+  items           Json?
+  rejectionCode   String?
+  /// The claim this one corrects (the original stays REJECTED).
+  resubmissionOf  String?
+  /// [{status, at, byRef}]
+  history         Json        @default("[]")
 
   @@index([orgId, status])
+  @@index([orgId, payerId, status])
+  @@index([batchId])
 }
 
 /// Offline POS reconciliation conflicts (PH-SS03): a queued sale that could not be applied as-is.
@@ -2898,4 +2920,115 @@ model DeliveryRun {
 
   @@index([orgId, branchId, status])
   @@index([orgId, driverId, status])
+}
+
+/// S06: an insurer or TPA the pharmacy bills. MANUAL (staff record answers) or MOCK (deterministic fixture); REAL is refused (no sandbox evidence).
+model Payer {
+  id        String   @id @default(cuid())
+  orgId     String
+  code      String
+  name      String
+  /// INSURER | TPA
+  kind      String   @default("INSURER")
+  mode      String   @default("MANUAL")
+  currency  String   @default("EGP")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@unique([orgId, code])
+}
+
+/// S06: a benefit plan of a payer (coverage after copay, annual limit).
+model PayerPlan {
+  id             String   @id @default(cuid())
+  orgId          String
+  payerId        String
+  code           String
+  name           String
+  /// Payer share after the copay, basis points (8000 = 80%).
+  coverageBps    Int
+  copay          Decimal  @default(0) @db.Decimal(14, 2)
+  annualLimit    Decimal? @db.Decimal(14, 2)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  @@unique([payerId, code])
+  @@index([orgId, payerId])
+}
+
+/// P07: formulary and contracted price per payer (planId null = every plan of the payer) and medicine, valid between dates.
+model FormularyEntry {
+  id              String    @id @default(cuid())
+  orgId           String
+  payerId         String
+  planId          String?
+  drugId          String
+  /// COVERED | PREAUTH (covered with an approved pre-authorisation) | EXCLUDED
+  status          String    @default("COVERED")
+  contractedPrice Decimal?  @db.Decimal(14, 2)
+  validFrom       DateTime  @db.Date
+  validTo         DateTime? @db.Date
+  createdBy       String
+  createdAt       DateTime  @default(now())
+
+  @@index([orgId, payerId, drugId])
+}
+
+/// S06: one eligibility answer (MANUAL from staff, MOCK computed). Never ELIGIBLE without an answer.
+model InsuranceEligibility {
+  id              String    @id @default(cuid())
+  orgId           String
+  patientId       String
+  payerId         String
+  planId          String
+  memberRef       String
+  status          String
+  coveragePercent Int?
+  copay           Decimal?  @db.Decimal(14, 2)
+  validUntil      DateTime? @db.Date
+  mode            String
+  checkedBy       String
+  checkedAt       DateTime  @default(now())
+
+  @@index([orgId, patientId, payerId])
+}
+
+/// S06: pre-authorisation for medicines on PREAUTH formulary entries.
+model InsurancePreauth {
+  id               String    @id @default(cuid())
+  orgId            String
+  patientId        String
+  payerId          String
+  planId           String
+  memberRef        String
+  /// [{drugId, quantity, amountMinor, approvedMinor?}]
+  items            Json
+  status           String    @default("DRAFT")
+  payerReference   String?
+  validUntil       DateTime? @db.Date
+  history          Json      @default("[]")
+  createdBy        String
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([orgId, patientId, payerId, status])
+}
+
+/// P07: a monthly (or any period) batch of a payer's claims sent to the TPA together.
+model ClaimBatch {
+  id          String    @id @default(cuid())
+  orgId       String
+  payerId     String
+  periodFrom  DateTime  @db.Date
+  periodTo    DateTime  @db.Date
+  /// SUBMITTED | CLOSED
+  status      String    @default("SUBMITTED")
+  reference   String
+  claimCount  Int
+  total       Decimal   @db.Decimal(14, 2)
+  createdBy   String
+  createdAt   DateTime  @default(now())
+
+  @@unique([orgId, payerId, reference])
+  @@index([orgId, payerId])
 }
