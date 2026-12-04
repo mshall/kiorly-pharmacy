@@ -111,6 +111,9 @@ export class PosService {
       await tx.sale.update({ where: { id: saleId }, data: { status: fullyReturned ? "RETURNED" : "PARTIALLY_RETURNED" } });
       if (input.refundMethod === "CUSTOMER_CREDIT") {
         if (!sale.customerAccountId) throw new DomainError("CUSTOMER_REQUIRED", "Sale has no customer account", 409);
+        // Gate D (D2): a credit refund only reduces what the customer still owes; lock the account so two returns cannot both pass the check
+        const [acct] = await tx.$queryRaw<Array<{ balance: Prisma.Decimal }>>`SELECT balance FROM "CustomerAccount" WHERE id = ${sale.customerAccountId} AND "orgId" = ${user.orgId} FOR UPDATE`;
+        if (!acct || D(acct.balance).lt(refundTotal)) throw new DomainError("CREDIT_REFUND_EXCEEDS_BALANCE", `Only ${money(acct?.balance ?? 0)} is still owed on this account; refund the rest in cash or to the card`, 409, { balance: money(acct?.balance ?? 0), refund: money(refundTotal) });
         await tx.customerCreditEntry.create({ data: { orgId: user.orgId, accountId: sale.customerAccountId, kind: "PAYMENT", amount: refundTotal.neg(), saleId, note: "return", createdBy: user.userId } });
         await tx.customerAccount.update({ where: { id: sale.customerAccountId }, data: { balance: { decrement: refundTotal } } });
       }

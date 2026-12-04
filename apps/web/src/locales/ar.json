@@ -334,7 +334,8 @@
       "COMPLAINT_CHANGED": "تغيرت الشكوى في الأثناء. أعد التحميل.",
       "RESOLUTION_NOTE_REQUIRED": "اكتب ما تم عمله.",
       "STOREFRONT_ITEM_NOT_AVAILABLE": "بعض الأصناف لا يمكن طلبها إلكترونيًا.",
-      "STOREFRONT_ORDER_CHANGED": "تغير الطلب في الأثناء. أعد التحميل."
+      "STOREFRONT_ORDER_CHANGED": "تغير الطلب في الأثناء. أعد التحميل.",
+      "CREDIT_REFUND_EXCEEDS_BALANCE": "هذا المرتجع أكبر مما يدين به العميل على الحساب الآجل. أعد الباقي نقدًا أو على البطاقة."
     }
   },
   "dash": {

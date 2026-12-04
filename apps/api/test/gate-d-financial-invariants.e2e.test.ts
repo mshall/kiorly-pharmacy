@@ -86,7 +86,7 @@ describe("Gate D: Pharmacy financial invariants (seeded mixed runs)", () => {
         split: () => { const q = n(2, 5); return sale(q, [{ method: "CASH", amount: "10.00" }, { method: "CARD", amount: `${q * 10 - 10}.00` }]); },
         credit: () => { const q = n(1, 3); return sale(q, [{ method: "CUSTOMER_CREDIT", amount: `${q * 10}.00` }], true); },
         ret: async () => {
-          const s = await t.prisma.sale.findMany({ where: { orgId: f.orgId, status: { in: ["COMPLETED", "PARTIALLY_RETURNED"] } }, include: { lines: true, payments: true } });
+          const s = await t.prisma.sale.findMany({ where: { orgId: f.orgId, status: { in: ["COMPLETED", "PARTIALLY_RETURNED"] } }, include: { lines: true, payments: true }, orderBy: { receiptNo: "asc" } }); // ordered: the seeded pick must not depend on heap order
           if (!s.length) return { status: 0 };
           const x = pick(s); const line = x.lines[0]!; const k = key();
           const method = x.payments.find((p) => p.method === "CUSTOMER_CREDIT") ? "CUSTOMER_CREDIT" : x.payments.find((p) => p.method === "CARD") && rnd() < 0.5 ? "CARD" : "CASH";
@@ -94,7 +94,7 @@ describe("Gate D: Pharmacy financial invariants (seeded mixed runs)", () => {
           replays.push({ name: "return", run }); return run();
         },
         void: async () => {
-          const s = await t.prisma.sale.findMany({ where: { orgId: f.orgId, status: "COMPLETED" } });
+          const s = await t.prisma.sale.findMany({ where: { orgId: f.orgId, status: "COMPLETED" }, orderBy: { receiptNo: "asc" } });
           if (!s.length) return { status: 0 };
           const x = pick(s); return t.http.post(`/api/v1/pos/sales/${x.id}/void`).set(cashier).send({ reason: "entered wrongly", ...approval });
         },
@@ -143,6 +143,31 @@ describe("Gate D: Pharmacy financial invariants (seeded mixed runs)", () => {
     assert.equal(await t.prisma.customerCreditEntry.count({ where: { accountId: acct, kind: "PAYMENT" } }), 1);
     assert.ok(D((await t.prisma.customerAccount.findUniqueOrThrow({ where: { id: acct } })).balance).eq(80));
     await checkOrg(t, f.orgId, "credit payment replay");
+  });
+
+  it("D2/D4: a return refunded to customer credit never takes the balance below zero, also when two returns race (red before the fix: balance -10)", async () => {
+    const f = await seedTenant(t); await openShift(t, f, "50.00");
+    const cashier = auth(f.users.cashier.token); const owner = auth(f.users.owner.token);
+    const drug = (await seedDrug(t, f, { price: "10.00" })).id;
+    await t.http.post("/api/v1/inventory/receipts").set(owner).send({ branchId: f.branchId, lines: [{ drugId: drug, lotNumber: "GD-R", expiryDate: isoDate(400), quantity: 50, unitCost: "4.00" }] });
+    const acct = (await t.http.post("/api/v1/pos/customers").set(cashier).send({ displayName: "GD refund", creditLimit: "300.00" })).body.id as string;
+    const creditSale = async () => (await t.http.post("/api/v1/pos/sales").set(cashier).send({ idempotencyKey: key(), customerAccountId: acct, lines: [{ drugId: drug, quantity: 2 }], payments: [{ method: "CUSTOMER_CREDIT", amount: "20.00" }] })).body.sale as { id: string; lines: Array<{ id: string }> };
+    const a = await creditSale(), b = await creditSale();
+    // the customer pays 30 of the 40 owed: 10 left on the account
+    assert.ok((await t.http.post(`/api/v1/pos/customers/${acct}/payments`).set(cashier).send({ amount: "30.00", branchId: f.branchId, idempotencyKey: key() })).status < 300);
+    const ret = (s: { id: string; lines: Array<{ id: string }> }) => t.http.post(`/api/v1/pos/sales/${s.id}/returns`).set(owner).send({ lines: [{ saleLineId: s.lines[0]!.id, quantity: 2 }], reason: "returned", refundMethod: "CUSTOMER_CREDIT", idempotencyKey: key() });
+    const [ra, rb] = await Promise.all([ret(a), ret(b)]);
+    const bal = D((await t.prisma.customerAccount.findUniqueOrThrow({ where: { id: acct } })).balance);
+    assert.ok(bal.gte(0), `balance went to ${bal}`);
+    // 20 to credit exceeds the 10 still owed: refused with the amount the account can take; the rest is refunded another way
+    for (const r of [ra, rb]) assert.deepEqual([r.status, r.body.code], [409, "CREDIT_REFUND_EXCEEDS_BALANCE"], JSON.stringify(r.body));
+    assert.equal(ra.body.details.balance, "10.00");
+    await checkOrg(t, f.orgId, "credit refund above balance");
+    // a refund the account can absorb (one unit = 10) still goes to credit
+    const one = await t.http.post(`/api/v1/pos/sales/${a.id}/returns`).set(owner).send({ lines: [{ saleLineId: a.lines[0]!.id, quantity: 1 }], reason: "returned", refundMethod: "CUSTOMER_CREDIT", idempotencyKey: key() });
+    assert.equal(one.status, 201, JSON.stringify(one.body));
+    assert.ok(D((await t.prisma.customerAccount.findUniqueOrThrow({ where: { id: acct } })).balance).eq(0));
+    await checkOrg(t, f.orgId, "credit refund within balance");
   });
 
   it("positive control: the checker detects a projection that drifted from its entries", async () => {

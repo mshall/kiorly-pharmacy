@@ -334,7 +334,8 @@
       "COMPLAINT_CHANGED": "The complaint changed meanwhile. Reload.",
       "RESOLUTION_NOTE_REQUIRED": "Write what was done.",
       "STOREFRONT_ITEM_NOT_AVAILABLE": "Some items cannot be ordered online.",
-      "STOREFRONT_ORDER_CHANGED": "The order changed meanwhile. Reload."
+      "STOREFRONT_ORDER_CHANGED": "The order changed meanwhile. Reload.",
+      "CREDIT_REFUND_EXCEEDS_BALANCE": "This refund is more than the customer still owes on credit. Refund the rest in cash or to the card."
     }
   },
   "dash": {
