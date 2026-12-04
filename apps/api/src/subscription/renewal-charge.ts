@@ -18,16 +18,15 @@ const PRE_SEND = new Set(["NOT_CONFIGURED", "INVALID_AMOUNT", "UNSUPPORTED", "BA
 
 /** The product's Kiorly Pay client call in the kernel's shape (payerOrgRef = the billed pharmacy, pay-contract 1.3.0 CustomerRef). */
 export const kiorlyPayRenewalCall = (env: NodeJS.ProcessEnv = process.env, fetchImpl?: ClientFetch): KiorlyPayChargeSavedMethod => async (i) => {
-  try {
-    return await chargeSavedMethod(kiorlyPayConfig(env), { tokenId: i.tokenId, ownerRef: i.payerOrgRef, amountMinor: i.amountMinor, currency: i.currency, subjectId: i.subjectId, idempotencyKey: i.idempotencyKey }, fetchImpl ?? RenewalCharge.fetchImpl);
-  } catch (e) {
-    // refused before anything was sent (not configured, bad amount or request): an operator must look, nothing was charged. Marked as a 4xx so the kernel
-    // rethrows it and withdraws the fresh invoice. Timeouts, network errors and 5xx stay unknown outcomes (pending), never charged again under another key.
-    if (e instanceof ProviderError && PRE_SEND.has(e.code)) throw Object.assign(e, { status: e.httpStatus ?? 400, body: { code: e.code } });
-    throw e;
-  }
+  return chargeSavedMethod(kiorlyPayConfig(env), { tokenId: i.tokenId, ownerRef: i.payerOrgRef, amountMinor: i.amountMinor, currency: i.currency, subjectId: i.subjectId, idempotencyKey: i.idempotencyKey }, fetchImpl ?? RenewalCharge.fetchImpl);
 };
+
+/**
+ * The Pharmacy's own "refused before anything was sent" errors (not configured, bad amount or request): an operator must look and nothing was charged, so the
+ * kernel rethrows them and withdraws the fresh invoice. A ProviderError for a timeout, network error or 5xx stays an unknown outcome (pending).
+ */
+export const isRenewalConfigError = (e: unknown) => e instanceof ProviderError && PRE_SEND.has(e.code);
 
 /** BILLING_MODE is read at each charge (as PAYMENT_MODE is by PspAdapter), so a configuration change needs no restart. */
 export const renewalCharge = (enabled: (orgId: string) => Promise<boolean>, env: NodeJS.ProcessEnv = process.env): BillingChargePort =>
-  new ModeSelectedBillingCharge(() => env.BILLING_MODE, () => new KiorlyPayBillingCharge(kiorlyPayRenewalCall(env), enabled));
+  new ModeSelectedBillingCharge(() => env.BILLING_MODE, () => new KiorlyPayBillingCharge(kiorlyPayRenewalCall(env), enabled, { isConfigError: isRenewalConfigError }));

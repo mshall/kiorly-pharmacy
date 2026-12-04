@@ -6,7 +6,7 @@ import type { ClientFetch } from "@kiorex/pay-contract/client";
 import { KiorlyPayPaymentProvider, TILL_METHOD_FAMILY, apiKey, fromMinor, kiorlyPayClient, kiorlyPayConfig, kiorlyPayProblems, saleSubjectId, toMinor } from "./kiorly-pay";
 import { paymentProvider } from "./payment-provider";
 import { KiorlyPayBillingCharge } from "@kiorly/commerce-kernel";
-import { kiorlyPayRenewalCall, renewalCharge } from "../subscription/renewal-charge";
+import { isRenewalConfigError, kiorlyPayRenewalCall, renewalCharge } from "../subscription/renewal-charge";
 import { ProviderError } from "./http";
 
 /** Kiorly Pay WS5: the Pharmacy as a thin client of the product payment API, against a recorded fake of the API (no network, no provider). */
@@ -73,7 +73,7 @@ describe("Kiorly Pay product client (model A pay links and refunds)", () => {
 
 describe("Kiorly Pay renewal charge (model C, SaaS)", () => {
   const req = { orgId: "org_ph_1", tokenRef: "pmt_1", amountMinor: 99000, currency: "EGP", invoiceId: "subinv_1", idempotencyKey: "renew:org_ph_1:2026-12-01" };
-  const charge = (t: ReturnType<typeof api>, on = true) => new KiorlyPayBillingCharge(kiorlyPayRenewalCall(ENV, t.f), async () => on);
+  const charge = (t: ReturnType<typeof api>, on = true) => new KiorlyPayBillingCharge(kiorlyPayRenewalCall(ENV, t.f), async () => on, { isConfigError: isRenewalConfigError });
   it("charges the saved method for the Kiorly SaaS merchant (MIT), never the pharmacy's merchant, and is only ever pending", async () => {
     const t = api({ status: 201, json: intent({ id: "pay_saas_1", status: "PROCESSING", nextAction: null, subject: { type: "pharmacy_subscription_invoice", id: "subinv_1" } }) });
     assert.deepEqual(await charge(t).charge(req), { providerRef: "pay_saas_1", status: "pending" });
@@ -90,7 +90,7 @@ describe("Kiorly Pay renewal charge (model C, SaaS)", () => {
     assert.deepEqual(await charge(api(new Error("socket hang up"))).charge(req), { providerRef: "", status: "pending" });
     await assert.rejects(() => charge(api({ status: 401, json: { code: "UNKNOWN_PRODUCT_KEY" } })).charge(req), /UNKNOWN_PRODUCT_KEY/);
     const off = api(); await assert.rejects(() => charge(off, false).charge(req), (e: { code?: string }) => e.code === "KIORLY_PAY_DISABLED"); assert.equal(off.calls.length, 0);
-    await assert.rejects(() => new KiorlyPayBillingCharge(kiorlyPayRenewalCall({ ...ENV, KIORLY_PAY_SAAS_ORG_ID: "" }, api().f), async () => true).charge(req), (e: ProviderError) => e.code === "NOT_CONFIGURED");
+    await assert.rejects(() => new KiorlyPayBillingCharge(kiorlyPayRenewalCall({ ...ENV, KIORLY_PAY_SAAS_ORG_ID: "" }, api().f), async () => true, { isConfigError: isRenewalConfigError }).charge(req), (e: ProviderError) => e.code === "NOT_CONFIGURED");
     const mock = api(); assert.deepEqual(await renewalCharge(async () => true, {}).charge(req), { providerRef: `mock_${req.idempotencyKey}`, status: "succeeded" }); assert.equal(mock.calls.length, 0, "BILLING_MODE unset = the kernel mock, no network");
   });
 });
