@@ -3121,3 +3121,18 @@ model StaffCredential {
   @@index([orgId, staffId])
   @@index([orgId, expiresOn])
 }
+
+/// S17: a generated document's verification record (the QR on the PDF points to it). Only the content hash and identifiers; no patient data.
+model DocumentSeal {
+  id               String   @id @default(cuid())
+  orgId            String
+  /// SALE_INVOICE | MEDICATION_SHEET
+  docType          String
+  refId            String
+  documentHash     String
+  verificationCode String   @unique
+  createdBy        String
+  createdAt        DateTime @default(now())
+
+  @@unique([orgId, docType, refId, documentHash])
+}

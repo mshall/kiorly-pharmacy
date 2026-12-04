@@ -15,3 +15,11 @@ export async function download(path: string, filename: string, query?: Record<st
   a.href = URL.createObjectURL(blob); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
+
+/** S17: opens a server PDF (invoice, medication sheet) in a new tab; an error (e.g. font not configured) is thrown to the caller's toast. */
+export async function openPdf(path: string, query?: Record<string, string | undefined>): Promise<void> {
+  const blob = await fetchBlob(path, query);
+  const url = URL.createObjectURL(blob);
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

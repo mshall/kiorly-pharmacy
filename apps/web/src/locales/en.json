@@ -306,7 +306,11 @@
       "CREDENTIAL_NOT_VALID": "Your pharmacist licence is not recorded, verified and in date. Sign-off is refused.",
       "CREDENTIAL_VERIFY_REFUSED": "This licence cannot be verified by you (the holder, or the document has expired).",
       "CREDENTIAL_DATES_INVALID": "The expiry date is before the issue date.",
-      "CREDENTIAL_CHANGED": "The licence changed meanwhile. Reload."
+      "CREDENTIAL_CHANGED": "The licence changed meanwhile. Reload.",
+      "PDF_FONT_NOT_CONFIGURED": "Server PDFs are not set up yet. Use Print meanwhile.",
+      "PDF_FONT_INVALID": "The PDF font on the server cannot be used. Use Print meanwhile.",
+      "FONT_MISSING_GLYPHS": "Some characters cannot be drawn with the PDF font.",
+      "SHEET_NOT_READY": "The medication sheet prints after the pharmacist signs off."
     }
   },
   "dash": {
@@ -3303,6 +3307,17 @@
         "EXPIRED": "Expired",
         "SUSPENDED": "Suspended",
         "REVOKED": "Revoked"
+      }
+    },
+    "doc": {
+      "invoicePdf": "Invoice PDF",
+      "sheetPdf": "Medication sheet PDF",
+      "genuine": "Genuine document",
+      "notFound": "Document not found",
+      "notFoundHint": "This code does not match any document issued by a Kiorly pharmacy. Ask the pharmacy.",
+      "type": {
+        "SALE_INVOICE": "Invoice",
+        "MEDICATION_SHEET": "Medication sheet"
       }
     }
   }

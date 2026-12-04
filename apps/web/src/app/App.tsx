@@ -19,6 +19,7 @@ import { Insurance } from "@/pages/wc/Insurance";
 import { Forms } from "@/pages/wc/Forms";
 import { Analytics } from "@/pages/wc/Analytics";
 import { Credentials } from "@/pages/wc/Credentials";
+import { Verify } from "@/pages/wc/Verify";
 
 
 /**
@@ -109,6 +110,7 @@ export function App() {
               <Route path="/signup" element={<Signup />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/supplier-orders/:token" element={<SupplierOrder />} />
+              <Route path="/verify/:code" element={<Verify />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route element={<Guard><Layout /></Guard>}>
                 <Route index element={<Dashboard />} />

@@ -6,6 +6,7 @@ import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
 import { Stepper } from "@/brand/ui-kit";
 import { useTranslation } from "react-i18next";
 import { InsuranceTender } from "@/pages/pos/InsuranceTender";
+import { PdfButton } from "@/components/PdfButton";
 import { api, newKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Badge, Button, Card, ErrorNote, Field, Input, Modal, OUTCOME_TONE, PageHeader, Select, Spinner, Table, Td, Textarea } from "@/components/ui";
@@ -194,6 +195,7 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
           <Badge tone="good">{t("dispStatus.DISPENSED")}</Badge>
           <Button className="ms-3" variant="outline" onClick={() => void printHtml(`/dispensings/${d.id}/labels.html`, { lang: document.documentElement.lang })}><Printer aria-hidden className="size-4" />{t("rx.printLabels")}</Button>
           {done && <Button className="ms-3" variant="outline" onClick={() => void printHtml(`/pos/sales/${done.id}/receipt.html`, { lang: document.documentElement.lang })}>{t("pos.printReceipt")}</Button>}
+          {done && <span className="ms-3 inline-flex gap-2"><PdfButton path={`/documents/sales/${done.id}/invoice.pdf`} label={t("wc.doc.invoicePdf")} /><PdfButton path={`/documents/dispensings/${d.id}/medication-sheet.pdf`} label={t("wc.doc.sheetPdf")} /></span>}
         </Card>
       )}
     </div>

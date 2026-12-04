@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { Badge, Button, Empty, ErrorNote, Field, Input, ListState, Modal, Select, Table, Td, cn, errorMessage, parseAmount } from "@/components/ui";
 import { useConfirm } from "@/components/confirm";
 import { InsuranceTender } from "@/pages/pos/InsuranceTender";
+import { PdfButton } from "@/components/PdfButton";
 import { ReturnModal } from "@/pages/pos/ReturnModal";
 import { useOnline } from "@/components/Layout";
 import { drugName, fmtDateTime, fmtMoney } from "@/lib/format";
@@ -292,7 +293,7 @@ function ReceiptModal({ data, onClose }: { data: { sale?: Sale; change: string; 
                 <div className="flex justify-between border-t border-dashed border-border pt-1 text-sm font-bold"><dt>{t("pos.total")}</dt><dd>{fmtMoney(sale.total)}</dd></div>
               </dl>
             </div>
-            <div className="flex flex-wrap justify-center gap-2"><Button variant="outline" onClick={() => void printHtml(`/pos/sales/${sale.id}/receipt.html`, { lang: document.documentElement.lang, format: "thermal" })}>{t("pos.printThermal")}</Button><Button variant="outline" onClick={() => void printHtml(`/pos/sales/${sale.id}/receipt.html`, { lang: document.documentElement.lang, format: "a4" })}>{t("pos.printA4")}</Button></div></>}
+            <div className="flex flex-wrap justify-center gap-2"><Button variant="outline" onClick={() => void printHtml(`/pos/sales/${sale.id}/receipt.html`, { lang: document.documentElement.lang, format: "thermal" })}>{t("pos.printThermal")}</Button><Button variant="outline" onClick={() => void printHtml(`/pos/sales/${sale.id}/receipt.html`, { lang: document.documentElement.lang, format: "a4" })}>{t("pos.printA4")}</Button><PdfButton path={`/documents/sales/${sale.id}/invoice.pdf`} label={t("wc.doc.invoicePdf")} /></div></>}
           <Button size="lg" className="w-full" onClick={onClose}>{t("pos.newSale")}</Button>
         </div>
       )}

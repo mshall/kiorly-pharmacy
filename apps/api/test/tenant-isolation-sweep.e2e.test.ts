@@ -129,7 +129,7 @@ describe("E03 cross-tenant isolation sweep (every route class)", () => {
   });
 
   it("unauthenticated requests are refused on every staff route (public routes are an explicit allow-list)", async () => {
-    const PUBLIC = /^\/api\/v1\/(auth|health|public|webhooks|dev|onboarding|feature-flags\/kiorex\/changed|integration\/v1\/kiorly-pay\/events)\b|^\/marketplace\/v1\b|\/docs/;
+    const PUBLIC = /^\/api\/v1\/(auth|health|public|webhooks|dev|onboarding|feature-flags\/kiorex\/changed|integration\/v1\/kiorly-pay\/events|verify)\b|^\/marketplace\/v1\b|\/docs/;
     const open = await ts.unauthenticatedSweep(cfg, anonymous, PUBLIC);
     assert.deepEqual(open, [], `routes reachable without a token:\n${open.join("\n")}`);
   });
