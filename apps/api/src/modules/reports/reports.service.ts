@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { csvWriter } from "@kiorex/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
 import { money } from "../../common/money";
@@ -95,8 +96,7 @@ export class ReportsService {
   }
 }
 
-const csvCell = (v: unknown) => { const s = v == null ? "" : String(v); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s; };
-/** CSV with UTF-8 BOM so Excel opens Arabic correctly; cells starting with = + - @ are neutralised (CSV injection). */
+/** CSV through the shared @kiorex/engines csvWriter: UTF-8 BOM (Excel opens Arabic correctly), CRLF, minimal quoting, formulas neutralised (CSV injection). */
 export function toCsv(r: Report): string {
-  return "﻿" + [r.columns.map((c) => csvCell(c.label)).join(","), ...r.rows.map((row) => r.columns.map((c) => csvCell(row[c.key])).join(","))].join("\r\n") + "\r\n";
+  return csvWriter.toCsv([r.columns.map((c) => c.label), ...r.rows.map((row) => r.columns.map((c) => row[c.key]))]);
 }
