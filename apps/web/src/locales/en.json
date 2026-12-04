@@ -80,7 +80,8 @@
     "insurance": "Insurance",
     "forms": "Forms",
     "analytics": "Analytics",
-    "credentials": "Licences"
+    "credentials": "Licences",
+    "privacy": "Data protection"
   },
   "auth": {
     "email": "Email",
@@ -310,7 +311,12 @@
       "PDF_FONT_NOT_CONFIGURED": "Server PDFs are not set up yet. Use Print meanwhile.",
       "PDF_FONT_INVALID": "The PDF font on the server cannot be used. Use Print meanwhile.",
       "FONT_MISSING_GLYPHS": "Some characters cannot be drawn with the PDF font.",
-      "SHEET_NOT_READY": "The medication sheet prints after the pharmacist signs off."
+      "SHEET_NOT_READY": "The medication sheet prints after the pharmacist signs off.",
+      "DATA_REQUEST_REFUSED": "This step is not allowed for the request now.",
+      "IDENTITY_NOT_VERIFIED": "Verify the requester's identity first.",
+      "DATA_REQUEST_KIND": "This action does not apply to this kind of request.",
+      "DATA_REQUEST_CHANGED": "The request changed meanwhile. Reload.",
+      "RETENTION_NOT_ALLOWED": "The controlled register is kept for ever."
     }
   },
   "dash": {
@@ -3318,6 +3324,72 @@
       "type": {
         "SALE_INVOICE": "Invoice",
         "MEDICATION_SHEET": "Medication sheet"
+      }
+    },
+    "prv": {
+      "title": "Data protection",
+      "subtitle": "Customer data requests with their deadlines, retention periods and legal holds.",
+      "tabRequests": "Customer requests",
+      "tabRetention": "Retention and holds",
+      "new": "New request",
+      "kind": "Request",
+      "record": "Record request",
+      "none": "No requests.",
+      "due": "due {{date}}",
+      "overdue": "overdue since {{date}}",
+      "extended": "extended",
+      "verifyId": "Verify identity",
+      "export": "Download copy",
+      "plan": "Erasure plan",
+      "fulfilled": "Mark done",
+      "extend": "Extend once",
+      "withdrawn": "Withdrawn",
+      "method": "How identity was checked",
+      "methodHint": "For example: national ID seen at the counter.",
+      "planErase": "{{n}} records can be erased now.",
+      "planKeep": "These must be kept:",
+      "execute": "Erase what is allowed",
+      "rules": "Retention periods",
+      "rulesHint": "A period applies only with your lawyer's reference. Without one, records are kept.",
+      "months": "{{n}} months",
+      "forever": "kept for ever",
+      "keepNoRule": "kept (no approved period)",
+      "recordType": "Record type",
+      "monthsLabel": "Months",
+      "monthsHint": "Empty = keep for ever.",
+      "monthsBad": "Enter a whole number of months.",
+      "basis": "Lawyer's reference",
+      "basisHint": "The reference of the counsel opinion.",
+      "holds": "Legal holds",
+      "holdReason": "Reason",
+      "placeHold": "Hold {{type}}",
+      "allTypes": "All records",
+      "release": "Release",
+      "k": {
+        "ACCESS": "Copy of my data",
+        "PORTABILITY": "Data to take elsewhere",
+        "CORRECTION": "Correction",
+        "ERASURE": "Erasure",
+        "OBJECTION": "Objection"
+      },
+      "st": {
+        "RECEIVED": "Received",
+        "IDENTITY_VERIFIED": "Identity verified",
+        "IN_PROGRESS": "In progress",
+        "FULFILLED": "Done",
+        "PARTIALLY_FULFILLED": "Partly done",
+        "REFUSED": "Refused",
+        "WITHDRAWN": "Withdrawn"
+      },
+      "rt": {
+        "CUSTOMER_PROFILE": "Customer profile",
+        "PRESCRIPTION": "Prescriptions",
+        "DISPENSING": "Dispensing records",
+        "SALE": "Sales",
+        "FORM_SUBMISSION": "Forms",
+        "INSURANCE_CLAIM": "Insurance claims",
+        "DELIVERY": "Deliveries",
+        "CONTROLLED_REGISTER": "Controlled register"
       }
     }
   }

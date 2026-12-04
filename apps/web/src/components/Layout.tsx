@@ -16,7 +16,7 @@ import { OrgIdentityBar } from "@/components/org-identity-bar";
 import { FindMedicine } from "@/components/find-medicine";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
-import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShieldPlus, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShieldPlus, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -62,6 +62,7 @@ export function Layout() {
     { to: "/notifications", label: t("nav.notifications"), perm: "notifications.read", icon: Bell, group: "admin" },
     { to: "/audit", label: t("nav.audit"), perm: "audit.read", icon: ScrollText, group: "admin" },
     { to: "/credentials", label: t("nav.credentials"), perm: "staff.manage", icon: BadgeCheck, group: "admin" },
+    { to: "/privacy", label: t("nav.privacy"), perm: "settings.read", icon: Lock, group: "admin" },
     { to: "/growth", label: t("nav.growth"), icon: Megaphone, group: "money" },
     { to: "/kiorex-connect", label: t("kiorexConnect.title", "Connect to Kiorex"), perm: "settings.write", icon: Link2, group: "admin" },
     { to: "/plan", label: t("sub.nav"), perm: "settings.read", icon: Landmark, group: "admin" },

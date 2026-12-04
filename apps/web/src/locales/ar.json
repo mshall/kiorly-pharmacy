@@ -80,7 +80,8 @@
     "insurance": "التأمين",
     "forms": "النماذج",
     "analytics": "التحليلات",
-    "credentials": "التراخيص"
+    "credentials": "التراخيص",
+    "privacy": "حماية البيانات"
   },
   "auth": {
     "email": "البريد الإلكتروني",
@@ -310,7 +311,12 @@
       "PDF_FONT_NOT_CONFIGURED": "ملفات PDF من الخادم غير مُعدّة بعد. استخدم الطباعة مؤقتًا.",
       "PDF_FONT_INVALID": "خط PDF على الخادم غير صالح. استخدم الطباعة مؤقتًا.",
       "FONT_MISSING_GLYPHS": "بعض الحروف لا يمكن رسمها بخط PDF.",
-      "SHEET_NOT_READY": "ورقة الأدوية تُطبع بعد توقيع الصيدلي."
+      "SHEET_NOT_READY": "ورقة الأدوية تُطبع بعد توقيع الصيدلي.",
+      "DATA_REQUEST_REFUSED": "هذه الخطوة غير مسموحة للطلب الآن.",
+      "IDENTITY_NOT_VERIFIED": "تحقق من هوية مقدم الطلب أولًا.",
+      "DATA_REQUEST_KIND": "هذا الإجراء لا ينطبق على هذا النوع من الطلبات.",
+      "DATA_REQUEST_CHANGED": "تغير الطلب في الأثناء. أعد التحميل.",
+      "RETENTION_NOT_ALLOWED": "سجل الأدوية المراقبة يُحتفظ به دائمًا."
     }
   },
   "dash": {
@@ -3318,6 +3324,72 @@
       "type": {
         "SALE_INVOICE": "فاتورة",
         "MEDICATION_SHEET": "ورقة الأدوية"
+      }
+    },
+    "prv": {
+      "title": "حماية البيانات",
+      "subtitle": "طلبات العملاء بشأن بياناتهم ومواعيدها، ومدد الاحتفاظ، والحجز القانوني.",
+      "tabRequests": "طلبات العملاء",
+      "tabRetention": "الاحتفاظ والحجز",
+      "new": "طلب جديد",
+      "kind": "الطلب",
+      "record": "تسجيل الطلب",
+      "none": "لا توجد طلبات.",
+      "due": "موعده {{date}}",
+      "overdue": "متأخر منذ {{date}}",
+      "extended": "تم تمديده",
+      "verifyId": "التحقق من الهوية",
+      "export": "تنزيل نسخة",
+      "plan": "خطة المسح",
+      "fulfilled": "تم",
+      "extend": "تمديد مرة واحدة",
+      "withdrawn": "سُحب",
+      "method": "كيف تم التحقق من الهوية",
+      "methodHint": "مثلًا: تم الاطلاع على البطاقة الشخصية عند الكاونتر.",
+      "planErase": "يمكن مسح {{n}} من السجلات الآن.",
+      "planKeep": "يجب الاحتفاظ بهذه:",
+      "execute": "امسح المسموح به",
+      "rules": "مدد الاحتفاظ",
+      "rulesHint": "المدة تُطبق فقط بمرجع من المحامي. بدونها يتم الاحتفاظ بالسجلات.",
+      "months": "{{n}} شهرًا",
+      "forever": "احتفاظ دائم",
+      "keepNoRule": "يُحتفظ به (لا مدة معتمدة)",
+      "recordType": "نوع السجل",
+      "monthsLabel": "الأشهر",
+      "monthsHint": "فارغ = احتفاظ دائم.",
+      "monthsBad": "أدخل عددًا صحيحًا من الأشهر.",
+      "basis": "مرجع المحامي",
+      "basisHint": "مرجع الرأي القانوني.",
+      "holds": "الحجز القانوني",
+      "holdReason": "السبب",
+      "placeHold": "حجز {{type}}",
+      "allTypes": "كل السجلات",
+      "release": "رفع الحجز",
+      "k": {
+        "ACCESS": "نسخة من بياناتي",
+        "PORTABILITY": "بيانات لنقلها",
+        "CORRECTION": "تصحيح",
+        "ERASURE": "مسح",
+        "OBJECTION": "اعتراض"
+      },
+      "st": {
+        "RECEIVED": "مستلم",
+        "IDENTITY_VERIFIED": "تم التحقق من الهوية",
+        "IN_PROGRESS": "قيد التنفيذ",
+        "FULFILLED": "تم",
+        "PARTIALLY_FULFILLED": "تم جزئيًا",
+        "REFUSED": "مرفوض",
+        "WITHDRAWN": "مسحوب"
+      },
+      "rt": {
+        "CUSTOMER_PROFILE": "ملف العميل",
+        "PRESCRIPTION": "الروشتات",
+        "DISPENSING": "سجلات الصرف",
+        "SALE": "المبيعات",
+        "FORM_SUBMISSION": "النماذج",
+        "INSURANCE_CLAIM": "مطالبات التأمين",
+        "DELIVERY": "التوصيلات",
+        "CONTROLLED_REGISTER": "سجل الأدوية المراقبة"
       }
     }
   }

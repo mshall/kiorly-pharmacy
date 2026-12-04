@@ -48,11 +48,12 @@ import { AnalyticsModule } from "./modules/analytics/analytics.module";
 import { WcJobsModule } from "./jobs/wc-jobs.module";
 import { CredentialsModule } from "./modules/credentials/credentials.module";
 import { DocumentsModule } from "./modules/documents/documents.module";
+import { PrivacyModule } from "./modules/privacy/privacy.module";
 
 @Module({
   imports: [
     PrismaModule, HooksModule, AuditModule, OutboxModule, CommsHubModule, ObservabilityModule, LayeredConfigModule, KernelAdapterModule, PlatformModule, FeatureFlagsModule, AuthModule, MobileModule, ApprovalModule, HealthModule, TenancyModule,
-    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule, FormsModule, AnalyticsModule, WcJobsModule, CredentialsModule, DocumentsModule,
+    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule, FormsModule, AnalyticsModule, WcJobsModule, CredentialsModule, DocumentsModule, PrivacyModule,
   ],
 })
 export class AppModule {}

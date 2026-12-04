@@ -3136,3 +3136,55 @@ model DocumentSeal {
 
   @@unique([orgId, docType, refId, documentHash])
 }
+
+/// S19: a data-subject request (engines dataProtection): access, portability, correction, erasure or objection, with the market deadline.
+model DataRequest {
+  id             String   @id @default(cuid())
+  orgId          String
+  patientId      String
+  /// ACCESS | PORTABILITY | CORRECTION | ERASURE | OBJECTION
+  kind           String
+  state          String
+  receivedAt     DateTime
+  dueOn          DateTime @db.Date
+  extended       Boolean  @default(false)
+  identityMethod String?
+  outcome        Json?
+  history        Json     @default("[]")
+  createdBy      String
+  updatedAt      DateTime @updatedAt
+
+  @@index([orgId, state])
+  @@index([orgId, patientId])
+}
+
+/// S19: legal hold; always wins over retention and erasure.
+model LegalHold {
+  id         String    @id @default(cuid())
+  orgId      String
+  patientId  String?
+  recordType String?
+  reason     String
+  placedBy   String
+  placedAt   DateTime  @default(now())
+  releasedAt DateTime?
+  releasedBy String?
+
+  @@index([orgId, releasedAt])
+}
+
+/// S19: a retention period approved by counsel for a record type (no row = keep; months null = keep for ever).
+model RetentionRule {
+  id         String   @id @default(cuid())
+  orgId      String
+  recordType String
+  months     Int?
+  /// CREATED | LAST_ACTIVITY | CLOSED
+  anchor     String   @default("LAST_ACTIVITY")
+  /// Counsel's reference for the period (required).
+  basis      String
+  approvedBy String
+  createdAt  DateTime @default(now())
+
+  @@unique([orgId, recordType])
+}
