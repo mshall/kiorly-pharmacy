@@ -13,6 +13,7 @@ import { AuthCallback } from "@/pages/AuthCallback";
 import { MfaRequired } from "@/pages/MfaRequired";
 import { Dashboard } from "@/pages/Dashboard";
 import { Pos } from "@/pages/Pos";
+import { Serials } from "@/pages/wc/Serials";
 
 
 /**
@@ -125,6 +126,7 @@ export function App() {
                 <Route path="reports" element={<Reports />} />
                 <Route path="plan" element={<Plan />} />
                 <Route path="settings" element={<Settings />} />
+                <Route path="serials" element={<Serials />} />
                 <Route path="growth" element={<GrowthPage />} />
                 <Route path="kiorex-connect" element={<KiorexFrontDoor />} />
                 <Route path="kiorex-connect/steps" element={<KiorexConnect />} />

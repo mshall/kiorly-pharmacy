@@ -31,6 +31,20 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   /** Contracts 1.51.0, Kiorly Pay WS5: till card and wallet payments, customer-credit pay links, refunds and SaaS renewals through the Kiorly Pay product API. Launch-locked, catalogued. */
   { key: "pharmacy.kiorly_pay", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No new card, wallet or link payment goes through Kiorly Pay (mock works as today; real refuses new gateway payments); cash and terminal recording stay local; payments already made stay serviceable" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" },
+  /** Vertical world-class programme (contracts 1.56.0, wave 2). Module flags ship ON; pharmacy.storefront is launch-locked OFF (NH-PH-004). */
+  { key: "pharmacy.serial_scan", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No serial scanning; receiving and dispensing work without serial records; recorded packs stay readable" },
+  { key: "pharmacy.delivery", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new delivery orders; open deliveries stay readable and can be closed" },
+  { key: "pharmacy.route_planning", cls: "Module", dependsOn: ["pharmacy.delivery"], launchLocked: false, offBehaviour: "Delivery runs keep the order they were assigned in; no suggested route" },
+  { key: "pharmacy.med_sync", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No refill alignment or adherence list; refills work as before" },
+  { key: "pharmacy.refill_requests", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Refill requests from replies or the patient app are not accepted; staff refill as before" },
+  { key: "pharmacy.clinical_services", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new service records (medication review, blood pressure, glucose, counselling); existing records stay readable" },
+  { key: "pharmacy.storefront", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No public storefront or click-and-collect orders (human gate NH-PH-004)" },
+  { key: "pharmacy.digital_forms", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new forms or submissions; submitted forms stay readable" },
+  { key: "pharmacy.followup_reminders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Follow-up due lists and campaign sends stop; refill reminders work as before" },
+  { key: "pharmacy.feedback", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No survey invitations or new complaints; existing complaints stay readable and can be closed" },
+  { key: "pharmacy.analytics", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Branch comparison, scheduled report e-mails and spreadsheet export stop; the 32 reports stay" },
+  { key: "pharmacy.credential_alerts", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No expiry alerts; the licence check on pharmacist sign-off is a safety control and is not affected" },
+  { key: "pharmacy.data_requests", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new data-subject requests or exports; retention and legal holds still apply" },
 ];
 
 export const FLAG_KEYS = FLAG_DEFINITIONS.map((f) => f.key);

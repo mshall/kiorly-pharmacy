@@ -2765,3 +2765,58 @@ model KiorlyPayEvent {
 
   @@index([intentId])
 }
+
+// ------------------------------------------------------------- Vertical world-class programme (wave 2, contracts 1.56.0) ----
+
+/// P01 track-and-trace: GS1 state of a serialised pack (contracts types/gs1-serial).
+enum SerialState {
+  RECEIVED
+  IN_STOCK
+  DISPENSED
+  RETURNED
+  QUARANTINED
+  DESTROYED
+}
+
+/// P01: national verification result. VERIFIED only from an approved national adapter (none wired); VERIFIED_MOCK from the mock.
+enum SerialVerification {
+  NOT_CHECKED
+  VERIFIED_MOCK
+  VERIFIED
+  FAILED
+}
+
+/// P01: one serialised medicine pack (GS1 GTIN + serial), scanned at receipt and at dispensing. One row per (org, GTIN, serial): a second
+/// receipt of the same serial is refused as a possible counterfeit or duplicate.
+model SerialisedPack {
+  id               String             @id @default(cuid())
+  orgId            String
+  branchId         String
+  drugId           String?
+  lotId            String?
+  gtin             String
+  serial           String
+  lot              String
+  expiry           DateTime           @db.Date
+  state            SerialState        @default(IN_STOCK)
+  verification     SerialVerification @default(NOT_CHECKED)
+  /// Adapter used for verification: none | mock | eda | sfda | tatmeen.
+  verifiedVia      String             @default("none")
+  verificationNote String?
+  rawScan          String?
+  receivedBy       String
+  receivedAt       DateTime           @default(now())
+  dispensedAt      DateTime?
+  dispensedBy      String?
+  /// SALE | DISPENSING | DELIVERY (no patient data on this row).
+  dispenseRefType  String?
+  dispenseRefId    String?
+  /// Set when a national adapter accepted the dispense report (never set while adapters are scaffolds).
+  reportedAt       DateTime?
+  stateReason      String?
+  updatedAt        DateTime           @updatedAt
+
+  @@unique([orgId, gtin, serial])
+  @@index([orgId, branchId, state])
+  @@index([orgId, dispenseRefType, dispenseRefId])
+}

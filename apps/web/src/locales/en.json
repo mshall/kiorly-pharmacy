@@ -74,7 +74,8 @@
     "finance": "Finance",
     "audit": "Audit log",
     "notifications": "Notifications",
-    "kiorexConnect": "Connect to Kiorex"
+    "kiorexConnect": "Connect to Kiorex",
+    "serials": "Track & trace"
   },
   "auth": {
     "email": "Email",
@@ -238,7 +239,21 @@
       "COLLECTOR_DETAILS_REQUIRED": "Record the collector's name and relationship to the patient.",
       "COLLECTOR_ID_REQUIRED": "A controlled medicine handed to someone other than the patient needs the collector's ID.",
       "COLLECTOR_ID_INVALID": "The collector's passport number is not valid.",
-      "PAYLOAD_TOO_LARGE": "What you sent is too large. Attach a smaller file and try again."
+      "PAYLOAD_TOO_LARGE": "What you sent is too large. Attach a smaller file and try again.",
+      "SERIAL_SCAN_INVALID": "This is not a complete pack code. GTIN, serial, lot and expiry are all needed.",
+      "SERIAL_DUPLICATE": "This serial was already received. A second pack with the same serial may be counterfeit: set it aside.",
+      "SERIAL_GTIN_MISMATCH": "The scanned code belongs to a different medicine.",
+      "SERIAL_NOT_RECEIVED": "This pack was never scanned in. Receive it first, or sell it without a serial record.",
+      "SERIAL_DATA_MISMATCH": "The lot or expiry on this pack differs from the one received with the same serial. Set it aside.",
+      "SERIAL_ALREADY_DISPENSED": "This serial was already dispensed. The pack may be counterfeit: do not hand it out.",
+      "SERIAL_QUARANTINED": "This pack is quarantined.",
+      "SERIAL_DESTROYED": "This pack was recorded as destroyed.",
+      "SERIAL_RETURNED_NOT_RESTOCKED": "This pack was returned and not yet checked back into stock.",
+      "SERIAL_EXPIRED": "This pack is past its expiry date.",
+      "SERIAL_VERIFICATION_FAILED": "National verification failed for this pack.",
+      "SERIAL_OTHER_BRANCH": "This pack belongs to another branch. Transfer it first.",
+      "SERIAL_STATE_INVALID": "This action is not possible in the pack's current state.",
+      "SERIAL_STATE_CHANGED": "The pack changed meanwhile. Reload."
     }
   },
   "dash": {
@@ -2189,7 +2204,8 @@
       "PO_OVERDUE": "Purchase order overdue",
       "SHIFT_OPEN": "Shift open too long",
       "RECALL_ACTIVE": "Active recall",
-      "CREDIT_LIMIT": "Over credit limit"
+      "CREDIT_LIMIT": "Over credit limit",
+      "SERIAL_SUSPECT": "Possible counterfeit"
     },
     "msg": {
       "LOW_STOCK": "items at or below their minimum",
@@ -2204,7 +2220,8 @@
       "PO_OVERDUE": "purchase order is past its expected date",
       "SHIFT_OPEN": "a shift has been open for more than 16 hours",
       "RECALL_ACTIVE": "an active recall is blocking stock",
-      "CREDIT_LIMIT": "customer is over their credit limit"
+      "CREDIT_LIMIT": "customer is over their credit limit",
+      "SERIAL_SUSPECT": "A serial number was scanned twice. Set the pack aside and check it."
     }
   },
   "lang": {
@@ -2870,5 +2887,55 @@
     "failed": "Search failed. Check the connection and type again.",
     "none": "No matches for “{{q}}”.",
     "count": "Matches: {{count}}. Use the arrow keys to choose."
+  },
+  "wc": {
+    "common": {
+      "min3": "Write at least 3 characters."
+    },
+    "ser": {
+      "title": "Track & trace",
+      "subtitle": "Scan the GS1 DataMatrix on each pack when it arrives and when it leaves.",
+      "mode": "Scan for",
+      "modeReceive": "Receiving",
+      "modeDispense": "Dispensing",
+      "scanLabel": "Pack code",
+      "scanHint": "Scan the square 2D code on the pack. A scanner presses Enter for you.",
+      "record": "Record",
+      "received": "Received:",
+      "dispensed": "Dispensed:",
+      "unknownDrug": "Medicine not in your catalogue",
+      "noNational": "No national track-and-trace system is connected. Serials are recorded here only and are not checked or reported.",
+      "filter": "State",
+      "search": "Search serial, GTIN or lot",
+      "empty": "No serialised packs yet",
+      "emptyHint": "Scan a pack in at receiving to start.",
+      "medicine": "Medicine",
+      "serial": "Serial",
+      "lot": "Lot",
+      "expiry": "Expiry",
+      "stateCol": "State",
+      "verification": "Check",
+      "reason": "Reason",
+      "state": {
+        "RECEIVED": "Received",
+        "IN_STOCK": "In stock",
+        "DISPENSED": "Dispensed",
+        "RETURNED": "Returned",
+        "QUARANTINED": "Quarantined",
+        "DESTROYED": "Destroyed"
+      },
+      "ver": {
+        "NOT_CHECKED": "Not checked",
+        "VERIFIED_MOCK": "Checked (test)",
+        "VERIFIED": "Verified",
+        "FAILED": "Failed"
+      },
+      "act": {
+        "return": "Customer return",
+        "restock": "Back to stock",
+        "quarantine": "Quarantine",
+        "destroy": "Destroyed"
+      }
+    }
   }
 }

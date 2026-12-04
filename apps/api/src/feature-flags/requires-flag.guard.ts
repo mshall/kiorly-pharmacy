@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, SetMetadata } from "@nestjs/common";
+import { applyDecorators, CanActivate, ExecutionContext, ForbiddenException, Inject, Injectable, SetMetadata, UseGuards } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { FeatureFlagsService } from "./feature-flags.service";
 import type { AuthUser } from "../auth/auth-user";
@@ -24,3 +24,6 @@ export class RequiresFlagGuard implements CanActivate {
     throw new ForbiddenException({ statusCode: 403, code: "FEATURE_DISABLED", key: d.key, scope: d.scope ?? "global", message: "This capability is temporarily unavailable." });
   }
 }
+
+/** RequiresFlag plus its guard in one decorator (controller or handler). Never on a safety path (ADR-025). */
+export const Gated = (key: string) => applyDecorators(UseGuards(RequiresFlagGuard), RequiresFlag(key));
