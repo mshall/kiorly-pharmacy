@@ -16,7 +16,7 @@ import { OrgIdentityBar } from "@/components/org-identity-bar";
 import { FindMedicine } from "@/components/find-medicine";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
-import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShieldPlus, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, ScanLine, Settings, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -45,6 +45,7 @@ export function Layout() {
     { to: "/customers", label: t("nav.customers"), perm: "customer.read", icon: Users, group: "counter" },
     { to: "/forms", label: t("nav.forms"), perm: "customer.read", flag: "pharmacy.digital_forms", icon: ClipboardList, group: "counter" },
     { to: "/orders", label: t("nav.orders"), perm: "orders.read", flag: "pharmacy.kiorex_orders", icon: Inbox, group: "counter" },
+    { to: "/storefront", label: t("nav.storefront"), perm: "pos.sell", flag: "pharmacy.storefront", icon: Store, group: "counter" },
     { to: "/delivery", label: t("nav.delivery"), perm: "delivery.drive", flag: "pharmacy.delivery", icon: Bike, group: "counter" },
     { to: "/rx", label: t("nav.rx"), perm: "rx.read", icon: Pill, group: "clinical" },
     { to: "/care", label: t("nav.care"), perm: "customer.read", icon: HeartPulse, group: "clinical" },

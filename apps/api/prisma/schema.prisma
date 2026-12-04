@@ -3355,3 +3355,23 @@ model ComplaintTicket {
   @@unique([orgId, visitRef])
   @@index([orgId, state])
 }
+
+/// P06: a click-and-collect order from the pharmacy's own storefront (OTC only, paid at collection). Behind pharmacy.storefront (launch-locked OFF, NH-PH-004).
+model StorefrontOrder {
+  id           String   @id @default(cuid())
+  orgId        String
+  branchId     String
+  number       String
+  customerName String
+  phone        String
+  /// [{drugId, quantity, unitPrice}]
+  lines        Json
+  total        Decimal  @db.Decimal(14, 2)
+  /// NEW | READY | COLLECTED | CANCELLED
+  status       String   @default("NEW")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([orgId, number])
+  @@index([orgId, status])
+}

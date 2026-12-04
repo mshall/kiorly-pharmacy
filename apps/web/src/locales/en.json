@@ -83,7 +83,8 @@
     "credentials": "Licences",
     "privacy": "Data protection",
     "care": "Customer care",
-    "feedback": "Feedback"
+    "feedback": "Feedback",
+    "storefront": "Online orders"
   },
   "auth": {
     "email": "Email",
@@ -331,7 +332,9 @@
       "FEEDBACK_INVALID": "Please answer every required question.",
       "COMPLAINT_EXISTS": "A complaint for this sale is already open.",
       "COMPLAINT_CHANGED": "The complaint changed meanwhile. Reload.",
-      "RESOLUTION_NOTE_REQUIRED": "Write what was done."
+      "RESOLUTION_NOTE_REQUIRED": "Write what was done.",
+      "STOREFRONT_ITEM_NOT_AVAILABLE": "Some items cannot be ordered online.",
+      "STOREFRONT_ORDER_CHANGED": "The order changed meanwhile. Reload."
     }
   },
   "dash": {
@@ -2292,7 +2295,8 @@
       "CREDENTIAL_MISSING": "Sign-off without a verified licence",
       "CREDENTIAL_EXPIRY": "Licence expiring",
       "REFILL_REQUEST": "Refill request",
-      "COMPLAINT_OPENED": "Customer complaint"
+      "COMPLAINT_OPENED": "Customer complaint",
+      "STOREFRONT_ORDER": "Online order"
     },
     "msg": {
       "LOW_STOCK": "items at or below their minimum",
@@ -2312,7 +2316,8 @@
       "CREDENTIAL_MISSING": "A pharmacist signed off without a verified, in-date licence. Record and verify it.",
       "CREDENTIAL_EXPIRY": "A staff licence or certificate is expiring or has expired.",
       "REFILL_REQUEST": "A customer asked for a refill. Prepare it.",
-      "COMPLAINT_OPENED": "A customer gave a low score. Contact them."
+      "COMPLAINT_OPENED": "A customer gave a low score. Contact them.",
+      "STOREFRONT_ORDER": "A customer ordered online for collection."
     }
   },
   "lang": {
@@ -3544,6 +3549,33 @@
         "ACK": "Not acknowledged in time",
         "RESOLVE": "Not resolved in time"
       }
+    },
+    "shop": {
+      "title": "Online orders",
+      "subtitle": "Click-and-collect orders from your own shop page. Paid at the counter.",
+      "none": "No open online orders.",
+      "items": "{{n}} items",
+      "st": {
+        "NEW": "New",
+        "READY": "Ready",
+        "COLLECTED": "Collected",
+        "CANCELLED": "Cancelled"
+      },
+      "to": {
+        "READY": "Ready for collection",
+        "COLLECTED": "Collected"
+      },
+      "closed": "This pharmacy does not take online orders.",
+      "thanks": "Order {{number}} received. Total {{total}}, paid when you collect it.",
+      "notice": "Medicines that need a prescription are not sold online. Pay when you collect your order.",
+      "search": "Search",
+      "less": "One less",
+      "more": "One more",
+      "empty": "Nothing found.",
+      "yourOrder": "Your order: {{total}}",
+      "name": "Your name",
+      "phone": "Phone",
+      "place": "Order for collection"
     }
   }
 }
