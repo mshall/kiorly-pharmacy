@@ -21,7 +21,7 @@ export function SupplierOrder() {
   const { token = "" } = useParams(); const { t } = useTranslation();
   const [view, setView] = useState<SupplierOrderView | null>(null); const [err, setErr] = useState<string | null>(null);
   const [action, setAction] = useState<SupplierAction>("ACCEPT"); const [reason, setReason] = useState(""); const [date, setDate] = useState(""); const [qty, setQty] = useState<Record<string, string>>({});
-  const [formErr, setFormErr] = useState<string | null>(null); const [busy, setBusy] = useState(false); const key = useMemo(() => newAnswerKey(), [action]);
+  const [formErr, setFormErr] = useState<string | null>(null); const [busy, setBusy] = useState(false); const key = useMemo(() => { void action; return newAnswerKey(); }, [action]); // a new answer key whenever the chosen action changes
   useEffect(() => {
     const m = document.createElement("meta"); m.name = "referrer"; m.content = "no-referrer"; document.head.appendChild(m);
     void call<SupplierOrderView>(token, "GET").then((r) => (r.ok ? setView(r.data) : setErr(errorKey(r.code))));

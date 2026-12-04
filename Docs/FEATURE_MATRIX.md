@@ -17,7 +17,7 @@ Status: DONE = backend + UI + tests + seed. Paths are relative to `apps/api/src/
 
 Cross-cutting: migrations 0007-0014, seed `apps/api/prisma/demo/seed-suite.ts`, i18n ar/en (`apps/web/src/locales`, parity + usage tests), no tax-authority reporting anywhere (CI scan).
 
-## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.56.0, engines 0.12.0, KVF 1.4.0)
+## Vertical world-class programme, wave 2 (4 Dec 2026, contracts 1.57.0, engines 0.13.1, KVF 1.4.0)
 
 Gap rows from `kiorex-v2/_docs/verticals/gap-table.json`. Evidence labels as in the handoff (FIXTURE_TESTED = backend, UI and automated tests on a private database; nothing deployed). Flags as catalogued; `pharmacy.storefront` is launch-locked OFF.
 
@@ -27,7 +27,7 @@ Gap rows from `kiorex-v2/_docs/verticals/gap-table.json`. Evidence labels as in 
 | P02 + S25 | Home delivery: orders, driver runs sequenced by the shared route planner (ESTIMATED), handover code, cash on delivery reconciled into the shift | FIXTURE_TESTED | `modules/delivery/*`; web `pages/wc/Delivery.tsx` | `wc-delivery.e2e`, `delivery.node` |
 | S06 + P07 | Insurance: payers and plans (MANUAL/MOCK), formulary and contracted prices by date, eligibility, pre-authorisation, INSURANCE tender at the till and at dispensing, TPA batches, answers, remittance, denials | FIXTURE_TESTED | `modules/insurance/*`, `modules/claims/*`; web `pages/wc/Insurance.tsx`, `pages/pos/InsuranceTender.tsx` | `wc-insurance.e2e`, `insurance.node` |
 | S03 | Digital forms on KVF forms (signed forms need the legal-review reference; counter and tablet filling; changes highlighted) | FIXTURE_TESTED | `modules/forms/*`; web `pages/wc/Forms.tsx` | `wc-forms.e2e` |
-| S09 | Branch comparison on 8 KPIs with numerator and denominator, CSV/XLSX export, report e-mails | FIXTURE_TESTED | `modules/analytics/*`, `common/xlsx-writer.ts`; web `pages/wc/Analytics.tsx` | `wc-analytics.e2e`, `analytics.node` |
+| S09 | Branch comparison on 8 KPIs with numerator and denominator, CSV/XLSX export, report e-mails | FIXTURE_TESTED | `modules/analytics/*` (engines xlsxWriter); web `pages/wc/Analytics.tsx` | `wc-analytics.e2e`, `analytics.node` |
 | S12 | Staff licences; pharmacist sign-off licence check (WARN default, ENFORCE per pharmacy); expiry alerts | FIXTURE_TESTED | `modules/credentials/*`, `modules/dispensing/dispensing.service.ts`; web `pages/wc/Credentials.tsx` | `wc-credentials.e2e` |
 | S17 | Arabic-shaped server PDFs (invoice, medication sheet) with verification QR; public verify page | FIXTURE_TESTED (font file is a human item) | `modules/documents/*`; web `components/PdfButton.tsx`, `pages/wc/Verify.tsx` | `wc-documents.e2e` |
 | S19 | Data-subject requests, hashed export bundle, erasure plan, legal holds, counsel-approved retention and disposal | FIXTURE_TESTED (periods are a counsel item) | `modules/privacy/*`; web `pages/wc/Privacy.tsx` | `wc-privacy.e2e` |

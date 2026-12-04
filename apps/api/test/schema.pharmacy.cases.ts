@@ -15,6 +15,7 @@ export const schemaSmoke = {
   unscoped: [
     "Tenant", "SubstitutionGroup", "PurchaseOrderLine", "StockCountLine", "PrescriptionLine", "DispensingLine",
     "SafetyCheckResult", "SaleLine", "SalePayment", "SaleReturn", "FlagSnapshotCache", "RfqLine", "RfqQuote", "RfqQuoteLine", "GoodsReceiptLine", "StockTransferLine", "KiorexOrderLine", "InboundEvent", "ProviderWebhookEvent", "PassportRevocation", "LogoutTokenSeen", "HandoffCode", "RateLimitBucket", "PlanPrice", "DemoMarker",
+    "MedSyncItem", // P03 child of MedSyncPlan (orgId on the plan, cascade delete)
     "ReferenceCatalogueState", "ReferenceDrug", // national reference list mirror: tenant-agnostic by design (ADR-063); ReferenceMatch carries orgId
   ],
   async invariants(prisma: PrismaClient) {

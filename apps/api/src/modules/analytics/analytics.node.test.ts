@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { inflateRawSync } from "node:zlib";
 import { nextRun, pharmacyKpis, previousPeriod, type BranchFacts } from "./analytics.core";
-import { xlsx } from "../../common/xlsx-writer";
+import { xlsxWriter } from "@kiorex/engines";
 import { readTable } from "../catalogue/reference/table-reader";
 
 const f = (o: Partial<BranchFacts>): BranchFacts => ({ branchRef: "b1", salesMinor: 0, salesCount: 0, costMinor: 0, rxSales: 0, refundsMinor: 0, reorderTracked: 0, reorderOut: 0, stockMinor: 0, nearExpiryMinor: 0, approvedMinor: 0, paidMinor: 0, ...o });
@@ -25,7 +25,7 @@ describe("S09 pharmacy KPIs", () => {
     assert.equal(nextRun("MONTHLY", new Date("2027-12-15T10:00:00Z")).toISOString(), "2028-01-01T05:00:00.000Z");
   });
   it("the XLSX writer makes a workbook the existing XLSX reader reads back (formula text stays text)", () => {
-    const buf = xlsx("KPIs", ["KPI", "Value"], [["=1+2", 12.5], ["Arabic عربي", null]]);
+    const buf = xlsxWriter.xlsxSimple("KPIs", ["KPI", "Value"], [["=1+2", 12.5], ["Arabic عربي", null]]);
     const t = readTable(buf, "x.xlsx");
     assert.equal(t.format, "xlsx");
     assert.deepEqual(t.headers, ["KPI", "Value"]);

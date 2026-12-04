@@ -4,7 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { DomainError, notFound } from "../../common/errors";
 import { marketToday } from "../../common/dates";
-import { xlsx } from "../../common/xlsx-writer";
+import { xlsxWriter } from "@kiorex/engines";
 import type { AuthUser } from "../../auth/auth-user";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import { PHARMACY_KPIS, nextRun, pharmacyKpis, previousPeriod, type BranchFacts } from "./analytics.core";
@@ -51,7 +51,7 @@ export class AnalyticsService {
     const name = (g: string) => (g === "all" ? (ar ? "كل الفروع" : "All branches") : r.branches.find((b) => b.id === g)?.name ?? g);
     const header = [ar ? "المؤشر" : "KPI", ar ? "الفرع" : "Branch", ar ? "البسط" : "Numerator", ar ? "المقام" : "Denominator", ar ? "القيمة" : "Value", ar ? "الوحدة" : "Unit"];
     const rows = r.values.map((v) => { const d = PHARMACY_KPIS.find((k) => k.id === v.id)!; const money = d.unit === "MINOR"; return [ar ? d.label.ar : d.label.en, name(v.group), money ? v.numerator / 100 : v.numerator, v.denominator, v.value === null ? null : money ? v.value / 100 : v.value, d.unit === "MINOR" ? (ar ? "مبلغ" : "money") : d.unit === "PERCENT" ? "%" : d.unit.toLowerCase()] as Array<string | number | null>; });
-    if (q.format === "xlsx") return { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name: `kpis-${q.from}-${q.to}.xlsx`, body: xlsx(`${q.from} ${q.to}`, header, rows) };
+    if (q.format === "xlsx") return { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name: `kpis-${q.from}-${q.to}.xlsx`, body: xlsxWriter.xlsxSimple(`${q.from} ${q.to}`, header, rows) };
     return { type: "text/csv; charset=utf-8", name: `kpis-${q.from}-${q.to}.csv`, body: Buffer.from("﻿" + toCsv(header, rows), "utf8") };
   }
 

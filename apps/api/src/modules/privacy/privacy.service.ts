@@ -1,10 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { dataProtection } from "@kiorex/engines";
+import { dataProtection, xlsxWriter } from "@kiorex/engines";
+const dataProtectionZip = xlsxWriter.zipStore;
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import { marketToday } from "../../common/dates";
-import { zipStored } from "../../common/xlsx-writer";
+
 import type { AuthUser } from "../../auth/auth-user";
 
 const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : undefined);
@@ -90,7 +91,7 @@ export class PrivacyService {
     const started = r.state === "IDENTITY_VERIFIED" ? await this.move(u, id, { to: "IN_PROGRESS", note: "export generated" }) : r;
     const manifest = dp(() => dataProtection.exportManifest(engine(started), parts, new Date().toISOString()));
     await this.audit(u, "dsr.exported", id, { manifest: manifest.manifestSha256 });
-    return { zip: zipStored([["manifest.json", json(manifest)], ...parts.map((p) => [`${p.recordType.toLowerCase()}.json`, p.bytes] as [string, Buffer])]), manifest };
+    return { zip: dataProtectionZip([["manifest.json", json(manifest)], ...parts.map((p) => [`${p.recordType.toLowerCase()}.json`, p.bytes] as [string, Buffer])]), manifest };
   }
 
   /** Record metadata for retention and erasure (one row per customer record the Pharmacy holds). */
