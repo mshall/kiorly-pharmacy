@@ -9,7 +9,7 @@ import { DomainError } from "../common/errors";
 
 export interface EnqueueInput {
   orgId: string;
-  type: "DispenseCompleted" | "OrderReady" | "OrderOutForDelivery" | "OrderRejected" | "ReferralLinkCreated" | "ReferralLinkRevoked" | "PatientIdentityMerged" | "PatientIdentityConflictDetected" | "SerialDispensed" | "InsuranceClaimStateChanged" | "FormSubmitted";
+  type: "DispenseCompleted" | "OrderReady" | "OrderOutForDelivery" | "OrderRejected" | "ReferralLinkCreated" | "ReferralLinkRevoked" | "PatientIdentityMerged" | "PatientIdentityConflictDetected" | "SerialDispensed" | "InsuranceClaimStateChanged" | "FormSubmitted" | "ProviderCredentialStatusChanged";
   aggregateId: string;
   /** Defaults to PharmacyOrder; provider-link registry events use ProviderReferralLink (GRW-P4-B1). */
   aggregateType?: string;

@@ -40,6 +40,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.clinical_services", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new service records (medication review, blood pressure, glucose, counselling); existing records stay readable" },
   /** Contracts 1.64.0: the only switch for emitting the vertical events (SerialDispensed, InsuranceClaimStateChanged, FormSubmitted); gate VE-WC. */
   { key: "pharmacy.vertical_events", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "Serials, claims and forms are recorded as today; no vertical event is sent to Kiorex" },
+  /** Contracts 1.76.0 (OB-26): the only switch for ProviderCredentialStatusChanged from the pharmacist credential register; gate: the Kiorex consumer proven end to end. */
+  { key: "pharmacy.credential_events", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "Pharmacist licences and certificates are recorded and checked as today; no ProviderCredentialStatusChanged is sent to Kiorex" },
   { key: "pharmacy.storefront", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No public storefront or click-and-collect orders (human gate NH-PH-004)" },
   { key: "pharmacy.digital_forms", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new forms or submissions; submitted forms stay readable" },
   { key: "pharmacy.followup_reminders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Follow-up due lists and campaign sends stop; refill reminders work as before" },

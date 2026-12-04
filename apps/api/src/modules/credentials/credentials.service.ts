@@ -1,10 +1,18 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { credentialExpiry } from "@kiorex/engines";
+import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import { marketToday } from "../../common/dates";
 import type { AuthUser } from "../../auth/auth-user";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
+import { OutboxService } from "../../outbox/outbox.service";
+import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
+
+/** Contracts 1.76.0: the launch-locked switch for ProviderCredentialStatusChanged (OFF by default; the register and the checks never depend on it). */
+export const CREDENTIAL_EVENTS_FLAG = "pharmacy.credential_events";
+type EventStatus = "VERIFIED" | "EXPIRING" | "EXPIRED" | "REVOKED";
+const EVENT_KIND: Record<string, "PROFESSIONAL_LICENCE" | "SYNDICATE_REGISTRATION" | "SPECIALTY_CERTIFICATE" | "RADIATION_SAFETY" | "OTHER"> = { PROFESSIONAL_LICENCE: "PROFESSIONAL_LICENCE", SYNDICATE_REGISTRATION: "SYNDICATE_REGISTRATION", SPECIALTY_CERTIFICATE: "SPECIALTY_CERTIFICATE", RADIATION_SAFETY: "RADIATION_SAFETY" };
 
 const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : undefined);
 type Row = { id: string; orgId: string; staffId: string; kind: string; issuer: string; number: string; status: string; issuedOn: Date | null; expiresOn: Date | null; verifiedBy: string | null; verifiedAt: Date | null; scope: string | null };
@@ -24,7 +32,31 @@ const ACT_TEXT: Record<PharmacistAct, string> = { SIGN_OFF: "sign-off", SAFETY_O
  */
 @Injectable()
 export class CredentialsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(TenantModeService) private readonly modes: TenantModeService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(TenantModeService) private readonly modes: TenantModeService,
+    @Inject(OutboxService) private readonly outbox: OutboxService,
+    @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService,
+  ) {}
+
+  /**
+   * OB-26: ProviderCredentialStatusChanged through the outbox (contract-validated at enqueue), only while pharmacy.credential_events is ON for the
+   * organisation. Ids and states only: no name, no licence number, no issuer text. Idempotent per credential, status and expiry date (dedupe key).
+   */
+  private async emitCredentialEvent(orgId: string, r: { id: string; staffId: string; kind: string; expiresOn: Date | null }, status: EventStatus, actor: { type: "SYSTEM" | "PRODUCT"; ref?: string }, dedupe: string, db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    const t = await db.tenant.findUnique({ where: { id: orgId }, select: { marketCode: true, externalOrgId: true } });
+    if (!t || !this.flags.isEnabled(CREDENTIAL_EVENTS_FLAG, { orgId, market: t.marketCode })) return false;
+    const at = new Date().toISOString();
+    await this.outbox.enqueue({
+      orgId, type: "ProviderCredentialStatusChanged", aggregateType: "ProviderCredential", aggregateId: r.id, dedupeKey: `cred-status:${r.id}:${status}:${dedupe}`,
+      data: {
+        evidenceId: r.id, subjectType: "PROFESSIONAL", subjectRef: r.staffId, ...(t.externalOrgId ? { orgRef: t.externalOrgId } : {}), product: "PHARMACY",
+        credentialKind: EVENT_KIND[r.kind] ?? "OTHER", status, ...(r.expiresOn ? { validUntil: day(r.expiresOn) } : {}), verificationSource: "HUMAN",
+        at, eventVersion: 1, correlationId: `cred:${r.id}:${status}:${dedupe}`, actor, aggregateType: "ProviderCredential", aggregateId: r.id,
+      },
+    }, db);
+    return true;
+  }
 
   async list(u: AuthUser) {
     const [staff, rows] = await Promise.all([
@@ -50,16 +82,23 @@ export class CredentialsService {
     const r = await this.row(u, id);
     let v: credentialExpiry.Credential;
     try { v = credentialExpiry.verify(cred(r), { verifierRef: u.userId, at: new Date().toISOString(), on: day(marketToday())! }); } catch (e) { throw new DomainError("CREDENTIAL_VERIFY_REFUSED", (e as Error).message, 409); }
-    const n = await this.prisma.staffCredential.updateMany({ where: { id, status: r.status }, data: { status: v.status, verifiedBy: u.userId, verifiedAt: new Date() } });
-    if (!n.count) throw conflict("CREDENTIAL_CHANGED", "The credential changed meanwhile; reload");
-    await this.audit(u, "credential.verified", id, { staffId: r.staffId });
+    await this.prisma.$transaction(async (tx) => { // the state change, its audit row and its event commit together (outbox)
+      const n = await tx.staffCredential.updateMany({ where: { id, status: r.status }, data: { status: v.status, verifiedBy: u.userId, verifiedAt: new Date() } });
+      if (!n.count) throw conflict("CREDENTIAL_CHANGED", "The credential changed meanwhile; reload");
+      await this.audit(u, "credential.verified", id, { staffId: r.staffId }, tx);
+      await this.emitCredentialEvent(u.orgId, r, "VERIFIED", { type: "PRODUCT", ref: u.userId }, day(r.expiresOn) ?? "none", tx);
+    });
     return this.prisma.staffCredential.findUniqueOrThrow({ where: { id } });
   }
 
   async setStatus(u: AuthUser, id: string, status: "SUSPENDED" | "REVOKED", reason: string) {
     const r = await this.row(u, id);
-    await this.prisma.staffCredential.update({ where: { id }, data: { status, note: reason } });
-    await this.audit(u, `credential.${status.toLowerCase()}`, id, { staffId: r.staffId, reason });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.staffCredential.update({ where: { id }, data: { status, note: reason } });
+      await this.audit(u, `credential.${status.toLowerCase()}`, id, { staffId: r.staffId, reason }, tx);
+      // contracts 1.76.0 has no SUSPENDED state: a suspension is recorded here and blocks the pharmacist's acts, but is not sent (never reported as REVOKED)
+      if (status === "REVOKED") await this.emitCredentialEvent(u.orgId, r, "REVOKED", { type: "PRODUCT", ref: u.userId }, "revoked", tx);
+    });
     return { ok: true };
   }
 
@@ -92,9 +131,16 @@ export class CredentialsService {
     if (!alerts.length) return 0;
     const staff = new Map((await this.prisma.staffUser.findMany({ where: { id: { in: alerts.map((a) => a.staffRef) } }, select: { id: true, displayName: true } })).map((s) => [s.id, s.displayName]));
     const r = await this.prisma.alert.createMany({ data: alerts.map((a) => ({ orgId, kind: "CREDENTIAL_EXPIRY", severity: a.level === "NOTICE" ? "INFO" : a.level === "WARNING" ? "WARN" : "CRITICAL", title: `${staff.get(a.staffRef) ?? "Staff"}: ${a.kind.replace(/_/g, " ").toLowerCase()} ${a.daysLeft < 0 ? "expired" : `expires in ${a.daysLeft} days`}`, body: `Expiry date ${a.expiresOn}`, link: "/credentials", refType: "StaffCredential", refId: a.credentialId, dedupeKey: a.dedupeKey })), skipDuplicates: true });
+    // OB-26: verified credentials report EXPIRING (once per expiry date) and EXPIRED (once) to Kiorex while pharmacy.credential_events is ON
+    const byId = new Map(rows.map((x) => [x.id, x]));
+    for (const a of alerts) {
+      const c = byId.get(a.credentialId);
+      if (!c || c.status !== "VERIFIED") continue;
+      await this.emitCredentialEvent(orgId, c, a.level === "EXPIRED" ? "EXPIRED" : "EXPIRING", { type: "SYSTEM" }, a.expiresOn);
+    }
     return r.count;
   }
 
   private async row(u: AuthUser, id: string) { const r = await this.prisma.staffCredential.findFirst({ where: { id, orgId: u.orgId } }); if (!r) throw notFound("Credential", id); return r; }
-  private async audit(u: AuthUser, action: string, id: string, meta: Record<string, unknown>) { await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType: "StaffCredential", entityId: id, meta: meta as never } }); }
+  private async audit(u: AuthUser, action: string, id: string, meta: Record<string, unknown>, db: Prisma.TransactionClient | PrismaService = this.prisma) { await db.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType: "StaffCredential", entityId: id, meta: meta as never } }); }
 }
