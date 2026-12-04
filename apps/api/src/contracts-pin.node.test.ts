@@ -8,8 +8,8 @@ import { join } from "node:path";
  * CONTRACTS_FLOOR (the contracts index version this repo was last aligned with; raise it when re-vendoring), and every event this product emits or
  * consumes must exist in the index of the pinned version (so a pin that drops an event fails here, not in production).
  */
-const CONTRACTS_FLOOR = "1.43.0";
-const EMITS = ["DispenseCompleted", "OrderReady", "OrderOutForDelivery", "OrderRejected", "ReferralLinkCreated", "ReferralLinkRevoked"];
+const CONTRACTS_FLOOR = "1.56.0";
+const EMITS = ["DispenseCompleted", "OrderReady", "OrderOutForDelivery", "OrderRejected", "ReferralLinkCreated", "ReferralLinkRevoked", "SerialDispensed", "InsuranceClaimStateChanged", "FormSubmitted"];
 const CONSUMES = ["PrescriptionIssued", "PrescriptionCancelled", "PrescriptionSuperseded"];
 
 const root = join(__dirname, "..", "..", "..");
