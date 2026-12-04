@@ -14,7 +14,7 @@ describe("csv (pure)", () => {
   });
   it("short rows are padded; empty input has no rows", () => { assert.deepEqual(parseCsv("a,b,c\n1").rows, [{ a: "1", b: "", c: "" }]); assert.equal(parseCsv("").rows.length, 0); });
   it("export escaping neutralises formulas but keeps negative numbers", () => {
-    assert.equal(csvCell("=SUM(A1)"), `"'=SUM(A1)"`); assert.equal(csvCell("-5.50"), "-5.50"); assert.equal(csvCell('a"b'), '"a""b"'); assert.equal(csvCell(null), "");
+    assert.equal(csvCell("=SUM(A1)"), "'=SUM(A1)"); assert.equal(csvCell("-5.50"), "-5.50"); assert.equal(csvCell('a"b'), '"a""b"'); assert.equal(csvCell(null), "");
     assert.ok(toCsvText(["a"], [["x"]]).startsWith("﻿a\r\n"));
   });
 });
