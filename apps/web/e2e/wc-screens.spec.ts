@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { demo, login } from "./helpers";
 
 /** Vertical world-class wave 2 screens (Pharmacy): each renders in EN and AR, sets the direction, shows no error, and has no serious or critical axe violation. */
-const SCREENS = ["/serials", "/delivery", "/insurance", "/forms", "/analytics", "/credentials", "/privacy", "/care", "/feedback"];
+const SCREENS = ["/serials", "/delivery", "/insurance", "/forms", "/analytics", "/credentials", "/privacy", "/care", "/feedback", "/reconciliation"];
 
 async function audit(page: Page, name: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
@@ -53,4 +53,21 @@ test("public pages: verify and feedback links answer clearly without signing in"
   await audit(page, "verify");
   await page.goto("/feedback/not-a-token");
   await expect(page.getByRole("heading", { name: "Ratings moved to Kiorex" })).toBeVisible();
+});
+
+test("bank reconciliation: a statement imported from a file opens with its lines and passes axe at phone width", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page, demo.owner);
+  await page.goto("/reconciliation");
+  const csv = `date,amount,reference,description\n2026-11-02,${(100 + Math.floor(Math.random() * 900)).toFixed(2)},E2E-${Date.now()},card batch\n2026-11-02,-5.00,FEE,bank fee\n`;
+  await page.getByLabel(/Statement file/).setInputFiles({ name: "bank.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByRole("button", { name: "Import" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Bank statement" })).toBeVisible();
+  await expect(page.getByText("bank fee")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Prepare the close" })).toBeDisabled();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(600); // let the page's enter transition finish before measuring contrast
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  await audit(page, "/reconciliation-detail");
 });

@@ -84,7 +84,8 @@
     "privacy": "Data protection",
     "care": "Customer care",
     "feedback": "Feedback",
-    "storefront": "Online orders"
+    "storefront": "Online orders",
+    "reconciliation": "Bank reconciliation"
   },
   "auth": {
     "email": "Email",
@@ -336,7 +337,20 @@
       "STOREFRONT_ITEM_NOT_AVAILABLE": "Some items cannot be ordered online.",
       "STOREFRONT_ORDER_CHANGED": "The order changed meanwhile. Reload.",
       "CREDIT_REFUND_EXCEEDS_BALANCE": "This refund is more than the customer still owes on credit. Refund the rest in cash or to the card.",
-      "FEEDBACK_MOVED": "Ratings are given on the Kiorex review page now."
+      "FEEDBACK_MOVED": "Ratings are given on the Kiorex review page now.",
+      "STATEMENT_INVALID": "Some rows of the statement could not be read. Each row needs date (YYYY-MM-DD), amount, reference, description.",
+      "STATEMENT_EMPTY": "The statement has no lines.",
+      "STATEMENT_TOO_LARGE": "The statement is too large. Split it into smaller files.",
+      "STATEMENT_CLOSED": "This statement is closed and approved; it can no longer change.",
+      "LINE_NOT_OPEN": "This line is already decided. Reopen it first.",
+      "PAYMENT_NOT_USABLE": "Choose a card, InstaPay, Fawry or wallet payment of this branch.",
+      "AMOUNT_DIFFERS": "The payment and the bank line must have the same amount.",
+      "PAYMENT_ALREADY_MATCHED": "This payment is already matched to another bank line.",
+      "UNRESOLVED_LINES": "Some lines are still unmatched. Match or ignore them first.",
+      "MATCH_AMOUNTS_DIFFER": "Some matched lines no longer equal their payment. Reopen them.",
+      "NOT_PREPARED": "Nobody has prepared this close yet.",
+      "MAKER_CANNOT_APPROVE": "The person who prepared the close cannot approve it.",
+      "CLOSE_STALE": "The statement changed after the close was prepared. Prepare it again."
     }
   },
   "dash": {
@@ -1655,7 +1669,9 @@
       "data.import": "Import data from CSV",
       "data.export": "Export and back up data",
       "notifications.read": "See notifications",
-      "catalogue.reset": "Reset catalogue (owner only)"
+      "catalogue.reset": "Reset catalogue (owner only)",
+      "finance.reconcile": "Reconcile bank statements",
+      "finance.reconcile.approve": "Approve a reconciliation close"
     },
     "tabReceipt": "Receipt & printing",
     "tabRegional": "Tax, currency & rules",
@@ -3601,6 +3617,62 @@
       "name": "Your name",
       "phone": "Phone",
       "place": "Order for collection"
+    },
+    "rec": {
+      "title": "Bank reconciliation",
+      "subtitle": "Match your bank statement to card, InstaPay, Fawry and wallet payments, then close it with a second person. Cash is reconciled at shift close.",
+      "import": "Import a bank statement",
+      "file": "Statement file (CSV)",
+      "fileHint": "Columns: date (YYYY-MM-DD), amount, reference, description. Money in is positive. The same file twice is imported once.",
+      "importBtn": "Import",
+      "empty": "No bank statements yet",
+      "emptyHint": "Export a statement from your bank as CSV and import it here.",
+      "period": "Period",
+      "fileCol": "File",
+      "lines": "Lines",
+      "state": "Status",
+      "open": "Open",
+      "statement": "Bank statement",
+      "back": "All statements",
+      "sum": "{{matched}} matched · {{ignored}} ignored · {{unmatched}} open",
+      "credits": "Money in: {{amount}}",
+      "auto": "Match automatically",
+      "autoDone": "Matching done",
+      "prepare": "Prepare the close",
+      "prepareAgain": "Prepare again",
+      "prepared": "Close prepared. A second person approves it.",
+      "approve": "Approve the close",
+      "approved": "Statement closed",
+      "notOwn": "You prepared this close, so someone else approves it.",
+      "preparedAt": "Prepared {{at}} · matched {{total}}",
+      "closedAt": "Closed {{at}} · matched {{total}}",
+      "date": "Date",
+      "reference": "Reference",
+      "amount": "Amount",
+      "match": "Match",
+      "ignore": "Ignore",
+      "reopen": "Reopen",
+      "matchTitle": "Match a bank line of {{amount}}",
+      "payment": "Payment",
+      "paymentHint": "Only payments of this branch with the same amount that are not matched yet.",
+      "noCandidates": "No unmatched payment of this branch has this amount.",
+      "ignoreTitle": "Ignore a bank line",
+      "reason": "Reason",
+      "reasonHint": "For example: bank fee, transfer between own accounts.",
+      "st": {
+        "OPEN": "Open",
+        "PREPARED": "Awaiting approval",
+        "CLOSED": "Closed",
+        "UNMATCHED": "Open",
+        "MATCHED": "Matched",
+        "IGNORED": "Ignored"
+      },
+      "kind": {
+        "EXACT": "exact",
+        "REFERENCE": "by reference",
+        "AMOUNT_DATE": "by amount and date",
+        "MANUAL": "by hand"
+      }
     }
   }
 }

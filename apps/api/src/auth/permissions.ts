@@ -35,6 +35,10 @@ export const PERMISSIONS = [
   "delivery.manage",
   /** P02: see one's own run and record handover or failure as the driver. */
   "delivery.drive",
+  /** E32: import bank statements, match and decide lines, prepare the close (maker). */
+  "finance.reconcile",
+  /** E32: approve a reconciliation close prepared by someone else (checker). */
+  "finance.reconcile.approve",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -62,6 +66,7 @@ export const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<Permission>> = {
   CHAIN_OPS: new Set<Permission>([
     "catalogue.read", "catalogue.write", "price.write", "inventory.read", "inventory.transfer", "supplier.read", "supplier.write", "po.write",
     "reports.read", "forecast.read", "settings.read", "orders.read", "audit.read", "customer.read", "promo.manage", "finance.read", "expense.read", "notifications.read",
+    "finance.reconcile",
   ]),
 };
 

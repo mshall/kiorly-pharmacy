@@ -3407,3 +3407,66 @@ model ProviderRatingEvent {
 
   @@unique([orgId, eventId])
 }
+
+/// E32 bank reconciliation: an imported bank statement for one branch (CSV), matched to non-cash sale payments, closed by two people. Records only; moves no money.
+model BankStatement {
+  id          String   @id @default(cuid())
+  orgId       String
+  branchId    String
+  uploadedBy  String
+  filename    String?
+  contentHash String
+  fromDate    DateTime @db.Date
+  toDate      DateTime @db.Date
+  lineCount   Int
+  createdAt   DateTime @default(now())
+
+  lines BankStatementLine[]
+  close ReconciliationClose?
+
+  @@unique([orgId, contentHash])
+  @@index([orgId, branchId, createdAt])
+}
+
+/// One bank line. Credits are positive and are matched to SalePayment rows; a payment is matched to at most one line per organisation.
+model BankStatementLine {
+  id            String    @id @default(cuid())
+  orgId         String
+  statementId   String
+  lineNo        Int
+  date          DateTime  @db.Date
+  amount        Decimal   @db.Decimal(14, 2)
+  reference     String    @default("")
+  description   String    @default("")
+  /// UNMATCHED | MATCHED | IGNORED
+  state         String    @default("UNMATCHED")
+  salePaymentId String?
+  /// EXACT | REFERENCE | AMOUNT_DATE (engines reconcile) | MANUAL
+  matchKind     String?
+  ignoreReason  String?
+  decidedBy     String?
+  decidedAt     DateTime?
+
+  statement BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+
+  @@unique([statementId, lineNo])
+  @@unique([orgId, salePaymentId])
+  @@index([orgId, state])
+}
+
+/// Maker-checker close: prepared when no line is unmatched, approved by a different person; an approved statement is frozen.
+model ReconciliationClose {
+  id           String    @id @default(cuid())
+  orgId        String
+  statementId  String    @unique
+  preparedBy   String
+  preparedAt   DateTime  @default(now())
+  approvedBy   String?
+  approvedAt   DateTime?
+  matchedCount Int
+  ignoredCount Int
+  /// Sum of matched credit lines; equals the sum of their matched payments (checked at prepare and approve).
+  matchedTotal Decimal   @db.Decimal(14, 2)
+
+  statement BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+}

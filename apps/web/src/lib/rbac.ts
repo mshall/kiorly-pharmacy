@@ -11,7 +11,7 @@ export const PERMISSION_GROUPS: Array<{ id: string; perms: string[] }> = [
   { id: "customers", perms: ["customer.read", "customer.write", "customer.merge", "loyalty.manage"] },
   { id: "clinical", perms: ["prescriber.manage", "rx.refill", "rx.transfer", "safety.kb.manage", "controlled.manage"] },
   { id: "pos", perms: ["promo.manage", "pos.discount_override", "pos.cash_drawer"] },
-  { id: "finance", perms: ["expense.read", "expense.write", "finance.read"] },
+  { id: "finance", perms: ["expense.read", "expense.write", "finance.read", "finance.reconcile", "finance.reconcile.approve"] },
   { id: "admin", perms: ["reports.read", "audit.read", "settings.read", "settings.write", "staff.manage", "roles.manage", "data.import", "data.export", "notifications.read"] },
 ];
 const ALL = PERMISSION_GROUPS.flatMap((g) => g.perms);
@@ -22,5 +22,5 @@ export const ROLE_PERMS: Record<Role, string[]> = {
   CASHIER: ["catalogue.read", "inventory.read", "pos.sell", "pos.shift", "customer.credit", "rx.read", "dispense.create", "dispense.complete"],
   BRANCH_MANAGER: without("staff.manage", "settings.write", "dispense.signoff", "catalogue.reset"),
   ASSISTANT: ["catalogue.read", "inventory.read", "inventory.receive", "inventory.count", "pos.sell", "pos.shift", "customer.credit", "customer.read", "customer.write", "rx.read", "rx.intake", "dispense.create", "dispense.complete", "notifications.read"],
-  CHAIN_OPS: ["catalogue.read", "catalogue.write", "price.write", "inventory.read", "inventory.transfer", "supplier.read", "supplier.write", "po.write", "reports.read", "forecast.read", "settings.read", "orders.read", "audit.read"],
+  CHAIN_OPS: ["catalogue.read", "catalogue.write", "price.write", "inventory.read", "inventory.transfer", "supplier.read", "supplier.write", "po.write", "reports.read", "forecast.read", "settings.read", "orders.read", "audit.read", "finance.reconcile"],
 };
