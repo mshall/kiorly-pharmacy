@@ -10,6 +10,7 @@ import { StorageAdapter } from "../../platform/adapters/storage.adapter";
 import { MarketplaceService } from "./marketplace.service";
 import { KIOREX_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, kiorexHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorex-connect.core";
 import { computePharmacySteps } from "./kiorex-connect.logic";
+import { pharmacyProviderPolicy } from "./provider-policy-advice";
 
 interface Doc { status: ConnectStatus; terms?: { at: string; userId: string; version: string }; payoutLabel?: string; licenceDocument?: { at: string; bytes: number }; request?: { id: string; submittedAt: string; clientKey: string }; intakeKeyEnc?: string; kiorex?: { status: string; at: string }; contactEmail?: string }
 
@@ -52,7 +53,13 @@ export class KiorexConnectService {
       branchesMissingLicenceNo: branches.filter((b) => !b.licenceNo?.trim()).length, licenceDocument: !!d?.licenceDocument, payoutLabel: !!d?.payoutLabel, termsAccepted: !!d?.terms,
       liveOnKiorex: status === "APPROVED",
     });
-    return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorex: d?.kiorex ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: KIOREX_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE") };
+    const providerPolicy = pharmacyProviderPolicy({
+      marketCode: (t as { marketCode?: string }).marketCode ?? "EG",
+      connectStatus: status,
+      agreementsSigned: !!d?.terms,
+      licenceDocument: !!d?.licenceDocument,
+    });
+    return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorex: d?.kiorex ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: KIOREX_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE"), providerPolicy };
   }
 
   /** Branch opt-in lives here too: the regular Kiorex-orders settings routes are 403 STANDALONE_MODE for a pharmacy that has not connected yet. */

@@ -2332,6 +2332,13 @@
   "kiorexConnect": {
     "title": "Connect to Kiorex",
     "subtitle": "Kiorly Pharmacy works fully on its own. When you are ready, finish these steps and ask Kiorex to register your pharmacy so patients can order from you.",
+    "policy": {
+      "title": "Credential requirements",
+      "hint": "Shared Egypt policy pack for pharmacies. Automated checks never approve an EDA licence.",
+      "risk": "Risk {{tier}}",
+      "credentials": "Credentials",
+      "govHuman": "EDA / government registry APIs stay off until founder confirmation — Kiorex ops verifies licences by hand."
+    },
     "progress": "Progress",
     "legacy": "Your pharmacy is already connected to Kiorex.",
     "fix": "Fix it",
