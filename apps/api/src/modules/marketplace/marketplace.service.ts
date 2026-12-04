@@ -12,7 +12,8 @@ import { InboxService } from "../../outbox/inbox.service";
 import { DispenseHooks } from "../../common/dispense-hooks";
 import { DispensingService } from "../dispensing/dispensing.service";
 import { InventoryService } from "../inventory/inventory.service";
-import { KERNEL, type SettlementPort } from "../../kernel-adapter/ports";
+import { toMinor as kernelToMinor } from "@kiorly/commerce-kernel";
+import { KERNEL, type MarketPackPort, type SettlementPort } from "../../kernel-adapter/ports";
 import { isKiorexExposable } from "../catalogue/kiorex-projection";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, skuCoveredBySignedLines, type ErxPrescriberIn, type SignedRxLine } from "../prescriptions/erx-intake.core";
@@ -56,6 +57,7 @@ export class MarketplaceService implements OnModuleInit {
     @Inject(DispensingService) private readonly dispensing: DispensingService,
     @Inject(InventoryService) private readonly inv: InventoryService,
     @Inject(KERNEL.settlement) private readonly settlement: SettlementPort,
+    @Inject(KERNEL.marketPacks) private readonly packs: MarketPackPort,
     @Inject(NotificationsService) private readonly notify: NotificationsService,
     @Inject(PriceService) private readonly prices: PriceService,
     @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
@@ -80,7 +82,8 @@ export class MarketplaceService implements OnModuleInit {
         data: { orderId: order.externalOrderId, pharmacyId, branchId: c.branchId, dispensedAt: c.dispensedAt.toISOString(), pharmacistSignoff: { userId: c.pharmacistId, signedAt: c.signedOffAt.toISOString() }, partial: order.lines.some((l) => l.qtyAccepted < l.qtyRequested), lines: order.lines.map((l) => ({ sku: l.drugId, quantityRequested: l.qtyRequested, quantityDispensed: Math.min(l.qtyAccepted, l.qtyRequested) })) }, // NOT order.status: markReady already moved PARTIALLY_ACCEPTED -> READY
       }, tx);
       // money path: idempotent settlement entry per fulfilled order (kernel seam)
-      await this.settlement.recordFulfilledOrder({ orgId: c.orgId, orderRef: order.externalOrderId, orderValue: c.saleTotal });
+      const { currency } = this.packs.get((await tx.tenant.findUniqueOrThrow({ where: { id: c.orgId }, select: { marketCode: true } })).marketCode);
+      await this.settlement.recordFulfilledOrder({ orgId: c.orgId, orderRef: order.externalOrderId, orderValueMinor: kernelToMinor(c.saleTotal, currency), currency });
     });
   }
 

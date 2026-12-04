@@ -4,7 +4,7 @@ import { signWebhook } from "@kiorex/contracts";
 import type { ClientFetch } from "@kiorex/pay-contract/client";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { PspAdapter } from "../src/platform/adapters/psp.adapter";
-import { KiorlyPayBillingCharge } from "../src/subscription/billing.port";
+import { RenewalCharge } from "../src/subscription/renewal-charge";
 import { SubscriptionService } from "../src/subscription/subscription.service";
 
 /**
@@ -64,8 +64,8 @@ describe("Kiorly Pay WS5: Pharmacy payments through the product API (flag pharma
     await t.prisma.$executeRawUnsafe(`TRUNCATE TABLE "PlanPrice"`); await t.prisma.planPrice.create({ data: { edition: "PRO", marketCode: "EG", interval: "MONTHLY", currency: "EGP", amount: "100.00" } });
   });
   after(async () => { t.flags.setSnapshot(null); await t.prisma.$executeRawUnsafe(`TRUNCATE TABLE "PlanPrice"`); await t.close(); });
-  beforeEach(() => { for (const k of Object.keys(ENV)) { saved[k] = process.env[k]; process.env[k] = ENV[k]; } api = fakeApi(); PspAdapter.fetchImpl = api.f; KiorlyPayBillingCharge.fetchImpl = api.f; flagOn(); });
-  afterEach(() => { for (const k of Object.keys(ENV)) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } PspAdapter.fetchImpl = undefined; KiorlyPayBillingCharge.fetchImpl = undefined; t.flags.setSnapshot(null); });
+  beforeEach(() => { for (const k of Object.keys(ENV)) { saved[k] = process.env[k]; process.env[k] = ENV[k]; } api = fakeApi(); PspAdapter.fetchImpl = api.f; RenewalCharge.fetchImpl = api.f; flagOn(); });
+  afterEach(() => { for (const k of Object.keys(ENV)) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } PspAdapter.fetchImpl = undefined; RenewalCharge.fetchImpl = undefined; t.flags.setSnapshot(null); });
 
   const cashier = () => auth(f.users.cashier.token); const owner = () => auth(f.users.owner.token);
   async function otcItem(price = "40.00") { const d = await seedDrug(t, f, { price, brandName: `KP-OTC-${RUN}-${++seq}`, activeIngredient: `kp-otc-${RUN}-${seq}` }); await receive(t, f, { drugId: d.id, quantity: 50 }); return d; }

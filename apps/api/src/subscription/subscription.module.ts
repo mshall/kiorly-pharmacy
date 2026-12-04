@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { KIORLY_PAY_FLAG } from "../providers/kiorly-pay";
-import { BILLING_CHARGE, EnvSelectedBillingCharge } from "./billing.port";
+import { BILLING_CHARGE, renewalCharge } from "./renewal-charge";
 import { SubscriptionController } from "./subscription.controller";
 import { SubscriptionService } from "./subscription.service";
 
@@ -11,7 +11,7 @@ import { SubscriptionService } from "./subscription.service";
   providers: [
     { // Kiorly Pay WS5: BILLING_MODE=real charges renewals through Kiorly Pay only while pharmacy.kiorly_pay is on for the organisation
       provide: BILLING_CHARGE, inject: [FeatureFlagsService, PrismaService],
-      useFactory: (flags: FeatureFlagsService, prisma: PrismaService) => new EnvSelectedBillingCharge(
+      useFactory: (flags: FeatureFlagsService, prisma: PrismaService) => renewalCharge(
         async (orgId) => { const t = await prisma.tenant.findUnique({ where: { id: orgId }, select: { marketCode: true } }); return !!t && flags.evaluate(KIORLY_PAY_FLAG, { orgId, market: t.marketCode }).enabled; },
       ),
     },

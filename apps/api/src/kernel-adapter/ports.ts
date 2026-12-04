@@ -1,50 +1,17 @@
 /**
- * Seam for @kiorly/commerce-kernel (PH-F09). The kernel package is not published yet (ADR-027), so the product depends ONLY on
- * these interfaces; `local/*` implements them against this product's own tables. When the kernel ships, add `kernel/*`
- * implementations and flip the providers in kernel-adapter.module.ts — no module outside src/kernel-adapter changes.
- * Prices/fees below are DEFAULTS marked NEEDS_HUMAN (KX-12 pricing is a test point, not a decision).
+ * Seam for @kiorly/commerce-kernel (E33 with E06 entitlements; PH-F09, ADR-027). Plans, entitlements, the credit wallet and order settlement are the
+ * kernel's ports (0.1.0); `kernel/*` implements them over this product's tables. Market packs stay here: they are product-specific.
+ * Prices and the order fee rate are DEFAULTS marked NEEDS_HUMAN (KX-12 pricing is a test point, not a decision).
  */
-import type { Edition } from "../generated/prisma/client";
+import type { CreditWalletPort as KernelCreditWalletPort, EntitlementsPort as KernelEntitlementsPort, PlanCatalog, PlanDefinition as KernelPlanDefinition, SettlementPort as KernelSettlementPort } from "@kiorly/commerce-kernel";
 
 export type Capability = "purchasing" | "forecasting" | "transfers" | "central_price_book" | "insurer_claims" | "kiorex_orders";
-
-export interface PlanDefinition {
-  edition: Edition;
-  /** null = unlimited */
-  maxUsers: number | null;
-  maxBranches: number | null;
-  capabilities: readonly Capability[];
-  /** Add-ons that can unlock a capability on this plan (e.g. insurer_claims on Pro). */
-  addOns: readonly Capability[];
-}
-
-export interface PlansPort {
-  getPlan(edition: Edition): PlanDefinition;
-  listPlans(): PlanDefinition[];
-}
-
-export interface EntitlementsPort {
-  isEntitled(orgId: string, capability: Capability, opts?: { readOnlyRequest?: boolean }): Promise<boolean>;
-  /** Throws nothing; returns the first violated limit or null. */
-  checkLimit(orgId: string, kind: "users" | "branches", countAfter: number): Promise<{ limit: number } | null>;
-}
-
-export interface SubscriptionSummary { orgId: string; edition: Edition; status: string; marketCode: string }
-export interface SubscriptionsPort {
-  current(orgId: string): Promise<SubscriptionSummary>;
-}
-
-export interface CreditWalletPort {
-  /** Idempotent on (orgId, idempotencyKey). Positive amount = credit. */
-  credit(input: { orgId: string; amount: string; kind: string; idempotencyKey: string; refType?: string; refId?: string }): Promise<{ created: boolean }>;
-  balance(orgId: string): Promise<string>;
-}
-
-export interface SettlementPort {
-  /** One settlement entry per fulfilled Kiorex order (idempotent on orderRef). Fee = orderValue * rate (NEEDS_HUMAN default 4%). */
-  recordFulfilledOrder(input: { orgId: string; orderRef: string; orderValue: string }): Promise<{ created: boolean; feeAmount: string; feeRate: string }>;
-  totals(orgId: string): Promise<{ orders: number; fees: string; value: string }>;
-}
+export type PlanDefinition = KernelPlanDefinition<Capability>;
+/** The Pharmacy's edition matrix as a kernel catalogue (ranks LITE 0 to ENTERPRISE 3). */
+export type PlansPort = PlanCatalog<Capability>;
+export type EntitlementsPort = KernelEntitlementsPort<Capability>;
+export type CreditWalletPort = KernelCreditWalletPort;
+export type SettlementPort = KernelSettlementPort;
 
 export interface MarketPack {
   market: string;
@@ -64,7 +31,6 @@ export interface MarketPackPort {
 export const KERNEL = {
   plans: Symbol("KERNEL_PLANS"),
   entitlements: Symbol("KERNEL_ENTITLEMENTS"),
-  subscriptions: Symbol("KERNEL_SUBSCRIPTIONS"),
   wallet: Symbol("KERNEL_WALLET"),
   settlement: Symbol("KERNEL_SETTLEMENT"),
   marketPacks: Symbol("KERNEL_MARKET_PACKS"),
