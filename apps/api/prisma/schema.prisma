@@ -3096,3 +3096,28 @@ model ReportSchedule {
   @@index([active, nextRunAt])
   @@index([orgId])
 }
+
+/// S12: a staff licence or certificate (engines credentialExpiry). Only VERIFIED and in-date credentials grant a right; verification is by another person.
+model StaffCredential {
+  id          String    @id @default(cuid())
+  orgId       String
+  staffId     String
+  /// PROFESSIONAL_LICENCE | SYNDICATE_REGISTRATION | SPECIALTY_CERTIFICATE | RADIATION_SAFETY | CPR_BLS | OTHER
+  kind        String
+  issuer      String
+  number      String
+  /// UNVERIFIED | VERIFIED | EXPIRED | SUSPENDED | REVOKED
+  status      String    @default("UNVERIFIED")
+  issuedOn    DateTime? @db.Date
+  expiresOn   DateTime? @db.Date
+  verifiedBy  String?
+  verifiedAt  DateTime?
+  scope       String?
+  note        String?
+  createdBy   String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([orgId, staffId])
+  @@index([orgId, expiresOn])
+}

@@ -79,7 +79,8 @@
     "delivery": "Delivery",
     "insurance": "Insurance",
     "forms": "Forms",
-    "analytics": "Analytics"
+    "analytics": "Analytics",
+    "credentials": "Licences"
   },
   "auth": {
     "email": "Email",
@@ -301,7 +302,11 @@
       "FORM_EXISTS": "A form with this code already exists.",
       "FORM_DRAFT_EXISTS": "This form already has a draft version.",
       "PERIOD_TOO_LONG": "Choose a period of at most one year.",
-      "RECIPIENT_NOT_STAFF": "Reports go only to active staff of this pharmacy."
+      "RECIPIENT_NOT_STAFF": "Reports go only to active staff of this pharmacy.",
+      "CREDENTIAL_NOT_VALID": "Your pharmacist licence is not recorded, verified and in date. Sign-off is refused.",
+      "CREDENTIAL_VERIFY_REFUSED": "This licence cannot be verified by you (the holder, or the document has expired).",
+      "CREDENTIAL_DATES_INVALID": "The expiry date is before the issue date.",
+      "CREDENTIAL_CHANGED": "The licence changed meanwhile. Reload."
     }
   },
   "dash": {
@@ -2258,7 +2263,9 @@
       "SHIFT_OPEN": "Shift open too long",
       "RECALL_ACTIVE": "Active recall",
       "CREDIT_LIMIT": "Over credit limit",
-      "SERIAL_SUSPECT": "Possible counterfeit"
+      "SERIAL_SUSPECT": "Possible counterfeit",
+      "CREDENTIAL_MISSING": "Sign-off without a verified licence",
+      "CREDENTIAL_EXPIRY": "Licence expiring"
     },
     "msg": {
       "LOW_STOCK": "items at or below their minimum",
@@ -2274,7 +2281,9 @@
       "SHIFT_OPEN": "a shift has been open for more than 16 hours",
       "RECALL_ACTIVE": "an active recall is blocking stock",
       "CREDIT_LIMIT": "customer is over their credit limit",
-      "SERIAL_SUSPECT": "A serial number was scanned twice. Set the pack aside and check it."
+      "SERIAL_SUSPECT": "A serial number was scanned twice. Set the pack aside and check it.",
+      "CREDENTIAL_MISSING": "A pharmacist signed off without a verified, in-date licence. Record and verify it.",
+      "CREDENTIAL_EXPIRY": "A staff licence or certificate is expiring or has expired."
     }
   },
   "lang": {
@@ -3255,6 +3264,46 @@
       "addSchedule": "Add",
       "next": "next {{at}}",
       "stop": "Stop"
+    },
+    "crd": {
+      "title": "Licences and certificates",
+      "subtitle": "Staff licences with expiry dates. Pharmacist sign-off needs a verified, in-date licence.",
+      "scan": "Check expiry dates",
+      "scanned": "Expiry check done.",
+      "mode": "Sign-off check",
+      "warn": "Warn",
+      "enforce": "Enforce",
+      "warnHint": "Sign-off is allowed without a verified licence, but it is recorded and the owner is alerted.",
+      "enforceHint": "Sign-off is refused without a verified, in-date licence.",
+      "noStaff": "No staff yet.",
+      "canSign": "Can sign off",
+      "cannotSign": "Cannot sign off",
+      "add": "Add licence",
+      "none": "Nothing recorded.",
+      "expires": "expires {{date}}",
+      "verify": "Verify",
+      "kindLabel": "Type",
+      "issuer": "Issued by",
+      "issuerHint": "For example: Egyptian Pharmacists Syndicate.",
+      "number": "Number",
+      "issuedOn": "Issue date",
+      "expiresOn": "Expiry date",
+      "datesBad": "The expiry date is before the issue date.",
+      "kind": {
+        "PROFESSIONAL_LICENCE": "Professional licence",
+        "SYNDICATE_REGISTRATION": "Syndicate registration",
+        "SPECIALTY_CERTIFICATE": "Specialty certificate",
+        "RADIATION_SAFETY": "Radiation safety",
+        "CPR_BLS": "CPR / BLS",
+        "OTHER": "Other"
+      },
+      "st": {
+        "UNVERIFIED": "Not verified",
+        "VERIFIED": "Verified",
+        "EXPIRED": "Expired",
+        "SUSPENDED": "Suspended",
+        "REVOKED": "Revoked"
+      }
     }
   }
 }

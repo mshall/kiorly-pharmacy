@@ -18,6 +18,7 @@ import { Delivery } from "@/pages/wc/Delivery";
 import { Insurance } from "@/pages/wc/Insurance";
 import { Forms } from "@/pages/wc/Forms";
 import { Analytics } from "@/pages/wc/Analytics";
+import { Credentials } from "@/pages/wc/Credentials";
 
 
 /**
@@ -135,6 +136,7 @@ export function App() {
                 <Route path="insurance" element={<Insurance />} />
                 <Route path="forms" element={<Forms />} />
                 <Route path="analytics" element={<Analytics />} />
+                <Route path="credentials" element={<Credentials />} />
                 <Route path="growth" element={<GrowthPage />} />
                 <Route path="kiorex-connect" element={<KiorexFrontDoor />} />
                 <Route path="kiorex-connect/steps" element={<KiorexConnect />} />

@@ -74,6 +74,7 @@ class SettingsDto {
   @IsOptional() @IsInt() @Min(0) @Max(30) refillReminderDays?: number;
   @IsOptional() @IsNumber() @Min(0) @Max(100) costVarianceTolerancePct?: number;
   @IsOptional() @IsInt() @Min(0) @Max(365) customerCreditDays?: number;
+  @IsOptional() @IsIn(["WARN", "ENFORCE"]) credentialEnforcement?: "WARN" | "ENFORCE";
   @IsOptional() @IsNumberString() vatRate?: string;
   @IsOptional() @IsNumberString() shiftVarianceThreshold?: string;
   @IsOptional() @IsString() ownerPhone?: string;

@@ -2,6 +2,7 @@ import { nidHash, validateNationalIdOrThrow } from "../customers/patient-identit
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma, type PaymentMethod } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
+import { CredentialsService } from "../credentials/credentials.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money, sum } from "../../common/money";
 import type { AuthUser } from "../../auth/auth-user";
@@ -59,6 +60,7 @@ export class DispensingService {
     @Inject(KERNEL.marketPacks) private readonly packs: MarketPackPort,
     @Inject(DispenseHooks) private readonly hooks: DispenseHooks,
     @Inject(ClinicalKnowledge) private readonly kb: ClinicalKnowledge,
+    @Inject(CredentialsService) private readonly credentials: CredentialsService,
     @Inject(KiorexRxRecheck) private readonly recheck: KiorexRxRecheck,
   ) {}
 
@@ -260,6 +262,8 @@ export class DispensingService {
   // ----------------------------------------------------------------------------------------------- pharmacist sign-off (KPRX06)
   async signOff(user: AuthUser, id: string, counsellingNotes?: string) {
     if (!isPharmacist(user)) throw new DomainError("PHARMACIST_REQUIRED", "Only a licensed pharmacist can sign off a dispensing", 403);
+    // S12 safety control: a verified, in-date licence (ENFORCE refuses; WARN records it and raises an alert)
+    const right = await this.credentials.assertSignoffRight(user);
     const d = await this.get(user.orgId, id);
     if (d.prescriptionId) await this.assertRxNotWithdrawn(this.prisma, user.orgId, d.prescriptionId);
     if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "SIGN_OFF"); // P3-2: marketplace orders ask Kiorex again (withdrawn since validation?)
@@ -279,7 +283,7 @@ export class DispensingService {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       await tx.dispensing.update({ where: { id }, data: { status: "SIGNED_OFF", pharmacistId: user.userId, signedOffAt: now, counsellingNotes } });
-      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "dispense.signoff", entityType: "Dispensing", entityId: id, meta: { signedOffAt: now.toISOString() } } });
+      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "dispense.signoff", entityType: "Dispensing", entityId: id, meta: { signedOffAt: now.toISOString(), ...(right.allowed ? {} : { credentialWarning: right.reasons }) } } });
     });
     return this.get(user.orgId, id);
   }

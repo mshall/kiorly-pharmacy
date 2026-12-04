@@ -18,6 +18,8 @@ export interface TenantSettings {
   costVarianceTolerancePct?: number;
   /** Days before a customer credit charge is overdue (receivables aging), default 30. */
   customerCreditDays?: number;
+  /** S12 pharmacist sign-off licence check: WARN (default: audited + alert) or ENFORCE (refused without a verified, in-date licence). Safety control, not a flag. */
+  credentialEnforcement?: "WARN" | "ENFORCE";
   ownerPhone?: string; ownerEmail?: string; receiptFooter?: string; shiftVarianceThreshold?: string;
   [k: string]: unknown;
 }
