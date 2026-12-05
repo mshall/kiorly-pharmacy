@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { canRequest, deriveIntakeSigningKey, enrolmentIdOf, intakeHeaders, isEnrolmentCode, newIntakeNonce, deriveStatusToken, intakeUrl, kiorexHost, progressPct, validatePayoutLabel } from "./kiorex-connect.core";
-import { computePharmacySteps, type PharmacyConnectFacts } from "./kiorex-connect.logic";
+import { computePharmacySteps, pharmacyProviderAdvice, type PharmacyConnectFacts } from "./kiorex-connect.logic";
 
 const ready = (o: Partial<PharmacyConnectFacts> = {}): PharmacyConnectFacts => ({ status: "CONSENTED", subscriptionStatus: "ACTIVE", optedInBranches: 1, pricedItems: 12, branchesMissingHours: 0, branchesMissingLicenceNo: 0, licenceDocument: true, payoutLabel: true, termsAccepted: true, liveOnKiorex: false, ...o });
-const st = (f: PharmacyConnectFacts, k: string) => computePharmacySteps(f).find((s) => s.key === k)!.status;
+const st = (f: PharmacyConnectFacts, k: string, advice = null as ReturnType<typeof pharmacyProviderAdvice>) => computePharmacySteps(f, advice).find((s) => s.key === k)!.status;
 
 describe("pharmacy Connect to Kiorex (ADR-040)", () => {
   it("a complete standalone pharmacy can request registration", () => {
@@ -22,6 +22,21 @@ describe("pharmacy Connect to Kiorex (ADR-040)", () => {
     assert.equal(canRequest(computePharmacySteps(ready({ status: "REQUESTED" })), "REQUESTED"), false);
     const live = ready({ status: "APPROVED", liveOnKiorex: true });
     assert.equal(progressPct(computePharmacySteps(live)), 100);
+  });
+  it("OB-26: with adviceFor, product steps stay mandatory and Kiorex registry credentials are optional (never block canRequest)", () => {
+    const advice = pharmacyProviderAdvice({ connectStatus: "CONSENTED", agreementsSigned: true, licenceDocument: true, payoutLabel: true });
+    assert.ok(advice);
+    const steps = computePharmacySteps(ready(), advice);
+    assert.equal(canRequest(steps, "CONSENTED"), true);
+    const licence = steps.find((s) => s.key === "licence")!;
+    assert.equal(licence.status, "done");
+    assert.ok(Array.isArray(licence.detail?.policyKeys) && (licence.detail!.policyKeys as string[]).includes("pharmacy_licence"));
+    const policySteps = steps.filter((s) => s.key.startsWith("policy_"));
+    assert.ok(policySteps.length >= 1);
+    assert.ok(policySteps.every((s) => s.optional === true));
+    assert.ok(policySteps.some((s) => s.key === "policy_pharmacists_syndicate"));
+    const afterRequest = computePharmacySteps(ready({ status: "REQUESTED" }), advice);
+    assert.equal(afterRequest.find((s) => s.key === "policy_pharmacists_syndicate")!.status, "waiting_kiorex");
   });
   it("payout is a label only: account-number-like input is refused", () => {
     assert.deepEqual(validatePayoutLabel("Main settlement account"), { ok: true, value: "Main settlement account" });

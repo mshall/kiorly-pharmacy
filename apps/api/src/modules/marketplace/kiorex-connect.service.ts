@@ -46,18 +46,20 @@ export class KiorexConnectService {
     const settings = await this.prisma.branchMarketplaceSetting.findMany({ where: { orgId, optedIn: true } });
     const branches = await this.prisma.branch.findMany({ where: { orgId, id: { in: settings.map((x) => x.branchId) }, active: true } });
     let priced = 0; try { priced = (await this.market.catalogue(orgId, {})).items.length; } catch { priced = 0; }
-    const steps = computePharmacySteps({
-      status, subscriptionStatus: t.subscriptionStatus, optedInBranches: branches.length, pricedItems: priced,
-      branchesMissingHours: settings.filter((s) => !s.openingHours || Object.keys(s.openingHours as object).length === 0 || s.latitude == null || s.longitude == null).length,
-      branchesMissingLicenceNo: branches.filter((b) => !b.licenceNo?.trim()).length, licenceDocument: !!d?.licenceDocument, payoutLabel: !!d?.payoutLabel, termsAccepted: !!d?.terms,
-      liveOnKiorex: status === "APPROVED",
-    });
     const providerPolicy = pharmacyProviderAdvice({
       marketCode: (t as { marketCode?: string }).marketCode ?? "EG",
       connectStatus: status,
       agreementsSigned: !!d?.terms,
       licenceDocument: !!d?.licenceDocument,
+      payoutLabel: !!d?.payoutLabel,
     });
+    // OB-26: steps are driven by the shared policy pack (product-held keys mandatory; Kiorex registry credentials optional).
+    const steps = computePharmacySteps({
+      status, subscriptionStatus: t.subscriptionStatus, optedInBranches: branches.length, pricedItems: priced,
+      branchesMissingHours: settings.filter((s) => !s.openingHours || Object.keys(s.openingHours as object).length === 0 || s.latitude == null || s.longitude == null).length,
+      branchesMissingLicenceNo: branches.filter((b) => !b.licenceNo?.trim()).length, licenceDocument: !!d?.licenceDocument, payoutLabel: !!d?.payoutLabel, termsAccepted: !!d?.terms,
+      liveOnKiorex: status === "APPROVED",
+    }, providerPolicy);
     return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorex: d?.kiorex ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: KIOREX_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE"), providerPolicy };
   }
 
