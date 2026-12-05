@@ -1,5 +1,7 @@
-import { providerOnboarding, providerPolicyPacks, type ProviderPolicyAdvice } from "@kiorex/engines";
+import { providerOnboarding, providerPolicyPacks } from "@kiorex/engines";
 import type { ConnectStatus, ConnectStep, StepStatus } from "./kiorex-connect.core";
+
+type ProviderPolicyAdvice = providerOnboarding.ProviderPolicyAdvice;
 
 /** Kiorly Pharmacy: step checklist computed from real state (pure). */
 export interface PharmacyConnectFacts {
