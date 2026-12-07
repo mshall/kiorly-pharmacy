@@ -49,6 +49,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.analytics", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Branch comparison, scheduled report e-mails and spreadsheet export stop; the 32 reports stay" },
   { key: "pharmacy.credential_alerts", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No expiry alerts; the licence check on pharmacist sign-off is a safety control and is not affected" },
   { key: "pharmacy.data_requests", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new data-subject requests or exports; retention and legal holds still apply" },
+  /** ADR-110 Final Closure: evaluate-only marketplace acquisition scaffold; launch-locked OFF; never sends. TODO(contracts): add to shared catalogue. */
+  { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorex marketplace invitation eligibility evaluate after local customer create; registration never blocked" },
 ];
 
 export const FLAG_KEYS = FLAG_DEFINITIONS.map((f) => f.key);
