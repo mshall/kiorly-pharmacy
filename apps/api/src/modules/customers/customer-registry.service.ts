@@ -68,7 +68,8 @@ export class CustomerRegistryService {
           orgId: u.orgId,
           patientId: created.id,
           market: "EG",
-          phoneVerified: !!created.phone,
+          // Desk-entered phone is not ownership proof (Passport OTP / verified contact only).
+          phoneVerified: false,
         });
         return created;
       } catch (e) { if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e; }
