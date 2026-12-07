@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
@@ -8,6 +8,7 @@ import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { ConsentService } from "../../platform/adapters/consent.service";
 import { PatientIdentityService, nidHash, validateNationalIdOrThrow, phoneVariants } from "./patient-identity";
 import { adjustPoints, loyaltyConfig, pointsValue } from "../../common/loyalty";
+import { MarketplaceAcquisitionEvaluateService } from "./marketplace-acquisition-evaluate.service";
 
 export interface CustomerInput {
   displayName?: string; phone?: string | null; email?: string | null; gender?: string | null; dateOfBirth?: string | null; birthYear?: number | null; address?: string | null;
@@ -27,7 +28,13 @@ export const normPhone = (p?: string | null) => (p ? p.replace(/[^\d+]/g, "") : 
 /** Customer registry (works with no Kiorly / Kiorex at all). PatientRef is the single person record shared by Rx, dispensing, POS, loyalty and credit. */
 @Injectable()
 export class CustomerRegistryService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(TenantModeService) private readonly modes: TenantModeService, @Inject(ConsentService) private readonly consents: ConsentService, @Inject(PatientIdentityService) private readonly identity: PatientIdentityService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(TenantModeService) private readonly modes: TenantModeService,
+    @Inject(ConsentService) private readonly consents: ConsentService,
+    @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
+    @Optional() private readonly marketplaceAcquisition?: MarketplaceAcquisitionEvaluateService,
+  ) {}
 
   private audit(tx: Prisma.TransactionClient | PrismaService, u: AuthUser, action: string, id: string, meta?: Prisma.InputJsonValue) {
     return tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType: "Customer", entityId: id, meta } });
@@ -50,12 +57,20 @@ export class CustomerRegistryService {
     const sharedPhoneWith = byPhone.map((c) => c.id);
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
-        return await this.prisma.$transaction(async (tx) => {
+        const created = await this.prisma.$transaction(async (tx) => {
           const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId, ...(opts.passportRef ? { kiorexPassportRef: opts.passportRef } : {}) }) as Prisma.PatientRefUncheckedCreateInput });
           await this.audit(tx, u, "customer.create", p.id, { customerNo: p.customerNo });
           await this.identity.auditSharedPhone(tx, u.orgId, u.userId, p.id, sharedPhoneWith, "counter");
           return this.view(p);
         });
+        // ADR-110: evaluate-only marketplace acquisition after local create (flag OFF → no-op; never sends).
+        this.marketplaceAcquisition?.afterLocalRegistration({
+          orgId: u.orgId,
+          patientId: created.id,
+          market: "EG",
+          phoneVerified: !!created.phone,
+        });
+        return created;
       } catch (e) { if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002")) throw e; }
     }
     throw new DomainError("CUSTOMER_NO_CONFLICT", "Could not allocate a customer number, retry", 409);
