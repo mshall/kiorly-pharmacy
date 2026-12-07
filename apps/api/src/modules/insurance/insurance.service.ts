@@ -201,8 +201,10 @@ export class InsuranceService {
   private async applyAdjudication(u: AuthUser, c: Awaited<ReturnType<InsuranceService["claim"]>>, payer: { mode: string; currency: string }, approvedMinor: number[], rejectionCode?: string, note?: string) {
     const items = (c.items ?? []) as Item[];
     const s = ins(() => adjudicationState(items, approvedMinor));
-    if (!insuranceCore.canMoveClaim(c.status as insuranceCore.ClaimStatus, s.status)) throw conflict("BAD_TRANSITION", `${c.status} -> ${s.status} is not allowed`);
+    // Prefer the specific rejection-code error over a generic transition refusal when the payer
+    // answer is a full denial without a code (test + desk both expect REJECTION_CODE_REQUIRED).
     if (s.status === "REJECTED" && !rejectionCode) throw new DomainError("REJECTION_CODE_REQUIRED", "Record the payer's rejection code", 422);
+    if (!insuranceCore.canMoveClaim(c.status as insuranceCore.ClaimStatus, s.status)) throw conflict("BAD_TRANSITION", `${c.status} -> ${s.status} is not allowed`);
     const at = new Date().toISOString();
     const n = await this.prisma.insurerClaim.updateMany({ where: { id: c.id, status: c.status }, data: { status: s.status, approvedAmount: money(fromMinor(s.total)), items: items.map((i, k) => ({ ...i, approvedMinor: s.approvedMinor[k] })), rejectionCode: s.status === "REJECTED" ? rejectionCode : null, rejectionReason: s.status === "REJECTED" ? note ?? rejectionCode : null, responseNote: note, dueAt: s.status === "REJECTED" ? null : new Date(Date.now() + 30 * 86_400_000), resolvedAt: s.status === "REJECTED" ? new Date() : null, history: [...(c.history as unknown[]), { status: s.status, at, byRef: u.userId }] as never } });
     if (!n.count) throw conflict("CLAIM_CHANGED", "The claim changed meanwhile; reload");
