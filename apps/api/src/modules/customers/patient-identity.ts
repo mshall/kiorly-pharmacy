@@ -2,7 +2,9 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import { createHmac } from "node:crypto";
 import {
   DEFAULT_ONBOARDING_POLICIES, assessCompleteness, decodeEgyptianNationalId, getCountryAdapter, hasArabicLetters, hasSufficientInfo, maskName, maskPhone,
-  matchRecords, normalizeArabicName, normalizePhone, tokenizeName, transliterationKeys, rankCandidates, type MatchOutcome, type MatchReason, type PatientRecord, type RequirementField,
+  matchRecords, normalizeArabicName, normalizePhone, tokenizeName, transliterationKeys, rankCandidates,
+  isAnonymousRetailEligible, resolveRegistrationPolicy, deriveEligibleRegistrationModes,
+  type MatchOutcome, type MatchReason, type PatientRecord, type RequirementField,
 } from "@kiorex/patient-identity";
 import type { Prisma, PatientRef } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -117,6 +119,12 @@ export interface IdentityMatchResponse {
   outcome: MatchOutcome;
   candidates: Array<{ id: string; customerNo: string | null; outcome: MatchOutcome; score: number; reasons: MatchReason[]; birthYear: number | null; masked: { name: string | null; phone: string | null; nationalId: string | null } }>;
   completeness: { level: string; blocking: boolean; provisional: boolean; missingRequired: RequirementField[] };
+  registration?: {
+    workflow: string;
+    anonymousRetailEligible: boolean;
+    allowedModes: string[];
+    policyVersion: string;
+  };
 }
 
 @Injectable()
@@ -212,7 +220,38 @@ export class PatientIdentityService {
       };
     });
     const outcome = !sufficient ? "INSUFFICIENT_INFO" : candidates[0]?.outcome ?? "NO_MATCH";
-    const completeness = assessCompleteness(rec, DEFAULT_ONBOARDING_POLICIES.pharmacy, q.workflow);
-    return { outcome, candidates, completeness: { level: completeness.level, blocking: completeness.blocking, provisional: completeness.provisional, missingRequired: completeness.missingRequired } };
+    const workflow = q.workflow ?? "prescription_dispense";
+    const completeness = assessCompleteness(rec, DEFAULT_ONBOARDING_POLICIES.pharmacy, workflow);
+    // Server-derived registration modes — Mode G only when pharmacy OTC workflow.
+    const policy = resolveRegistrationPolicy({
+      vertical: "pharmacy",
+      workflow,
+      slices: [
+        {
+          version: "pharm-1",
+          effectiveFrom: "2026-01-01",
+          layer: "VERTICAL",
+          allowedModes: ["A_QUICK_LOCAL", "B_STANDARD", "C_HIGH_ASSURANCE", "D_TEMPORARY_UNKNOWN", "G_ANONYMOUS_RETAIL"],
+          requiredFields: workflow === "prescription_dispense" ? ["legalName"] : [],
+        },
+      ],
+    });
+    const modes = deriveEligibleRegistrationModes({ vertical: "pharmacy", workflow, policy });
+    return {
+      outcome,
+      candidates,
+      completeness: {
+        level: completeness.level,
+        blocking: completeness.blocking,
+        provisional: completeness.provisional,
+        missingRequired: completeness.missingRequired,
+      },
+      registration: {
+        workflow,
+        anonymousRetailEligible: isAnonymousRetailEligible("pharmacy", workflow),
+        allowedModes: modes.eligible,
+        policyVersion: policy.version,
+      },
+    };
   }
 }
