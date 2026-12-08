@@ -27,3 +27,6 @@ dist-seed
 apps/api/src/generated/
 # stray build output (was committed by mistake in 98dc79c)
 apps/api/dist-reg
+
+# Local scratch
+reports/
