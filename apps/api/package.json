@@ -35,7 +35,7 @@
     "@kiorex/contracts": "file:../../vendor/kiorex-contracts-1.76.0.tgz",
     "@kiorex/engines": "file:../../vendor/kiorex-engines-0.18.0.tgz",
     "@kiorex/erx-core": "file:../../vendor/kiorex-erx-core-0.4.0.tgz",
-    "@kiorex/patient-identity": "file:../../vendor/kiorex-patient-identity-0.1.1.tgz",
+    "@kiorex/patient-identity": "file:../../vendor/kiorex-patient-identity-0.2.0.tgz",
     "@kiorex/pay-contract": "file:../../vendor/kiorex-pay-contract-1.2.0.tgz",
     "@kiorly/commerce-kernel": "file:../../vendor/kiorly-commerce-kernel-0.1.2.tgz",
     "@kiorly/pharmacy-shared": "*",
