@@ -28,6 +28,11 @@ describe("P02/S25 delivery core", () => {
     assert.deepEqual(r.unplanned, [{ id: "noloc", reason: "NO_LOCATION" }]);
     assert.ok((r.plannedMinutes ?? 0) > 0);
   });
+  it("a run built just before midnight is still sequenced nearest-first when no stop has a window", async () => {
+    const r = await sequenceRun(branch, [near("far", 0.06), near("near", 0.01)], 1435);
+    assert.deepEqual([r.basis, r.order, r.unplanned], ["ESTIMATED", ["near", "far"], []]);
+    assert.ok((r.plannedMinutes ?? 0) > 0);
+  });
   it("a window the driver cannot reach is reported, never silently dropped", async () => {
     const r = await sequenceRun(branch, [near("a", 0.01), near("late", 0.02, { windowFrom: 400, windowTo: 420 })], 600);
     assert.deepEqual(r.order, ["a", "late"]);

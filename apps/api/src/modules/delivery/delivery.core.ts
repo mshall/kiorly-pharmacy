@@ -29,8 +29,11 @@ export async function sequenceRun(branch: { lat: number | null; lng: number | nu
   if (branch.lat == null || branch.lng == null) return { order: orders.map((o) => o.id), basis: "MANUAL" as const, plannedMinutes: null, unplanned: orders.map((o) => ({ id: o.id, reason: "NO_BRANCH_LOCATION" })) };
   const at = { lat: branch.lat, lng: branch.lng };
   const located = orders.filter((o) => o.lat != null && o.lng != null);
+  // The planner's day ends at 24:00. With no time windows the clock does not change the order, so a run built late at night is planned from the
+  // start of the day instead of dropping stops that would finish after midnight. Windowed runs keep the real start time.
+  const from = located.some((o) => o.windowFrom != null && o.windowTo != null) ? Math.min(startMinute, 1439) : 0;
   const plan = await routePlanner.planRoutes(
-    [{ workerRef: "driver", start: at, end: at, shift: { from: Math.min(startMinute, 1439), to: 1440 } }],
+    [{ workerRef: "driver", start: at, end: at, shift: { from, to: 1440 } }],
     located.map((o) => ({ stopRef: o.id, at: { lat: o.lat!, lng: o.lng! }, serviceMinutes, ...(o.windowFrom != null && o.windowTo != null ? { window: { from: o.windowFrom, to: o.windowTo } } : {}), priority: o.priority })),
     routePlanner.estimatedMatrix(),
   );
@@ -38,5 +41,5 @@ export async function sequenceRun(branch: { lat: number | null; lng: number | nu
   const planned = route?.visits.map((v) => v.stopRef) ?? [];
   const rest = orders.map((o) => o.id).filter((id) => !planned.includes(id));
   const unplanned = [...plan.unassigned.map((u) => ({ id: u.stopRef, reason: u.reason as string })), ...orders.filter((o) => o.lat == null || o.lng == null).map((o) => ({ id: o.id, reason: "NO_LOCATION" }))];
-  return { order: [...planned, ...rest], basis: planned.length ? plan.basis : ("MANUAL" as const), plannedMinutes: route ? route.endsAt - Math.min(startMinute, 1439) : null, unplanned, visits: route?.visits ?? [] };
+  return { order: [...planned, ...rest], basis: planned.length ? plan.basis : ("MANUAL" as const), plannedMinutes: route ? route.endsAt - from : null, unplanned, visits: route?.visits ?? [] };
 }
