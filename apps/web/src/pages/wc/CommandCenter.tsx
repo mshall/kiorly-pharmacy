@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
+import { Card as KitCard, CardLabel } from "@/brand/cards/Cards";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction } from "@/lib/hooks";
@@ -43,10 +44,12 @@ function Statement({ from, to }: { from: string; to: string }) {
     <h2 className="font-semibold">{t("cc.statement")}</h2>
     <ListState q={q} isEmpty={false} empty={null} />
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {q.data?.sections.howIsBusiness.map((m) => <li key={m.id} className="min-w-0 rounded-xl border border-border/80 bg-card p-4 shadow-kx-1">
-        <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-medium text-muted-foreground">{m.label}</h3>{m.status === "OK" && <Badge tone={m.nature === "ACTUAL" ? "good" : "warn"}>{t(`cc.kind.${m.nature === "ACTUAL" ? "ACTUAL" : "ESTIMATE"}`)}</Badge>}</div>
-        <p className="kx-num mt-1 text-2xl font-semibold">{m.valueMinor === null ? <span className="text-base text-muted-foreground">{t(`cc.status.${m.status}`)}</span> : major(m.valueMinor, m.currency)}</p>
-        <Button size="sm" variant="ghost" className="mt-2" onClick={() => setOpen(m)} aria-label={`${t("cc.details")}: ${m.label}`}>{t("cc.details")}</Button>
+      {q.data?.sections.howIsBusiness.map((m, i) => <li key={m.id} className="flex min-w-0 flex-col">
+        <KitCard index={i} className="flex-1">
+          <CardLabel tag={m.status === "OK" && <Badge tone={m.nature === "ACTUAL" ? "good" : "warn"}>{t(`cc.kind.${m.nature === "ACTUAL" ? "ACTUAL" : "ESTIMATE"}`)}</Badge>}>{m.label}</CardLabel>
+          <p className="kx-num text-2xl font-semibold">{m.valueMinor === null ? <span className="text-base text-muted-foreground">{t(`cc.status.${m.status}`)}</span> : major(m.valueMinor, m.currency)}</p>
+          <Button size="sm" variant="ghost" className="mt-auto self-start" onClick={() => setOpen(m)} aria-label={`${t("cc.details")}: ${m.label}`}>{t("cc.details")}</Button>
+        </KitCard>
       </li>)}
     </ul>
     {open && <Modal open wide onClose={() => setOpen(null)} title={open.label}>
@@ -73,11 +76,13 @@ function Overview({ from, to }: { from: string; to: string }) {
     <h2 className="font-semibold">{t("cc.operations")}</h2>
     <ListState q={q} isEmpty={!q.data?.metrics.length} empty={<Card><Empty>{t("cc.noData")}</Empty></Card>} />
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {q.data?.metrics.map((m) => <li key={m.id} className="min-w-0 rounded-xl border border-border/80 bg-card p-4 shadow-kx-1">
-        <div className="flex items-start justify-between gap-2"><h2 className="text-sm font-medium text-muted-foreground">{m.label[lang]}</h2><Badge tone={m.kind === "ACTUAL" ? "good" : "warn"}>{t(`cc.kind.${m.kind}`)}</Badge></div>
-        <p className="kx-num mt-1 text-2xl font-semibold">{show(m, t)}</p>
-        <p className="mt-1 text-xs text-muted-foreground">{m.period ? `${fmtDate(m.period.from)} – ${fmtDate(m.period.to)}` : t("cc.asOfNow")} · {t(`cc.scope.${m.scope}`)}</p>
-        <Button size="sm" variant="ghost" className="mt-2" onClick={() => setOpen(m.id)} aria-label={`${t("cc.details")}: ${m.label[lang]}`}>{t("cc.details")}</Button>
+      {q.data?.metrics.map((m, i) => <li key={m.id} className="flex min-w-0 flex-col">
+        <KitCard index={i} className="flex-1">
+          <CardLabel tag={<Badge tone={m.kind === "ACTUAL" ? "good" : "warn"}>{t(`cc.kind.${m.kind}`)}</Badge>}>{m.label[lang]}</CardLabel>
+          <p className="kx-num text-2xl font-semibold">{show(m, t)}</p>
+          <p className="text-xs text-muted-foreground">{m.period ? `${fmtDate(m.period.from)} – ${fmtDate(m.period.to)}` : t("cc.asOfNow")} · {t(`cc.scope.${m.scope}`)}</p>
+          <Button size="sm" variant="ghost" className="mt-auto self-start" onClick={() => setOpen(m.id)} aria-label={`${t("cc.details")}: ${m.label[lang]}`}>{t("cc.details")}</Button>
+        </KitCard>
       </li>)}
     </ul>
     {open && <Detail id={open} from={from} to={to} onClose={() => setOpen(null)} />}
@@ -156,7 +161,7 @@ function Actions() {
       {data?.items.map((a) => {
         const next = NEXT[a.status];
         const mayNext = !!next && data.permissions.includes(next[1]) && (a.status !== "ASSIGNED" || a.assigneeId === data.userId) && (a.status !== "EXECUTING" || a.executorId === data.userId) && (a.status !== "RECOMMENDED" || a.recommenderId !== data.userId) && (a.status !== "MEASURED" || a.executorId !== data.userId);
-        return <li key={a.id} className="rounded-xl border border-border/80 bg-card p-4 shadow-kx-1">
+        return <li key={a.id}><KitCard size="dense" critical>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <h2 className="font-semibold">{a.title[lang]}</h2>
@@ -175,7 +180,7 @@ function Actions() {
             {mayNext && <Button size="sm" onClick={() => act(a, next[0])} disabled={send.isPending}>{t(`cc.cmd.${next[0]}`)}</Button>}
             {data.permissions.includes("fi.action.approve") && ["DETECTED", "INVESTIGATING", "ANALYZED", "RECOMMENDED", "APPROVED", "ASSIGNED"].includes(a.status) && <Button size="sm" variant="ghost" onClick={() => act(a, "dismiss")}>{t("cc.cmd.dismiss")}</Button>}
           </div>}
-        </li>;
+        </KitCard></li>;
       })}
     </ul>
     <Modal open={!!form} onClose={close} title={form ? t(`cc.cmd.${form.type}`) : ""}>
