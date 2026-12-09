@@ -11,7 +11,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../../outbox/outbox.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import type { AuthUser } from "../../auth/auth-user";
-import { badRequest } from "../../common/errors";
+import { badRequest, DomainError } from "../../common/errors";
 
 /**
  * Patient identity (ADR: @kiorex/patient-identity 0.1.0). PatientRef is the per-tenant registry; this file is the only place that decides
@@ -226,6 +226,7 @@ export class PatientIdentityService {
     const policy = resolveRegistrationPolicy({
       vertical: "pharmacy",
       workflow,
+      asOf: new Date().toISOString(), // server clock, never client supplied
       slices: [
         {
           version: "pharm-1",
@@ -254,4 +255,19 @@ export class PatientIdentityService {
       },
     };
   }
+}
+
+/**
+ * Server-side registration policy for dispensing (V4.1 B3/B4). A dispensing is a clinical workflow: it is never
+ * anonymous (Mode G / retail_otc), the workflow must be a known patient-requiring one, and the patient record must
+ * satisfy the shared policy. This does not rely on the identity-match response.
+ */
+export function assertDispensingPatient(patient: { displayName?: string | null; phone?: string | null; gender?: string | null; dateOfBirth?: Date | null; birthYear?: number | null } | null | undefined, workflow: string): void {
+  if (!patient) throw new DomainError("PATIENT_REQUIRED_FOR_DISPENSING", "A dispensing needs a patient record; anonymous retail is for over-the-counter sales only", 409);
+  const policy = DEFAULT_ONBOARDING_POLICIES.pharmacy;
+  const rule = Object.prototype.hasOwnProperty.call(policy.workflows, workflow) ? policy.workflows[workflow] : undefined;
+  if (!rule || !rule.patientRequired) throw new DomainError("DISPENSING_WORKFLOW_INVALID", "This workflow cannot be used for a dispensing", 409);
+  const rec: PatientRecord = { nameEn: patient.displayName ?? undefined, ...(patient.phone ? { mobileE164: patient.phone } : {}), ...(patient.dateOfBirth ? { dob: patient.dateOfBirth.toISOString().slice(0, 10) } : {}), ...(patient.gender === "M" ? { sex: "male" as const } : patient.gender === "F" ? { sex: "female" as const } : {}) } as PatientRecord;
+  const a = assessCompleteness(rec, policy, workflow);
+  if (a.blocking) throw new DomainError("PATIENT_INCOMPLETE_FOR_DISPENSING", "The patient record is missing required details for this dispensing", 409, { missing: a.missingRequired });
 }

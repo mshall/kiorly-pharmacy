@@ -32,3 +32,21 @@ describe("patient identity helpers (pure)", () => {
     assert.equal(demographicsConflict({ birthYear: 2015, gender: null, dateOfBirth: null } as never, { birthYear: 1985 }), true);
   });
 });
+
+import { assertDispensingPatient } from "./patient-identity";
+describe("V4.1 B3/B4 server-side registration policy (pharmacy)", () => {
+  it("a dispensing without a patient record is refused: Mode G / retail_otc is never a dispensing path", () => {
+    for (const patient of [null, undefined]) {
+      try { assertDispensingPatient(patient, "prescription_dispense"); assert.fail("must throw"); } catch (e) { assert.ok(e instanceof DomainError); assert.equal((e as DomainError).code, "PATIENT_REQUIRED_FOR_DISPENSING"); assert.equal((e as DomainError).getStatus(), 409); }
+    }
+  });
+  it("retail_otc / unknown workflow can never satisfy a dispensing check", () => {
+    for (const wf of ["retail_otc", "nonexistent", ""]) {
+      try { assertDispensingPatient({ displayName: "Mona Ali", phone: null, gender: null, dateOfBirth: null, birthYear: null } as never, wf); assert.fail(`must throw for ${wf}`); } catch (e) { assert.ok(e instanceof DomainError); assert.equal((e as DomainError).code, "DISPENSING_WORKFLOW_INVALID"); }
+    }
+  });
+  it("a named patient satisfies prescription_dispense (L1 = name); a blank name does not", () => {
+    assertDispensingPatient({ displayName: "Mona Ali", phone: null, gender: null, dateOfBirth: null, birthYear: null } as never, "prescription_dispense");
+    assert.throws(() => assertDispensingPatient({ displayName: "  ", phone: null } as never, "prescription_dispense"), (e: unknown) => e instanceof DomainError && e.code === "PATIENT_INCOMPLETE_FOR_DISPENSING");
+  });
+});

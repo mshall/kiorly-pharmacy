@@ -1,4 +1,4 @@
-import { nidHash, validateNationalIdOrThrow } from "../customers/patient-identity";
+import { assertDispensingPatient, nidHash, validateNationalIdOrThrow } from "../customers/patient-identity";
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma, type PaymentMethod } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -142,6 +142,9 @@ export class DispensingService {
     const patientId = rx?.patientId ?? input.patientId ?? undefined;
     const patient = patientId ? await this.prisma.patientRef.findFirst({ where: { id: patientId, orgId } }) : null;
     if (patientId && !patient) throw notFound("Patient", patientId);
+    // V4.1 B3/B4: a prescription or controlled/Rx-only dispensing is never anonymous (Mode G / retail_otc is OTC only);
+    // the patient must satisfy the shared pharmacy policy. Pure OTC orders (marketplace counter orders) stay patient-optional.
+    if (rx || bound.some((b) => b.drug.rxOnly || b.drug.controlledSchedule !== "NONE")) assertDispensingPatient(patient, "prescription_dispense");
     const recentRows = patient
       ? await this.prisma.dispensingLine.findMany({ where: { dispensing: { orgId, patientId: patient.id, status: "DISPENSED", dispensedAt: { gte: new Date(Date.now() - 30 * 86_400_000) } } }, include: { dispensing: { select: { dispensedAt: true } } } })
       : [];
