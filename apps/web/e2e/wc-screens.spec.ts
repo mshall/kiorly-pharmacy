@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { demo, login } from "./helpers";
 
 /** Vertical world-class wave 2 screens (Pharmacy): each renders in EN and AR, sets the direction, shows no error, and has no serious or critical axe violation. */
-const SCREENS = ["/serials", "/delivery", "/insurance", "/forms", "/analytics", "/credentials", "/privacy", "/care", "/feedback", "/reconciliation"];
+const SCREENS = ["/serials", "/delivery", "/insurance", "/forms", "/analytics", "/command-center", "/credentials", "/privacy", "/care", "/feedback", "/reconciliation"];
 
 async function audit(page: Page, name: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
@@ -31,7 +31,7 @@ for (const lang of ["en", "ar"] as const) {
 test("phone width: the delivery driver view and care tabs fit without horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await login(page, demo.owner);
-  for (const path of ["/delivery", "/care", "/serials"]) {
+  for (const path of ["/delivery", "/care", "/serials", "/command-center"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -70,4 +70,26 @@ test("bank reconciliation: a statement imported from a file opens with its lines
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
   await audit(page, "/reconciliation-detail");
+});
+
+test("command center: a figure opens its formula and source records, and checking again lists actions", async ({ page }) => {
+  await login(page, demo.owner);
+  await page.goto("/command-center");
+  await page.getByRole("button", { name: "How is this calculated?: Inventory value at cost" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("sum(latest stock valuation)")).toBeVisible();
+  await audit(page, "command-center-detail");
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: "To act on" }).click();
+  await page.getByRole("button", { name: "Check again" }).click();
+  await expect(page.getByRole("button", { name: "Investigate" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Investigate" }).first().click();
+  await expect(page.getByRole("button", { name: "Record analysis" }).first()).toBeVisible();
+  await audit(page, "command-center-actions");
+  for (const name of ["Demand forecast", "Profitability", "Supplier prices"]) {
+    await page.getByRole("tab", { name }).click();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await audit(page, `command-center-${name}`);
+  }
 });

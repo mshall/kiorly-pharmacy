@@ -16,7 +16,7 @@ import { OrgIdentityBar } from "@/components/org-identity-bar";
 import { FindMedicine } from "@/components/find-medicine";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
-import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -57,6 +57,7 @@ export function Layout() {
     { to: "/receiving", label: t("nav.receiving"), perm: "inventory.receive", icon: PackagePlus, group: "stock" },
     { to: "/purchasing", label: t("nav.purchasing"), perm: "supplier.read", icon: Truck, group: "stock" },
     { to: "/serials", label: t("nav.serials"), perm: "inventory.read", flag: "pharmacy.serial_scan", icon: ScanLine, group: "stock" },
+    { to: "/command-center", label: t("nav.commandCenter"), perm: "reports.read", flag: "pharmacy.analytics", icon: Gauge, group: "money" },
     { to: "/finance", label: t("nav.finance"), perm: "finance.read", icon: Landmark, group: "money" },
     { to: "/reconciliation", label: t("nav.reconciliation"), perm: "finance.reconcile", icon: Scale, group: "money" },
     { to: "/insurance", label: t("nav.insurance"), perm: "claims.manage", flag: "pharmacy.insurer_claims", icon: ShieldPlus, group: "money" },

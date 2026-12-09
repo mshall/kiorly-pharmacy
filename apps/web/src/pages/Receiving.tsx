@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api, newKey } from "@/lib/api";
+import { api, newKey, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { PackagePlus, ScanBarcode, Snowflake, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Empty, ErrorNote, ExpiryChip, Field, Input, PageHeader, SearchInput, Select, Table, Td } from "@/components/ui";
@@ -20,7 +20,7 @@ export function Receiving() {
   const toast = useToast();
   const scanRef = useRef<HTMLInputElement>(null);
   const [lines, setLines] = useState<Line[]>([]); const [supplierId, setSupplierId] = useState(""); const [invoiceNo, setInvoiceNo] = useState(""); const [invoiceTotal, setInvoiceTotal] = useState(""); const [poId, setPoId] = useState("");
-  const [scan, setScan] = useState("");
+  const [scan, setScan] = useState(""); const [splitReason, setSplitReason] = useState("");
   useEffect(() => { scanRef.current?.focus(); }, []); const [search, setSearch] = useState(""); const [idem, setIdem] = useState(newKey());
   const suppliers = useQuery({ queryKey: ["suppliers"], queryFn: () => api<Supplier[]>("/suppliers"), enabled: can("supplier.read") });
   const pos = useQuery({ queryKey: ["pos-open", branchId], queryFn: () => api<Array<{ id: string; poNumber: string | null; status: string; supplierId: string }>>("/purchase-orders", { query: { branchId } }), enabled: can("supplier.read") && !!branchId, retry: false });
@@ -31,14 +31,15 @@ export function Receiving() {
     onSuccess: (r) => { if (r.drug) addDrug(r.drug, { lotNumber: r.lotNumber ?? "", expiryDate: r.expiryDate ?? "" }); else toast(t("rcv.unknownBarcode"), "err"); setScan(""); scanRef.current?.focus(); },
   });
   const submit = useMutation({
-    mutationFn: () => api("/inventory/receipts", { body: { branchId, supplierId: supplierId || undefined, purchaseOrderId: poId || undefined, invoiceNo: invoiceNo || undefined, invoiceTotal: invoiceTotal || undefined, idempotencyKey: idem,
+    mutationFn: () => api("/inventory/receipts", { body: { branchId, supplierId: supplierId || undefined, purchaseOrderId: poId || undefined, invoiceNo: invoiceNo || undefined, invoiceTotal: invoiceTotal || undefined, idempotencyKey: idem, splitDeliveryReason: splitReason.trim() || undefined,
       lines: lines.map((l) => ({ drugId: l.drug.id, lotNumber: l.lotNumber, expiryDate: l.expiryDate, quantity: Number(l.quantity), unitCost: l.unitCost, ...(l.drug.coldChain ? { temperatureC: Number(l.temperatureC) } : {}) })) } }),
-    onSuccess: () => { toast(t("rcv.received")); setLines([]); setInvoiceNo(""); setInvoiceTotal(""); setPoId(""); setIdem(newKey()); },
+    onSuccess: () => { toast(t("rcv.received")); setLines([]); setInvoiceNo(""); setInvoiceTotal(""); setPoId(""); setSplitReason(""); setIdem(newKey()); },
   });
   const upd = (k: string, patch: Partial<Line>) => setLines((l) => l.map((x) => (x.key === k ? { ...x, ...patch } : x)));
   const units = lines.reduce((a, l) => a + (Number(l.quantity) || 0), 0);
   const cost = lines.reduce((a, l) => a + (Number(l.quantity) || 0) * (Number(l.unitCost) || 0), 0);
   const inv = Number(invoiceTotal);
+  const duplicateInvoice = submit.error instanceof ApiError && submit.error.code === "DUPLICATE_SUPPLIER_INVOICE";
   const variance = invoiceTotal && cost ? inv - cost : null;
   const incomplete = lines.filter((l) => !l.lotNumber || !l.expiryDate || !l.unitCost || (l.drug.coldChain && l.temperatureC === "")).length;
   const [nowMs] = useState(() => Date.now());
@@ -94,6 +95,7 @@ export function Receiving() {
             </Table>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 p-4">
               <ErrorNote error={submit.error} />
+              {(duplicateInvoice || splitReason) && <Field label={t("rcv.splitReason")} hint={t("rcv.splitReasonHint")} className="min-w-64 flex-1">{(id) => <Input id={id} value={splitReason} minLength={5} maxLength={300} onChange={(e) => setSplitReason(e.target.value)} />}</Field>}
               <Button size="lg" className="ms-auto" disabled={!lines.length || submit.isPending || incomplete > 0} onClick={() => submit.mutate()}><PackagePlus aria-hidden className="size-5" />{t("rcv.submit")}</Button>
             </div>
           </Card>

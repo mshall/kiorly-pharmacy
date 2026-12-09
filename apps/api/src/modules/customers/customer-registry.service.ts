@@ -6,7 +6,7 @@ import { D, money } from "../../common/money";
 import type { AuthUser } from "../../auth/auth-user";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { ConsentService } from "../../platform/adapters/consent.service";
-import { PatientIdentityService, nidHash, validateNationalIdOrThrow, phoneVariants } from "./patient-identity";
+import { PatientIdentityService, nidHash, validateNationalIdOrThrow, phoneVariants, assertRegistrationName } from "./patient-identity";
 import { adjustPoints, loyaltyConfig, pointsValue } from "../../common/loyalty";
 import { MarketplaceAcquisitionEvaluateService } from "./marketplace-acquisition-evaluate.service";
 
@@ -43,6 +43,7 @@ export class CustomerRegistryService {
   private view<T extends { nationalIdHash?: unknown }>(p: T) { const { nationalIdHash: _h, ...rest } = p; return rest; }
 
   async create(u: AuthUser, d: CustomerInput & { displayName: string }, opts: { force?: boolean; passportRef?: string } = {}) {
+    assertRegistrationName(d.displayName);
     const nid = d.nationalId ? validateNationalIdOrThrow(d.nationalId) : null;
     if (nid) d = { ...d, nationalId: nid.nid };
     const phone = normPhone(d.phone);
@@ -96,6 +97,7 @@ export class CustomerRegistryService {
   }
 
   async update(u: AuthUser, id: string, d: CustomerInput) {
+    if (d.displayName !== undefined) assertRegistrationName(d.displayName);
     await this.mustGet(u.orgId, id);
     if (d.nationalId) d = { ...d, nationalId: validateNationalIdOrThrow(d.nationalId).nid };
     return this.prisma.$transaction(async (tx) => {

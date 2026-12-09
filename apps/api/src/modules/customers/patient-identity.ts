@@ -271,3 +271,12 @@ export function assertDispensingPatient(patient: { displayName?: string | null; 
   const a = assessCompleteness(rec, policy, workflow);
   if (a.blocking) throw new DomainError("PATIENT_INCOMPLETE_FOR_DISPENSING", "The patient record is missing required details for this dispensing", 409, { missing: a.missingRequired });
 }
+
+/**
+ * Registration policy for a person written at the counter (create, update, import): the shared pharmacy policy's name requirement.
+ * A phone or national ID is never mandatory here, and nothing is filled in for the caller.
+ */
+export function assertRegistrationName(displayName: string): void {
+  const a = assessCompleteness({ nameEn: displayName.trim() || undefined } as PatientRecord, DEFAULT_ONBOARDING_POLICIES.pharmacy, "prescription_dispense");
+  if (a.blocking) throw new DomainError("PATIENT_NAME_REQUIRED", "A customer record needs the person's name", 400, { missing: a.missingRequired });
+}

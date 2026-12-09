@@ -85,7 +85,8 @@
     "care": "Customer care",
     "feedback": "Feedback",
     "storefront": "Online orders",
-    "reconciliation": "Bank reconciliation"
+    "reconciliation": "Bank reconciliation",
+    "commandCenter": "Command center"
   },
   "auth": {
     "email": "Email",
@@ -350,7 +351,10 @@
       "MATCH_AMOUNTS_DIFFER": "Some matched lines no longer equal their payment. Reopen them.",
       "NOT_PREPARED": "Nobody has prepared this close yet.",
       "MAKER_CANNOT_APPROVE": "The person who prepared the close cannot approve it.",
-      "CLOSE_STALE": "The statement changed after the close was prepared. Prepare it again."
+      "CLOSE_STALE": "The statement changed after the close was prepared. Prepare it again.",
+      "DUPLICATE_SUPPLIER_INVOICE": "This supplier invoice number is already recorded.",
+      "STALE_ACTION": "Someone else changed this item. Reload it.",
+      "PATIENT_NAME_REQUIRED": "Enter the person's name."
     }
   },
   "dash": {
@@ -761,7 +765,9 @@
     "sumCost": "Cost of goods",
     "sumLines": "Lines",
     "sumUnits": "Units",
-    "variance": "Invoice difference"
+    "variance": "Invoice difference",
+    "splitReason": "Split delivery: why is this invoice received again?",
+    "splitReasonHint": "Only for goods of one invoice arriving in parts. At least 5 characters; needs purchase approval permission."
   },
   "rx": {
     "title": "Prescriptions",
@@ -3673,6 +3679,121 @@
         "AMOUNT_DATE": "by amount and date",
         "MANUAL": "by hand"
       }
+    }
+  },
+  "cc": {
+    "title": "Command center",
+    "subtitle": "Money, stock and work to do, each figure with its source records",
+    "tab": {
+      "overview": "Figures",
+      "actions": "To act on",
+      "forecast": "Demand forecast",
+      "profit": "Profitability",
+      "prices": "Supplier prices"
+    },
+    "from": "From",
+    "to": "To",
+    "noData": "No data",
+    "noRecords": "No records",
+    "days": "days",
+    "asOfNow": "As of now",
+    "kind": {
+      "ACTUAL": "Actual",
+      "ESTIMATE": "Estimate"
+    },
+    "scope": {
+      "ORGANISATION": "Whole pharmacy",
+      "BRANCH": "This branch"
+    },
+    "details": "How is this calculated?",
+    "value": "Value",
+    "formula": "Formula",
+    "basis": "Basis",
+    "source": "Source tables",
+    "freshness": "Newest record",
+    "record": "Record",
+    "date": "Date",
+    "amount": "Amount",
+    "prev": "Previous",
+    "next": "Next",
+    "checkNow": "Check again",
+    "checked": "Checked",
+    "actionsHint": "Each item moves from investigation to verification. The work itself is done on its own screen; whoever recommends cannot approve, and whoever does the work cannot verify it.",
+    "noActions": "Nothing to act on",
+    "noActionsHint": "Use Check again to look for expired stock, reorders, mismatches and more.",
+    "goDoIt": "Open the screen",
+    "reason": "Reason",
+    "since": "First seen",
+    "st": {
+      "DETECTED": "New",
+      "INVESTIGATING": "Investigating",
+      "ANALYZED": "Analyzed",
+      "RECOMMENDED": "Awaiting approval",
+      "APPROVED": "Approved",
+      "ASSIGNED": "Assigned",
+      "EXECUTING": "In progress",
+      "EXECUTED": "Done, to measure",
+      "MEASURED": "Awaiting verification",
+      "VERIFIED": "Verified",
+      "DISMISSED": "Dismissed",
+      "COMPENSATED": "Reversed"
+    },
+    "forecastHint": "Error of each method on past days (lower is better); the underlined one is used. Days with no stock are left out. Expected units are an estimate.",
+    "method": {
+      "NAIVE": "Last day",
+      "MOVING_AVERAGE_7": "7-day average",
+      "MOVING_AVERAGE_28": "28-day average",
+      "WEEKDAY_AVERAGE_4": "Same weekday"
+    },
+    "chosen": "(used)",
+    "medicine": "Medicine",
+    "noStockDays": "Days without stock",
+    "expected": "Expected in {{days}} days",
+    "tooLittle": "Too little history",
+    "bySku": "By medicine",
+    "byBasket": "By sale",
+    "byBranch": "By branch",
+    "profitHint": "Revenue without VAT minus the cost of the lots sold, returns included. Lowest margin first, up to 500 rows.",
+    "revenue": "Revenue",
+    "cost": "Cost",
+    "margin": "Margin",
+    "pricesHint": "From goods received in the last 180 days.",
+    "saving": "Possible saving",
+    "supplier": "Supplier",
+    "lastCost": "Last cost",
+    "avgCost": "Average cost",
+    "units": "Units",
+    "statement": "Money (shared figures)",
+    "operations": "Pharmacy operations",
+    "completeness": "Completeness",
+    "status": {
+      "INSUFFICIENT_DATA": "Not enough data",
+      "UNSUPPORTED": "Not available"
+    },
+    "openEstimate": "Estimated at stake (open):",
+    "verifiedValue": "verified value",
+    "atStake": "at stake",
+    "due": "Due",
+    "notChecked": "Rules not checked (no records to check them with):",
+    "observed": "What you observed",
+    "cause": "Possible cause",
+    "recommendation": "Recommendation",
+    "assignee": "Assign to",
+    "me": "Me",
+    "measureMethod": "How you measured",
+    "before": "Amount before",
+    "after": "Amount after",
+    "cmd": {
+      "investigate": "Investigate",
+      "analyze": "Record analysis",
+      "recommend": "Recommend",
+      "approve": "Approve",
+      "assign": "Assign",
+      "start": "Start work",
+      "complete": "Mark done",
+      "measure": "Measure result",
+      "verify": "Verify",
+      "dismiss": "Dismiss"
     }
   }
 }

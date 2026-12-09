@@ -18,6 +18,7 @@ import { Delivery } from "@/pages/wc/Delivery";
 import { Insurance } from "@/pages/wc/Insurance";
 import { Forms } from "@/pages/wc/Forms";
 import { Analytics } from "@/pages/wc/Analytics";
+import { CommandCenter } from "@/pages/wc/CommandCenter";
 import { Credentials } from "@/pages/wc/Credentials";
 import { Reconciliation } from "@/pages/wc/Reconciliation";
 import { Verify } from "@/pages/wc/Verify";
@@ -145,6 +146,7 @@ export function App() {
                 <Route path="insurance" element={<Insurance />} />
                 <Route path="forms" element={<Forms />} />
                 <Route path="analytics" element={<Analytics />} />
+                <Route path="command-center" element={<CommandCenter />} />
                 <Route path="credentials" element={<Credentials />} />
                 <Route path="reconciliation" element={<Reconciliation />} />
                 <Route path="privacy" element={<Privacy />} />

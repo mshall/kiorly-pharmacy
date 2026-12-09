@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsNumberString, IsOptional, IsString, Min, MinLength, ValidateNested } from "class-validator";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsNumberString, IsOptional, IsString, Min, MinLength, ValidateNested, MaxLength } from "class-validator";
 import { ApprovalDto } from "../../auth/approval.service";
 
 export const ADJUST_REASONS = ["DAMAGE", "THEFT", "LOSS", "FOUND", "COUNT_CORRECTION", "SAMPLE", "OTHER"] as const;
@@ -20,6 +20,8 @@ export class ReceiptDto {
   @IsOptional() @IsString() purchaseOrderId?: string;
   @IsOptional() @IsString() invoiceNo?: string;
   @IsOptional() @IsNumberString() invoiceTotal?: string;
+  @IsOptional() @IsString() @MaxLength(300) splitDeliveryReason?: string;
+  @IsOptional() @ValidateNested() @Type(() => ApprovalDto) approval?: ApprovalDto;
   @IsOptional() @IsString() idempotencyKey?: string;
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => ReceiptLineDto) lines!: ReceiptLineDto[];
 }

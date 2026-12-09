@@ -19,6 +19,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
     const msg = err instanceof Error ? err.message : String(err);
+    // V4.2 till-session triggers: a sale that lost the race with the cash count, or a second parallel shift open
+    const shiftCode = /\b(SHIFT_CLOSED|SHIFT_ALREADY_OPEN)\b/.exec(msg)?.[1];
+    if (shiftCode) { res.status(409).json({ statusCode: 409, code: shiftCode, message: shiftCode === "SHIFT_CLOSED" ? "The shift was closed; open a shift and take the sale again" : "A shift is already open for this branch" }); return; }
     const dbCheck = /(check_violation|integrity_constraint_violation)|code: "23(514|000)"|requires manager approval|cannot be sold|sign-off|controlled-substance log|append-only|history is retained/i;
     if ((err instanceof Prisma.PrismaClientUnknownRequestError || err instanceof Prisma.PrismaClientKnownRequestError) && dbCheck.test(msg)) {
       const clean = (/message: "([^"]+)"/.exec(msg)?.[1] ?? /ERROR:\s*(.+)/.exec(msg)?.[1] ?? msg).split("\n")[0]!;

@@ -10,6 +10,7 @@ import type { AuthUser } from "../../auth/auth-user";
 import { parseGs1 } from "./gs1";
 import { UomService } from "./uom.service";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
+import { ApprovalService, type ApprovalDto } from "../../auth/approval.service";
 
 export interface ReceiptLineInput {
   drugId?: string;
@@ -32,6 +33,9 @@ export interface ReceiptInput {
   purchaseOrderId?: string;
   invoiceNo?: string;
   invoiceTotal?: string;
+  /** Why a supplier invoice number already posted is received again (split delivery); needs po.approve. */
+  splitDeliveryReason?: string;
+  approval?: ApprovalDto;
   idempotencyKey?: string;
   lines: ReceiptLineInput[];
 }
@@ -46,6 +50,7 @@ export class ReceivingService {
     @Inject(KERNEL.marketPacks) private readonly packs: MarketPackPort,
     @Inject(UomService) private readonly uoms: UomService,
     @Inject(TenantModeService) private readonly modes: TenantModeService,
+    @Inject(ApprovalService) private readonly approvals: ApprovalService,
   ) {}
 
   /** KPINV01 scan -> {drug, lot, expiry} prefill. Looks up by GTIN in the tenant's visible catalogue. */
@@ -72,9 +77,26 @@ export class ReceivingService {
     if (po && (po.status === "CANCELLED" || po.status === "RECEIVED")) throw new DomainError("PO_CLOSED", `Purchase order is ${po.status}`, 409);
     if (!input.lines.length) throw new DomainError("NO_LINES", "A receipt needs at least one line", 400);
 
+    // A supplier invoice is posted to payables once. The same number with the same value again is a re-entry and needs a stated
+    // split delivery approved by po.approve; the same number with a different value is a further delivery on that invoice.
+    const valueOf = (total: unknown, lines: ReadonlyArray<{ quantity?: number; unitCost?: unknown }>) => (total ? D(total as string) : lines.reduce((sum, l) => sum.plus(D((l.unitCost ?? 0) as string).times(l.quantity ?? 0)), D(0)));
+    const invoiceNo = input.invoiceNo?.trim();
+    const invoiceSupplier = supplierId ?? po?.supplierId ?? null;
+    const guardInvoice = !!invoiceNo && !!invoiceSupplier && invoiceNo !== "OPENING-IMPORT";
+    const splitReason = input.splitDeliveryReason?.trim();
+    const splitApprovedBy = guardInvoice && splitReason && splitReason.length >= 5 ? await this.approvals.approver(user, "po.approve", input.approval) : null;
+
     return this.prisma.$transaction(async (tx) => {
+      if (guardInvoice) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invoice:${orgId}:${invoiceSupplier}:${invoiceNo.toLowerCase()}`}, 0))`;
+        const value = valueOf(input.invoiceTotal, input.lines);
+        const same = await tx.goodsReceipt.findMany({ where: { orgId, supplierId: invoiceSupplier, invoiceNo: { equals: invoiceNo, mode: "insensitive" } }, include: { lines: true } });
+        const posted = same.find((r) => valueOf(r.invoiceTotal, r.lines).equals(value));
+        if (posted && !splitApprovedBy) throw new DomainError("DUPLICATE_SUPPLIER_INVOICE", `Invoice ${invoiceNo} from this supplier is already recorded; for a split delivery give a reason approved by someone allowed to approve purchases`, 409, { receiptId: posted.id });
+        if (posted) await tx.auditLog.create({ data: { orgId, actorId: user.userId, action: "inventory.invoice_split_delivery", entityType: "GoodsReceipt", entityId: posted.id, meta: { invoiceNo, reason: splitReason, approvedBy: splitApprovedBy } } });
+      }
       const receipt = await tx.goodsReceipt.create({
-        data: { orgId, branchId: input.branchId, supplierId: supplierId ?? po?.supplierId ?? null, purchaseOrderId: po?.id, invoiceNo: input.invoiceNo, invoiceTotal: input.invoiceTotal, idempotencyKey: input.idempotencyKey, receivedBy: user.userId },
+        data: { orgId, branchId: input.branchId, supplierId: supplierId ?? po?.supplierId ?? null, purchaseOrderId: po?.id, invoiceNo: invoiceNo || undefined, invoiceTotal: input.invoiceTotal, idempotencyKey: input.idempotencyKey, receivedBy: user.userId },
       });
       let total = D(0);
       const tolerance = D((await this.modes.settings(orgId)).costVarianceTolerancePct ?? 5);

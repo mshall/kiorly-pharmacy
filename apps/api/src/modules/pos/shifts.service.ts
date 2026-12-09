@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money, round2, sum } from "../../common/money";
@@ -20,7 +21,11 @@ export class ShiftsService {
     const open = await this.prisma.shift.findFirst({ where: { orgId: user.orgId, branchId, status: "OPEN" } });
     if (open) throw new DomainError("SHIFT_ALREADY_OPEN", "A shift is already open for this branch", 409, { shiftId: open.id });
     if (D(openingFloat).isNeg()) throw new DomainError("INVALID_AMOUNT", "Opening float must be >= 0", 400);
-    const s = await this.prisma.shift.create({ data: { orgId: user.orgId, branchId, openedBy: user.userId, openingFloat } });
+    // the DB trigger is the last line against two parallel opens
+    const s = await this.prisma.shift.create({ data: { orgId: user.orgId, branchId, openedBy: user.userId, openingFloat } }).catch((e: unknown) => {
+      if (String((e as Error).message).includes("SHIFT_ALREADY_OPEN")) throw new DomainError("SHIFT_ALREADY_OPEN", "A shift is already open for this branch", 409);
+      throw e;
+    });
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "shift.open", entityType: "Shift", entityId: s.id, meta: { openingFloat: money(openingFloat) } } });
     return s;
   }
@@ -62,16 +67,23 @@ export class ShiftsService {
     const shift = await this.prisma.shift.findFirst({ where: { id, orgId: user.orgId } });
     if (!shift) throw notFound("Shift", id);
     if (shift.status !== "OPEN") throw new DomainError("SHIFT_CLOSED", "Shift already closed", 409);
-    const z = await this.zReport(user.orgId, id, new Date());
-    const variance = round2(D(countedCash).minus(z.expectedCash));
+    if (D(countedCash).isNeg()) throw new DomainError("INVALID_AMOUNT", "Counted cash must be >= 0", 400);
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: user.orgId } });
     const settings = (tenant.settings ?? {}) as { shiftVarianceThreshold?: string; ownerPhone?: string; defaultLocale?: "ar" | "en" };
     const pack = this.packs.get(tenant.marketCode);
     const threshold = D(settings.shiftVarianceThreshold ?? pack.shiftVarianceThreshold);
-    const alert = variance.abs().gt(threshold);
-    const closed = await this.prisma.shift.update({
-      where: { id }, data: { status: "CLOSED", closedBy: user.userId, closedAt: new Date(), countedCash, expectedCash: z.expectedCash, variance, varianceAlerted: alert, zReport: { ...z, countedCash: money(countedCash), variance: money(variance) } },
-    });
+    // Lock the shift first: a second close waits and then fails, and a sale in flight either commits before the count or is refused after it.
+    const { closed, variance, alert } = await this.prisma.$transaction(async (tx) => {
+      const [row] = await tx.$queryRaw<Array<{ status: string }>>(Prisma.sql`SELECT status::text AS status FROM "Shift" WHERE id = ${id} AND "orgId" = ${user.orgId} FOR UPDATE`);
+      if (row?.status !== "OPEN") throw new DomainError("SHIFT_CLOSED", "Shift already closed", 409);
+      const z = await this.zReport(user.orgId, id, new Date());
+      const variance = round2(D(countedCash).minus(z.expectedCash));
+      const alert = variance.abs().gt(threshold);
+      const closed = await tx.shift.update({
+        where: { id }, data: { status: "CLOSED", closedBy: user.userId, closedAt: new Date(), countedCash, expectedCash: z.expectedCash, variance, varianceAlerted: alert, zReport: { ...z, countedCash: money(countedCash), variance: money(variance) } },
+      });
+      return { closed, variance, alert };
+    }, { timeout: 20_000 });
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "shift.close", entityType: "Shift", entityId: id, meta: { variance: money(variance), alerted: alert } } });
     if (alert && settings.ownerPhone) {
       const branch = await this.prisma.branch.findUniqueOrThrow({ where: { id: shift.branchId } });
