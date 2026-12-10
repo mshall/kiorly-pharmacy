@@ -1,4 +1,5 @@
 import { KiorexHomeCard } from "@/pages/KiorexFrontDoor";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight, PackagePlus, ShoppingCart } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -24,8 +25,14 @@ export function Dashboard() {
   const { branchId, me, can } = useAuth();
   const q = useQuery({ queryKey: ["dashboard", branchId], queryFn: () => api<D>("/dashboard", { query: { branchId } }), enabled: !!branchId, refetchInterval: 30_000 });
   const d = q.data;
-  const ops = useQuery({ queryKey: ["ops-center", branchId], queryFn: () => api<{ items: Array<{ id: string; severity: string; count: number; route: string }> }>("/dashboard/command-center", { query: { branchId } }), enabled: !!branchId, refetchInterval: 60_000 });
-  const waiting = ops.data?.items.filter((i) => i.count > 0) ?? [];
+  const ops = useQuery({ queryKey: ["ops-center", branchId], queryFn: () => api<{ items: Array<{ id: string; severity: string; count: number; route: string; hidden: boolean; mandatory: boolean }> }>("/dashboard/command-center", { query: { branchId } }), enabled: !!branchId, refetchInterval: 60_000 });
+  const [customize, setCustomize] = useState(false);
+  const all = ops.data?.items ?? [];
+  const waiting = all.filter((i) => i.count > 0 && !i.hidden);
+  const opsLabel = (id: string) => t(`dash.ops.${id.replace(/\./g, "_")}`);
+  const hiddenIds = all.filter((i) => i.hidden).map((i) => i.id);
+  const save = async (order: string[], hidden: string[]) => { await api("/dashboard/command-center/layout", { method: "PUT", query: { branchId }, body: { order, hidden } }); await ops.refetch(); };
+  const move = (at: number, by: number) => { const order = all.map((i) => i.id); [order[at], order[at + by]] = [order[at + by]!, order[at]!]; return save(order, hiddenIds); };
   return (
     <>
       <PageHeader title={t("dash.title")} subtitle={me?.tenant.name} actions={<>
@@ -44,8 +51,17 @@ export function Dashboard() {
               {d.blockedLots > 0 && <li><Link to="/inventory" className="flex items-center justify-between gap-3 rounded-xl border border-[hsl(var(--warning)/0.4)] bg-[hsl(var(--warning)/0.1)] px-4 py-3 text-sm font-medium text-[hsl(var(--warning))]"><span className="flex items-center gap-3"><AlertTriangle aria-hidden className="size-4 shrink-0" />{t("dash.attnBlocked", { count: d.blockedLots })}</span><ChevronRight aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" /></Link></li>}
             </ul>
           )}
-          {waiting.length > 0 && <section aria-labelledby="dash-ops"><h2 id="dash-ops" className="mb-3 text-sm font-semibold text-muted-foreground">{t("dash.grpOps")}</h2>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{waiting.map((i) => <Tile key={i.id} to={i.route} label={t(`dash.ops.${i.id.replace(/\./g, "_")}`)} value={fmtNum(i.count)} tone={i.severity === "CRITICAL" ? "bad" : i.severity === "HIGH" ? "warn" : undefined} />)}</div></section>}
+          {all.length > 0 && <section aria-labelledby="dash-ops">
+            <div className="mb-3 flex items-center justify-between gap-3"><h2 id="dash-ops" className="text-sm font-semibold text-muted-foreground">{t("dash.grpOps")}</h2>
+              <button type="button" className={buttonClass({ variant: "outline" })} aria-expanded={customize} onClick={() => setCustomize(!customize)}>{customize ? t("dash.layoutDone") : t("dash.layoutCustomize")}</button></div>
+            {customize && <ul className="mb-3 divide-y rounded-xl border p-2">
+              {all.map((i, at) => <li key={i.id} className="flex flex-wrap items-center gap-2 py-1 text-sm"><span className="flex-1">{opsLabel(i.id)}</span>
+                <button type="button" className={buttonClass({ variant: "outline" })} disabled={at === 0} aria-label={`${t("dash.layoutUp")}: ${opsLabel(i.id)}`} onClick={() => move(at, -1)}>↑</button>
+                <button type="button" className={buttonClass({ variant: "outline" })} disabled={at === all.length - 1} aria-label={`${t("dash.layoutDown")}: ${opsLabel(i.id)}`} onClick={() => move(at, 1)}>↓</button>
+                {i.mandatory ? <span className="text-muted-foreground">{t("dash.layoutAlways")}</span> : <button type="button" className={buttonClass({ variant: "outline" })} onClick={() => save(all.map((x) => x.id), i.hidden ? hiddenIds.filter((x) => x !== i.id) : [...hiddenIds, i.id])}>{i.hidden ? t("dash.layoutShow") : t("dash.layoutHide")}</button>}</li>)}
+              <li className="py-1"><button type="button" className={buttonClass({ variant: "outline" })} onClick={() => save([], [])}>{t("dash.layoutRestore")}</button></li>
+            </ul>}
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{waiting.map((i) => <Tile key={i.id} to={i.route} label={opsLabel(i.id)} value={fmtNum(i.count)} tone={i.severity === "CRITICAL" ? "bad" : i.severity === "HIGH" ? "warn" : undefined} />)}</div></section>}
           <section aria-labelledby="dash-sales"><h2 id="dash-sales" className="mb-3 text-sm font-semibold text-muted-foreground">{t("dash.grpSales")}</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <Tile to="/pos" label={t("dash.todaySales")} value={fmtMoney(d.today.salesTotal)} tone="good" />

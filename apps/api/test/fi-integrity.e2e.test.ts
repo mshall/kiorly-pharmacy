@@ -128,4 +128,18 @@ describe("financial intelligence: currency, business days and completeness", () 
     assert.equal(cashier.status, 200);
     assert.ok(!cashier.body.items.some((i: { id: string }) => i.id === "controlled.discrepancy" || i.id === "purchasing.late"));
   });
+
+  it("a saved command center layout is per person and cannot hide a critical item", async () => {
+    const f = await seedTenant(t);
+    const path = `/api/v1/dashboard/command-center?branchId=${f.branchId}`;
+    const put = (body: object) => t.http.put(`/api/v1/dashboard/command-center/layout?branchId=${f.branchId}`).set(auth(f.users.owner.token)).send(body);
+    const read = async (who: keyof Fixture["users"]) => (await t.http.get(path).set(auth(f.users[who].token))).body.items as Array<{ id: string; hidden: boolean }>;
+    assert.equal((await put({ hidden: ["stock.expired"] })).body.code, "LAYOUT_INVALID");
+    assert.equal((await put({ order: ["rx.queue"], hidden: ["stock.low"] })).status, 200);
+    assert.equal((await read("owner"))[0]!.id, "rx.queue");
+    assert.equal((await read("owner")).find((i) => i.id === "stock.low")!.hidden, true);
+    assert.equal((await read("pharmacist")).find((i) => i.id === "stock.low")!.hidden, false);
+    assert.equal((await put({})).status, 200);
+    assert.equal((await read("owner"))[0]!.id, "controlled.discrepancy");
+  });
 });

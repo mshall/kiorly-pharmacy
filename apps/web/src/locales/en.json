@@ -358,7 +358,7 @@
       "PATIENT_NAME_REQUIRED": "Enter the person's name."
     }
   },
-  "dash": {
+  "dash": { "layoutCustomize": "Customize", "layoutDone": "Done", "layoutUp": "Move up", "layoutDown": "Move down", "layoutAlways": "Always shown", "layoutShow": "Show", "layoutHide": "Hide", "layoutRestore": "Restore default", 
     "title": "Dashboard",
     "todaySales": "Today's sales",
     "salesCount": "Sales today",

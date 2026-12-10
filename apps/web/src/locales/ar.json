@@ -358,7 +358,7 @@
       "PATIENT_NAME_REQUIRED": "اكتب اسم الشخص."
     }
   },
-  "dash": {
+  "dash": { "layoutCustomize": "تخصيص", "layoutDone": "تم", "layoutUp": "تحريك لأعلى", "layoutDown": "تحريك لأسفل", "layoutAlways": "ظاهر دائمًا", "layoutShow": "إظهار", "layoutHide": "إخفاء", "layoutRestore": "استعادة الافتراضي", 
     "title": "لوحة التحكم",
     "todaySales": "مبيعات اليوم",
     "salesCount": "عدد العمليات اليوم",

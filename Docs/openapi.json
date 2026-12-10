@@ -10204,6 +10204,44 @@
         ]
       }
     },
+    "/api/v1/dashboard/command-center/layout": {
+      "put": {
+        "operationId": "DashboardController_layout",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LayoutDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/dashboard/notifications": {
       "get": {
         "operationId": "DashboardController_notifications",
@@ -16396,6 +16434,10 @@
         "properties": {}
       },
       "AwardDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "LayoutDto": {
         "type": "object",
         "properties": {}
       },

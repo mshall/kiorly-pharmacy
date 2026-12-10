@@ -1,5 +1,7 @@
 import { marketToday } from "../../common/dates";
-import { Controller, Get, Inject, Injectable, Module, Query } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Inject, Injectable, Module, Put, Query } from "@nestjs/common";
+import { IsArray, IsOptional, IsString } from "class-validator";
+import { applyLayout, toLayout } from "./layout";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CurrentUser, Perm } from "../../auth/decorators";
@@ -92,7 +94,22 @@ export class DashboardService {
       item("register.open_shifts", "INFO", shift, "Shift", "/pos", "pos.sell"),
       item("sync.conflicts", "HIGH", conflicts, "SyncConflict", "/pos", "pos.sell"),
     ];
-    return { generatedAt: now.toISOString(), branchId, items: items.filter((i) => can.has(i.permission as never)).map(({ permission: _, ...i }) => i) };
+    const visible = items.filter((i) => can.has(i.permission as never)).map(({ permission: _, ...i }) => i);
+    const [saved] = await this.prisma.$queryRaw<Array<{ body: unknown }>>`select body from command_center_layout where org_id = ${u.orgId} and user_id = ${u.userId} and surface = 'operations'`;
+    return { generatedAt: now.toISOString(), branchId, items: applyLayout(visible, saved?.body, (i) => i.severity === "CRITICAL") };
+  }
+
+  /** Order and hiding only; an empty body restores the default. */
+  async saveLayout(u: AuthUser, branchId: string, body: { order?: unknown; hidden?: unknown }) {
+    const { items } = await this.commandCenter(u, branchId);
+    let layout;
+    try { layout = toLayout(body, items.map((i) => i.id), items.filter((i) => i.mandatory).map((i) => i.id)); } catch (e) {
+      if (e instanceof RangeError) throw new BadRequestException({ code: "LAYOUT_INVALID", message: e.message });
+      throw e;
+    }
+    if (!layout.order.length && !layout.hidden.length) await this.prisma.$executeRaw`delete from command_center_layout where org_id = ${u.orgId} and user_id = ${u.userId} and surface = 'operations'`;
+    else await this.prisma.$executeRaw`insert into command_center_layout(org_id,user_id,surface,body) values (${u.orgId},${u.userId},'operations',${JSON.stringify(layout)}::jsonb) on conflict (org_id,user_id,surface) do update set body = excluded.body, updated_at = now()`;
+    return layout;
   }
 
   private async reorderCounts(orgId: string, branchId: string): Promise<{ out: number; low: number }> {
@@ -101,6 +118,11 @@ export class DashboardService {
       FROM "ReorderPolicy" p WHERE p."orgId" = ${orgId} AND p."branchId" = ${branchId}`;
     return { out: rows.filter((r) => Number(r.usable) <= 0).length, low: rows.filter((r) => Number(r.usable) > 0 && Number(r.usable) <= r.minQty).length };
   }
+}
+
+class LayoutDto {
+  @IsOptional() @IsArray() @IsString({ each: true }) order?: string[];
+  @IsOptional() @IsArray() @IsString({ each: true }) hidden?: string[];
 }
 
 @ApiTags("dashboard")
@@ -113,6 +135,9 @@ export class DashboardController {
 
   @Get("command-center") @Perm("catalogue.read")
   async commandCenter(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.svc.commandCenter(u, await resolveBranchId(this.prisma, u, branchId)); }
+
+  @Put("command-center/layout") @Perm("catalogue.read")
+  async layout(@CurrentUser() u: AuthUser, @Body() body: LayoutDto, @Query("branchId") branchId?: string) { return this.svc.saveLayout(u, await resolveBranchId(this.prisma, u, branchId), body); }
 
   /** Dev inbox of every (mock) outbound message — WhatsApp / SMS / email. */
   @Get("notifications") @Perm("settings.read")
