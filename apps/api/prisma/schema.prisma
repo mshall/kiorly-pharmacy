@@ -682,6 +682,8 @@ model StockCountLine {
 
 /// Minimal patient reference. Pharmacy never stores a Kiorly clinical record; only what dispensing needs.
 model PatientRef {
+  /// Temporary, dependent or international registration details (see customers/registration.ts); null for a routine record.
+  registration Json?
   id              String   @id @default(cuid())
   orgId           String
   /// Kiorex/Kiorly patient pseudonymous id when known (integrated mode only; standalone customers have none).
@@ -3486,4 +3488,20 @@ model AiTokenBudget {
   used  Int
 
   @@id([orgId, day])
+}
+
+/// An appeal against a payer's answer. The database also allows only one open appeal per claim.
+model ClaimAppeal {
+  id          String    @id @default(cuid())
+  orgId       String
+  claimId     String
+  reason      String
+  filedBy     String
+  filedAt     DateTime  @default(now())
+  outcome     String?
+  outcomeNote String?
+  decidedBy   String?
+  decidedAt   DateTime?
+
+  @@index([orgId, claimId])
 }

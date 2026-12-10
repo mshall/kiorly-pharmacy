@@ -13245,6 +13245,108 @@
         ]
       }
     },
+    "/api/v1/insurance/claims/{id}/appeals": {
+      "get": {
+        "operationId": "InsuranceController_appeals",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insurance"
+        ]
+      },
+      "post": {
+        "operationId": "InsuranceController_appeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insurance"
+        ]
+      }
+    },
+    "/api/v1/insurance/appeals/{id}/decide": {
+      "post": {
+        "operationId": "InsuranceController_decideAppeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppealDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insurance"
+        ]
+      }
+    },
     "/api/v1/insurance/batches": {
       "get": {
         "operationId": "InsuranceController_batches",
@@ -16754,6 +16856,14 @@
         "properties": {}
       },
       "ResubmitDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AppealDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AppealDecisionDto": {
         "type": "object",
         "properties": {}
       },

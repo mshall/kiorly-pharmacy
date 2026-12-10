@@ -25,6 +25,8 @@ class QuoteLineDto { @IsString() drugId!: string; @IsInt() @Min(1) quantity!: nu
 class QuoteDto { @IsOptional() @IsString() branchId?: string; @IsString() patientId!: string; @IsString() payerId!: string; @IsString() planId!: string; @IsString() @MinLength(2) @MaxLength(64) memberRef!: string; @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => QuoteLineDto) lines!: QuoteLineDto[] }
 class BatchDto { @IsString() payerId!: string; @Matches(DATE) periodFrom!: string; @Matches(DATE) periodTo!: string; @IsString() @MinLength(2) @MaxLength(64) reference!: string }
 class AdjudicateDto { @IsArray() @ArrayMinSize(1) @Matches(MONEY, { each: true }) approved!: string[]; @IsOptional() @IsString() @MaxLength(40) rejectionCode?: string; @IsOptional() @IsString() @MaxLength(300) note?: string }
+class AppealDto { @IsString() @MinLength(5) @MaxLength(500) reason!: string; }
+class AppealDecisionDto { @IsIn(["UPHELD", "OVERTURNED", "WITHDRAWN"]) outcome!: "UPHELD" | "OVERTURNED" | "WITHDRAWN"; @IsOptional() @IsString() @MaxLength(500) note?: string }
 class ResubmitDto { @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => ItemDto) items?: ItemDto[]; @IsOptional() @IsString() @MaxLength(300) note?: string }
 
 /** S06 insurance (Pharmacy side) and P07 formularies, contracted prices and TPA batches (pharmacy.insurer_claims, plan entitlement insurer_claims). */
@@ -52,6 +54,9 @@ export class InsuranceController {
   @Get("claims") @Perm("claims.manage") claims(@CurrentUser() u: AuthUser, @Query("payerId") payerId?: string, @Query("status") status?: string, @Query("batchId") batchId?: string) { return this.svc.claims(u, { payerId, status, batchId }); }
   @Post("claims/:id/adjudicate") @HttpCode(200) @Perm("claims.manage") @ApiOperation({ summary: "Record the payer's answer per item (APPROVED, PARTIALLY_APPROVED or REJECTED with a code)" }) adjudicate(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: AdjudicateDto) { return this.svc.adjudicate(u, id, d); }
   @Post("claims/:id/resubmit") @Perm("claims.manage") resubmit(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: ResubmitDto) { return this.svc.resubmit(u, id, d); }
+  @Get("claims/:id/appeals") @Perm("claims.manage") appeals(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.appeals(u, id); }
+  @Post("claims/:id/appeals") @Perm("claims.manage") appeal(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: AppealDto) { return this.svc.fileAppeal(u, id, d.reason); }
+  @Post("appeals/:id/decide") @HttpCode(200) @Perm("claims.manage") decideAppeal(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: AppealDecisionDto) { return this.svc.decideAppeal(u, id, d.outcome, d.note); }
   @Get("batches") @Perm("claims.manage") batches(@CurrentUser() u: AuthUser, @Query("payerId") payerId?: string) { return this.svc.batches(u, payerId); }
   @Post("batches") @Perm("claims.manage") @ApiOperation({ summary: "Submit a payer's draft claims of a period as one TPA batch (idempotent on the reference)" }) batch(@CurrentUser() u: AuthUser, @Body() d: BatchDto) { return this.svc.createBatch(u, d); }
   @Get("batches/:id/file") @Perm("claims.manage") @Header("Content-Type", "text/csv; charset=utf-8") @Header("Content-Disposition", "attachment; filename=claim-batch.csv") batchCsv(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.batchCsv(u, id); }

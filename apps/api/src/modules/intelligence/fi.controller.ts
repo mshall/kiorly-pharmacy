@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Put, Inject, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { IsIn, IsInt, IsObject, IsOptional, Min } from "class-validator";
+import { IsIn, IsInt, IsObject, IsOptional, Min, Max } from "class-validator";
 import { fiCommandCenter, type fiActionCenter } from "@kiorex/engines";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
@@ -13,11 +13,11 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { MetricsService } from "./metrics.service";
 import { ActionsService } from "./actions.service";
 import { PharmacyFiAdapter } from "./fi.adapter";
-import { briefingPeriod, briefingPreview, simulateFromRecords } from "./fi.planning";
+import { briefingPeriod, briefingPreview, monthsBefore, projectMonths, simulateFromRecords, unitsOf } from "./fi.planning";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const COMMANDS = ["investigate", "analyze", "recommend", "approve", "assign", "start", "complete", "measure", "verify", "dismiss", "reopen", "compensate"] as const;
-class ScenarioDto { @IsObject() change!: Record<string, unknown>; @IsOptional() @IsObject() assumptions?: Record<string, unknown>; @IsOptional() @IsInt() variationBps?: number }
+class ScenarioDto { @IsOptional() @IsInt() @Min(1) @Max(12) periods?: number; @IsObject() change!: Record<string, unknown>; @IsOptional() @IsObject() assumptions?: Record<string, unknown>; @IsOptional() @IsInt() variationBps?: number }
 class CommandDto { @IsObject() command!: Record<string, unknown>; @IsInt() @Min(1) expectedVersion!: number }
 class CommandType { @IsIn(COMMANDS) type!: (typeof COMMANDS)[number] }
 
@@ -56,7 +56,13 @@ export class FiController {
   async simulate(@CurrentUser() u: AuthUser, @Body() d: ScenarioDto, @Query("from") from?: string, @Query("to") to?: string, @Query("branchId") branchId?: string) {
     const { scope } = await this.center(u, from, to, branchId);
     const records = await this.adapter.facts(scope);
-    try { return simulateFromRecords(records, scope, d); } catch (e) {
+    try {
+      const result = simulateFromRecords(records, scope, d);
+      if (d.periods === undefined) return result;
+      const history = [];
+      for (const m of monthsBefore(scope.to)) history.push({ month: m.month, units: unitsOf(await this.adapter.facts({ ...scope, from: m.from, to: m.to }), scope.currency) });
+      return { ...result, projection: projectMonths(history, result, d.change, d.periods as number) };
+    } catch (e) {
       if (e instanceof RangeError) throw new DomainError("SCENARIO_INVALID", e.message, 422);
       throw e;
     }

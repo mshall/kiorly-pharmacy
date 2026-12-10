@@ -1800,6 +1800,7 @@
     "system": "System"
   },
   "cus": {
+    "reg": {"type": "Registration type", "routine": "Routine", "E_AUTHORIZED_REPRESENTATIVE": "Dependent (with guardian)", "F_INTERNATIONAL": "International patient", "D_TEMPORARY_UNKNOWN": "Temporary record", "guardian": "Guardian name", "relation": "Relationship", "passport": "Passport number (only the last 4 are kept)", "country": "Issuing country code", "age": "Approximate age", "rel": {"PARENT": "Parent", "LEGAL_GUARDIAN": "Legal guardian", "CAREGIVER": "Caregiver", "SPOUSE": "Spouse", "CHILD": "Child", "REPRESENTATIVE": "Representative"}},
     "title": "Customers",
     "subtitle": "One registry for walk-ins, regulars and families. Works with or without Kiorly.",
     "new": "New customer",
@@ -3159,7 +3160,8 @@
       "subtitle": "Insurers and TPAs, plans, formulary and contracted prices, claim batches and denials.",
       "tabPayers": "Insurers and plans",
       "tabClaims": "Claims and batches",
-      "tabQueues": "Work queues", "queuesEmpty": "Nothing needs action", "ageDays": "{{n}} days", "q": {"toSubmit": "To submit", "awaitingPayer": "Waiting for the payer", "approvalsPending": "Approvals waiting", "denied": "Denied", "settlementExceptions": "Short paid", "overdue": "Unpaid for over 30 days"}, "tabDenials": "Denials",
+      "appeals": "Appeals", "appealReason": "Why the answer is disputed", "fileAppeal": "File an appeal", "appeal": {"OPEN": "Open", "UPHELD": "Payer kept its answer", "OVERTURNED": "Payer changed its answer", "WITHDRAWN": "Withdrawn"},
+      "tabQueues": "Work queues", "queuesEmpty": "Nothing needs action", "ageDays": "{{n}} days", "q": {"appealsOpen": "Appeals open", "toSubmit": "To submit", "awaitingPayer": "Waiting for the payer", "approvalsPending": "Approvals waiting", "denied": "Denied", "settlementExceptions": "Short paid", "overdue": "Unpaid for over 30 days"}, "tabDenials": "Denials",
       "newPayer": "Add insurer or TPA",
       "noPayers": "No insurers yet",
       "noPayersHint": "Add the insurers and TPAs you bill.",
@@ -3690,7 +3692,8 @@
       }
     }
   },
-  "cc": { "plan": {"briefing": "Business briefing", "cadence": "Period", "daily": "Yesterday", "weekly": "Last seven days", "notSent": "Preview only. Nothing is sent.", "whatIf": "What if (an estimate; nothing changes)", "type": "Change", "t": {"PRICE": "New price", "STAFFING": "Staff", "HOURS": "Working hours", "EQUIPMENT": "Equipment"}, "price": "New average price", "capacityDelta": "Change in capacity (units)", "costDelta": "Change in cost", "capacity": "Current capacity (units), if known", "fixed": "Fixed cost for the period, if known", "noShow": "No-show %, if known", "run": "Estimate", "margin": "Margin", "missing": "Not enough data. Missing"},
+  "cc": { "plan": {
+      "months": "Months ahead", "units": "{{n}} sold", "season": {"LAST_YEAR": "Follows the same months last year.", "NOT_ENOUGH_HISTORY": "No seasonal shape: fewer than twelve complete months."}, "backtest": "Past check: off by {{pct}}% on average over {{n}} months.", "noBacktest": "Not enough history to check past accuracy.", "briefing": "Business briefing", "cadence": "Period", "daily": "Yesterday", "weekly": "Last seven days", "notSent": "Preview only. Nothing is sent.", "whatIf": "What if (an estimate; nothing changes)", "type": "Change", "t": {"PRICE": "New price", "STAFFING": "Staff", "HOURS": "Working hours", "EQUIPMENT": "Equipment"}, "price": "New average price", "capacityDelta": "Change in capacity (units)", "costDelta": "Change in cost", "capacity": "Current capacity (units), if known", "fixed": "Fixed cost for the period, if known", "noShow": "No-show %, if known", "run": "Estimate", "margin": "Margin", "missing": "Not enough data. Missing"},
     "title": "Command center",
     "subtitle": "Money, stock and work to do, each figure with its source records",
     "tab": {

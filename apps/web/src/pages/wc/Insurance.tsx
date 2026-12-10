@@ -112,6 +112,11 @@ function Claims({ payers }: { payers: Payer[] }) {
   const mock = useAction((id: string) => api(`/insurance/batches/${id}/mock-adjudicate`, { method: "POST" }), ["insurance-claims"]);
   const [answer, setAnswer] = useState<Claim | null>(null); const [approved, setApproved] = useState<string[]>([]); const [code, setCode] = useState("");
   const adjudicate = useAction(() => api(`/insurance/claims/${answer!.id}/adjudicate`, { body: { approved: approved.map((a) => String(parseAmount(a) ?? 0)), rejectionCode: code || undefined } }), ["insurance-claims"], { onDone: () => setAnswer(null) });
+  const [appealOf, setAppealOf] = useState<Claim | null>(null); const [reason, setReason] = useState("");
+  const appeals = useQuery({ queryKey: ["insurance-appeals", appealOf?.id], enabled: !!appealOf, queryFn: () => api<{ id: string; reason: string; filedAt: string; outcome: string | null }[]>(`/insurance/claims/${appealOf!.id}/appeals`) });
+  const fileAppeal = useAction(() => api(`/insurance/claims/${appealOf!.id}/appeals`, { body: { reason } }), ["insurance-appeals", "insurance-claims"], { onDone: () => setReason("") });
+  const decide = useAction((v: { id: string; outcome: string }) => api(`/insurance/appeals/${v.id}/decide`, { body: { outcome: v.outcome } }), ["insurance-appeals", "insurance-claims"]);
+  const openAppeal = appeals.data?.find((a) => !a.outcome);
   const resubmit = useAction((id: string) => api(`/insurance/claims/${id}/resubmit`, { body: {} }), ["insurance-claims"]);
   const payer = payers.find((p) => p.id === payerId);
   return (<div className="space-y-4">
@@ -134,9 +139,15 @@ function Claims({ payers }: { payers: Payer[] }) {
       {!!claims.data?.length && <Table dense hideOnPhone={[0, 3]} head={[t("wc.dlv.created"), t("wc.ins.member"), t("wc.ins.claimed"), t("wc.ins.copayPaid"), t("wc.ins.approved"), t("wc.dlv.status"), ""]}>
         {claims.data.map((c) => <tr key={c.id}><Td>{fmtDateTime(c.createdAt)}</Td><Td dir="ltr">{c.memberRef}</Td><Td className="tabular-nums">{fmtMoney(c.amountClaimed)}</Td><Td className="tabular-nums">{fmtMoney(c.patientCopay)}</Td><Td className="tabular-nums">{c.approvedAmount ? fmtMoney(c.approvedAmount) : "—"}</Td>
           <Td><Badge tone={CLAIM_TONE[c.status]}>{t(`claimStatus.${c.status}`)}</Badge>{c.rejectionCode && <div className="text-xs text-muted-foreground" dir="ltr">{c.rejectionCode}</div>}</Td>
-          <Td>{["SUBMITTED", "IN_REVIEW"].includes(c.status) && <Button size="sm" variant="outline" onClick={() => { setAnswer(c); setApproved((c.items ?? []).map((i) => (i.amountMinor / 100).toFixed(2))); setCode(""); }}>{t("wc.ins.recordAnswer")}</Button>}{c.status === "REJECTED" && <Button size="sm" variant="outline" onClick={() => resubmit.mutate(c.id)}>{t("wc.ins.correct")}</Button>}</Td></tr>)}
+          <Td>{["REJECTED", "PARTIALLY_APPROVED"].includes(c.status) && <Button size="sm" variant="ghost" onClick={() => { setAppealOf(c); setReason(""); }}>{t("wc.ins.appeals")}</Button>}{["SUBMITTED", "IN_REVIEW"].includes(c.status) && <Button size="sm" variant="outline" onClick={() => { setAnswer(c); setApproved((c.items ?? []).map((i) => (i.amountMinor / 100).toFixed(2))); setCode(""); }}>{t("wc.ins.recordAnswer")}</Button>}{c.status === "REJECTED" && <Button size="sm" variant="outline" onClick={() => resubmit.mutate(c.id)}>{t("wc.ins.correct")}</Button>}</Td></tr>)}
       </Table>}
     </Card>
+    <Modal open={!!appealOf} onClose={() => setAppealOf(null)} title={t("wc.ins.appeals")}>
+      <ul className="mb-3 space-y-1 text-sm">{appeals.data?.map((a) => <li key={a.id}>{fmtDateTime(a.filedAt)} · {a.reason} · {t(`wc.ins.appeal.${a.outcome ?? "OPEN"}`)}</li>)}</ul>
+      {openAppeal ? <div className="flex flex-wrap gap-2">{["UPHELD", "OVERTURNED", "WITHDRAWN"].map((outcome) => <Button key={outcome} size="sm" variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ id: openAppeal.id, outcome })}>{t(`wc.ins.appeal.${outcome}`)}</Button>)}</div>
+        : <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); fileAppeal.mutate(); }}><Field label={t("wc.ins.appealReason")}>{(id) => <Input id={id} required minLength={5} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field><div className="flex justify-end"><Button type="submit" disabled={fileAppeal.isPending}>{t("wc.ins.fileAppeal")}</Button></div></form>}
+      <ErrorNote error={fileAppeal.error ?? decide.error} />
+    </Modal>
     <Modal open={!!answer} onClose={() => setAnswer(null)} title={t("wc.ins.recordAnswer")}>
       {answer && <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); adjudicate.mutate(); }}>
         {(answer.items ?? []).map((i, k) => <Field key={k} label={t("wc.ins.approvedFor", { n: k + 1, claimed: fmtMoney(i.amountMinor / 100) })}>{(id) => <Input id={id} dir="ltr" inputMode="decimal" value={approved[k] ?? ""} onChange={(e) => setApproved((a) => a.map((x, j) => (j === k ? e.target.value : x)))} />}</Field>)}

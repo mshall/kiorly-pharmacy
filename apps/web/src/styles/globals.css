@@ -86,3 +86,6 @@ dialog::backdrop { background: var(--kx-overlay); backdrop-filter: blur(2px); }
 
 /* 360px phones: the header's right-hand group (bell, theme, language, switch product, sign out) wraps instead of pushing the page 4px wider than the viewport. */
 @media (max-width: 479px) { header.no-print > div:last-of-type { flex-wrap: wrap; justify-content: flex-end; min-width: 0; } }
+
+/* Dark theme: primary-coloured text on a primary tint keeps 4.5:1 (the brand primary reaches 4.44:1 there). */
+.dark span.text-primary { color: #bcb8fa; }

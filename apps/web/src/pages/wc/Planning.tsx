@@ -8,7 +8,8 @@ import { Button, Card, ErrorNote, Field, Input, Select } from "@/components/ui";
 
 type Briefing = { headline: string; lines: string[]; dir: "rtl" | "ltr" };
 type Outcome = { servedUnits: number; revenueMinor: number; costMinor: number; marginMinor: number };
-type Sim = { status: "OK" | "UNSUPPORTED"; missing: string[]; baseline: Outcome | null; scenario: Outcome | null; deltaMarginMinor: number | null; assumptions: string[]; limitations: string[] };
+type Sim = { status: "OK" | "UNSUPPORTED"; missing: string[]; baseline: Outcome | null; scenario: Outcome | null; deltaMarginMinor: number | null; assumptions: string[]; limitations: string[]; projection?: Projection };
+type Projection = { periods: { month: string; demandUnits: number | null; baselineMarginMinor: number | null; scenarioMarginMinor: number | null }[]; seasonality: "LAST_YEAR" | "NOT_ENOUGH_HISTORY"; backtest: { months: number; meanAbsErrorBps: number } | null };
 const TYPES = ["PRICE", "STAFFING", "HOURS", "EQUIPMENT"] as const;
 
 /** The briefing as it would read (nothing is sent) and a what-if estimate over the period's records (nothing changes). */
@@ -17,11 +18,13 @@ export function Planning({ from, to, unit, currency }: { from: string; to: strin
   const locale = i18n.language.startsWith("ar") ? "ar" : "en";
   const [cadence, setCadence] = useState("daily");
   const [f, setF] = useState({ type: "PRICE", price: "", capacityDelta: "", costDelta: "", capacity: "", fixed: "", noShow: "" });
+  const [periods, setPeriods] = useState("");
   const briefing = useQuery({ queryKey: ["cc-briefing", branchId, cadence, locale], queryFn: () => api<Briefing>("/fi/briefing", { query: { branchId, cadence, locale } }) });
   const minor = (v: string) => Math.round(Number(v) * unit);
   const scenario = () => ({
     change: f.type === "PRICE" ? { type: f.type, priceMinor: minor(f.price) } : { type: f.type, capacityDeltaUnits: Math.round(Number(f.capacityDelta)), costDeltaMinor: minor(f.costDelta) },
     assumptions: { ...(f.capacity ? { capacityUnits: Math.round(Number(f.capacity)) } : {}), ...(f.fixed ? { fixedCostMinor: minor(f.fixed) } : {}), ...(f.noShow ? { noShowBps: Math.round(Number(f.noShow) * 100) } : {}) },
+    ...(periods ? { periods: Number(periods) } : {}),
   });
   const run = useMutation({ mutationFn: () => api<Sim>("/fi/simulate", { query: { branchId, from, to }, body: scenario() }) });
   const input = (k: keyof typeof f) => <Field key={k} label={t(`cc.plan.${k}`)}>{(id) => <Input id={id} inputMode="decimal" dir="ltr" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}</Field>;
@@ -40,11 +43,16 @@ export function Planning({ from, to, unit, currency }: { from: string; to: strin
           <Field label={t("cc.plan.type")}>{(id) => <Select id={id} value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{TYPES.map((x) => <option key={x} value={x}>{t(`cc.plan.t.${x}`)}</option>)}</Select>}</Field>
           {f.type === "PRICE" ? input("price") : <>{input("capacityDelta")}{input("costDelta")}</>}
           {(["capacity", "fixed", "noShow"] as const).map(input)}
+          <Field label={t("cc.plan.months")}>{(id) => <Select id={id} value={periods} onChange={(e) => setPeriods(e.target.value)}>{["", "3", "6", "12"].map((n) => <option key={n} value={n}>{n || "—"}</option>)}</Select>}</Field>
           <Button type="submit" disabled={run.isPending}>{t("cc.plan.run")}</Button>
         </form>
         <ErrorNote error={run.error} />
         {r ? <div className="mt-2 text-sm" role="status">
           {r.status === "OK" && r.baseline && r.scenario ? <p>{t("cc.plan.margin")}: {cash(r.baseline.marginMinor)} → {cash(r.scenario.marginMinor)} ({cash(r.deltaMarginMinor ?? 0)})</p> : <p>{t("cc.plan.missing")}: <bdi>{r.missing.join(", ")}</bdi></p>}
+          {r.projection ? <>
+            <ul>{r.projection.periods.map((p) => <li key={p.month}><bdi dir="ltr">{p.month}</bdi> · {t("cc.plan.units", { n: p.demandUnits ?? "—" })} · {p.baselineMarginMinor === null ? "—" : cash(p.baselineMarginMinor)} → {p.scenarioMarginMinor === null ? "—" : cash(p.scenarioMarginMinor)}</li>)}</ul>
+            <p className="text-xs text-muted-foreground">{t(`cc.plan.season.${r.projection.seasonality}`)} {r.projection.backtest ? t("cc.plan.backtest", { pct: Math.round(r.projection.backtest.meanAbsErrorBps / 100), n: r.projection.backtest.months }) : t("cc.plan.noBacktest")}</p>
+          </> : null}
           <ul className="text-xs text-muted-foreground" dir="ltr">{[...r.assumptions, ...r.limitations].map((x) => <li key={x}>{x}</li>)}</ul>
         </div> : null}
       </Card>

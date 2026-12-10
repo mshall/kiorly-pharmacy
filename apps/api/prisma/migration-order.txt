@@ -75,3 +75,5 @@
 20270601100000_accounting_cutover
 20270601120000_ai_token_budget
 20270601130000_supplier_credit_note
+20270601140000_claim_appeals
+20270601150000_patient_registration

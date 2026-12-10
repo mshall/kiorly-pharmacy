@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { orgMoney } from "../../common/org-money";
-import { workQueues } from "./insurance-queues";
+import { APPEALABLE, workQueues } from "./insurance-queues";
 import { insuranceCore } from "@kiorex/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../../outbox/outbox.service";
@@ -216,6 +216,27 @@ export class InsuranceService {
     return { ...fresh, amountClaimed: money(fresh.amountClaimed), approvedAmount: fresh.approvedAmount == null ? null : money(fresh.approvedAmount), paidAmount: money(fresh.paidAmount) };
   }
 
+  appeals(u: AuthUser, claimId: string) { return this.prisma.claimAppeal.findMany({ where: { orgId: u.orgId, claimId }, orderBy: { filedAt: "desc" } }); }
+
+  /** Records that the payer's answer is disputed. No amount changes: what the payer then decides is recorded on the claim as usual. */
+  async fileAppeal(u: AuthUser, claimId: string, reason: string) {
+    const c = await this.claim(u, claimId);
+    if (!APPEALABLE.includes(c.status)) throw conflict("CLAIM_NOT_APPEALABLE", "Only a rejected or partly approved claim can be appealed");
+    if (await this.prisma.claimAppeal.findFirst({ where: { orgId: u.orgId, claimId: c.id, outcome: null } })) throw conflict("APPEAL_ALREADY_OPEN", "An appeal for this claim is already open");
+    // the unique index on open appeals settles two filings at the same moment
+    const a = await this.prisma.claimAppeal.create({ data: { orgId: u.orgId, claimId: c.id, reason, filedBy: u.userId } }).catch(() => { throw conflict("APPEAL_ALREADY_OPEN", "An appeal for this claim is already open"); });
+    await this.audit(u, "claim.appeal_filed", "InsurerClaim", c.id, { appealId: a.id });
+    return a;
+  }
+
+  async decideAppeal(u: AuthUser, id: string, outcome: "UPHELD" | "OVERTURNED" | "WITHDRAWN", note?: string) {
+    const done = await this.prisma.claimAppeal.updateMany({ where: { id, orgId: u.orgId, outcome: null }, data: { outcome, outcomeNote: note ?? null, decidedBy: u.userId, decidedAt: new Date() } });
+    if (!done.count) throw conflict("APPEAL_NOT_OPEN", "This appeal is not open");
+    const a = await this.prisma.claimAppeal.findFirstOrThrow({ where: { id, orgId: u.orgId } });
+    await this.audit(u, "claim.appeal_decided", "InsurerClaim", a.claimId, { appealId: id, outcome });
+    return a;
+  }
+
   /** A corrected claim for a rejected one: new DRAFT linked to the original (which stays REJECTED). */
   async resubmit(u: AuthUser, claimId: string, d: { items?: Array<{ drugId: string; quantity: number; amount: string }>; note?: string }) {
     const c = await this.claim(u, claimId);
@@ -234,11 +255,13 @@ export class InsuranceService {
   async queues(u: AuthUser) {
     const branch = u.branchId ? { branchId: u.branchId } : {};
     // ponytail: newest 5000 claims; page when a pharmacy outgrows it
+    const appeals = await this.prisma.claimAppeal.findMany({ where: { orgId: u.orgId, outcome: null } });
     const [payers, claims, preauths, { currency }] = await Promise.all([this.prisma.payer.findMany({ where: { orgId: u.orgId } }), this.prisma.insurerClaim.findMany({ where: { orgId: u.orgId, ...branch }, orderBy: { createdAt: "desc" }, take: 5000 }), this.prisma.insurancePreauth.findMany({ where: { orgId: u.orgId }, orderBy: { createdAt: "desc" }, take: 2000 }), orgMoney(this.prisma, u.orgId)]);
     const payer = new Map(payers.map((p) => [p.id, p]));
     const minor = (v: Parameters<typeof money>[0] | null) => (v == null ? null : Math.round(Number(money(v)) * 100));
     return workQueues(claims.map((c) => ({ claimId: c.id, payerRef: payer.get(c.payerId ?? "")?.name ?? c.insurerName, currency: payer.get(c.payerId ?? "")?.currency ?? currency, status: c.status, totalMinor: minor(c.amountClaimed)!, approvedMinor: minor(c.approvedAmount), paidMinor: minor(c.paidAmount), since: (c.status === "DRAFT" ? c.createdAt : c.resolvedAt ?? c.submittedAt ?? c.createdAt).toISOString() })),
-      preauths.map((r) => ({ id: r.id, payerRef: payer.get(r.payerId)?.name ?? r.payerId, status: r.status, since: r.createdAt.toISOString() })), marketToday().toISOString().slice(0, 10));
+      preauths.map((r) => ({ id: r.id, payerRef: payer.get(r.payerId)?.name ?? r.payerId, status: r.status, since: r.createdAt.toISOString() })), marketToday().toISOString().slice(0, 10),
+      appeals.flatMap((a) => { const c = claims.find((x) => x.id === a.claimId); return c ? [{ id: c.id, payerRef: payer.get(c.payerId ?? "")?.name ?? c.insurerName, status: c.status, since: a.filedAt.toISOString() }] : []; }));
   }
 
   async denials(u: AuthUser, payerId?: string) {
