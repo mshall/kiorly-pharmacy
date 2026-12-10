@@ -3,6 +3,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money } from "../../common/money";
 import type { AuthUser } from "../../auth/auth-user";
+import { assertRegistrationName } from "../customers/patient-identity.contract";
 
 /** KPPOS05 customer credit accounts (neighbourhood pharmacy "ledger") with limits. */
 @Injectable()
@@ -11,6 +12,7 @@ export class CustomersService {
 
   async create(user: AuthUser, d: { displayName: string; phone?: string; creditLimit: string }) {
     if (D(d.creditLimit).isNeg()) throw new DomainError("INVALID_LIMIT", "Credit limit must be >= 0", 400);
+    assertRegistrationName(d.displayName);
     return this.prisma.$transaction(async (tx) => {
       const p = await tx.patientRef.create({ data: { orgId: user.orgId, displayName: d.displayName, phone: d.phone } });
       const a = await tx.customerAccount.create({ data: { orgId: user.orgId, patientId: p.id, creditLimit: d.creditLimit } });

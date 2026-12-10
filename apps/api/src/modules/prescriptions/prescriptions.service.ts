@@ -21,6 +21,7 @@ import { nextCustomerNo, normPhone } from "../customers/customer-registry.servic
 import { decideLifecycle, lifecycleBlock, type LifecycleKind } from "./erx-lifecycle.core";
 import { ErxSignatureService } from "./erx-signature.service";
 import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, type ErxPrescriberIn } from "./erx-intake.core";
+import { assertRegistrationName } from "../customers/patient-identity.contract";
 /** NEEDS_HUMAN default: an Rx is valid for 30 days from issue only when the prescription states no validity (kept exported for the callers that import it from here). */
 export { DEFAULT_RX_VALIDITY_DAYS };
 
@@ -75,6 +76,7 @@ export class PrescriptionsService {
       const allergies = [...new Set([...existing.allergies, ...(p.allergies ?? []).map((a) => a.toLowerCase().trim())])];
       return tx.patientRef.update({ where: { id: existing.id }, data: { allergies } });
     }
+    assertRegistrationName(p.displayName);
     const created = await tx.patientRef.create({ data: { orgId, customerNo: await nextCustomerNo(tx, orgId), externalId: p.externalId, displayName: p.displayName, phone, allergies: (p.allergies ?? []).map((a) => a.toLowerCase().trim()), birthYear: p.birthYear } });
     await this.identity.auditSharedPhone(tx, orgId, null, created.id, r.sharedPhoneWith, "rx_intake");
     return created;
