@@ -2214,6 +2214,7 @@
     "revenue": "صافي المبيعات",
     "cost": "التكلفة",
     "margin": "الهامش",
+    "marginAfterReturns": "بعد المرتجعات",
     "marginPct": "الهامش %",
     "newExpense": "مصروف جديد",
     "expCategory": "الفئة",

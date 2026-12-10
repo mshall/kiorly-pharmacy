@@ -2214,6 +2214,7 @@
     "revenue": "Net sales",
     "cost": "Cost",
     "margin": "Margin",
+    "marginAfterReturns": "After returns",
     "marginPct": "Margin %",
     "newExpense": "New expense",
     "expCategory": "Category",

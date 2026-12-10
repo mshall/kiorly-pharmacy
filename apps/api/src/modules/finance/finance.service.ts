@@ -68,7 +68,14 @@ export class FinanceService {
       FROM "SaleLine" sl JOIN "Sale" s ON s.id = sl."saleId" JOIN "StockLot" l ON l.id = sl."lotId" JOIN "Drug" d ON d.id = sl."drugId"
       WHERE s."orgId" = ${r.orgId} AND s.status <> 'VOIDED' AND s."soldAt" >= ${r.from} AND s."soldAt" <= ${r.to} AND (${bid(r.branchId)}::text IS NULL OR s."branchId" = ${bid(r.branchId)})
       GROUP BY 1, 2, 3 ORDER BY SUM(sl."unitPrice" * sl.quantity - sl.discount - sl."vatAmount") - SUM(sl.quantity * l."unitCost") DESC LIMIT 500`;
-    return rows.map((x) => { const rev = D(x.revenue), cogs = D(x.cogs); return { key: x.key, label: x.label, labelAr: x.labelAr, units: Number(x.units), revenue: money(rev), cogs: money(cogs), margin: money(rev.minus(cogs)), marginPct: rev.gt(0) ? Math.round(rev.minus(cogs).div(rev).mul(1000).toNumber()) / 10 : 0 }; });
+    // the figures above are sales; what customers brought back in the period is shown beside them, so the report reconciles with the overview
+    const back = await this.prisma.$queryRaw<Array<{ key: string; units: bigint; margin: string }>>`
+      SELECT ${by === "product" ? Prisma.sql`d.id` : Prisma.sql`COALESCE(d.category, '—')`} AS key, SUM(rt.quantity) AS units, SUM(rt.refund / (1 + COALESCE(sl."vatRate",0)) - rt.quantity * l."unitCost") AS margin
+      FROM "SaleReturn" rt JOIN "Sale" s ON s.id = rt."saleId" LEFT JOIN "SaleLine" sl ON sl.id = rt."saleLineId" JOIN "StockLot" l ON l.id = rt."lotId" JOIN "Drug" d ON d.id = l."drugId"
+      WHERE s."orgId" = ${r.orgId} AND rt."createdAt" >= ${r.from} AND rt."createdAt" <= ${r.to} AND (${bid(r.branchId)}::text IS NULL OR s."branchId" = ${bid(r.branchId)})
+      GROUP BY 1`;
+    const returned = new Map(back.map((x) => [x.key, x]));
+    return rows.map((x) => { const rev = D(x.revenue), cogs = D(x.cogs), ret = returned.get(x.key); return { returnedUnits: Number(ret?.units ?? 0), marginAfterReturns: money(rev.minus(cogs).minus(ret?.margin ?? 0)), key: x.key, label: x.label, labelAr: x.labelAr, units: Number(x.units), revenue: money(rev), cogs: money(cogs), margin: money(rev.minus(cogs)), marginPct: rev.gt(0) ? Math.round(rev.minus(cogs).div(rev).mul(1000).toNumber()) / 10 : 0 }; });
   }
 
   // ----------------------------------------------------------------------------------------------- expenses

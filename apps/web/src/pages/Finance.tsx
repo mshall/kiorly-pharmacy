@@ -34,13 +34,13 @@ function OverviewTab({ from, to }: { from: string; to: string }) {
     </div></div>;
 }
 
-interface MarginRow { key: string; label: string; labelAr: string | null; units: number; revenue: string; cogs: string; margin: string; marginPct: number }
+interface MarginRow { marginAfterReturns: string; key: string; label: string; labelAr: string | null; units: number; revenue: string; cogs: string; margin: string; marginPct: number }
 function MarginTab({ from, to }: { from: string; to: string }) {
   const { t, i18n } = useTranslation(); const { branchId } = useAuth(); const [by, setBy] = useState<"product" | "category">("product");
   const q = useQuery({ queryKey: ["fin-margin", branchId, from, to, by], queryFn: () => api<MarginRow[]>("/finance/margin", { query: { branchId, by, from: `${from}T00:00:00.000Z`, to: `${to}T23:59:59.999Z` } }), enabled: !!branchId });
   return <div className="space-y-3"><Segmented<"product" | "category"> label={t("fin.tabMargin")} value={by} onChange={setBy} options={[{ id: "product", label: t("fin.byProduct") }, { id: "category", label: t("fin.byCategory") }]} />
-    <Card className="p-0"><Table dense numeric={[1, 2, 3, 4, 5]} head={[by === "product" ? t("common.product") : t("fin.byCategory"), t("fin.units"), t("fin.revenue"), t("fin.cost"), t("fin.margin"), t("fin.marginPct")]} empty={!q.data?.length ? <Empty>{t("common.noResults")}</Empty> : null}>
-      {q.data?.map((r) => <tr key={r.key}><Td className="font-medium">{i18n.language === "ar" && r.labelAr ? r.labelAr : r.label}</Td><Td className="kx-num text-end">{fmtNum(r.units)}</Td><Td className="kx-num text-end">{fmtMoney(r.revenue)}</Td><Td className="kx-num text-end">{fmtMoney(r.cogs)}</Td><Td className="kx-num text-end font-semibold">{fmtMoney(r.margin)}</Td><Td className="text-end"><Badge tone={r.marginPct < 10 ? "bad" : r.marginPct < 20 ? "warn" : "good"}>{r.marginPct}%</Badge></Td></tr>)}</Table></Card></div>;
+    <Card className="p-0"><Table dense numeric={[1, 2, 3, 4, 5, 6]} head={[by === "product" ? t("common.product") : t("fin.byCategory"), t("fin.units"), t("fin.revenue"), t("fin.cost"), t("fin.margin"), t("fin.marginPct"), t("fin.marginAfterReturns")]} empty={!q.data?.length ? <Empty>{t("common.noResults")}</Empty> : null}>
+      {q.data?.map((r) => <tr key={r.key}><Td className="font-medium">{i18n.language === "ar" && r.labelAr ? r.labelAr : r.label}</Td><Td className="kx-num text-end">{fmtNum(r.units)}</Td><Td className="kx-num text-end">{fmtMoney(r.revenue)}</Td><Td className="kx-num text-end">{fmtMoney(r.cogs)}</Td><Td className="kx-num text-end font-semibold">{fmtMoney(r.margin)}</Td><Td className="text-end"><Badge tone={r.marginPct < 10 ? "bad" : r.marginPct < 20 ? "warn" : "good"}>{r.marginPct}%</Badge></Td><Td className="kx-num text-end">{fmtMoney(r.marginAfterReturns)}</Td></tr>)}</Table></Card></div>;
 }
 
 interface Expense { id: string; category: string; amount: string; vatAmount: string; method: string; description: string; expenseDate: string; receiptRef: string | null; fromDrawer: boolean; voidedAt: string | null }
