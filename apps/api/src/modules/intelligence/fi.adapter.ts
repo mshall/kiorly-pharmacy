@@ -56,13 +56,15 @@ export class PharmacyFiAdapter {
       // cost of what was sold in the period, less what of it came back by the period end
       () => db.$queryRaw<Flow[]>`SELECT s.id, s."branchId", s."soldAt" AS on, SUM(sl.quantity * l."unitCost") - COALESCE((SELECT SUM(r.quantity * x."unitCost") FROM "SaleReturn" r JOIN "StockLot" x ON x.id = r."lotId" WHERE r."saleId" = s.id AND r."createdAt" < ${until}),0) AS amount
         FROM "Sale" s JOIN "SaleLine" sl ON sl."saleId" = s.id JOIN "StockLot" l ON l.id = sl."lotId" WHERE ${sale} GROUP BY s.id`,
+      // a batch received without a cost has an unknown cost, not a zero one
+      () => db.$queryRaw<Array<{ n: bigint; unknown: bigint }>>`SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE l."unitCost" <= 0) AS unknown FROM "Sale" s JOIN "SaleLine" sl ON sl."saleId" = s.id JOIN "StockLot" l ON l.id = sl."lotId" WHERE ${sale}`,
       () => db.$queryRaw<Array<{ n: bigint }>>`SELECT COUNT(*) AS n FROM "SaleReturn" rt JOIN "Sale" s ON s.id = rt."saleId" WHERE ${returned} AND s."soldAt" < ${from}`,
       () => db.$queryRaw<Flow[]>`SELECT p.id, s."branchId", p."paidAt" AS on, p.amount FROM "SalePayment" p JOIN "Sale" s ON s.id = p."saleId" WHERE s."orgId" = ${org} AND s.status <> 'VOIDED' AND p.status = 'CAPTURED' AND p.method NOT IN ('CUSTOMER_CREDIT','LOYALTY_POINTS','INSURANCE','KIOREX_PREPAID') AND p."paidAt" >= ${from} AND p."paidAt" < ${until} ${branch(Prisma.sql`s."branchId"`)}`,
       () => db.$queryRaw<Flow[]>`SELECT id, "branchId", ("expenseDate" + TIME '12:00') AS on, amount FROM "Expense" WHERE "orgId" = ${org} AND "voidedAt" IS NULL AND "expenseDate" >= ${scope.from}::date AND "expenseDate" <= ${scope.to}::date ${branch(Prisma.sql`"branchId"`)}`,
     ] as const;
     // one after another: they share the transaction's single connection
     const booked = await queries[0](), discounts = await queries[1](), refunds = await queries[2](), cost = await queries[3]();
-    const priorReturns = await queries[4](), paid = await queries[5](), expenses = await queries[6]();
+    const costLines = await queries[4](), priorReturns = await queries[5](), paid = await queries[6](), expenses = await queries[7]();
     push("REVENUE_BOOKED", "Sale", booked);
     push("DISCOUNT", "Sale", discounts);
     push("REFUND", "SaleReturn", refunds);
@@ -74,9 +76,10 @@ export class PharmacyFiAdapter {
     const asOf = scope.to < today ? scope.to : today;
     const complete: fiMetrics.SourceCoverage = { status: "complete", asOf };
     const partial: fiMetrics.SourceCoverage = { status: "partial", asOf, knownBps: 10_000 };
+    const lines = Number(costLines[0]?.n ?? 0), unknownLines = Number(costLines[0]?.unknown ?? 0);
     const coverage: fiMetrics.Coverage = {
       REVENUE_BOOKED: complete, DISCOUNT: complete, REFUND: complete,
-      DIRECT_COST: Number(priorReturns[0]?.n ?? 0) ? partial : complete,
+      DIRECT_COST: unknownLines ? { status: "partial", asOf, knownBps: Math.floor(((lines - unknownLines) / lines) * 10_000) } : Number(priorReturns[0]?.n ?? 0) ? partial : complete,
       PAYMENT_COLLECTED: partial, // credit repayments, insurer remittances and marketplace prepayments are not till payments
       OPERATING_EXPENSE: partial, // only expenses entered in this system
     };

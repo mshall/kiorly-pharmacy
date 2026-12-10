@@ -140,6 +140,7 @@ describe("V4.2 intelligence and action center", () => {
     await step({ type: "start" }, owner(), 403); // only the assignee
     await step({ type: "start" }, pharmacist);
     await step({ type: "complete", evidence: [] }, pharmacist, 422);
+    for (const ref of [{ sourceType: "StockLot", sourceId: "typed-by-hand" }, { sourceType: "Anything", sourceId: lotId }]) await step({ type: "complete", evidence: [ref] }, pharmacist, 422); // not a record of this pharmacy
     await step({ type: "complete", evidence: [{ sourceType: "StockLot", sourceId: lotId }] }, pharmacist);
     await step({ type: "measure", measurement: { method: "write-off recorded", direction: "DECREASE", baselineMinor: 27000, observedMinor: 0, currency: "EGP", sources: [{ sourceType: "StockLot", sourceId: lotId }] } }, pharmacist);
     const done = await step({ type: "verify" }, manager);

@@ -146,9 +146,32 @@ export class ActionsService {
     return this.fi.store.events(u.orgId, id);
   }
 
+  /** Evidence and measurement sources must be records of this pharmacy: a typed identifier alone proves nothing. */
+  private async assertSources(orgId: string, refs: readonly { sourceType: string; sourceId: string }[]) {
+    const db = this.prisma;
+    const find: Record<string, (id: string) => Promise<number>> = {
+      Sale: (id) => db.sale.count({ where: { id, orgId } }),
+      SalePayment: (id) => db.salePayment.count({ where: { id, sale: { orgId } } }),
+      SaleReturn: (id) => db.saleReturn.count({ where: { id, sale: { orgId } } }),
+      Expense: (id) => db.expense.count({ where: { id, orgId } }),
+      StockLot: (id) => db.stockLot.count({ where: { id, orgId } }),
+      StockMovement: (id) => db.stockMovement.count({ where: { id, orgId } }),
+      GoodsReceiptLine: (id) => db.goodsReceiptLine.count({ where: { id, receipt: { orgId } } }),
+      InsurerClaim: (id) => db.insurerClaim.count({ where: { id, orgId } }),
+      CustomerAccount: (id) => db.customerAccount.count({ where: { id, orgId } }),
+      Supplier: (id) => db.supplier.count({ where: { id, orgId } }),
+    };
+    for (const r of refs) {
+      const count = Object.prototype.hasOwnProperty.call(find, r.sourceType) ? await find[r.sourceType]!(r.sourceId) : 0;
+      if (!count) throw new DomainError("EVIDENCE_NOT_FOUND", "A source must be a record of this pharmacy", 422, { sourceType: r.sourceType });
+    }
+  }
+
   async command(u: AuthUser, id: string, cmd: fiActionCenter.Command, expectedVersion: number) {
     const actor = await this.actor(u);
     try {
+      if (cmd.type === "complete") await this.assertSources(u.orgId, cmd.evidence);
+      if (cmd.type === "measure") await this.assertSources(u.orgId, cmd.measurement.sources);
       // work is only assigned to active staff of this organisation who may carry it out in the item's branch
       if (cmd.type === "assign") {
         const [item, staff] = await Promise.all([this.fi.store.get(u.orgId, id), this.prisma.staffUser.findFirst({ where: { id: cmd.assigneeId, orgId: u.orgId, active: true }, select: { role: true, branchId: true } })]);

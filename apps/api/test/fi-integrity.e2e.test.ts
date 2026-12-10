@@ -70,4 +70,12 @@ describe("financial intelligence: currency, business days and completeness", () 
     const { findings } = await t.app.get(ActionsService).findings(f.orgId, f.branchId);
     assert.equal(findings.filter((x) => (x.ruleId as string) === "DEAD_STOCK").length, 130);
   });
+
+  it("a batch with no recorded cost leaves cost of sales partial, not zero", async () => {
+    const f = await seedTenant(t);
+    await sell(f, await lot(f), 1, new Date("2026-03-10T09:00:00Z"));
+    await sell(f, await lot(f, { unitCost: 0 }), 1, new Date("2026-03-10T09:00:00Z"));
+    const { coverage } = await t.app.get(PharmacyFiAdapter).facts({ orgRef: f.orgId, currency: "EGP", from: "2026-03-10", to: "2026-03-10" });
+    assert.deepEqual([coverage.DIRECT_COST!.status, coverage.DIRECT_COST!.knownBps], ["partial", 5000]);
+  });
 });
