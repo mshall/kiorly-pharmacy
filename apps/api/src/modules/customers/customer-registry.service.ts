@@ -7,6 +7,7 @@ import type { AuthUser } from "../../auth/auth-user";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { ConsentService } from "../../platform/adapters/consent.service";
 import { PatientIdentityService, nidHash, validateNationalIdOrThrow, phoneVariants, assertRegistrationName } from "./patient-identity";
+import { assessRegistration, type RegistrationInput } from "./registration";
 import { adjustPoints, loyaltyConfig, pointsValue } from "../../common/loyalty";
 import { MarketplaceAcquisitionEvaluateService } from "./marketplace-acquisition-evaluate.service";
 
@@ -44,6 +45,9 @@ export class CustomerRegistryService {
 
   async create(u: AuthUser, d: CustomerInput & { displayName: string }, opts: { force?: boolean; passportRef?: string } = {}) {
     assertRegistrationName(d.displayName);
+    const asked = (d as { registration?: RegistrationInput }).registration;
+    const mode = asked ? assessRegistration("pharmacy", { name: d.displayName, dob: d.dateOfBirth?.slice(0, 10), sex: d.gender }, asked) : null;
+    if (mode && !mode.ok) throw new DomainError("REGISTRATION_INCOMPLETE", `Missing for this registration: ${mode.missing.join(", ")}`, 422);
     const nid = d.nationalId ? validateNationalIdOrThrow(d.nationalId) : null;
     if (nid) d = { ...d, nationalId: nid.nid };
     const phone = normPhone(d.phone);
@@ -59,7 +63,7 @@ export class CustomerRegistryService {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const created = await this.prisma.$transaction(async (tx) => {
-          const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId, ...(opts.passportRef ? { kiorexPassportRef: opts.passportRef } : {}) }) as Prisma.PatientRefUncheckedCreateInput });
+          const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId, ...(opts.passportRef ? { kiorexPassportRef: opts.passportRef } : {}), ...(mode?.ok ? { registration: mode.registration as object } : {}) }) as Prisma.PatientRefUncheckedCreateInput });
           await this.audit(tx, u, "customer.create", p.id, { customerNo: p.customerNo });
           await this.identity.auditSharedPhone(tx, u.orgId, u.userId, p.id, sharedPhoneWith, "counter");
           return this.view(p);

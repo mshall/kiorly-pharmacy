@@ -682,6 +682,8 @@ model StockCountLine {
 
 /// Minimal patient reference. Pharmacy never stores a Kiorly clinical record; only what dispensing needs.
 model PatientRef {
+  /// Temporary, dependent or international registration details (see customers/registration.ts); null for a routine record.
+  registration Json?
   id              String   @id @default(cuid())
   orgId           String
   /// Kiorex/Kiorly patient pseudonymous id when known (integrated mode only; standalone customers have none).

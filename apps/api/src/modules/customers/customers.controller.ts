@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Inject, Param, Patch, Post, Put, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsNumberString, IsOptional, IsString, MinLength } from "class-validator";
+import { IsArray, IsBoolean, IsDateString, IsEmail, IsIn, IsInt, IsNumberString, IsOptional, IsString, MinLength, IsObject } from "class-validator";
+import type { RegistrationInput } from "./registration";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { CustomerRegistryService } from "./customer-registry.service";
@@ -8,6 +9,7 @@ import { PatientIdentityService } from "./patient-identity";
 import { pageArgs } from "../../common/pagination";
 
 class CustomerDto {
+  @IsOptional() @IsObject() registration?: RegistrationInput;
   @IsString() @MinLength(2) displayName!: string;
   @IsOptional() @IsString() phone?: string;
   @IsOptional() @IsEmail() email?: string;

@@ -1799,6 +1799,7 @@
     "system": "النظام"
   },
   "cus": {
+    "reg": {"type": "نوع التسجيل", "routine": "عادي", "E_AUTHORIZED_REPRESENTATIVE": "تابع (مع ولي أمر)", "F_INTERNATIONAL": "مريض أجنبي", "D_TEMPORARY_UNKNOWN": "سجل مؤقت", "guardian": "اسم ولي الأمر", "relation": "صلة القرابة", "passport": "رقم جواز السفر (تُحفظ آخر 4 أرقام فقط)", "country": "رمز بلد الإصدار", "age": "العمر التقريبي", "rel": {"PARENT": "والد/والدة", "LEGAL_GUARDIAN": "ولي أمر قانوني", "CAREGIVER": "مقدم رعاية", "SPOUSE": "زوج/زوجة", "CHILD": "ابن/ابنة", "REPRESENTATIVE": "ممثل"}},
     "title": "العملاء",
     "subtitle": "سجل واحد للعملاء والعائلات. يعمل بدون كيورلي أو مع الربط.",
     "new": "عميل جديد",

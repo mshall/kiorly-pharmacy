@@ -23,6 +23,16 @@ describe("Customer registry, loyalty, merge (standalone: no Kiorly needed)", () 
     assert.notEqual(c2.customerNo, c.customerNo);
   });
 
+  it("registers a dependent only with a guardian, and keeps no travel document number", async () => {
+    const post = (body: object) => t.http.post("/api/v1/customers").set(owner()).send(body);
+    const refused = await post({ displayName: "Little One", dateOfBirth: "2020-01-01", registration: { mode: "E_AUTHORIZED_REPRESENTATIVE" } });
+    assert.equal(refused.body.code, "REGISTRATION_INCOMPLETE", JSON.stringify(refused.body));
+    const kept = await post({ displayName: "Visiting Person", dateOfBirth: "1980-01-01", registration: { mode: "F_INTERNATIONAL", travelDocument: { number: "X7654321", issuingCountry: "fr" } } });
+    assert.equal(kept.status, 201, JSON.stringify(kept.body));
+    assert.equal(kept.body.registration.travelDocument.numberLast4, "4321");
+    assert.ok(!JSON.stringify(kept.body).includes("X7654321"));
+  });
+
   it("refuses a duplicate phone unless forced; search by name, phone, number, id-last4", async () => {
     await mk({ displayName: "Ali Samir", phone: "01012345678" });
     const dup = await t.http.post("/api/v1/customers").set(owner()).send({ displayName: "Ali S.", phone: "01012345678" });
