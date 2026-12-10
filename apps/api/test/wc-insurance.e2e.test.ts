@@ -1,6 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { auth, bootApp, isoDate, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
+import { marketDayStart } from "../src/common/dates";
 import { flagsOff, lockedFlagOn } from "./wc-helpers";
 
 describe("S06/P07 insurance: payers, formulary and contracted prices, insured sales, TPA batches, adjudication, remittance and denials", () => {
@@ -149,6 +150,20 @@ describe("S06/P07 insurance: payers, formulary and contracted prices, insured sa
       const d = (await t.http.get("/api/v1/insurance/denials").set(own()).query({ payerId })).body[0];
       assert.equal(d.rejected.byCode["MEMBER-EXPIRED"], undefined, "a corrected rejection is no longer an open denial");
     } finally { t.flags.setSnapshot(null); }
+  });
+
+  it("a batch period is a market (Cairo) date: a claim made in the first minute after midnight belongs to that day", async () => {
+    const s = await t.http.post("/api/v1/pos/sales").set(cash()).send({ branchId: f.branchId, idempotencyKey: key(), patientId, lines: [{ drugId: drug.id, quantity: 1 }], payments: [{ method: "INSURANCE", amount: "24.00", insurance: { payerId, planId, memberRef: "M-1001" } }, { method: "CASH", amount: "26.00" }] });
+    assert.equal(s.status, 201, JSON.stringify(s.body));
+    const c = await t.prisma.insurerClaim.findFirstOrThrow({ where: { saleId: s.body.sale.id } });
+    await t.prisma.insurerClaim.update({ where: { id: c.id }, data: { createdAt: new Date(marketDayStart(isoDate(-10)).getTime() + 60_000) } });
+    const batch = (day: string, reference: string) => t.http.post("/api/v1/insurance/batches").set(own()).send({ payerId, periodFrom: day, periodTo: day, reference });
+    assert.equal((await batch(isoDate(-11), "TZ-PREV")).body.code, "BATCH_EMPTY", "not part of the day before");
+    const b = await batch(isoDate(-10), "TZ-DAY");
+    assert.equal(b.status, 201, JSON.stringify(b.body));
+    assert.equal(b.body.batch.claimCount, 1);
+    const csv = await t.http.get(`/api/v1/insurance/batches/${b.body.batch.id}/file`).set(own());
+    assert.ok(csv.text.includes(`,${isoDate(-10)},`), "the file shows the market date");
   });
 
   it("insured prescription: dispensing completion takes the INSURANCE tender and creates the claim for the Rx patient", async () => {

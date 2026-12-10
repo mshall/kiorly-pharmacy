@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client";
 import { DomainError } from "../../common/errors";
 import { D, money } from "../../common/money";
-import { marketToday } from "../../common/dates";
+import { marketDayStart, marketToday } from "../../common/dates";
 import { allocate, fromMinor, quote, toMinor, type FormularyRow } from "./insurance.core";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -24,7 +24,7 @@ export async function insuredQuote(db: Db, orgId: string, a: InsuranceTender & {
     db.formularyEntry.findMany({ where: { orgId, payerId: payer.id, drugId: { in: drugIds } } }),
     db.insuranceEligibility.findFirst({ where: { orgId, patientId: a.patientId, payerId: payer.id, planId: plan.id }, orderBy: { checkedAt: "desc" } }),
     db.insurancePreauth.findMany({ where: { orgId, patientId: a.patientId, payerId: payer.id, planId: plan.id, status: { in: ["APPROVED", "PARTIALLY_APPROVED"] } } }),
-    plan.annualLimit ? db.insurerClaim.aggregate({ where: { orgId, patientId: a.patientId, planId: plan.id, status: { notIn: ["REJECTED", "CANCELLED"] }, createdAt: { gte: new Date(`${today.slice(0, 4)}-01-01T00:00:00Z`) } }, _sum: { amountClaimed: true } }) : null,
+    plan.annualLimit ? db.insurerClaim.aggregate({ where: { orgId, patientId: a.patientId, planId: plan.id, status: { notIn: ["REJECTED", "CANCELLED"] }, createdAt: { gte: marketDayStart(`${today.slice(0, 4)}-01-01`) } }, _sum: { amountClaimed: true } }) : null,
   ]);
   const eligibilityUsable = !!elig && USABLE.includes(elig.status) && elig.memberRef === a.memberRef && (!elig.validUntil || day(elig.validUntil) >= today);
   const covered = (drugId: string) => preauths.some((p) => (!p.validUntil || day(p.validUntil) >= today) && (p.items as Array<{ drugId: string; approvedMinor?: number }>).some((i) => i.drugId === drugId && (i.approvedMinor ?? 1) > 0));

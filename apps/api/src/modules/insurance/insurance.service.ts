@@ -4,7 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../../outbox/outbox.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import { D, money } from "../../common/money";
-import { marketToday } from "../../common/dates";
+import { addDays, marketDay, marketDayStart, marketToday } from "../../common/dates";
 import { emitVerticalEvents } from "../../common/vertical-events";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import type { Prisma } from "../../generated/prisma/client";
@@ -147,7 +147,7 @@ export class InsuranceService {
     const at = new Date().toISOString();
     const result = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Payer" WHERE id = ${payer.id} FOR UPDATE`;
-      const claims = await tx.insurerClaim.findMany({ where: { orgId: u.orgId, payerId: payer.id, status: "DRAFT", batchId: null, createdAt: { gte: asDate(d.periodFrom), lt: new Date(asDate(d.periodTo).getTime() + 86_400_000) } } });
+      const claims = await tx.insurerClaim.findMany({ where: { orgId: u.orgId, payerId: payer.id, status: "DRAFT", batchId: null, createdAt: { gte: marketDayStart(d.periodFrom), lt: marketDayStart(day(addDays(asDate(d.periodTo), 1))) } } });
       if (!claims.length) throw new DomainError("BATCH_EMPTY", "No draft claims for this payer in the period", 422);
       const total = claims.reduce((a, c) => a.plus(c.amountClaimed), D(0));
       const batch = await tx.claimBatch.create({ data: { orgId: u.orgId, payerId: payer.id, periodFrom: asDate(d.periodFrom), periodTo: asDate(d.periodTo), reference: d.reference, claimCount: claims.length, total, createdBy: u.userId } });
@@ -175,7 +175,7 @@ export class InsuranceService {
     const drugs = new Map((await this.prisma.drug.findMany({ where: { id: { in: drugIds } }, select: { id: true, brandName: true, gtin: true } })).map((d) => [d.id, d]));
     const cell = (v: unknown) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const rows = [["batch", "claim", "date", "member", "medicine", "gtin", "quantity", "claimed"]];
-    for (const c of claims) for (const i of (c.items ?? []) as Item[]) rows.push([b.reference, c.id, day(c.createdAt), c.memberRef, drugs.get(i.drugId)?.brandName ?? i.drugId, drugs.get(i.drugId)?.gtin ?? "", String(i.quantity), fromMinor(i.amountMinor)]);
+    for (const c of claims) for (const i of (c.items ?? []) as Item[]) rows.push([b.reference, c.id, marketDay(c.createdAt), c.memberRef, drugs.get(i.drugId)?.brandName ?? i.drugId, drugs.get(i.drugId)?.gtin ?? "", String(i.quantity), fromMinor(i.amountMinor)]);
     return "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
   }
 
