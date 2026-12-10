@@ -21,7 +21,7 @@ export function FindMedicine() {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); } };
+    const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); } };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }, []);
   useEffect(() => { const h = window.setTimeout(() => setTerm(q.trim()), 200); return () => window.clearTimeout(h); }, [q]);
