@@ -15645,6 +15645,106 @@
         ]
       }
     },
+    "/api/v1/fi/briefing": {
+      "get": {
+        "operationId": "FiController_briefing",
+        "parameters": [
+          {
+            "name": "cadence",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "locale",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The daily or weekly briefing as it would read; nothing is sent",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
+    "/api/v1/fi/simulate": {
+      "post": {
+        "operationId": "FiController_simulate",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What-if estimate over the period's records; changes nothing",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
     "/api/v1/fi/actions": {
       "get": {
         "operationId": "FiController_list",
@@ -16432,6 +16532,10 @@
         "properties": {}
       },
       "IgnoreDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ScenarioDto": {
         "type": "object",
         "properties": {}
       },

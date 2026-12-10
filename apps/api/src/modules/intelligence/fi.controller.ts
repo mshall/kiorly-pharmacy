@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Inject, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { IsIn, IsInt, IsObject, Min } from "class-validator";
+import { IsIn, IsInt, IsObject, IsOptional, Min } from "class-validator";
 import { fiCommandCenter, type fiActionCenter } from "@kiorex/engines";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
@@ -13,9 +13,11 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { MetricsService } from "./metrics.service";
 import { ActionsService } from "./actions.service";
 import { PharmacyFiAdapter } from "./fi.adapter";
+import { briefingPeriod, briefingPreview, simulateFromRecords } from "./fi.planning";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const COMMANDS = ["investigate", "analyze", "recommend", "approve", "assign", "start", "complete", "measure", "verify", "dismiss", "reopen", "compensate"] as const;
+class ScenarioDto { @IsObject() change!: Record<string, unknown>; @IsOptional() @IsObject() assumptions?: Record<string, unknown>; @IsOptional() @IsInt() variationBps?: number }
 class CommandDto { @IsObject() command!: Record<string, unknown>; @IsInt() @Min(1) expectedVersion!: number }
 class CommandType { @IsIn(COMMANDS) type!: (typeof COMMANDS)[number] }
 
@@ -38,6 +40,23 @@ export class FiController {
     const viewer = await this.actions.actor(u);
     const scope = { orgRef: u.orgId, ...(branchRef ? { branchRef } : {}), currency: money.currency, from: start, to: end };
     return fiCommandCenter.buildCommandCenter({ product: "pharmacy", facts: (s) => this.adapter.facts(s), detectorInput: (s) => this.adapter.detectorInput(s), actions: (s) => this.actions.forScope(s) }, viewer, scope, locale === "ar" ? "ar" : "en");
+  }
+
+  @Get("briefing") @Perm("finance.read") @ApiOperation({ summary: "The daily or weekly briefing as it would read; nothing is sent" })
+  async briefing(@CurrentUser() u: AuthUser, @Query("cadence") cadence?: string, @Query("branchId") branchId?: string, @Query("locale") locale?: string) {
+    const kind = cadence === "weekly" ? "weekly" : "daily";
+    const { from, to } = briefingPeriod(kind, marketDay(new Date(), (await orgMoney(this.prisma, u.orgId)).timeZone));
+    return briefingPreview(await this.center(u, from, to, branchId, locale), kind);
+  }
+
+  @Post("simulate") @Perm("finance.read") @ApiOperation({ summary: "What-if estimate over the period's records; changes nothing" })
+  async simulate(@CurrentUser() u: AuthUser, @Body() d: ScenarioDto, @Query("from") from?: string, @Query("to") to?: string, @Query("branchId") branchId?: string) {
+    const { scope } = await this.center(u, from, to, branchId);
+    const records = await this.adapter.facts(scope);
+    try { return simulateFromRecords(records, scope, d); } catch (e) {
+      if (e instanceof RangeError) throw new DomainError("SCENARIO_INVALID", e.message, 422);
+      throw e;
+    }
   }
 
   @Get("actions") @Perm("finance.read")

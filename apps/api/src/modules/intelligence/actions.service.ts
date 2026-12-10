@@ -13,6 +13,7 @@ import { PoMatchService } from "../purchasing/po-match.service";
 import { MetricsService } from "./metrics.service";
 import { FiStoreService } from "./fi-store";
 import { minorOf, PharmacyFiAdapter } from "./fi.adapter";
+import { alreadyCounted } from "./fi.planning";
 
 /**
  * Business Action Center on the shared @kiorex/engines state machine and store (investigate, recommend, approve, assign, execute, measure, verify).
@@ -172,6 +173,12 @@ export class ActionsService {
     try {
       if (cmd.type === "complete") await this.assertSources(u.orgId, cmd.evidence);
       if (cmd.type === "measure") await this.assertSources(u.orgId, cmd.measurement.sources);
+      // one recorded result counts once: a second verification over the same source records is refused
+      if (cmd.type === "verify") {
+        const all = await this.fi.store.list(u.orgId);
+        const item = all.find((a) => a.id === id);
+        if (item && alreadyCounted(item, all)) throw new DomainError("ACTION_DOUBLE_COUNT", "These source records already count toward another verified action", 409);
+      }
       // work is only assigned to active staff of this organisation who may carry it out in the item's branch
       if (cmd.type === "assign") {
         const [item, staff] = await Promise.all([this.fi.store.get(u.orgId, id), this.prisma.staffUser.findFirst({ where: { id: cmd.assigneeId, orgId: u.orgId, active: true }, select: { role: true, branchId: true } })]);
