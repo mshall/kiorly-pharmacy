@@ -141,6 +141,17 @@ describe("S06/P07 insurance: payers, formulary and contracted prices, insured sa
       const queues = (await t.http.get("/api/v1/insurance/queues").set(own())).body;
       assert.ok(queues.summary.find((s: { name: string }) => s.name === "denied").count >= 1);
       assert.equal(rej.body.status, "REJECTED");
+      const appeal = () => t.http.post(`/api/v1/insurance/claims/${c.id}/appeals`).set(own()).send({ reason: "member was covered on the sale date" });
+      const filed = await appeal();
+      assert.equal(filed.status, 201, JSON.stringify(filed.body));
+      assert.equal((await appeal()).body.code, "APPEAL_ALREADY_OPEN");
+      const openAppeals = async () => (await t.http.get("/api/v1/insurance/queues").set(own())).body.summary.find((s: { name: string }) => s.name === "appealsOpen").count;
+      assert.equal(await openAppeals(), 1);
+      const decide = () => t.http.post(`/api/v1/insurance/appeals/${filed.body.id}/decide`).set(own()).send({ outcome: "UPHELD" });
+      assert.equal((await decide()).status, 200);
+      assert.equal((await decide()).body.code, "APPEAL_NOT_OPEN");
+      assert.equal(await openAppeals(), 0);
+      assert.equal((await t.prisma.insurerClaim.findUniqueOrThrow({ where: { id: c.id } })).status, "REJECTED");
       const open = (await t.http.get("/api/v1/insurance/denials").set(own()).query({ payerId })).body[0];
       assert.deepEqual(open.rejected.byCode["MEMBER-EXPIRED"], { count: 1, amount: "24.00" });
       const fix = await t.http.post(`/api/v1/insurance/claims/${c.id}/resubmit`).set(own()).send({ note: "member renewed" });

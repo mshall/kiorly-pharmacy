@@ -89,6 +89,8 @@ describe("financial intelligence: currency, business days and completeness", () 
     const bare = await run({});
     assert.deepEqual([bare.body.status, bare.body.missing], ["UNSUPPORTED", ["capacityUnits", "noShowBps", "fixedCostMinor"]], JSON.stringify(bare.body));
     const r = await run({ capacityUnits: 10, noShowBps: 0, fixedCostMinor: 500 });
+    const ahead = await t.http.post("/api/v1/fi/simulate?from=2026-03-10&to=2026-03-10").set(auth(f.users.owner.token)).send({ change: { type: "PRICE", priceMinor: 1200 }, periods: 2 });
+    assert.deepEqual(ahead.body.projection.periods.map((p: { month: string }) => p.month), ["2026-03", "2026-04"], JSON.stringify(ahead.body));
     // by hand: 4 x (10.00 - 6.00) - 5.00 = 11.00 now; 4 x (12.00 - 6.00) - 5.00 = 19.00 at the new price
     assert.deepEqual([r.body.status, r.body.baseline.marginMinor, r.body.scenario.marginMinor, r.body.deltaMarginMinor], ["OK", 1100, 1900, 800], JSON.stringify(r.body));
     const b = await t.http.get("/api/v1/fi/briefing?cadence=weekly&locale=ar").set(auth(f.users.owner.token));
