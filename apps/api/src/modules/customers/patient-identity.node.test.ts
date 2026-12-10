@@ -33,7 +33,7 @@ describe("patient identity helpers (pure)", () => {
   });
 });
 
-import { assertDispensingPatient } from "./patient-identity";
+import { assertDispensingPatient, assertRegistrationName, UNNAMED_ORDER_PATIENT } from "./patient-identity";
 describe("V4.1 B3/B4 server-side registration policy (pharmacy)", () => {
   it("a dispensing without a patient record is refused: Mode G / retail_otc is never a dispensing path", () => {
     for (const patient of [null, undefined]) {
@@ -49,4 +49,10 @@ describe("V4.1 B3/B4 server-side registration policy (pharmacy)", () => {
     assertDispensingPatient({ displayName: "Mona Ali", phone: null, gender: null, dateOfBirth: null, birthYear: null } as never, "prescription_dispense");
     assert.throws(() => assertDispensingPatient({ displayName: "  ", phone: null } as never, "prescription_dispense"), (e: unknown) => e instanceof DomainError && e.code === "PATIENT_INCOMPLETE_FOR_DISPENSING");
   });
+});
+
+it("the Kiorex order placeholder is not a name: no dispensing until the person is named", () => {
+  assert.throws(() => assertDispensingPatient({ displayName: UNNAMED_ORDER_PATIENT }, "prescription_dispense"), /missing required details/);
+  assert.throws(() => assertRegistrationName(" kiorex patient "), /needs the person's name/);
+  assertRegistrationName("Kiorex Patient Hassan");
 });

@@ -257,6 +257,13 @@ export class PatientIdentityService {
   }
 }
 
+/** Written by Kiorex order intake when the order carries no name. It stands for "unknown", so it never counts as a name. */
+export const UNNAMED_ORDER_PATIENT = "Kiorex patient";
+const realName = (name: string | null | undefined): string | undefined => {
+  const n = name?.trim();
+  return n && n.toLowerCase() !== UNNAMED_ORDER_PATIENT.toLowerCase() ? n : undefined;
+};
+
 /**
  * Server-side registration policy for dispensing (V4.1 B3/B4). A dispensing is a clinical workflow: it is never
  * anonymous (Mode G / retail_otc), the workflow must be a known patient-requiring one, and the patient record must
@@ -267,7 +274,7 @@ export function assertDispensingPatient(patient: { displayName?: string | null; 
   const policy = DEFAULT_ONBOARDING_POLICIES.pharmacy;
   const rule = Object.prototype.hasOwnProperty.call(policy.workflows, workflow) ? policy.workflows[workflow] : undefined;
   if (!rule || !rule.patientRequired) throw new DomainError("DISPENSING_WORKFLOW_INVALID", "This workflow cannot be used for a dispensing", 409);
-  const rec: PatientRecord = { nameEn: patient.displayName ?? undefined, ...(patient.phone ? { mobileE164: patient.phone } : {}), ...(patient.dateOfBirth ? { dob: patient.dateOfBirth.toISOString().slice(0, 10) } : {}), ...(patient.gender === "M" ? { sex: "male" as const } : patient.gender === "F" ? { sex: "female" as const } : {}) } as PatientRecord;
+  const rec: PatientRecord = { nameEn: realName(patient.displayName), ...(patient.phone ? { mobileE164: patient.phone } : {}), ...(patient.dateOfBirth ? { dob: patient.dateOfBirth.toISOString().slice(0, 10) } : {}), ...(patient.gender === "M" ? { sex: "male" as const } : patient.gender === "F" ? { sex: "female" as const } : {}) } as PatientRecord;
   const a = assessCompleteness(rec, policy, workflow);
   if (a.blocking) throw new DomainError("PATIENT_INCOMPLETE_FOR_DISPENSING", "The patient record is missing required details for this dispensing", 409, { missing: a.missingRequired });
 }
@@ -277,6 +284,6 @@ export function assertDispensingPatient(patient: { displayName?: string | null; 
  * A phone or national ID is never mandatory here, and nothing is filled in for the caller.
  */
 export function assertRegistrationName(displayName: string): void {
-  const a = assessCompleteness({ nameEn: displayName.trim() || undefined } as PatientRecord, DEFAULT_ONBOARDING_POLICIES.pharmacy, "prescription_dispense");
+  const a = assessCompleteness({ nameEn: realName(displayName) } as PatientRecord, DEFAULT_ONBOARDING_POLICIES.pharmacy, "prescription_dispense");
   if (a.blocking) throw new DomainError("PATIENT_NAME_REQUIRED", "A customer record needs the person's name", 400, { missing: a.missingRequired });
 }

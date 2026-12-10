@@ -246,6 +246,7 @@
       "PASSPORT_NOT_CONNECTED": "هذه الصيدلية غير متصلة بكيوريكس بعد.",
       "PASSPORT_REFUSED": "رفضت كيوريكس هذا الطلب.",
       "PASSPORT_REF_ALREADY_LINKED": "هذا المريض مرتبط بالفعل بعميل هنا. افتح ذلك السجل.",
+      "PATIENT_INCOMPLETE_FOR_DISPENSING": "لا يوجد اسم للمريض بعد. افتح العملاء وأضف الاسم ثم اصرف الدواء.",
       "CUSTOMER_LINKED_TO_OTHER_PASSPORT": "هذا العميل مرتبط بالفعل بمريض آخر في كيوريكس.",
       "COLLECTOR_DETAILS_REQUIRED": "سجّل اسم المستلم وصلته بالمريض.",
       "COLLECTOR_ID_REQUIRED": "الدواء المراقب المسلَّم لشخص غير المريض يتطلب هوية المستلم.",

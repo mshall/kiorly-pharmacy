@@ -23,6 +23,7 @@ import { seal } from "../../common/secret-box";
 import { KiorexRxRecheck } from "../dispensing/kiorex-rx-recheck.service";
 import { acquisitionColumns, creditLinkOnce, parseAcquisitionBlock } from "../growth/acquisition-fact";
 import { randomBytes } from "node:crypto";
+import { UNNAMED_ORDER_PATIENT } from "../customers/patient-identity.contract";
 
 /** E46 consumer name for the Kiorex order cancel callback (G-P1-05). */
 export const ORDER_CANCEL_CONSUMER = "kiorex.order.cancel";
@@ -159,7 +160,7 @@ export class MarketplaceService implements OnModuleInit {
         const orgSettings = (await tx.tenant.findUnique({ where: { id: orgId }, select: { settings: true } }))?.settings;
         const ext = p.patientRef ?? input.patientRef;
         const resolved = await this.identity.resolveExisting(tx, orgId, { externalId: ext, phone: input.customer?.phone, name: input.customer?.name });
-        const patient = resolved.patient ?? await tx.patientRef.create({ data: { orgId, externalId: ext, displayName: input.customer?.name ?? "Kiorex patient", phone: input.customer?.phone } });
+        const patient = resolved.patient ?? await tx.patientRef.create({ data: { orgId, externalId: ext, displayName: input.customer?.name?.trim() || UNNAMED_ORDER_PATIENT, phone: input.customer?.phone } });
         if (!resolved.patient) await this.identity.auditSharedPhone(tx, orgId, null, patient.id, resolved.sharedPhoneWith, "kiorex_order");
         const issued = p.issuedAt ? new Date(p.issuedAt) : new Date();
         // P0-5/P0-6: a prescription block from contracts 1.15.0 (lines, validUntil or prescriber) is the signed copy: header and lines come from it.

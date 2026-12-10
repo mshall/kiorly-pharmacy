@@ -216,6 +216,11 @@ describe("eRx P0-6: Kiorex order Rx lines come from the signed prescription; the
     const l = rx.lines[0]!;
     assert.deepEqual([l.drugName, l.activeIngredient, l.quantity, l.quantitySource, l.drugId, l.directions], ["Zithromax", "azithromycin", 3, "PRESCRIBER", null, "1 tab · daily · 3 d"], "the line is the prescription's, not the ordered SKU's (qty 2, brand name)");
     assert.equal((await t.http.post(`/api/v1/prescriptions/${rx.id}/validate`).set(pharm())).body.validated, true);
+    // the order came without a name: nothing is dispensed until staff add it
+    const unnamed = await t.http.post(`/api/v1/kiorex-orders/${order.id}/accept`).set(pharm()).send({});
+    assert.equal(unnamed.body.code, "PATIENT_INCOMPLETE_FOR_DISPENSING", JSON.stringify(unnamed.body));
+    const named = await t.http.patch(`/api/v1/customers/${rx.patientId}`).set(pharm()).send({ displayName: "Hassan Nabil" });
+    assert.equal(named.status, 200, JSON.stringify(named.body));
     const acc = await t.http.post(`/api/v1/kiorex-orders/${order.id}/accept`).set(pharm()).send({});
     assert.equal(acc.status, 201, JSON.stringify(acc.body));
     assert.equal((await t.prisma.dispensingLine.findFirstOrThrow({ where: { dispensingId: acc.body.dispensing.id } })).prescriptionLineId, l.id);

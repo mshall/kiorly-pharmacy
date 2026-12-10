@@ -246,6 +246,7 @@
       "PASSPORT_NOT_CONNECTED": "This pharmacy is not connected to Kiorex yet.",
       "PASSPORT_REFUSED": "Kiorex refused this request.",
       "PASSPORT_REF_ALREADY_LINKED": "This Kiorex patient is already linked to a customer here. Open that record.",
+      "PATIENT_INCOMPLETE_FOR_DISPENSING": "The patient has no name yet. Open Customers, add the name, then dispense.",
       "CUSTOMER_LINKED_TO_OTHER_PASSPORT": "This customer is already linked to a different Kiorex patient.",
       "COLLECTOR_DETAILS_REQUIRED": "Record the collector's name and relationship to the patient.",
       "COLLECTOR_ID_REQUIRED": "A controlled medicine handed to someone other than the patient needs the collector's ID.",

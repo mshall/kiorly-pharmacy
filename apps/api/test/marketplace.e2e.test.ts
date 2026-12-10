@@ -233,7 +233,7 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
       const drug = await seedDrug(t, f, { rxOnly: true, price: "50.00", activeIngredient: "azithromycin", strength: "500 mg" });
       await receive(t, f, { drugId: drug.id, quantity: 10 });
       const orderId = `kx_ph_${randomUUID()}`;
-      const r = await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, patientRef: "sub_hassan", lines: [{ sku: drug.id, quantity: 1, unitPrice: "50.00" }], prescription: { recordRef: "kx_rec_1", verificationToken: "kxrx1.abc.def" } });
+      const r = await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, patientRef: "sub_hassan", customer: { name: "Hassan Nabil" }, lines: [{ sku: drug.id, quantity: 1, unitPrice: "50.00" }], prescription: { recordRef: "kx_rec_1", verificationToken: "kxrx1.abc.def" } });
       assert.equal(r.status, 201, JSON.stringify(r.body));
       return orderId;
     };
