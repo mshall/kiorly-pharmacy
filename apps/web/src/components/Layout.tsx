@@ -101,7 +101,7 @@ export function Layout() {
       </nav>
       <div className="min-w-0 flex-1">
         <header className="no-print z-20 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-border bg-card/90 px-3 py-2 backdrop-blur-sm sm:px-4 md:sticky md:top-0 2xl:flex-nowrap">
-          <div className="order-1 flex min-w-0 flex-1 items-center gap-2 2xl:flex-none" data-testid="topbar-identity">
+          <div className="order-1 flex min-w-0 flex-1 items-center gap-2 max-lg:basis-full 2xl:flex-none" data-testid="topbar-identity">
             {me ? <OrgIdentityBar name={me.tenant.name} planLabel={t(`sub.ed_${me.tenant.edition}`, { defaultValue: me.tenant.edition })} className="min-w-0 flex-1 sm:max-w-sm sm:flex-none" /> : null}
             {can("catalogue.read") ? <FindMedicine /> : null}
           </div>
@@ -116,11 +116,11 @@ export function Layout() {
           </div>
           <div className="order-2 flex shrink-0 items-center gap-1 2xl:order-3 2xl:ms-auto 2xl:gap-2">
             {can("notifications.read") && <Link to="/notifications" className="relative inline-flex size-11 sm:size-8 items-center justify-center rounded-lg border border-input text-muted-foreground hover:bg-muted hover:text-foreground"><Bell aria-hidden className="size-4" /><span className="sr-only">{t("nav.notifications")}</span>{!!unreadQ.data?.unread && <span className={cn("absolute -inset-e-1 -top-1 grid min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-white", unreadQ.data.critical ? "bg-[hsl(0_74%_42%)]" : "bg-primary")}>{unreadQ.data.unread > 99 ? "99+" : unreadQ.data.unread}</span>}</Link>}
+            <KxControlPair><ThemeToggle labels={{ theme: t("theme.label"), light: t("theme.light"), dark: t("theme.dark"), system: t("theme.system") }} /><LanguageToggle onChange={setLang} /></KxControlPair>
             <button type="button" className="inline-flex size-11 items-center justify-center rounded-lg border border-input text-muted-foreground hover:bg-muted hover:text-foreground 2xl:hidden" aria-expanded={moreOpen} aria-controls="topbar-more" aria-label={t("topbar.more")} data-testid="topbar-more" onClick={() => setMoreOpen((v) => !v)}><EllipsisVertical aria-hidden className="size-5" /></button>
           </div>
           <div id="topbar-more" className={cn("order-4 w-full flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-2 motion-safe:animate-in motion-safe:fade-in 2xl:order-4 2xl:flex 2xl:w-auto 2xl:border-0 2xl:pt-0", moreOpen ? "flex" : "hidden")} data-testid="topbar-more-panel">
             <span className="hidden text-sm sm:inline">{me?.user.displayName} · {me ? t(`roles.${me.user.role}`) : ""}</span>
-            <KxControlPair><ThemeToggle labels={{ theme: t("theme.label"), light: t("theme.light"), dark: t("theme.dark"), system: t("theme.system") }} /><LanguageToggle onChange={setLang} /></KxControlPair>
             {switchHref ? <a href={switchHref} data-testid="switch-workspace" className="inline-flex h-8 items-center rounded-lg px-2 text-sm font-medium text-primary underline-offset-4 hover:underline">{t("auth.switchWorkspace")}</a> : null}
             <Button variant="outline" size="sm" onClick={logout}>{t("auth.logout")}</Button>
           </div>
