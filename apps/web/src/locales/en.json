@@ -380,6 +380,8 @@
     "grpSales": "Sales",
     "grpDispensing": "Dispensing",
     "grpStock": "Stock and expiry",
+    "grpOps": "Operations now",
+    "ops": {"controlled_discrepancy": "Controlled stock discrepancies", "stock_expired": "Expired stock on shelf", "stock_out": "Out of stock", "stock_low": "Low stock", "stock_expiring_30d": "Expiring within 30 days", "rx_queue": "Prescription queue", "dispensing_pending": "Waiting to be dispensed", "marketplace_to_prepare": "Marketplace orders to prepare", "marketplace_delivery_pickup": "Delivery and pickup", "purchasing_incoming": "Purchase orders on the way", "purchasing_late": "Purchase orders past their expected date", "transfers_open": "Transfers waiting", "returns_today": "Returns today", "register_open_shifts": "Open cash registers", "sync_conflicts": "Sync conflicts"},
     "newSale": "New sale",
     "trend7": "Sales, last 7 days",
     "trend7Hint": "This branch",

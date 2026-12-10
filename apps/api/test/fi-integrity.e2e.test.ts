@@ -114,4 +114,18 @@ describe("financial intelligence: currency, business days and completeness", () 
     // losses are priced at the batch cost of 6.00
     assert.deepEqual(found.filter((x) => x.ruleId === "INVENTORY_LOSS").map((x) => x.impact!.amountMinor).sort(), [1200, 1800, 600].sort());
   });
+
+  it("the operational command center shows each role only its own work, per branch", async () => {
+    const f = await seedTenant(t);
+    await lot(f, { qtyOnHand: 5, expiryDate: new Date("2020-01-01T00:00:00Z") });
+    const read = async (who: keyof Fixture["users"]) => (await t.http.get(`/api/v1/dashboard/command-center?branchId=${f.branchId}`).set(auth(f.users[who].token)));
+    const owner = await read("owner");
+    assert.equal(owner.status, 200, JSON.stringify(owner.body));
+    const get = (id: string) => owner.body.items.find((i: { id: string }) => i.id === id);
+    assert.equal(get("stock.expired").count, 1);
+    assert.ok(get("purchasing.late") && get("controlled.discrepancy"));
+    const cashier = await read("cashier");
+    assert.equal(cashier.status, 200);
+    assert.ok(!cashier.body.items.some((i: { id: string }) => i.id === "controlled.discrepancy" || i.id === "purchasing.late"));
+  });
 });

@@ -51,6 +51,56 @@ export class DashboardService {
       openShift: shift ? { id: shift.id, openedAt: shift.openedAt } : null, kiorexOrdersPending: orders, syncConflicts: conflicts,
     };
   }
+
+  /** Operational command center: what needs a person at this branch now. Counts only (no patient data), each linked to its source. */
+  async commandCenter(u: AuthUser, branchId: string, now = new Date()) {
+    const start = marketToday(), in30 = new Date(start.getTime() + 30 * 86_400_000);
+    const at = { orgId: u.orgId, branchId };
+    const held = { ...at, qtyOnHand: { gt: 0 }, status: { in: ["AVAILABLE" as const, "RESERVED" as const] } };
+    const can = await this.perms.forRole(u.orgId, u.role);
+    const [rx, pending, market, delivery, { out, low }, expiring, expired, poOpen, poLate, transfers, returns, shift, conflicts, controlled] = await Promise.all([
+      this.prisma.prescription.count({ where: { ...at, status: { in: ["RECEIVED", "VALIDATING", "VALIDATED", "PARTIALLY_DISPENSED"] } } }),
+      this.prisma.dispensing.count({ where: { ...at, status: "RESERVED" } }),
+      this.prisma.kiorexOrder.count({ where: { ...at, status: { in: ["RECEIVED", "ACCEPTED", "PARTIALLY_ACCEPTED"] } } }),
+      this.prisma.kiorexOrder.count({ where: { ...at, status: { in: ["READY", "OUT_FOR_DELIVERY"] } } }),
+      this.reorderCounts(u.orgId, branchId),
+      this.prisma.stockLot.count({ where: { ...held, expiryDate: { gte: start, lte: in30 } } }),
+      this.prisma.stockLot.count({ where: { ...held, expiryDate: { lt: start } } }),
+      this.prisma.purchaseOrder.count({ where: { ...at, status: { in: ["SENT", "PARTIALLY_RECEIVED"] } } }),
+      this.prisma.purchaseOrder.count({ where: { ...at, status: { in: ["SENT", "PARTIALLY_RECEIVED"] }, expectedAt: { lt: start } } }),
+      this.prisma.stockTransfer.count({ where: { orgId: u.orgId, OR: [{ fromBranchId: branchId, status: "REQUESTED" }, { toBranchId: branchId, status: "IN_TRANSIT" }] } }),
+      this.prisma.saleReturn.count({ where: { sale: at, createdAt: { gte: start } } }),
+      this.prisma.shift.count({ where: { ...at, status: "OPEN" } }),
+      this.prisma.syncConflict.count({ where: { ...at, resolved: false } }),
+      this.prisma.controlledDiscrepancy.count({ where: { ...at, status: "OPEN" } }),
+    ]);
+    const item = (id: string, severity: "CRITICAL" | "HIGH" | "MEDIUM" | "INFO", count: number, source: string, route: string, permission: string) => ({ id, severity, count, source, route, permission });
+    const items = [
+      item("controlled.discrepancy", "CRITICAL", controlled, "ControlledDiscrepancy", "/controlled", "controlled.read"),
+      item("stock.expired", "CRITICAL", expired, "StockLot", "/inventory", "inventory.read"),
+      item("stock.out", "HIGH", out, "ReorderPolicy", "/inventory", "inventory.read"),
+      item("stock.low", "HIGH", low, "ReorderPolicy", "/inventory", "inventory.read"),
+      item("stock.expiring_30d", "MEDIUM", expiring, "StockLot", "/inventory", "inventory.read"),
+      item("rx.queue", "HIGH", rx, "Prescription", "/rx", "rx.read"),
+      item("dispensing.pending", "HIGH", pending, "Dispensing", "/rx", "rx.read"),
+      item("marketplace.to_prepare", "HIGH", market, "KiorexOrder", "/orders", "orders.read"),
+      item("marketplace.delivery_pickup", "MEDIUM", delivery, "KiorexOrder", "/orders", "orders.read"),
+      item("purchasing.incoming", "INFO", poOpen, "PurchaseOrder", "/purchasing", "supplier.read"),
+      item("purchasing.late", "HIGH", poLate, "PurchaseOrder", "/purchasing", "supplier.read"),
+      item("transfers.open", "MEDIUM", transfers, "StockTransfer", "/inventory", "inventory.read"),
+      item("returns.today", "INFO", returns, "SaleReturn", "/pos", "pos.sell"),
+      item("register.open_shifts", "INFO", shift, "Shift", "/pos", "pos.sell"),
+      item("sync.conflicts", "HIGH", conflicts, "SyncConflict", "/pos", "pos.sell"),
+    ];
+    return { generatedAt: now.toISOString(), branchId, items: items.filter((i) => can.has(i.permission as never)).map(({ permission: _, ...i }) => i) };
+  }
+
+  private async reorderCounts(orgId: string, branchId: string): Promise<{ out: number; low: number }> {
+    const rows = await this.prisma.$queryRaw<Array<{ minQty: number; usable: bigint }>>`
+      SELECT p."minQty", COALESCE((SELECT SUM(l."qtyOnHand" - l."qtyReserved") FROM "StockLot" l WHERE l."branchId" = p."branchId" AND l."drugId" = p."drugId" AND l.status IN ('AVAILABLE','RESERVED') AND l."expiryDate" >= kx_today()),0) AS usable
+      FROM "ReorderPolicy" p WHERE p."orgId" = ${orgId} AND p."branchId" = ${branchId}`;
+    return { out: rows.filter((r) => Number(r.usable) <= 0).length, low: rows.filter((r) => Number(r.usable) > 0 && Number(r.usable) <= r.minQty).length };
+  }
 }
 
 @ApiTags("dashboard")
@@ -60,6 +110,9 @@ export class DashboardController {
   constructor(@Inject(DashboardService) private readonly svc: DashboardService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
   @Get() @Perm("catalogue.read")
   async get(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.svc.summary(u, await resolveBranchId(this.prisma, u, branchId)); }
+
+  @Get("command-center") @Perm("catalogue.read")
+  async commandCenter(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.svc.commandCenter(u, await resolveBranchId(this.prisma, u, branchId)); }
 
   /** Dev inbox of every (mock) outbound message — WhatsApp / SMS / email. */
   @Get("notifications") @Perm("settings.read")

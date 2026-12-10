@@ -24,6 +24,8 @@ export function Dashboard() {
   const { branchId, me, can } = useAuth();
   const q = useQuery({ queryKey: ["dashboard", branchId], queryFn: () => api<D>("/dashboard", { query: { branchId } }), enabled: !!branchId, refetchInterval: 30_000 });
   const d = q.data;
+  const ops = useQuery({ queryKey: ["ops-center", branchId], queryFn: () => api<{ items: Array<{ id: string; severity: string; count: number; route: string }> }>("/dashboard/command-center", { query: { branchId } }), enabled: !!branchId, refetchInterval: 60_000 });
+  const waiting = ops.data?.items.filter((i) => i.count > 0) ?? [];
   return (
     <>
       <PageHeader title={t("dash.title")} subtitle={me?.tenant.name} actions={<>
@@ -42,6 +44,8 @@ export function Dashboard() {
               {d.blockedLots > 0 && <li><Link to="/inventory" className="flex items-center justify-between gap-3 rounded-xl border border-[hsl(var(--warning)/0.4)] bg-[hsl(var(--warning)/0.1)] px-4 py-3 text-sm font-medium text-[hsl(var(--warning))]"><span className="flex items-center gap-3"><AlertTriangle aria-hidden className="size-4 shrink-0" />{t("dash.attnBlocked", { count: d.blockedLots })}</span><ChevronRight aria-hidden="true" className="size-4 shrink-0 rtl:rotate-180" /></Link></li>}
             </ul>
           )}
+          {waiting.length > 0 && <section aria-labelledby="dash-ops"><h2 id="dash-ops" className="mb-3 text-sm font-semibold text-muted-foreground">{t("dash.grpOps")}</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{waiting.map((i) => <Tile key={i.id} to={i.route} label={t(`dash.ops.${i.id.replace(/\./g, "_")}`)} value={fmtNum(i.count)} tone={i.severity === "CRITICAL" ? "bad" : i.severity === "HIGH" ? "warn" : undefined} />)}</div></section>}
           <section aria-labelledby="dash-sales"><h2 id="dash-sales" className="mb-3 text-sm font-semibold text-muted-foreground">{t("dash.grpSales")}</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <Tile to="/pos" label={t("dash.todaySales")} value={fmtMoney(d.today.salesTotal)} tone="good" />

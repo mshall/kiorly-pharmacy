@@ -10176,6 +10176,34 @@
         ]
       }
     },
+    "/api/v1/dashboard/command-center": {
+      "get": {
+        "operationId": "DashboardController_commandCenter",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/dashboard/notifications": {
       "get": {
         "operationId": "DashboardController_notifications",

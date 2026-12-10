@@ -380,6 +380,8 @@
     "grpSales": "المبيعات",
     "grpDispensing": "الصرف",
     "grpStock": "المخزون والصلاحية",
+    "grpOps": "التشغيل الآن",
+    "ops": {"controlled_discrepancy": "فروق الأدوية المراقبة", "stock_expired": "مخزون منتهي الصلاحية على الرف", "stock_out": "أصناف نفدت", "stock_low": "مخزون منخفض", "stock_expiring_30d": "تنتهي خلال ٣٠ يومًا", "rx_queue": "قائمة الروشتات", "dispensing_pending": "في انتظار الصرف", "marketplace_to_prepare": "طلبات السوق للتجهيز", "marketplace_delivery_pickup": "التوصيل والاستلام", "purchasing_incoming": "أوامر شراء في الطريق", "purchasing_late": "أوامر شراء تأخرت عن موعدها", "transfers_open": "تحويلات معلقة", "returns_today": "مرتجعات اليوم", "register_open_shifts": "خزائن مفتوحة", "sync_conflicts": "تعارضات المزامنة"},
     "newSale": "بيع جديد",
     "trend7": "المبيعات آخر 7 أيام",
     "trend7Hint": "هذا الفرع",
