@@ -1,6 +1,7 @@
 // Money and calendar integrity of Pharmacy's Financial Intelligence source: record currency, market business days (including daylight saving) and no row limit. Synthetic data.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { fiDetectors } from "@kiorex/engines";
 import { PharmacyFiAdapter } from "../src/modules/intelligence/fi.adapter";
 import { ActionsService } from "../src/modules/intelligence/actions.service";
 import { auth, bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
@@ -91,5 +92,26 @@ describe("financial intelligence: currency, business days and completeness", () 
     assert.deepEqual([r.body.status, r.body.baseline.marginMinor, r.body.scenario.marginMinor, r.body.deltaMarginMinor], ["OK", 1100, 1900, 800], JSON.stringify(r.body));
     const b = await t.http.get("/api/v1/fi/briefing?cadence=weekly&locale=ar").set(auth(f.users.owner.token));
     assert.deepEqual([b.status, b.body.delivery, b.body.cadence, b.body.dir], [200, "NOT_SENT", "weekly", "rtl"], JSON.stringify(b.body));
+  });
+
+  it("injected problems are found with their evidence and normal activity raises nothing (labelled synthetic set)", async () => {
+    const f = await seedTenant(t);
+    const at = new Date("2026-03-05T09:00:00Z");
+    const l = await lot(f, { qtyOnHand: 100 });
+    const receipt = await t.prisma.goodsReceipt.create({ data: { orgId: f.orgId, branchId: f.branchId, receivedBy: "test", receivedAt: at } });
+    const line = (drugId: string, prior: number, unit: number) => t.prisma.goodsReceiptLine.create({ data: { receiptId: receipt.id, drugId, lotId: l.id, quantity: 10, unitCost: unit, prevUnitCost: prior } });
+    const move = (type: "ADJUSTMENT" | "COUNT_VARIANCE" | "EXPIRY_WRITE_OFF", qtyDelta: number, reasonCode?: string) => t.prisma.stockMovement.create({ data: { orgId: f.orgId, branchId: f.branchId, lotId: l.id, type, qtyDelta, reasonCode, performedBy: "test", occurredAt: at } });
+    const rise = await line(l.drugId, 5, 7);
+    await line((await seedDrug(t, f)).id, 5, 5.4); // control: below the 10% threshold
+    await line((await seedDrug(t, f)).id, 5, 4); // control: cheaper
+    const injected = [await move("COUNT_VARIANCE", -3), await move("EXPIRY_WRITE_OFF", -2), await move("ADJUSTMENT", -1, "THEFT")];
+    await move("COUNT_VARIANCE", 4); // control: found more than expected
+    await move("ADJUSTMENT", -5, "OPENING_CORRECTION"); // control: not a loss
+    const input = await t.app.get(PharmacyFiAdapter).detectorInput({ orgRef: f.orgId, currency: "EGP", from: "2026-03-10", to: "2026-03-10" });
+    const found = fiDetectors.runDetectors({ orgRef: f.orgId, currency: "EGP", asOf: "2026-03-10" }, input).findings;
+    const got = found.map((x) => `${x.ruleId} ${x.evidence[0]!.sourceId} ${x.impact?.amountMinor ?? "-"}`).sort();
+    assert.deepEqual(got.map((g) => g.split(" ").slice(0, 2).join(" ")), [`SUPPLIER_PRICE_RISE ${rise.id}`, ...injected.map((m) => `INVENTORY_LOSS ${m.id}`)].sort(), "no miss and no false positive on this set");
+    // losses are priced at the batch cost of 6.00
+    assert.deepEqual(found.filter((x) => x.ruleId === "INVENTORY_LOSS").map((x) => x.impact!.amountMinor).sort(), [1200, 1800, 600].sort());
   });
 });
