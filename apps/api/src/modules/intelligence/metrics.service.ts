@@ -4,7 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { D, money, type DecimalValue } from "../../common/money";
 import { DomainError, notFound } from "../../common/errors";
 import { addDays, marketToday } from "../../common/dates";
-import { KERNEL, type MarketPackPort } from "../../kernel-adapter/ports";
+import { orgMoney } from "../../common/org-money";
 
 /**
  * Financial Intelligence read models. Every figure is computed from source rows that the same call returns as its drill-down,
@@ -38,7 +38,7 @@ const total = (rows: SourceRow[]) => rows.reduce((a, r) => a.plus(r.amount), D(0
 
 @Injectable()
 export class MetricsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(KERNEL.marketPacks) private readonly packs: MarketPackPort) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   private range(s: Scope) {
     const from = new Date(`${s.from}T00:00:00.000Z`), to = new Date(`${s.to}T23:59:59.999Z`);
@@ -158,8 +158,12 @@ export class MetricsService {
   }
 
   async currencyOf(orgId: string) {
-    const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { marketCode: true } });
-    return this.packs.get(t.marketCode).currency;
+    return (await orgMoney(this.prisma, orgId)).currency;
+  }
+
+  /** Every dead-stock lot of the scope, for detection (the drill-down pages them). */
+  deadStockRows(s: Scope) {
+    return this.stockRows(s, "dead");
   }
 
   /** Time of the newest record in each source table, in the same scope. Null = the table has no record yet. */

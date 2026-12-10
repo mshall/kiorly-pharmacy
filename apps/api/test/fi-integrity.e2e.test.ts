@@ -1,0 +1,73 @@
+// Money and calendar integrity of Pharmacy's Financial Intelligence source: record currency, market business days (including daylight saving) and no row limit. Synthetic data.
+import { after, before, describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { PharmacyFiAdapter } from "../src/modules/intelligence/fi.adapter";
+import { ActionsService } from "../src/modules/intelligence/actions.service";
+import { auth, bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
+
+describe("financial intelligence: currency, business days and completeness", () => {
+  let t: TestApp;
+  before(async () => { t = await bootApp(); });
+  after(async () => { await t.close(); });
+
+  let n = 0;
+  async function lot(f: Fixture, over: object = {}) {
+    const drug = await seedDrug(t, f);
+    return t.prisma.stockLot.create({ data: { orgId: f.orgId, branchId: f.branchId, drugId: drug.id, lotNumber: `L${++n}`, expiryDate: new Date("2035-01-01"), status: "AVAILABLE", qtyOnHand: 0, unitCost: 6, ...over } });
+  }
+  /** Sales of one unit at 10.00, paid in cash at the same instant. */
+  async function sell(f: Fixture, l: { id: string; drugId: string }, count: number, at: Date) {
+    const ids = Array.from({ length: count }, () => `fi_${f.orgId}_${++n}`);
+    await t.prisma.sale.createMany({ data: ids.map((id) => ({ id, orgId: f.orgId, branchId: f.branchId, status: "COMPLETED" as const, idempotencyKey: id, soldBy: "test", soldAt: at, subtotal: 10, total: 10 })) });
+    await t.prisma.saleLine.createMany({ data: ids.map((id) => ({ saleId: id, drugId: l.drugId, lotId: l.id, quantity: 1, unitPrice: 10 })) });
+    await t.prisma.salePayment.createMany({ data: ids.map((saleId) => ({ saleId, method: "CASH" as const, status: "CAPTURED" as const, amount: 10, paidAt: at })) });
+  }
+  const center = async (f: Fixture, from: string, to: string, extra = "") => t.http.get(`/api/v1/fi/command-center?from=${from}&to=${to}${extra}`).set(auth(f.users.owner.token));
+  const metric = (r: { body: any }, id: string) => r.body.sections.howIsBusiness.find((m: any) => m.id === id);
+
+  it("a Saudi pharmacy's money is in riyals, never relabelled, and an insurer's other currency is left out and declared", async () => {
+    const sa = await seedTenant(t, { market: "SA" });
+    await sell(sa, await lot(sa), 1, new Date("2026-03-10T09:00:00Z"));
+    const r = await center(sa, "2026-03-10", "2026-03-10");
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual([r.body.scope.currency, metric(r, "FI.CASH.COLLECTED").currency, metric(r, "FI.CASH.COLLECTED").valueMinor], ["SAR", "SAR", 1000]);
+    const refused = await center(sa, "2026-03-10", "2026-03-10", "&currency=EGP");
+    assert.deepEqual([refused.status, refused.body.code], [422, "CURRENCY_UNSUPPORTED"]);
+
+    const eg = await seedTenant(t);
+    const payer = await t.prisma.payer.create({ data: { orgId: eg.orgId, code: "USDPAYER", name: "Synthetic payer", currency: "USD" } });
+    for (const payerId of [payer.id, null]) await t.prisma.insurerClaim.create({ data: { orgId: eg.orgId, branchId: eg.branchId, insurerName: "Synthetic", memberRef: "M1", amountClaimed: 100, approvedAmount: 100, status: "APPROVED", payerId, createdBy: "test" } });
+    const { facts, coverage } = await t.app.get(PharmacyFiAdapter).facts({ orgRef: eg.orgId, currency: "EGP", from: "2026-03-01", to: "2099-12-31" });
+    assert.deepEqual(facts.filter((x) => x.sourceType === "InsurerClaim").map((x) => x.currency).sort(), ["EGP", "USD"]);
+    assert.deepEqual([coverage.RECEIVABLE_OPEN!.status, coverage.RECEIVABLE_OPEN!.knownBps], ["partial", 5000]);
+  });
+
+  it("books money on the market's local day, in winter, summer and across both daylight-saving changes", async () => {
+    const f = await seedTenant(t), l = await lot(f);
+    await sell(f, l, 1, new Date("2026-01-31T22:30:00Z")); // 00:30 on 1 February
+    await sell(f, l, 2, new Date("2026-06-30T21:30:00Z")); // 00:30 on 1 July
+    await sell(f, l, 3, new Date("2026-10-29T21:30:00Z")); // still the 29th: that day has 25 hours
+    await sell(f, l, 4, new Date("2026-04-23T22:00:00Z")); // 01:00 on the 24th, the first instant of a 23-hour day
+    const cash = async (from: string, to: string) => metric(await center(f, from, to), "FI.CASH.COLLECTED").valueMinor;
+    assert.deepEqual([await cash("2026-01-31", "2026-01-31"), await cash("2026-02-01", "2026-02-01")], [0, 1000]);
+    assert.deepEqual([await cash("2026-06-01", "2026-06-30"), await cash("2026-07-01", "2026-07-31")], [0, 2000]);
+    assert.deepEqual([await cash("2026-10-29", "2026-10-29"), await cash("2026-10-30", "2026-10-30")], [3000, 0]);
+    assert.deepEqual([await cash("2026-04-23", "2026-04-23"), await cash("2026-04-24", "2026-04-24")], [0, 4000]);
+  });
+
+  it("totals more than 5000 sales in full", async () => {
+    const f = await seedTenant(t);
+    await sell(f, await lot(f), 5201, new Date("2026-05-12T09:00:00Z"));
+    const r = await center(f, "2026-05-12", "2026-05-12");
+    assert.equal(r.status, 200, JSON.stringify(r.body).slice(0, 500));
+    for (const id of ["FI.REV.BOOKED", "FI.CASH.COLLECTED"]) assert.deepEqual([metric(r, id).valueMinor, metric(r, id).completenessBps], [5_201_000, 10_000], id);
+  });
+
+  it("the action center detects on every record, not the first 50 or 100", async () => {
+    const f = await seedTenant(t);
+    const l = await lot(f);
+    await t.prisma.stockLot.createMany({ data: Array.from({ length: 130 }, (_, i) => ({ orgId: f.orgId, branchId: f.branchId, drugId: l.drugId, lotNumber: `D${i}`, expiryDate: new Date("2035-01-01"), status: "AVAILABLE" as const, qtyOnHand: 1, unitCost: 6, receivedAt: new Date("2020-01-01") })) });
+    const { findings } = await t.app.get(ActionsService).findings(f.orgId, f.branchId);
+    assert.equal(findings.filter((x) => (x.ruleId as string) === "DEAD_STOCK").length, 130);
+  });
+});

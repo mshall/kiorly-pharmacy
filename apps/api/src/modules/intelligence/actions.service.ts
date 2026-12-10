@@ -7,7 +7,8 @@ import type { Permission } from "../../auth/permissions";
 import type { AuthUser } from "../../auth/auth-user";
 import { DomainError } from "../../common/errors";
 import { D, money } from "../../common/money";
-import { addDays, marketToday } from "../../common/dates";
+import { addDays, marketDay, marketToday } from "../../common/dates";
+import { orgMoney } from "../../common/org-money";
 import { PoMatchService } from "../purchasing/po-match.service";
 import { MetricsService } from "./metrics.service";
 import { FiStoreService } from "./fi-store";
@@ -69,13 +70,13 @@ export class ActionsService {
         FROM "ReorderPolicy" p JOIN "Drug" d ON d.id = p."drugId" WHERE p."orgId" = ${orgId} AND p."branchId" = ${branchId}) q WHERE q.sellable <= q.min`;
     for (const r of low) out.push({ kind: "REORDER", refType: "ReorderPolicy", refId: r.id, facts: { name: r.name, sellable: Number(r.sellable), min: r.min, suggested: Math.max(r.max - Number(r.sellable), 0) } });
 
-    const dead = await this.metrics.one("dead_stock_cost", { orgId, branchId, from: today.toISOString().slice(0, 10), to: today.toISOString().slice(0, 10) }, 1);
-    for (const r of dead.rows.slice(0, 50)) out.push({ kind: "DEAD_STOCK", refType: "StockLot", refId: r.ref, facts: { name: r.label }, amount: r.amount, amountKind: "ACTUAL" });
+    const dead = await this.metrics.deadStockRows({ orgId, branchId, from: today.toISOString().slice(0, 10), to: today.toISOString().slice(0, 10) });
+    for (const r of dead) out.push({ kind: "DEAD_STOCK", refType: "StockLot", refId: r.ref, facts: { name: r.label }, amount: r.amount, amountKind: "ACTUAL" });
 
     const shifts = await this.prisma.shift.findMany({ where: { orgId, branchId, status: "CLOSED", varianceAlerted: true, closedAt: { gte: addDays(today, -30) } } });
     for (const s of shifts) out.push({ kind: "CASH_VARIANCE", refType: "Shift", refId: s.id, facts: { closedAt: s.closedAt!.toISOString().slice(0, 10) }, amount: money(s.variance), amountKind: "ACTUAL" });
 
-    const pos = await this.prisma.purchaseOrder.findMany({ where: { orgId, branchId, matchAcceptedAt: null, status: { in: ["PARTIALLY_RECEIVED", "RECEIVED"] } }, select: { id: true }, orderBy: { createdAt: "desc" }, take: 100 });
+    const pos = await this.prisma.purchaseOrder.findMany({ where: { orgId, branchId, matchAcceptedAt: null, status: { in: ["PARTIALLY_RECEIVED", "RECEIVED"] } }, select: { id: true }, orderBy: { createdAt: "desc" } });
     for (const p of pos) {
       const r = await this.match.report(orgId, p.id);
       // a part delivery is expected to be short; only a real price or invoice difference is raised for it
@@ -92,8 +93,8 @@ export class ActionsService {
   }
 
   async findings(orgId: string, branchId: string): Promise<{ findings: fiDetectors.Finding[]; notChecked: fiDetectors.RuleId[] }> {
-    const currency = await this.metrics.currencyOf(orgId);
-    const asOf = marketToday().toISOString().slice(0, 10);
+    const { currency, timeZone } = await orgMoney(this.prisma, orgId);
+    const asOf = marketDay(new Date(), timeZone);
     const shared = fiDetectors.runDetectors({ orgRef: orgId, currency, asOf }, await this.adapter.detectorInput({ orgRef: orgId, branchRef: branchId, currency, from: asOf, to: asOf }));
     const own = (await this.pharmacySituations(orgId, branchId)).map((d): fiDetectors.Finding => {
       const r = PHARMACY_RULES[d.kind];

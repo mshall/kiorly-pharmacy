@@ -7,7 +7,8 @@ import type { AuthUser } from "../../auth/auth-user";
 import { Gated } from "../../feature-flags/requires-flag.guard";
 import { DomainError } from "../../common/errors";
 import { resolveBranchId } from "../../common/branch-scope";
-import { addDays, marketToday } from "../../common/dates";
+import { addDays, marketDay } from "../../common/dates";
+import { orgMoney } from "../../common/org-money";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MetricsService } from "./metrics.service";
 import { ActionsService } from "./actions.service";
@@ -26,13 +27,16 @@ export class FiController {
   constructor(@Inject(ActionsService) private readonly actions: ActionsService, @Inject(PharmacyFiAdapter) private readonly adapter: PharmacyFiAdapter, @Inject(MetricsService) private readonly metrics: MetricsService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   @Get("command-center") @Perm("finance.read") @ApiOperation({ summary: "Shared command center: metrics, changes, findings, actions and verified value" })
-  async center(@CurrentUser() u: AuthUser, @Query("from") from?: string, @Query("to") to?: string, @Query("branchId") branchId?: string, @Query("locale") locale?: string) {
-    const end = to ?? marketToday().toISOString().slice(0, 10);
+  async center(@CurrentUser() u: AuthUser, @Query("from") from?: string, @Query("to") to?: string, @Query("branchId") branchId?: string, @Query("locale") locale?: string, @Query("currency") currency?: string) {
+    const money = await orgMoney(this.prisma, u.orgId);
+    // there is no exchange rate source, so amounts are only ever reported in the currency they were recorded in
+    if (currency && currency !== money.currency) throw new DomainError("CURRENCY_UNSUPPORTED", `Amounts are recorded in ${money.currency} and are not converted`, 422);
+    const end = to ?? marketDay(new Date(), money.timeZone);
     const start = from ?? addDays(new Date(`${end}T00:00:00.000Z`), -29).toISOString().slice(0, 10);
     if (!DATE.test(start) || !DATE.test(end) || !(Date.parse(start) <= Date.parse(end)) || Date.parse(end) - Date.parse(start) > 366 * 86_400_000) throw new DomainError("PERIOD_INVALID", "from and to are dates (YYYY-MM-DD) at most a year apart", 422);
     const branchRef = u.branchId || branchId ? await resolveBranchId(this.prisma, u, branchId) : undefined;
     const viewer = await this.actions.actor(u);
-    const scope = { orgRef: u.orgId, ...(branchRef ? { branchRef } : {}), currency: await this.metrics.currencyOf(u.orgId), from: start, to: end };
+    const scope = { orgRef: u.orgId, ...(branchRef ? { branchRef } : {}), currency: money.currency, from: start, to: end };
     return fiCommandCenter.buildCommandCenter({ product: "pharmacy", facts: (s) => this.adapter.facts(s), detectorInput: (s) => this.adapter.detectorInput(s), actions: (s) => this.actions.forScope(s) }, viewer, scope, locale === "ar" ? "ar" : "en");
   }
 
