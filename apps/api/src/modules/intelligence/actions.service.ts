@@ -34,6 +34,9 @@ export type PharmacyRule = keyof typeof PHARMACY_RULES;
 export const ruleTitle = (ruleId: string) => (PHARMACY_RULES as Record<string, { title: { en: string; ar: string } }>)[ruleId]?.title ?? fiDetectors.RULES[ruleId as fiDetectors.RuleId]?.title ?? { en: ruleId, ar: ruleId };
 const linkOf = (ruleId: string) => (PHARMACY_RULES as Record<string, { link: string }>)[ruleId]?.link ?? (ruleId === "SUPPLIER_PRICE_RISE" ? "/purchasing" : "/inventory");
 
+/** A pharmacy rule's dedupe key is [rule, branch, record]; a shared rule's is not, and yields nothing here. */
+const parseKey = (key: string): Array<string | undefined> => { try { const v = JSON.parse(key) as unknown; return Array.isArray(v) ? (v as string[]) : []; } catch { return []; } };
+
 /** Pharmacy permissions behind each shared Financial Intelligence permission. */
 const FI_PERMS: Record<fiActionCenter.Permission, Permission> = {
   "fi.view": "finance.read", "fi.action.investigate": "finance.read", "fi.action.execute": "inventory.adjust",
@@ -194,11 +197,43 @@ export class ActionsService {
       InsurerClaim: (id) => db.insurerClaim.count({ where: { id, orgId } }),
       CustomerAccount: (id) => db.customerAccount.count({ where: { id, orgId } }),
       Supplier: (id) => db.supplier.count({ where: { id, orgId } }),
+      // what the work was done with: a draft or sent purchase order, a transfer between branches
+      PurchaseOrder: (id) => db.purchaseOrder.count({ where: { id, orgId } }),
+      StockTransfer: (id) => db.stockTransfer.count({ where: { id, orgId } }),
     };
     for (const r of refs) {
       const count = Object.prototype.hasOwnProperty.call(find, r.sourceType) ? await find[r.sourceType]!(r.sourceId) : 0;
       if (!count) throw new DomainError("EVIDENCE_NOT_FOUND", "A source must be a record of this pharmacy", 422, { sourceType: r.sourceType });
     }
+  }
+
+  /**
+   * The result of an action worked out from the records (V4.3 38), ready to send as its measurement: what is still exposed now against what
+   * was exposed when it was found. Null where the records cannot say. Written-off stock still counts as exposed: it was not saved.
+   */
+  async computedOutcome(u: AuthUser, id: string) {
+    const item = await this.fi.store.get(u.orgId, id);
+    if (!item || (u.branchId && item.branchRef !== u.branchId)) this.fail(new fiActionCenter.ActionError("NOT_FOUND"));
+    const [ruleId, , refId] = parseKey(item.dedupeKey);
+    const baselineMinor = item.estimatedImpactMinor, currency = item.currency;
+    if (!refId || baselineMinor == null || !currency) return { measurement: null, reason: "NOT_COMPUTABLE" as const };
+    const result = (method: string, openMinor: number, source: { sourceType: string; sourceId: string }) => ({ measurement: { method, direction: "DECREASE" as const, baselineMinor, observedMinor: openMinor, currency, sources: [source] } });
+    if (ruleId === "CLAIM_AGEING") {
+      const claim = await this.prisma.insurerClaim.findFirst({ where: { id: refId, orgId: u.orgId } });
+      // a rejected or cancelled claim is no longer open, but nothing was collected
+      if (!claim || !["APPROVED", "PARTIALLY_APPROVED", "PAID"].includes(claim.status)) return { measurement: null, reason: "CLAIM_NOT_COLLECTABLE" as const };
+      const open = D(claim.approvedAmount ?? 0).minus(claim.paidAmount);
+      return result("approved amount still unpaid on the claim", minorOf(money(open.lt(0) ? D(0) : open), currency), { sourceType: "InsurerClaim", sourceId: claim.id });
+    }
+    if (ruleId === "EXPIRY_RISK" || ruleId === "EXPIRED_ON_SHELF" || ruleId === "DEAD_STOCK") {
+      const lot = await this.prisma.stockLot.findFirst({ where: { id: refId, orgId: u.orgId } });
+      if (!lot) return { measurement: null, reason: "NOT_COMPUTABLE" as const };
+      const gone = await this.prisma.stockMovement.findMany({ where: { orgId: u.orgId, lotId: lot.id, occurredAt: { gte: new Date(item.createdAt) }, type: { in: ["EXPIRY_WRITE_OFF", "RECALL_WRITE_OFF", "ADJUSTMENT", "COUNT_VARIANCE"] }, qtyDelta: { lt: 0 } }, select: { qtyDelta: true } });
+      const lost = gone.reduce((a, m) => a - m.qtyDelta, 0);
+      const exposed = minorOf(money(lot.unitCost.mul(lot.qtyOnHand + lost)), currency);
+      return result("cost of the lot still on hand or written off since it was found", Math.min(exposed, baselineMinor), { sourceType: "StockLot", sourceId: lot.id });
+    }
+    return { measurement: null, reason: "NOT_COMPUTABLE" as const };
   }
 
   async command(u: AuthUser, id: string, cmd: fiActionCenter.Command, expectedVersion: number) {

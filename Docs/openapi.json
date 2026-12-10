@@ -15997,6 +15997,35 @@
         ]
       }
     },
+    "/api/v1/fi/actions/{id}/computed-outcome": {
+      "get": {
+        "operationId": "FiController_outcome",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The result worked out from claim and stock records, ready to record as the measurement",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
     "/api/v1/fi/actions/{id}/events": {
       "get": {
         "operationId": "FiController_events",

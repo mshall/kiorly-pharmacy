@@ -165,4 +165,18 @@ describe("V4.2 intelligence and action center", () => {
     await assert.rejects(q.$executeRaw`INSERT INTO fi_action (org_id, id, dedupe_key, status, version, body) SELECT org_id, ${randomUUID()}, dedupe_key, 'DETECTED', 1, '{}'::jsonb FROM fi_action WHERE org_id = ${f.orgId} AND id = ${reorder.id}`, /fi_action_one_per_finding|unique/i);
     await assert.rejects(q.$executeRaw`UPDATE fi_action SET realised_minor = 5 WHERE org_id = ${f.orgId} AND id = ${reorder.id}`, /fi_action_realised_only_verified/);
   });
+
+  it("works out an action's result from the records, and says when it cannot", async () => {
+    const items = await actions();
+    assert.ok(items.length > 0);
+    let computed = 0;
+    for (const a of items) {
+      const r = await t.http.get(`/api/v1/fi/actions/${a.id}/computed-outcome`).set(owner());
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      if (r.body.measurement) { computed++; assert.equal(r.body.measurement.baselineMinor, a.estimatedImpactMinor); assert.ok(r.body.measurement.observedMinor <= a.estimatedImpactMinor!); }
+      else assert.ok(r.body.reason);
+    }
+    assert.ok(computed > 0, "at least one finding is measurable from lots or claims");
+    assert.equal((await t.http.get(`/api/v1/fi/actions/${items[0]!.id}/computed-outcome`).set(auth(g.users.owner.token))).status, 404);
+  });
 });

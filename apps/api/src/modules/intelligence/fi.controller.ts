@@ -68,6 +68,8 @@ export class FiController {
   @Post("actions/refresh") @Perm("finance.read") @ApiOperation({ summary: "Detect again; each finding is recorded once" })
   async refresh(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.actions.refresh(u, await resolveBranchId(this.prisma, u, branchId)); }
 
+  @Get("actions/:id/computed-outcome") @Perm("finance.read") @ApiOperation({ summary: "The result worked out from claim and stock records, ready to record as the measurement" })
+  outcome(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.actions.computedOutcome(u, id); }
   @Get("actions/:id/events") @Perm("finance.read")
   events(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.actions.events(u, id); }
 
