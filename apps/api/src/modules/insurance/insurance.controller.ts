@@ -56,5 +56,6 @@ export class InsuranceController {
   @Post("batches") @Perm("claims.manage") @ApiOperation({ summary: "Submit a payer's draft claims of a period as one TPA batch (idempotent on the reference)" }) batch(@CurrentUser() u: AuthUser, @Body() d: BatchDto) { return this.svc.createBatch(u, d); }
   @Get("batches/:id/file") @Perm("claims.manage") @Header("Content-Type", "text/csv; charset=utf-8") @Header("Content-Disposition", "attachment; filename=claim-batch.csv") batchCsv(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.batchCsv(u, id); }
   @Post("batches/:id/mock-adjudicate") @HttpCode(200) @Perm("claims.manage") mock(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.svc.mockAdjudicate(u, id); }
+  @Get("queues") @Perm("claims.manage") queues(@CurrentUser() u: AuthUser) { return this.svc.queues(u); }
   @Get("denials") @Perm("claims.manage") denials(@CurrentUser() u: AuthUser, @Query("payerId") payerId?: string) { return this.svc.denials(u, payerId); }
 }

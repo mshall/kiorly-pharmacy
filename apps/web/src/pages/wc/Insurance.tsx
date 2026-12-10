@@ -19,12 +19,24 @@ const CLAIM_TONE: Record<string, Tone> = { DRAFT: "neutral", SUBMITTED: "info", 
 /** S06/P07: insurers and TPAs, plans, formulary with contracted prices, claim batches, the payer's answers and denials. */
 export function Insurance() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState("payers");
+  const [tab, setTab] = useState("queues");
   const payers = useQuery({ queryKey: ["insurance-payers"], queryFn: () => api<Payer[]>("/insurance/payers") });
   return (<>
     <PageHeader title={t("wc.ins.title")} subtitle={t("wc.ins.subtitle")} />
-    <Tabs value={tab} onChange={setTab} tabs={[{ id: "payers", label: t("wc.ins.tabPayers") }, { id: "claims", label: t("wc.ins.tabClaims") }, { id: "denials", label: t("wc.ins.tabDenials") }]} />
-    <div className="mt-3">{tab === "payers" ? <Payers q={payers} /> : tab === "claims" ? <Claims payers={payers.data ?? []} /> : <Denials />}</div>
+    <Tabs value={tab} onChange={setTab} tabs={[{ id: "queues", label: t("wc.ins.tabQueues") }, { id: "payers", label: t("wc.ins.tabPayers") }, { id: "claims", label: t("wc.ins.tabClaims") }, { id: "denials", label: t("wc.ins.tabDenials") }]} />
+    <div className="mt-3">{tab === "queues" ? <Queues /> : tab === "payers" ? <Payers q={payers} /> : tab === "claims" ? <Claims payers={payers.data ?? []} /> : <Denials />}</div>
+  </>);
+}
+
+interface Queues { summary: Array<{ name: string; count: number; openMinor: Record<string, number> }>; queues: Record<string, Array<{ id: string; payerRef: string; status: string; since: string; ageDays: number; currency?: string; openMinor?: number }>> }
+function Queues() {
+  const { t } = useTranslation();
+  const q = useQuery({ queryKey: ["insurance-queues"], queryFn: () => api<Queues>("/insurance/queues") });
+  return (<>
+    <ListState q={q} isEmpty={!!q.data && q.data.summary.every((s) => !s.count)} empty={<Card><Empty>{t("wc.ins.queuesEmpty")}</Empty></Card>} />
+    <div className="grid gap-3 lg:grid-cols-2">{q.data?.summary.filter((s) => s.count).map((s) => <Card key={s.name} title={<span className="flex flex-wrap items-center gap-2">{t(`wc.ins.q.${s.name}`)}<Badge tone="neutral">{s.count}</Badge>{Object.entries(s.openMinor).map(([cur, v]) => <span key={cur} className="text-sm text-muted-foreground">{fmtMoney(v / 100, cur)}</span>)}</span>}>
+      <ul className="space-y-1 text-sm">{q.data!.queues[s.name]!.slice(0, 20).map((e) => <li key={e.id} className="flex flex-wrap justify-between gap-2"><span>{e.payerRef} · <span dir="ltr">{e.since}</span> · {t("wc.ins.ageDays", { n: e.ageDays })}</span>{e.currency ? <span dir="ltr">{fmtMoney((e.openMinor ?? 0) / 100, e.currency)}</span> : null}</li>)}</ul>
+    </Card>)}</div>
   </>);
 }
 

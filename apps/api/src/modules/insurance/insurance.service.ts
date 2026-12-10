@@ -1,4 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { orgMoney } from "../../common/org-money";
+import { workQueues } from "./insurance-queues";
 import { insuranceCore } from "@kiorex/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../../outbox/outbox.service";
@@ -228,6 +230,17 @@ export class InsuranceService {
   }
 
   /** Denials and remittance per payer currency (engine denialSummary): rejected by code, partial denials, short payments, outstanding. */
+  /** What the claims desk has to act on, oldest first. */
+  async queues(u: AuthUser) {
+    const branch = u.branchId ? { branchId: u.branchId } : {};
+    // ponytail: newest 5000 claims; page when a pharmacy outgrows it
+    const [payers, claims, preauths, { currency }] = await Promise.all([this.prisma.payer.findMany({ where: { orgId: u.orgId } }), this.prisma.insurerClaim.findMany({ where: { orgId: u.orgId, ...branch }, orderBy: { createdAt: "desc" }, take: 5000 }), this.prisma.insurancePreauth.findMany({ where: { orgId: u.orgId }, orderBy: { createdAt: "desc" }, take: 2000 }), orgMoney(this.prisma, u.orgId)]);
+    const payer = new Map(payers.map((p) => [p.id, p]));
+    const minor = (v: Parameters<typeof money>[0] | null) => (v == null ? null : Math.round(Number(money(v)) * 100));
+    return workQueues(claims.map((c) => ({ claimId: c.id, payerRef: payer.get(c.payerId ?? "")?.name ?? c.insurerName, currency: payer.get(c.payerId ?? "")?.currency ?? currency, status: c.status, totalMinor: minor(c.amountClaimed)!, approvedMinor: minor(c.approvedAmount), paidMinor: minor(c.paidAmount), since: (c.status === "DRAFT" ? c.createdAt : c.resolvedAt ?? c.submittedAt ?? c.createdAt).toISOString() })),
+      preauths.map((r) => ({ id: r.id, payerRef: payer.get(r.payerId)?.name ?? r.payerId, status: r.status, since: r.createdAt.toISOString() })), marketToday().toISOString().slice(0, 10));
+  }
+
   async denials(u: AuthUser, payerId?: string) {
     const payers = await this.prisma.payer.findMany({ where: { orgId: u.orgId, ...(payerId ? { id: payerId } : {}) } });
     const rows = await this.prisma.insurerClaim.findMany({ where: { orgId: u.orgId, payerId: { in: payers.map((p) => p.id) } }, take: 5000 });

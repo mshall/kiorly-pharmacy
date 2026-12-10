@@ -13319,6 +13319,25 @@
         ]
       }
     },
+    "/api/v1/insurance/queues": {
+      "get": {
+        "operationId": "InsuranceController_queues",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "insurance"
+        ]
+      }
+    },
     "/api/v1/insurance/denials": {
       "get": {
         "operationId": "InsuranceController_denials",

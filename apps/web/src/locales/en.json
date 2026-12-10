@@ -3153,7 +3153,7 @@
       "subtitle": "Insurers and TPAs, plans, formulary and contracted prices, claim batches and denials.",
       "tabPayers": "Insurers and plans",
       "tabClaims": "Claims and batches",
-      "tabDenials": "Denials",
+      "tabQueues": "Work queues", "queuesEmpty": "Nothing needs action", "ageDays": "{{n}} days", "q": {"toSubmit": "To submit", "awaitingPayer": "Waiting for the payer", "approvalsPending": "Approvals waiting", "denied": "Denied", "settlementExceptions": "Short paid", "overdue": "Unpaid for over 30 days"}, "tabDenials": "Denials",
       "newPayer": "Add insurer or TPA",
       "noPayers": "No insurers yet",
       "noPayersHint": "Add the insurers and TPAs you bill.",

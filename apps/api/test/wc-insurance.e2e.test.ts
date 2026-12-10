@@ -138,6 +138,8 @@ describe("S06/P07 insurance: payers, formulary and contracted prices, insured sa
       await t.http.post("/api/v1/insurance/batches").set(own()).send({ payerId, periodFrom: isoDate(0), periodTo: isoDate(0), reference: "AXA-R" });
       assert.equal((await t.http.post(`/api/v1/insurance/claims/${c.id}/adjudicate`).set(own()).send({ approved: ["0"] })).body.code, "REJECTION_CODE_REQUIRED");
       const rej = await t.http.post(`/api/v1/insurance/claims/${c.id}/adjudicate`).set(own()).send({ approved: ["0"], rejectionCode: "MEMBER-EXPIRED" });
+      const queues = (await t.http.get("/api/v1/insurance/queues").set(own())).body;
+      assert.ok(queues.summary.find((s: { name: string }) => s.name === "denied").count >= 1);
       assert.equal(rej.body.status, "REJECTED");
       const open = (await t.http.get("/api/v1/insurance/denials").set(own()).query({ payerId })).body[0];
       assert.deepEqual(open.rejected.byCode["MEMBER-EXPIRED"], { count: 1, amount: "24.00" });
