@@ -57,7 +57,29 @@ export class PurchasingService {
     const rows = await this.prisma.supplierReturn.findMany({ where: { orgId, ...(q.supplierId ? { supplierId: q.supplierId } : {}), ...(q.branchId ? { branchId: q.branchId } : {}) }, orderBy: { createdAt: "desc" }, take: 200 });
     const [sups, lots] = await Promise.all([this.prisma.supplier.findMany({ where: { id: { in: rows.map((r) => r.supplierId) } }, select: { id: true, name: true } }), this.prisma.stockLot.findMany({ where: { id: { in: rows.map((r) => r.lotId) } }, select: { id: true, lotNumber: true, drug: { select: { brandName: true, brandNameAr: true } } } })]);
     const sm = new Map(sups.map((s) => [s.id, s.name])), lm = new Map(lots.map((l) => [l.id, l]));
-    return rows.map((r) => ({ ...r, creditAmount: money(r.creditAmount), supplierName: sm.get(r.supplierId) ?? null, lotNumber: lm.get(r.lotId)?.lotNumber ?? null, brandName: lm.get(r.lotId)?.drug.brandName ?? null, brandNameAr: lm.get(r.lotId)?.drug.brandNameAr ?? null }));
+    return rows.map((r) => ({ ...r, creditAmount: money(r.creditAmount), creditNoteAmount: r.creditNoteAmount ? money(r.creditNoteAmount) : null, creditDifference: r.creditNoteAmount ? money(r.creditNoteAmount.minus(r.creditAmount)) : null, supplierName: sm.get(r.supplierId) ?? null, lotNumber: lm.get(r.lotId)?.lotNumber ?? null, brandName: lm.get(r.lotId)?.drug.brandName ?? null, brandNameAr: lm.get(r.lotId)?.drug.brandNameAr ?? null }));
+  }
+
+  /**
+   * Records the supplier's credit note against a return. The ledger keeps the credit posted at return time; a different amount on the note is
+   * reported as a difference for a person to settle with the supplier, never posted by itself.
+   */
+  async recordCreditNote(u: AuthUser, id: string, d: { number: string; date: string; amount: string }) {
+    const number = d.number.trim(), amount = D(d.amount);
+    if (!number || amount.lte(0)) throw new DomainError("INVALID_CREDIT_NOTE", "A credit note needs a number and a positive amount", 400);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "SupplierReturn" WHERE id = ${id} AND "orgId" = ${u.orgId} FOR UPDATE`;
+      const r = await tx.supplierReturn.findFirst({ where: { id, orgId: u.orgId } });
+      if (!r) throw notFound("Supplier return", id);
+      if (r.creditNoteNo !== null) {
+        if (r.creditNoteNo === number && r.creditNoteAmount?.eq(amount)) return { id, replayed: true };
+        throw new DomainError("CREDIT_NOTE_RECORDED", `This return already has credit note ${r.creditNoteNo}`, 409);
+      }
+      if (await tx.supplierReturn.findFirst({ where: { orgId: u.orgId, supplierId: r.supplierId, creditNoteNo: number } })) throw new DomainError("CREDIT_NOTE_USED", "This supplier's credit note number is already recorded on another return", 409);
+      await tx.supplierReturn.update({ where: { id }, data: { creditNoteNo: number, creditNoteDate: new Date(d.date), creditNoteAmount: amount } });
+      await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "supplier.credit_note", entityType: "SupplierReturn", entityId: id, meta: { number, amount: money(amount), difference: money(amount.minus(r.creditAmount)) } } });
+      return { id, replayed: false };
+    });
   }
 
   /** Edit a DRAFT purchase order (lines, notes, expected date). Earlier approvals are voided: nobody approved the changed order. */

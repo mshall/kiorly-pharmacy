@@ -2155,6 +2155,10 @@
     "poPrint": "طباعة أمر الشراء",
     "poClose": "إغلاق جزئي",
     "poCloseReason": "سبب الإغلاق",
+    "creditNote": "إشعار دائن",
+    "creditNoteAdd": "تسجيل",
+    "creditNoteNo": "رقم الإشعار",
+    "creditDiff": "الفرق",
     "returnsEmpty": "لا توجد مرتجعات للموردين",
     "credit": "قيمة الإشعار",
     "match": {

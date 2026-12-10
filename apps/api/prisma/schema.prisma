@@ -1299,6 +1299,12 @@ model SupplierReturn {
   createdBy    String
   createdAt    DateTime @default(now())
 
+  /// The supplier's own credit note, once received.
+  creditNoteNo     String?
+  creditNoteDate   DateTime?
+  creditNoteAmount Decimal?  @db.Decimal(14, 2)
+
+  @@unique([orgId, supplierId, creditNoteNo])
   @@index([orgId, supplierId])
 }
 

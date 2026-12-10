@@ -9589,6 +9589,44 @@
         ]
       }
     },
+    "/api/v1/purchasing/supplier-returns/{id}/credit-note": {
+      "post": {
+        "operationId": "PurchasingController_creditNote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreditNoteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
     "/api/v1/purchasing/purchase-orders/{id}": {
       "patch": {
         "operationId": "PurchasingController_poPatch",
@@ -16568,6 +16606,10 @@
         "properties": {}
       },
       "ExpenseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreditNoteDto": {
         "type": "object",
         "properties": {}
       },

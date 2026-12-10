@@ -109,6 +109,14 @@ describe("Purchasing & finance suite: RFQ, cost variance, aging, statements, exp
     await t.http.post("/api/v1/inventory/returns-to-supplier").set(owner()).send({ lotId: lot.id, quantity: 2, reason: "Near expiry" });
     const rs = await t.http.get(`/api/v1/purchasing/supplier-returns?supplierId=${s.id}`).set(owner());
     assert.equal(rs.body[0].creditAmount, "14.00"); assert.equal(rs.body[0].brandName, "Ret-D");
+    // the supplier's credit note: recorded once, a different amount is shown as a difference and not posted
+    const note = (amount: string, number = "CN-1") => t.http.post(`/api/v1/purchasing/supplier-returns/${rs.body[0].id}/credit-note`).set(owner()).send({ number, date: new Date().toISOString().slice(0, 10), amount });
+    const before = (await t.prisma.supplier.findUniqueOrThrow({ where: { id: s.id } })).balance.toString();
+    assert.equal((await note("13.00")).body.replayed, false);
+    assert.equal((await note("13.00")).body.replayed, true);
+    assert.equal((await note("14.00", "CN-2")).body.code, "CREDIT_NOTE_RECORDED");
+    assert.equal((await t.http.get(`/api/v1/purchasing/supplier-returns?supplierId=${s.id}`).set(owner())).body[0].creditDifference, "-1.00");
+    assert.equal((await t.prisma.supplier.findUniqueOrThrow({ where: { id: s.id } })).balance.toString(), before);
     assert.equal((await t.http.get("/api/v1/purchasing/aging").set(cash())).status, 403);
   });
 

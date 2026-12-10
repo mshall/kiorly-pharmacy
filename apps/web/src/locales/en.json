@@ -2155,6 +2155,10 @@
     "poPrint": "Print PO",
     "poClose": "Short-close",
     "poCloseReason": "Reason for closing short",
+    "creditNote": "Credit note",
+    "creditNoteAdd": "Record",
+    "creditNoteNo": "Note number",
+    "creditDiff": "Differs by",
     "returnsEmpty": "No supplier returns",
     "credit": "Credit",
     "match": {

@@ -23,6 +23,7 @@ class PoLineDto { @IsString() drugId!: string; @IsInt() @Min(1) qtyOrdered!: num
 class PoPatchDto { @IsOptional() @IsString() notes?: string; @IsOptional() @IsDateString() expectedAt?: string; @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => PoLineDto) lines?: PoLineDto[]; }
 class TierDto { @IsOptional() @IsString() upTo!: string | null; @IsInt() @Min(1) approvers!: number; }
 class PolicyDto { @IsIn([true, false]) enabled!: boolean; @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => TierDto) tiers?: TierDto[]; }
+class CreditNoteDto { @IsString() @MinLength(1) number!: string; @IsDateString() date!: string; @IsNumberString() amount!: string; }
 class CloseDto { @IsString() @MinLength(3) reason!: string; }
 
 /** Purchasing suite: RFQ, AP aging, supplier statements, cost price variance, supplier returns, PO edit / short-close / print. */
@@ -40,6 +41,9 @@ export class PurchasingController {
   costVariance(@CurrentUser() u: AuthUser, @Query() q: { from?: string; to?: string; minPct?: string; branchId?: string }) { return this.svc.costVariance(u.orgId, { from: q.from ? new Date(q.from) : undefined, to: q.to ? new Date(q.to) : undefined, minPct: Number(q.minPct ?? 5) || 0, ...branchFilter(u, q.branchId) }); }
   @Get("supplier-returns") @Perm("supplier.read")
   returns(@CurrentUser() u: AuthUser, @Query() q: { supplierId?: string; branchId?: string }) { return this.svc.supplierReturns(u.orgId, { supplierId: q.supplierId, ...branchFilter(u, q.branchId) }); }
+
+  @Post("supplier-returns/:id/credit-note") @Perm("supplier.write")
+  creditNote(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: CreditNoteDto) { return this.svc.recordCreditNote(u, id, d); }
 
   @Patch("purchase-orders/:id") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.write")
   poPatch(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: PoPatchDto) { return this.svc.updatePo(u, id, d); }

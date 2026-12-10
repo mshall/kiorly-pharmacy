@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useConfirm } from "@/components/confirm";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -104,9 +104,23 @@ export function VarianceTab() {
       {q.data?.items.map((r) => <tr key={r.receiptLineId}><Td>{fmtDate(r.receivedAt)}</Td><Td className="font-medium">{drugName(r)}</Td><Td>{r.supplier ?? "—"}</Td><Td className="kx-num text-end">{fmtMoney(r.unitCost)} <span className="text-xs text-muted-foreground">/ {r.poUnitCost ? fmtMoney(r.poUnitCost) : "—"}</span> {pct(r.pctVsPo)}</Td><Td className="kx-num text-end">{pct(r.pctVsPrev)}</Td><Td className="kx-num text-end">{r.extraCost ? fmtMoney(r.extraCost) : "—"}</Td><Td /></tr>)}</Table></Card>;
 }
 
+function CreditNoteForm({ id, expected }: { id: string; expected: string }) {
+  const { t } = useTranslation(); const qc = useQueryClient();
+  const [open, setOpen] = useState(false); const [number, setNumber] = useState(""); const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10)); const [amount, setAmount] = useState(expected);
+  const save = useMutation({ mutationFn: () => api(`/purchasing/supplier-returns/${id}/credit-note`, { method: "POST", body: { number, date, amount } }), onSuccess: () => qc.invalidateQueries({ queryKey: ["supplier-returns"] }) });
+  if (!open) return <Button variant="outline" onClick={() => setOpen(true)}>{t("pur.creditNoteAdd")}</Button>;
+  return <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+    <Input aria-label={t("pur.creditNoteNo")} placeholder={t("pur.creditNoteNo")} required className="w-32" value={number} onChange={(e) => setNumber(e.target.value)} />
+    <Input aria-label={t("common.date")} type="date" required className="w-40" value={date} onChange={(e) => setDate(e.target.value)} />
+    <Input aria-label={t("pur.credit")} inputMode="decimal" required className="w-28" value={amount} onChange={(e) => setAmount(e.target.value)} />
+    <Button type="submit" disabled={save.isPending}>{t("common.save")}</Button>
+    {save.error ? <p role="alert" className="w-full text-sm text-destructive">{(save.error as Error).message}</p> : null}
+  </form>;
+}
+
 export function SupplierReturnsTab() {
   const { t } = useTranslation(); const { branchId } = useAuth();
-  const q = useQuery({ queryKey: ["supplier-returns", branchId], queryFn: () => api<Array<{ id: string; createdAt: string; supplierName: string | null; brandName: string | null; brandNameAr: string | null; lotNumber: string | null; quantity: number; creditAmount: string; reason: string }>>("/purchasing/supplier-returns", { query: { branchId } }), enabled: !!branchId });
-  return <Card><Table dense numeric={[3, 4]} head={[t("common.date"), t("sup.suppliers"), t("common.product"), t("inv.qty"), t("pur.credit"), t("common.reason")]} empty={<ListState q={q} isEmpty={!q.data?.length} empty={<Empty>{t("pur.returnsEmpty")}</Empty>} />}>
-    {q.data?.map((r) => <tr key={r.id}><Td>{fmtDate(r.createdAt)}</Td><Td>{r.supplierName}</Td><Td className="font-medium">{drugName({ brandName: r.brandName ?? "", brandNameAr: r.brandNameAr })} <span className="font-mono text-xs text-muted-foreground">{r.lotNumber}</span></Td><Td className="kx-num text-end">{fmtNum(r.quantity)}</Td><Td className="kx-num text-end">{fmtMoney(r.creditAmount)}</Td><Td>{r.reason}</Td></tr>)}</Table></Card>;
+  const q = useQuery({ queryKey: ["supplier-returns", branchId], queryFn: () => api<Array<{ id: string; createdAt: string; supplierName: string | null; brandName: string | null; brandNameAr: string | null; lotNumber: string | null; quantity: number; creditAmount: string; reason: string; creditNoteNo: string | null; creditDifference: string | null }>>("/purchasing/supplier-returns", { query: { branchId } }), enabled: !!branchId });
+  return <Card><Table dense numeric={[3, 4]} head={[t("common.date"), t("sup.suppliers"), t("common.product"), t("inv.qty"), t("pur.credit"), t("common.reason"), t("pur.creditNote")]} empty={<ListState q={q} isEmpty={!q.data?.length} empty={<Empty>{t("pur.returnsEmpty")}</Empty>} />}>
+    {q.data?.map((r) => <tr key={r.id}><Td>{fmtDate(r.createdAt)}</Td><Td>{r.supplierName}</Td><Td className="font-medium">{drugName({ brandName: r.brandName ?? "", brandNameAr: r.brandNameAr })} <span className="font-mono text-xs text-muted-foreground">{r.lotNumber}</span></Td><Td className="kx-num text-end">{fmtNum(r.quantity)}</Td><Td className="kx-num text-end">{fmtMoney(r.creditAmount)}</Td><Td>{r.reason}</Td><Td>{r.creditNoteNo ? <><span className="font-mono text-xs" dir="ltr">{r.creditNoteNo}</span>{r.creditDifference && Number(r.creditDifference) !== 0 ? <Badge tone="warn">{t("pur.creditDiff")} {fmtMoney(r.creditDifference)}</Badge> : null}</> : <CreditNoteForm id={r.id} expected={r.creditAmount} />}</Td></tr>)}</Table></Card>;
 }
