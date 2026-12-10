@@ -1,4 +1,5 @@
 {
+  "shell": {"railExpand": "توسيع القائمة", "railCollapse": "طي القائمة", "palette": "الانتقال إلى شاشة", "paletteHint": "اكتب اسم الشاشة", "paletteEmpty": "لا توجد شاشة مطابقة", "densityCompact": "استخدام صفوف مضغوطة", "densityComfortable": "استخدام صفوف مريحة"},
   "deploy": {
     "title": "يتوفر إصدار جديد",
     "message": "أعد تحميل الصفحة للحصول على أحدث التحسينات والإصلاحات.",

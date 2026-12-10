@@ -1,6 +1,6 @@
 import { usePageTitle } from "@/lib/page-title";
 import { useQuery } from "@tanstack/react-query";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import "@/features/subscription/subscription-strings";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
@@ -14,6 +14,7 @@ import { SetupBar, SetupChecklist } from "@/setup/setup-core";
 import { homeUrlFromEnv, LOCAL_HOME_URL, switchWorkspaceHref } from "@/lib/kiorly-home";
 import { OrgIdentityBar } from "@/components/org-identity-bar";
 import { FindMedicine } from "@/components/find-medicine";
+import { CommandPalette, RailToggle, useDensity, useRail } from "@/brand/cards/ShellKit";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
 import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge } from "lucide-react";
@@ -74,24 +75,36 @@ export function Layout() {
     { to: "/settings", label: t("nav.settings"), perm: "settings.read", icon: Settings, group: "admin" },
   ];
   const { pathname } = useLocation();
+  const go = useNavigate();
+  const rail = useRail();
+  const density = useDensity();
   // Direct-URL guard: a route whose nav entry is hidden for this user must say so, not sit on a skeleton fed by a 403.
   const routeDenied = me ? routeDeniedReason(pathname, all, can, flag) : null;
   const items = all.filter((i) => (!i.perm || can(i.perm)) && (!i.flag || flag(i.flag)));
   const groups = ["", "counter", "clinical", "stock", "money", "admin"].map((g) => ({ g, items: items.filter((i) => i.group === g) })).filter((x) => x.items.length);
 
+  // The palette lists exactly what the sidebar lists (same permission and feature checks), plus two view preferences.
+  const commands = [
+    ...items.map((i) => ({ id: i.to, label: i.label, group: i.group ? t(`nav.group${i.group[0]!.toUpperCase()}${i.group.slice(1)}`) : undefined, run: () => void go(i.to) })),
+    { id: "view.rail", label: t(rail.collapsed ? "shell.railExpand" : "shell.railCollapse"), run: rail.toggle },
+    { id: "view.density", label: t(density.density === "compact" ? "shell.densityComfortable" : "shell.densityCompact"), run: density.toggle },
+  ];
+
   return (
     <div className="min-h-screen md:flex">
+      <CommandPalette shift commands={commands} labels={{ title: t("shell.palette"), placeholder: t("shell.paletteHint"), empty: t("shell.paletteEmpty") }} />
       <a href="#main" className="skip-link">{t("common.skip")}</a>
-      <nav aria-label={t("nav.main")} className="no-print border-b border-border bg-card md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-e">
-        <div className="px-4 py-3 md:py-4"><KiorlyBrandLockup height={36} /></div>
+      <nav data-kx-rail={rail.state} aria-label={t("nav.main")} className="no-print border-b border-border bg-card md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-e">
+        <div className="hidden justify-center pt-3 lg:flex"><RailToggle collapsed={rail.collapsed} onToggle={rail.toggle} expandLabel={t("shell.railExpand")} collapseLabel={t("shell.railCollapse")} /></div>
+        <div className="px-4 py-3 md:py-4" data-kx-hide><KiorlyBrandLockup height={36} /></div>
         <div className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:gap-0 md:overflow-visible">
           {groups.map(({ g, items: gi }) => (
             <ul key={g || "root"} className="flex gap-1 md:mb-2 md:flex-col">
-              {g && <li aria-hidden className="hidden px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground md:block rtl:normal-case rtl:tracking-normal">{t(`nav.group${g[0]!.toUpperCase()}${g.slice(1)}`)}</li>}
+              {g && <li data-kx-hide aria-hidden className="hidden px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground md:block rtl:normal-case rtl:tracking-normal">{t(`nav.group${g[0]!.toUpperCase()}${g.slice(1)}`)}</li>}
               {gi.map((i) => (
                 <li key={i.to}>
-                  <NavLink to={i.to} end={i.to === "/"} className={({ isActive }) => cn("relative flex min-h-10 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground", isActive && "bg-accent font-semibold text-accent-foreground before:absolute before:inset-y-2 before:inset-s-0 before:w-[3px] before:rounded-full before:bg-primary")}>
-                    <i.icon aria-hidden="true" className="size-[18px] shrink-0" />{i.label}
+                  <NavLink to={i.to} end={i.to === "/"} title={rail.collapsed ? i.label : undefined} className={({ isActive }) => cn("relative flex min-h-10 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground", isActive && "bg-accent font-semibold text-accent-foreground before:absolute before:inset-y-2 before:inset-s-0 before:w-[3px] before:rounded-full before:bg-primary")}>
+                    <i.icon aria-hidden="true" className="size-[18px] shrink-0" /><span data-kx-hide>{i.label}</span>
                   </NavLink>
                 </li>
               ))}
