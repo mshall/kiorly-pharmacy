@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Inject, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Put, Inject, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { IsIn, IsInt, IsObject, IsOptional, Min } from "class-validator";
 import { fiCommandCenter, type fiActionCenter } from "@kiorex/engines";
@@ -39,9 +39,12 @@ export class FiController {
     const branchRef = u.branchId || branchId ? await resolveBranchId(this.prisma, u, branchId) : undefined;
     const viewer = await this.actions.actor(u);
     const scope = { orgRef: u.orgId, ...(branchRef ? { branchRef } : {}), currency: money.currency, from: start, to: end };
-    return fiCommandCenter.buildCommandCenter({ product: "pharmacy", facts: (s) => this.adapter.facts(s), detectorInput: (s) => this.adapter.detectorInput(s), actions: (s) => this.actions.forScope(s) }, viewer, scope, locale === "ar" ? "ar" : "en");
+    return fiCommandCenter.buildCommandCenter({ product: "pharmacy", facts: (s) => this.adapter.facts(s), detectorInput: (s) => this.adapter.detectorInput(s), actions: (s) => this.actions.forScope(s) }, viewer, scope, locale === "ar" ? "ar" : "en", await this.actions.thresholds(u.orgId));
   }
 
+  @Get("settings") @Perm("finance.read") settings(@CurrentUser() u: AuthUser) { return this.actions.settings(u); }
+  @Put("settings") @Perm("settings.write") @ApiOperation({ summary: "Detector thresholds and the accounting cut-over month; both reversible" })
+  saveSettings(@CurrentUser() u: AuthUser, @Body() body: { thresholds?: unknown; cutover?: unknown }) { return this.actions.saveSettings(u, body); }
   @Get("briefing") @Perm("finance.read") @ApiOperation({ summary: "The daily or weekly briefing as it would read; nothing is sent" })
   async briefing(@CurrentUser() u: AuthUser, @Query("cadence") cadence?: string, @Query("branchId") branchId?: string, @Query("locale") locale?: string) {
     const kind = cadence === "weekly" ? "weekly" : "daily";

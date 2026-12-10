@@ -15803,6 +15803,43 @@
         ]
       }
     },
+    "/api/v1/fi/settings": {
+      "get": {
+        "operationId": "FiController_settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "intelligence"
+        ]
+      },
+      "put": {
+        "operationId": "FiController_saveSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Detector thresholds and the accounting cut-over month; both reversible",
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
     "/api/v1/fi/briefing": {
       "get": {
         "operationId": "FiController_briefing",

@@ -172,6 +172,11 @@ describe("financial intelligence: currency, business days and completeness", () 
     const month = new Date().toISOString().slice(0, 7);
     const journal = async () => (await t.http.get(`/api/v1/accounting/journal?month=${month}`).set(owner)).body;
     assert.equal((await journal()).status, "NOT_ENABLED");
+    const put = (body: object) => t.http.put("/api/v1/fi/settings").set(owner).send(body);
+    assert.deepEqual((await put({ thresholds: { supplierRiseBps: 1500 } })).body, { thresholds: { supplierRiseBps: 1500 }, cutover: null });
+    assert.equal((await put({ cutover: "2020-01-01" })).body.code, "SETTING_INVALID");
+    assert.equal((await put({ cutover: "2099-01-01" })).body.cutover, "2099-01-01");
+    assert.equal((await put({ cutover: null })).body.cutover, null);
     await t.prisma.$executeRaw`insert into accounting_cutover(org_id, starts_on, set_by) values (${f.orgId}, ${`${month}-01`}::date, 'test')`;
     const j = await journal();
     assert.equal(j.status, "ENABLED", JSON.stringify(j));

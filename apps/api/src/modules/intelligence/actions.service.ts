@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { accountingCutover } from "../accounting/accounting.contract";
+import { checkCutover, type FiThresholds, parseThresholds } from "./fi-settings";
 import { Inject, Injectable } from "@nestjs/common";
 import { fiActionCenter, fiCommandCenter, fiDetectors, type fiMetrics } from "@kiorex/engines";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -93,10 +95,41 @@ export class ActionsService {
     return out;
   }
 
+  async thresholds(orgId: string): Promise<FiThresholds> {
+    const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { settings: true } });
+    return (t.settings as { fiThresholds?: FiThresholds } | null)?.fiThresholds ?? {};
+  }
+
+  async settings(u: AuthUser) {
+    return { thresholds: await this.thresholds(u.orgId), cutover: await accountingCutover(this.prisma, u.orgId) };
+  }
+
+  /** Both are reversible; every change is audited. */
+  async saveSettings(u: AuthUser, body: { thresholds?: unknown; cutover?: unknown }) {
+    try {
+      if (body.thresholds !== undefined) {
+        const next = parseThresholds(body.thresholds);
+        const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: u.orgId }, select: { settings: true } });
+        await this.prisma.tenant.update({ where: { id: u.orgId }, data: { settings: { ...(t.settings as object | null), fiThresholds: next } as object } });
+      }
+      if (body.cutover !== undefined) {
+        const next = checkCutover(await accountingCutover(this.prisma, u.orgId), body.cutover, marketToday().toISOString().slice(0, 10));
+        if (next) await this.prisma.$executeRaw`insert into accounting_cutover(org_id, starts_on, set_by) values (${u.orgId}, ${next}::date, ${u.userId}) on conflict (org_id) do update set starts_on = excluded.starts_on, set_by = excluded.set_by, set_at = now()`;
+        else await this.prisma.$executeRaw`delete from accounting_cutover where org_id = ${u.orgId}`;
+      }
+    } catch (e) {
+      if (e instanceof RangeError) throw new DomainError("SETTING_INVALID", e.message, 422);
+      throw e;
+    }
+    const saved = await this.settings(u);
+    await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "finance.settings", entityType: "Tenant", entityId: u.orgId, meta: saved as object } });
+    return saved;
+  }
+
   async findings(orgId: string, branchId: string): Promise<{ findings: fiDetectors.Finding[]; notChecked: fiDetectors.RuleId[] }> {
     const { currency, timeZone } = await orgMoney(this.prisma, orgId);
     const asOf = marketDay(new Date(), timeZone);
-    const shared = fiDetectors.runDetectors({ orgRef: orgId, currency, asOf }, await this.adapter.detectorInput({ orgRef: orgId, branchRef: branchId, currency, from: asOf, to: asOf }));
+    const shared = fiDetectors.runDetectors({ orgRef: orgId, currency, asOf }, await this.adapter.detectorInput({ orgRef: orgId, branchRef: branchId, currency, from: asOf, to: asOf }), await this.thresholds(orgId));
     const own = (await this.pharmacySituations(orgId, branchId)).map((d): fiDetectors.Finding => {
       const r = PHARMACY_RULES[d.kind];
       const facts = [Object.entries(d.facts).map(([k, v]) => `${k}: ${v}`).join(", ")];
