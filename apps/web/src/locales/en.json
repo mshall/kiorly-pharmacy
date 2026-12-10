@@ -3684,7 +3684,7 @@
       }
     }
   },
-  "cc": {
+  "cc": { "plan": {"briefing": "Business briefing", "cadence": "Period", "daily": "Yesterday", "weekly": "Last seven days", "notSent": "Preview only. Nothing is sent.", "whatIf": "What if (an estimate; nothing changes)", "type": "Change", "t": {"PRICE": "New price", "STAFFING": "Staff", "HOURS": "Working hours", "EQUIPMENT": "Equipment"}, "price": "New average price", "capacityDelta": "Change in capacity (units)", "costDelta": "Change in cost", "capacity": "Current capacity (units), if known", "fixed": "Fixed cost for the period, if known", "noShow": "No-show %, if known", "run": "Estimate", "margin": "Margin", "missing": "Not enough data. Missing"},
     "title": "Command center",
     "subtitle": "Money, stock and work to do, each figure with its source records",
     "tab": {

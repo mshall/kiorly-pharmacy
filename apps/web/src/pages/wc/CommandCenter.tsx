@@ -7,6 +7,7 @@ import { Card as KitCard, CardLabel } from "@/brand/cards/Cards";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useAction } from "@/lib/hooks";
+import { Planning } from "./Planning";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, ListState, Modal, PageHeader, Segmented, Select, Table, Tabs, Td } from "@/components/ui";
 import { fmtDate, fmtDateTime, fmtMoney, fmtNum, todayIso } from "@/lib/format";
 
@@ -52,6 +53,7 @@ function Statement({ from, to }: { from: string; to: string }) {
         </KitCard>
       </li>)}
     </ul>
+    {q.data?.sections.howIsBusiness[0] && <Planning from={from} to={to} currency={q.data.sections.howIsBusiness[0].currency} unit={minorUnits(q.data.sections.howIsBusiness[0].currency)} />}
     {open && <Modal open wide onClose={() => setOpen(null)} title={open.label}>
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-muted-foreground">{t("cc.formula")}</dt><dd dir="ltr">{open.formula}</dd>

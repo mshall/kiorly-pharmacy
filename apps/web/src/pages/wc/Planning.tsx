@@ -1,0 +1,53 @@
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { fmtMoney } from "@/lib/format";
+import { Button, Card, ErrorNote, Field, Input, Select } from "@/components/ui";
+
+type Briefing = { headline: string; lines: string[]; dir: "rtl" | "ltr" };
+type Outcome = { servedUnits: number; revenueMinor: number; costMinor: number; marginMinor: number };
+type Sim = { status: "OK" | "UNSUPPORTED"; missing: string[]; baseline: Outcome | null; scenario: Outcome | null; deltaMarginMinor: number | null; assumptions: string[]; limitations: string[] };
+const TYPES = ["PRICE", "STAFFING", "HOURS", "EQUIPMENT"] as const;
+
+/** The briefing as it would read (nothing is sent) and a what-if estimate over the period's records (nothing changes). */
+export function Planning({ from, to, unit, currency }: { from: string; to: string; unit: number; currency: string }) {
+  const { t, i18n } = useTranslation(); const { branchId } = useAuth();
+  const locale = i18n.language.startsWith("ar") ? "ar" : "en";
+  const [cadence, setCadence] = useState("daily");
+  const [f, setF] = useState({ type: "PRICE", price: "", capacityDelta: "", costDelta: "", capacity: "", fixed: "", noShow: "" });
+  const briefing = useQuery({ queryKey: ["cc-briefing", branchId, cadence, locale], queryFn: () => api<Briefing>("/fi/briefing", { query: { branchId, cadence, locale } }) });
+  const minor = (v: string) => Math.round(Number(v) * unit);
+  const scenario = () => ({
+    change: f.type === "PRICE" ? { type: f.type, priceMinor: minor(f.price) } : { type: f.type, capacityDeltaUnits: Math.round(Number(f.capacityDelta)), costDeltaMinor: minor(f.costDelta) },
+    assumptions: { ...(f.capacity ? { capacityUnits: Math.round(Number(f.capacity)) } : {}), ...(f.fixed ? { fixedCostMinor: minor(f.fixed) } : {}), ...(f.noShow ? { noShowBps: Math.round(Number(f.noShow) * 100) } : {}) },
+  });
+  const run = useMutation({ mutationFn: () => api<Sim>("/fi/simulate", { query: { branchId, from, to }, body: scenario() }) });
+  const input = (k: keyof typeof f) => <Field key={k} label={t(`cc.plan.${k}`)}>{(id) => <Input id={id} inputMode="decimal" dir="ltr" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}</Field>;
+  const cash = (v: number) => <bdi>{fmtMoney((v / unit).toFixed(2), currency)}</bdi>;
+  const r = run.data;
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      <Card title={t("cc.plan.briefing")}>
+        <Field label={t("cc.plan.cadence")}>{(id) => <Select id={id} value={cadence} onChange={(e) => setCadence(e.target.value)}>{["daily", "weekly"].map((c) => <option key={c} value={c}>{t(`cc.plan.${c}`)}</option>)}</Select>}</Field>
+        <ErrorNote error={briefing.error} />
+        {briefing.data ? <div dir={briefing.data.dir} className="mt-2 text-sm"><p className="font-medium">{briefing.data.headline}</p><ul>{briefing.data.lines.map((l) => <li key={l}>{l}</li>)}</ul></div> : null}
+        <p className="mt-2 text-xs text-muted-foreground">{t("cc.plan.notSent")}</p>
+      </Card>
+      <Card title={t("cc.plan.whatIf")}>
+        <form className="grid gap-2 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); run.mutate(); }}>
+          <Field label={t("cc.plan.type")}>{(id) => <Select id={id} value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })}>{TYPES.map((x) => <option key={x} value={x}>{t(`cc.plan.t.${x}`)}</option>)}</Select>}</Field>
+          {f.type === "PRICE" ? input("price") : <>{input("capacityDelta")}{input("costDelta")}</>}
+          {(["capacity", "fixed", "noShow"] as const).map(input)}
+          <Button type="submit" disabled={run.isPending}>{t("cc.plan.run")}</Button>
+        </form>
+        <ErrorNote error={run.error} />
+        {r ? <div className="mt-2 text-sm" role="status">
+          {r.status === "OK" && r.baseline && r.scenario ? <p>{t("cc.plan.margin")}: {cash(r.baseline.marginMinor)} → {cash(r.scenario.marginMinor)} ({cash(r.deltaMarginMinor ?? 0)})</p> : <p>{t("cc.plan.missing")}: <bdi>{r.missing.join(", ")}</bdi></p>}
+          <ul className="text-xs text-muted-foreground" dir="ltr">{[...r.assumptions, ...r.limitations].map((x) => <li key={x}>{x}</li>)}</ul>
+        </div> : null}
+      </Card>
+    </div>
+  );
+}
