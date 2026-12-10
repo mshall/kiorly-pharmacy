@@ -2,7 +2,7 @@ import { Body, Controller, Get, Inject, Injectable, Module, Param, Post, Query, 
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayMinSize, IsArray, IsDateString, IsIn, IsNumberString, IsOptional, IsString, MinLength } from "class-validator";
-import type { ClaimStatus } from "../../generated/prisma/client";
+import type { ClaimStatus, InsurerClaim, Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
@@ -44,46 +44,62 @@ export class ClaimsService {
     return c;
   }
   list(orgId: string, status?: ClaimStatus) { return this.prisma.insurerClaim.findMany({ where: { orgId, ...(status ? { status } : {}) }, orderBy: { createdAt: "desc" }, take: 200 }); }
+  /** Runs a change on a claim under its row lock. */
+  private locked<T>(u: AuthUser, id: string, f: (tx: Prisma.TransactionClient, c: InsurerClaim) => Promise<T>): Promise<T> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "InsurerClaim" WHERE id = ${id} AND "orgId" = ${u.orgId} FOR UPDATE`;
+      const c = await tx.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
+      if (!c) throw notFound("Claim", id);
+      return f(tx, c);
+    });
+  }
+
   async transition(u: AuthUser, id: string, status: ClaimStatus, note?: string) {
-    const c = await this.prisma.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
-    if (!c) throw notFound("Claim", id);
-    if (!NEXT[c.status].includes(status)) throw new DomainError("BAD_TRANSITION", `${c.status} -> ${status} is not allowed`, 409);
-    const approved = D(c.approvedAmount ?? c.amountClaimed);
-    const r = await this.prisma.insurerClaim.update({ where: { id }, data: { status, responseNote: note, ...(status === "SUBMITTED" ? { submittedAt: new Date() } : {}), ...(status === "APPROVED" ? { approvedAmount: approved, dueAt: new Date(Date.now() + 30 * 86_400_000) } : {}), ...(status === "REJECTED" ? { rejectionReason: note ?? "Rejected" } : {}), ...(status === "PAID" ? { paidAmount: approved } : {}), ...(status === "PAID" || status === "REJECTED" ? { resolvedAt: new Date() } : {}) } });
-    if (status === "PAID" && approved.gt(c.paidAmount)) await this.prisma.claimPayment.create({ data: { orgId: u.orgId, claimId: id, amount: approved.minus(c.paidAmount), reference: "marked paid", createdBy: u.userId } });
-    await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: `claim.${status.toLowerCase()}`, entityType: "InsurerClaim", entityId: id, meta: { from: c.status } } });
-    return r;
+    return this.locked(u, id, async (tx, c) => {
+      if (!NEXT[c.status].includes(status)) throw new DomainError("BAD_TRANSITION", `${c.status} -> ${status} is not allowed`, 409);
+      const approved = D(c.approvedAmount ?? c.amountClaimed);
+      const r = await tx.insurerClaim.update({ where: { id }, data: { status, responseNote: note, ...(status === "SUBMITTED" ? { submittedAt: new Date() } : {}), ...(status === "APPROVED" ? { approvedAmount: approved, dueAt: new Date(Date.now() + 30 * 86_400_000) } : {}), ...(status === "REJECTED" ? { rejectionReason: note ?? "Rejected" } : {}), ...(status === "PAID" ? { paidAmount: approved } : {}), ...(status === "PAID" || status === "REJECTED" ? { resolvedAt: new Date() } : {}) } });
+      if (status === "PAID" && approved.gt(c.paidAmount)) await tx.claimPayment.create({ data: { orgId: u.orgId, claimId: id, amount: approved.minus(c.paidAmount), reference: "marked paid", createdBy: u.userId } });
+      await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: `claim.${status.toLowerCase()}`, entityType: "InsurerClaim", entityId: id, meta: { from: c.status } } });
+      return r;
+    });
   }
   /** Insurer approves (possibly less than claimed). */
   async approve(u: AuthUser, id: string, d: { approvedAmount?: string; note?: string }) {
-    const c = await this.prisma.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
-    if (!c) throw notFound("Claim", id);
-    if (c.status !== "SUBMITTED" && c.status !== "IN_REVIEW") throw new DomainError("BAD_TRANSITION", `Only a SUBMITTED claim can be approved (is ${c.status})`, 409);
-    const amount = D(d.approvedAmount ?? c.amountClaimed);
-    if (amount.lte(0) || amount.gt(c.amountClaimed)) throw new DomainError("INVALID_AMOUNT", "Approved amount must be between 0 and the claimed amount", 400);
-    const r = await this.prisma.insurerClaim.update({ where: { id }, data: { status: "APPROVED", approvedAmount: amount, responseNote: d.note, dueAt: new Date(Date.now() + 30 * 86_400_000) } });
-    await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "claim.approved", entityType: "InsurerClaim", entityId: id, meta: { claimed: money(c.amountClaimed), approved: money(amount) } } });
-    return r;
+    return this.locked(u, id, async (tx, c) => {
+      if (c.status !== "SUBMITTED" && c.status !== "IN_REVIEW") throw new DomainError("BAD_TRANSITION", `Only a SUBMITTED claim can be approved (is ${c.status})`, 409);
+      const amount = D(d.approvedAmount ?? c.amountClaimed);
+      if (amount.lte(0) || amount.gt(c.amountClaimed)) throw new DomainError("INVALID_AMOUNT", "Approved amount must be between 0 and the claimed amount", 400);
+      const r = await tx.insurerClaim.update({ where: { id }, data: { status: "APPROVED", approvedAmount: amount, responseNote: d.note, dueAt: new Date(Date.now() + 30 * 86_400_000) } });
+      await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "claim.approved", entityType: "InsurerClaim", entityId: id, meta: { claimed: money(c.amountClaimed), approved: money(amount) } } });
+      return r;
+    });
   }
 
   async reject(u: AuthUser, id: string, reason: string) {
-    const c = await this.prisma.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
-    if (!c) throw notFound("Claim", id);
-    if (!["SUBMITTED", "IN_REVIEW", "APPROVED", "PARTIALLY_APPROVED"].includes(c.status) || D(c.paidAmount).gt(0)) throw new DomainError("BAD_TRANSITION", `A ${c.status} claim${D(c.paidAmount).gt(0) ? " with payments" : ""} cannot be rejected`, 409);
-    const r = await this.prisma.insurerClaim.update({ where: { id }, data: { status: "REJECTED", rejectionReason: reason, resolvedAt: new Date() } });
-    await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "claim.rejected", entityType: "InsurerClaim", entityId: id, meta: { reason } } });
-    return r;
+    return this.locked(u, id, async (tx, c) => {
+      if (!["SUBMITTED", "IN_REVIEW", "APPROVED", "PARTIALLY_APPROVED"].includes(c.status) || D(c.paidAmount).gt(0)) throw new DomainError("BAD_TRANSITION", `A ${c.status} claim${D(c.paidAmount).gt(0) ? " with payments" : ""} cannot be rejected`, 409);
+      const r = await tx.insurerClaim.update({ where: { id }, data: { status: "REJECTED", rejectionReason: reason, resolvedAt: new Date() } });
+      await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "claim.rejected", entityType: "InsurerClaim", entityId: id, meta: { reason } } });
+      return r;
+    });
   }
 
   /** Reconciliation: a payment from the insurer against an approved claim; partial payments allowed; PAID when the approved amount is fully received. */
   async pay(u: AuthUser, id: string, d: { amount: string; reference?: string }) {
-    const c = await this.prisma.insurerClaim.findFirst({ where: { id, orgId: u.orgId } });
-    if (!c) throw notFound("Claim", id);
-    if (c.status !== "APPROVED" && c.status !== "PARTIALLY_APPROVED") throw new DomainError("BAD_TRANSITION", `Payments are recorded against APPROVED claims (is ${c.status})`, 409);
-    const approved = D(c.approvedAmount ?? c.amountClaimed), remaining = approved.minus(c.paidAmount);
-    if (D(d.amount).lte(0) || D(d.amount).gt(remaining)) throw new DomainError("INVALID_AMOUNT", `Payment must be between 0.01 and the outstanding ${money(remaining)}`, 400, { outstanding: money(remaining) });
-    return this.prisma.$transaction(async (tx) => {
-      await tx.claimPayment.create({ data: { orgId: u.orgId, claimId: id, amount: d.amount, reference: d.reference, createdBy: u.userId } });
+    return this.locked(u, id, async (tx, c) => {
+      const reference = d.reference?.trim();
+      if (reference) {
+        const seen = await tx.claimPayment.findFirst({ where: { claimId: id, orgId: u.orgId, reference } });
+        if (seen) {
+          if (!D(seen.amount).eq(d.amount)) throw new DomainError("REMITTANCE_CONFLICT", `Reference ${reference} is already recorded with another amount`, 409);
+          return { claim: c, outstanding: money(D(c.approvedAmount ?? c.amountClaimed).minus(c.paidAmount)), replayed: true };
+        }
+      }
+      if (c.status !== "APPROVED" && c.status !== "PARTIALLY_APPROVED") throw new DomainError("BAD_TRANSITION", `Payments are recorded against APPROVED claims (is ${c.status})`, 409);
+      const approved = D(c.approvedAmount ?? c.amountClaimed), remaining = approved.minus(c.paidAmount);
+      if (D(d.amount).lte(0) || D(d.amount).gt(remaining)) throw new DomainError("INVALID_AMOUNT", `Payment must be between 0.01 and the outstanding ${money(remaining)}`, 400, { outstanding: money(remaining) });
+      await tx.claimPayment.create({ data: { orgId: u.orgId, claimId: id, amount: d.amount, reference, createdBy: u.userId } });
       const paid = D(c.paidAmount).plus(d.amount), done = paid.gte(approved);
       const r = await tx.insurerClaim.update({ where: { id }, data: { paidAmount: paid, ...(done ? { status: "PAID", resolvedAt: new Date() } : {}) } });
       await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "claim.payment", entityType: "InsurerClaim", entityId: id, meta: { amount: money(d.amount), paid: money(paid), complete: done } } });

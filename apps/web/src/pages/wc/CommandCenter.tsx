@@ -19,7 +19,7 @@ interface Ref { sourceType: string; sourceId: string }
 interface FiMetric { id: string; label: string; status: "OK" | "INSUFFICIENT_DATA" | "UNSUPPORTED"; valueMinor: number | null; currency: string; nature: "ACTUAL" | "ESTIMATED"; formula: string; basis: string; completenessBps: number; freshAsOf: string | null; notes: string[]; sources: Ref[] }
 interface Action { id: string; ruleId: string; title: L; link: string; status: string; version: number; facts: string[]; recommendation: string | null; evidence: Ref[]; currency: string | null; estimatedImpactMinor: number | null; realisedMinor: number | null; assigneeId: string | null; executorId: string | null; recommenderId: string | null; createdAt: string; dueAt: string | null; escalationLevel: number }
 interface ActionList { currency: string; userId: string; permissions: string[]; value: { openEstimatedMinor: number; verifiedRealisedMinor: number; verifiedCount: number; awaitingVerificationCount: number }; items: Action[] }
-interface Forecast { basis: string; items: Array<{ drugId: string; brandName: string; brandNameAr: string | null; strength: string; status: string; historyDays: number; censoredDays: number; selected: string | null; scores: Array<{ method: string; wape: number | null }>; forecastUnits: number | null }>; horizonDays: number }
+interface Forecast { basis: string; items: Array<{ drugId: string; brandName: string; brandNameAr: string | null; strength: string; status: string; historyDays: number; censoredDays: number; selected: string | null; scores: Array<{ method: string; wape: number | null }>; forecastRange: { low: number; high: number } | null; forecastUnits: number | null }>; horizonDays: number }
 interface Profit { rows: Array<{ key: string; label: string; units: number; revenue: string; cost: string; margin: string; marginPct: number | null }> }
 interface Prices { items: Array<{ drugId: string; brandName: string; potentialSaving: string; suppliers: Array<{ supplierId: string; supplier: string; quantity: number; averageCost: string; lastCost: string; lastReceivedAt: string }> }> }
 
@@ -213,7 +213,7 @@ function ForecastTab() {
     {!!q.data?.items.length && <Card className="p-0"><Table dense numeric={[1, 2, 3, 4, 5, 6]} head={[t("cc.medicine"), ...methods.map((m) => t(`cc.method.${m}`)), t("cc.noStockDays"), t("cc.expected", { days: q.data.horizonDays })]}>
       {q.data.items.map((r) => <tr key={r.drugId}><Td><span className="font-medium">{lang === "ar" && r.brandNameAr ? r.brandNameAr : r.brandName}</span> <small className="text-muted-foreground">{r.strength}</small></Td>
         {methods.map((m) => <Td key={m} className={`kx-num text-end ${r.selected === m ? "font-bold underline" : ""}`}>{wape(r, m)}{r.selected === m ? <span className="sr-only"> {t("cc.chosen")}</span> : null}</Td>)}
-        <Td className="kx-num text-end">{fmtNum(r.censoredDays)}</Td><Td className="kx-num text-end">{r.forecastUnits === null ? t("cc.tooLittle") : fmtNum(r.forecastUnits)}</Td></tr>)}
+        <Td className="kx-num text-end">{fmtNum(r.censoredDays)}</Td><Td className="kx-num text-end">{r.forecastUnits === null ? t("cc.tooLittle") : <>{fmtNum(r.forecastUnits)}{r.forecastRange ? <span className="block text-xs text-muted-foreground" dir="ltr">{fmtNum(r.forecastRange.low)}–{fmtNum(r.forecastRange.high)}</span> : null}</>}</Td></tr>)}
     </Table></Card>}
   </div>;
 }

@@ -9,7 +9,6 @@ import { auth, bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from 
 import { startFakeProvider } from "../src/providers/fake-provider-server";
 import { MOCK_WEBHOOK_SECRET } from "../src/providers/provider-env";
 import { signWebhook } from "../src/providers/webhook-signature";
-import { AiGateway } from "../src/platform/adapters/ai.gateway";
 
 const RUN = Date.now().toString(36);
 const PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -23,7 +22,7 @@ const evt = (type: string, ref: string, id = `evt_${randomUUID()}`) => JSON.stri
 
 describe("consent registry, AI gateway and object storage (mock end to end, real against a local fake)", () => {
   let t: TestApp, f: Fixture;
-  before(async () => { t = await bootApp(); f = await seedTenant(t); AiGateway.resetBudget(); });
+  before(async () => { t = await bootApp(); f = await seedTenant(t); });
   after(async () => { await t.close(); });
   const owner = () => auth(f.users.owner.token);
   const ph = () => auth(f.users.pharmacist.token);
@@ -219,7 +218,7 @@ describe("consent registry, AI gateway and object storage (mock end to end, real
     const env = { AI_MODE: "real", AI_API_URL: fake.url, AI_API_KEY: "ak_e2e", AI_MODEL: "gpt-eu-e2e", AI_BACKOFF_MS: "5", AI_TIMEOUT_MS: "300", AI_MAX_RETRIES: "1" };
     try {
       await withEnv(env, async () => {
-        AiGateway.resetBudget();
+        await t.prisma.aiTokenBudget.deleteMany({});
         const a = await t.http.post("/api/v1/dev/providers/ai/sample").set(owner()).send({});
         assert.equal(a.status, 201, JSON.stringify(a.body));
         const wire = JSON.stringify(fake.requests[0]!.body);
@@ -238,7 +237,7 @@ describe("consent registry, AI gateway and object storage (mock end to end, real
         await withEnv({ AI_MAX_INPUT_TOKENS: "5" }, async () => assert.equal((await t.http.post("/api/v1/dev/providers/ai/sample").set(owner()).send({})).body.code, "AI_INPUT_TOO_LARGE"));
       });
     } finally { await fake.close(); }
-    AiGateway.resetBudget();
+    await t.prisma.aiTokenBudget.deleteMany({});
     await withEnv({ ...env, AI_API_URL: "http://127.0.0.1:1", AI_MAX_RETRIES: "0" }, async () => {
       const r = await t.http.post("/api/v1/dev/providers/ai/sample").set(owner()).send({});
       assert.equal(r.status, 503);

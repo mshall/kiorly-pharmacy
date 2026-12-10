@@ -1,6 +1,7 @@
+import { test } from "node:test";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { evaluate, predict, type DemandDay } from "./forecast.core";
+import { evaluate, predict, type DemandDay, forecastSpread } from "./forecast.core";
 
 const series = (n: number, units: (i: number) => number, available: (i: number) => boolean = () => true): DemandDay[] =>
   Array.from({ length: n }, (_, i) => ({ date: new Date(Date.UTC(2026, 0, 4) + i * 86_400_000).toISOString().slice(0, 10), units: available(i) ? units(i) : 0, available: available(i) }));
@@ -36,4 +37,10 @@ describe("forecast evaluation", () => {
     assert.equal(evaluate(series(60, () => 0)).selected, null);
     assert.equal(predict("NAIVE", [], "2026-01-01"), null);
   });
+});
+
+test("the forecast range comes from the chosen method's backtest error and is unknown without one", () => {
+  const e = { selected: "NAIVE", scores: [{ method: "NAIVE", mae: 2 }] } as unknown as Parameters<typeof forecastSpread>[0];
+  assert.equal(forecastSpread(e, 16), 8);
+  assert.equal(forecastSpread({ selected: null, scores: [] } as unknown as typeof e, 16), null);
 });

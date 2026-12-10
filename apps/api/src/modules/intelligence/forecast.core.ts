@@ -63,3 +63,9 @@ export function evaluate(days: DemandDay[]): Evaluation {
   const wins = err.get(bestCand.method)! < err.get(bestBase.method)! * (1 - MIN_GAIN);
   return { status: "EVALUATED", ...base, scores, selected: wins ? bestCand.method : bestBase.method, reason: wins ? "CANDIDATE_BEATS_BASELINES" : "BEST_BASELINE" };
 }
+
+/** The typical error over a horizon, in units: the chosen method's mean absolute daily error, growing with the square root of the days. Null without a backtest. */
+export function forecastSpread(e: Evaluation, horizonDays: number): number | null {
+  const mae = e.scores.find((s) => s.method === e.selected)?.mae;
+  return mae == null ? null : Math.ceil(mae * Math.sqrt(horizonDays));
+}

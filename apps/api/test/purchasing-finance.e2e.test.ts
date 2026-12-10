@@ -185,8 +185,14 @@ describe("Purchasing & finance suite: RFQ, cost variance, aging, statements, exp
     assert.equal(ap.body.status, "APPROVED"); assert.equal(ap.body.approvedAmount, "900.00");
     assert.equal((await t.http.post(`/api/v1/claims/${c1.id}/payments`).set(o5()).send({ amount: "1000.00" })).body.code, "INVALID_AMOUNT");
     const p1 = await t.http.post(`/api/v1/claims/${c1.id}/payments`).set(o5()).send({ amount: "500.00", reference: "BANK-111" });
+    // the same remittance again is answered, not recorded twice; another amount under its reference is refused
+    const again = await t.http.post(`/api/v1/claims/${c1.id}/payments`).set(o5()).send({ amount: "500.00", reference: "BANK-111" });
+    assert.equal(again.body.replayed, true, JSON.stringify(again.body));
+    assert.equal((await t.http.post(`/api/v1/claims/${c1.id}/payments`).set(o5()).send({ amount: "1.00", reference: "BANK-111" })).body.code, "REMITTANCE_CONFLICT");
     assert.equal(p1.body.outstanding, "400.00"); assert.equal(p1.body.claim.status, "APPROVED");
-    const p2 = await t.http.post(`/api/v1/claims/${c1.id}/payments`).set(o5()).send({ amount: "400.00", reference: "BANK-222" });
+    const race = await Promise.all(["BANK-222", "BANK-223"].map((reference) => t.http.post(`/api/v1/claims/${c1.id}/payments`).set(o5()).send({ amount: "400.00", reference })));
+    assert.equal(race.filter((r) => r.status < 300).length, 1, JSON.stringify(race.map((r) => r.body)));
+    const p2 = race.find((r) => r.status < 300)!;
     assert.equal(p2.body.claim.status, "PAID"); assert.equal(p2.body.outstanding, "0.00");
     assert.equal((await t.http.get(`/api/v1/claims/${c1.id}/payments`).set(o5())).body.length, 2);
     assert.equal((await t.http.post(`/api/v1/claims/${c2.id}/reject`).set(o5()).send({ reason: "x" })).status, 400);

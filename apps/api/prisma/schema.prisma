@@ -3472,3 +3472,12 @@ model ReconciliationClose {
 
   statement BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
 }
+
+/// Tokens reserved and spent against an organisation's daily AI budget.
+model AiTokenBudget {
+  orgId String
+  day   String
+  used  Int
+
+  @@id([orgId, day])
+}

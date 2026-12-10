@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { MARKET_TZ, addDays, marketToday } from "../../common/dates";
-import { evaluate, predict, type DemandDay } from "./forecast.core";
+import { evaluate, forecastSpread, predict, type DemandDay } from "./forecast.core";
 
 /** Builds the stockout-adjusted daily history from the stock ledger and evaluates the forecast methods on it. Unit counts only, no PHI. */
 @Injectable()
@@ -14,7 +14,7 @@ export class ForecastEvaluationService {
     const start = addDays(today, -days);
     const rows = await this.prisma.$queryRaw<Array<{ drugId: string; day: Date; demand: bigint; inflow: bigint; net: bigint }>>`
       SELECT l."drugId", ((m."occurredAt" AT TIME ZONE 'UTC') AT TIME ZONE ${MARKET_TZ})::date AS day,
-             COALESCE(-SUM(m."qtyDelta") FILTER (WHERE m.type IN ('SALE','DISPENSE')),0) AS demand,
+             GREATEST(COALESCE(-SUM(m."qtyDelta") FILTER (WHERE m.type IN ('SALE','DISPENSE','RETURN_FROM_CUSTOMER')),0), 0) AS demand,
              COALESCE(SUM(m."qtyDelta") FILTER (WHERE m."qtyDelta" > 0),0) AS inflow,
              COALESCE(SUM(m."qtyDelta"),0) AS net
       FROM "StockMovement" m JOIN "StockLot" l ON l.id = m."lotId"
@@ -46,8 +46,9 @@ export class ForecastEvaluationService {
     const items = [...series].map(([drugId, s]) => {
       const e = evaluate(s);
       const perDay = e.selected ? predict(e.selected, s, tomorrow) : null;
-      return { drugId, brandName: names.get(drugId)?.brandName ?? drugId, brandNameAr: names.get(drugId)?.brandNameAr ?? null, strength: names.get(drugId)?.strength ?? "", ...e, forecastPerDay: perDay === null ? null : Math.round(perDay * 100) / 100, forecastUnits: perDay === null ? null : Math.ceil(perDay * horizonDays) };
+      const spread = forecastSpread(e, horizonDays), units = perDay === null ? null : Math.ceil(perDay * horizonDays);
+      return { forecastRange: units === null || spread === null ? null : { low: Math.max(0, units - spread), high: units + spread }, drugId, brandName: names.get(drugId)?.brandName ?? drugId, brandNameAr: names.get(drugId)?.brandNameAr ?? null, strength: names.get(drugId)?.strength ?? "", ...e, forecastPerDay: perDay === null ? null : Math.round(perDay * 100) / 100, forecastUnits: perDay === null ? null : Math.ceil(perDay * horizonDays) };
     }).sort((a, b) => b.rawDailyMean - a.rawDailyMean);
-    return { windowDays: days, horizonDays, basis: "Rolling-origin backtest on completed market days; days with no stock are excluded. Forecast values are estimates.", kind: "ESTIMATE" as const, items };
+    return { windowDays: days, horizonDays, basis: "Rolling-origin backtest on completed market days; days with no stock are excluded and customer returns are taken off the day they come back. Forecast values are estimates; the range is the typical error of the chosen method over the horizon.", kind: "ESTIMATE" as const, items };
   }
 }

@@ -114,7 +114,13 @@ describe("PHI redaction", () => {
 });
 
 describe("AI provider and gateway", () => {
-  const gw = () => new AiGateway({ auditLog: { create: async () => ({}) } } as never);
+  // the budget statements are covered against the database in test/consent-ai-storage.e2e.test.ts; here the same rule in memory
+  const spent = new Map<string, number>();
+  class MemoryBudget extends AiGateway {
+    protected override async reserve(orgId: string, day: string, tokens: number, budget: number) { const k = orgId + day, used = spent.get(k) ?? 0; if (used + tokens > budget) return false; spent.set(k, used + tokens); return true; }
+    protected override async settle(orgId: string, day: string, delta: number) { spent.set(orgId + day, Math.max(0, (spent.get(orgId + day) ?? 0) + delta)); }
+  }
+  const gw = () => new MemoryBudget({ auditLog: { create: async () => ({}) } } as never);
   it("mock (fake) is deterministic; real posts OpenAI-style chat completions with bearer auth + model", async () => {
     const m = aiProvider({});
     assert.ok(m instanceof MockAiProvider);
@@ -138,7 +144,7 @@ describe("AI provider and gateway", () => {
     const fake = await startFakeProvider();
     const old = { ...process.env };
     Object.assign(process.env, aiEnv(fake.url));
-    AiGateway.resetBudget();
+    spent.clear();
     try {
       const r = await gw().assist({ orgId: "o1", task: "t", prompt: "Mona Hassan 01001234567 mona@example.test asks about aspirin", names: ["Mona Hassan"] });
       const wire = JSON.stringify(fake.requests[0]!.body);
@@ -152,7 +158,7 @@ describe("AI provider and gateway", () => {
   });
   it("gateway guards: input too large, daily budget, provider outage and retries", async () => {
     const old = { ...process.env };
-    AiGateway.resetBudget();
+    spent.clear();
     try {
       Object.assign(process.env, { AI_MODE: "mock", AI_MAX_INPUT_TOKENS: "10" });
       await assert.rejects(() => gw().assist({ orgId: "o1", task: "t", prompt: "x".repeat(200) }), (e: DomainError) => e.code === "AI_INPUT_TOO_LARGE");
@@ -162,7 +168,7 @@ describe("AI provider and gateway", () => {
     } catch (e) { void e; }
     finally { for (const k of Object.keys(process.env)) if (!(k in old)) delete process.env[k]; Object.assign(process.env, old); }
     const flaky = await startFakeProvider((_r, n) => (n === 1 ? { status: 502, body: {} } : undefined));
-    AiGateway.resetBudget();
+    spent.clear();
     try {
       Object.assign(process.env, aiEnv(flaky.url));
       const r = await gw().assist({ orgId: "o3", task: "t", prompt: "hello" });
