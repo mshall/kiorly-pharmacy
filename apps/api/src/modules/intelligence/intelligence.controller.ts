@@ -36,7 +36,12 @@ export class IntelligenceController {
 
   @Get("profitability") @Perm("finance.read")
   async profitability(@CurrentUser() u: AuthUser, @Query("by") by?: string, @Query("from") from?: string, @Query("to") to?: string, @Query("branchId") branchId?: string) {
-    return this.metrics.profitability(await this.scope(u, { from, to, branchId }), by === "basket" || by === "branch" ? by : "sku");
+    return this.metrics.profitability(await this.scope(u, { from, to, branchId }), by === "basket" || by === "branch" || by === "category" ? by : "sku");
+  }
+
+  @Get("losses") @Perm("finance.read")
+  async losses(@CurrentUser() u: AuthUser, @Query("from") from?: string, @Query("to") to?: string, @Query("branchId") branchId?: string) {
+    return this.metrics.losses(await this.scope(u, { from, to, branchId }));
   }
 
   @Get("supplier-prices") @Perm("finance.read")

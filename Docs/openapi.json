@@ -15561,6 +15561,50 @@
         ]
       }
     },
+    "/api/v1/intelligence/losses": {
+      "get": {
+        "operationId": "IntelligenceController_losses",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "intelligence"
+        ]
+      }
+    },
     "/api/v1/intelligence/supplier-prices": {
       "get": {
         "operationId": "IntelligenceController_supplierPrices",

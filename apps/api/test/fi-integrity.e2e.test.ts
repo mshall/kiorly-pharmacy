@@ -142,4 +142,21 @@ describe("financial intelligence: currency, business days and completeness", () 
     assert.equal((await put({})).status, 200);
     assert.equal((await read("owner"))[0]!.id, "controlled.discrepancy");
   });
+
+  it("losses are write-offs and count shortfalls at batch cost, by reason", async () => {
+    const f = await seedTenant(t);
+    const l = await lot(f, { qtyOnHand: 100 });
+    const move = (type: "ADJUSTMENT" | "COUNT_VARIANCE" | "EXPIRY_WRITE_OFF", qtyDelta: number, reasonCode?: string) => t.prisma.stockMovement.create({ data: { orgId: f.orgId, branchId: f.branchId, lotId: l.id, type, qtyDelta, reasonCode, performedBy: "test", occurredAt: new Date("2026-03-05T09:00:00Z") } });
+    await move("EXPIRY_WRITE_OFF", -2);
+    await move("COUNT_VARIANCE", -3);
+    await move("COUNT_VARIANCE", 4);
+    await move("ADJUSTMENT", -5, "OPENING_CORRECTION");
+    const r = await t.http.get("/api/v1/intelligence/losses?from=2026-03-01&to=2026-03-31").set(auth(f.users.owner.token));
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.body.total, "30.00");
+    assert.deepEqual(r.body.rows.map((x: { reason: string; units: number }) => [x.reason, x.units]), [["COUNT_LOSS", 3], ["EXPIRED", 2]]);
+    assert.equal((await t.http.get("/api/v1/intelligence/losses").set(auth(f.users.cashier.token))).status, 403);
+    const cat = await t.http.get("/api/v1/intelligence/profitability?by=category").set(auth(f.users.owner.token));
+    assert.equal(cat.status, 200, JSON.stringify(cat.body));
+  });
 });

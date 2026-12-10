@@ -215,10 +215,10 @@ export class MetricsService {
   }
 
   /** Profitability of each basket (sale), branch or SKU; returns netted. */
-  async profitability(s: Scope, by: "basket" | "branch" | "sku") {
+  async profitability(s: Scope, by: "basket" | "branch" | "category" | "sku") {
     const { from, to } = this.range(s);
-    const key = by === "basket" ? Prisma.sql`s.id` : by === "branch" ? Prisma.sql`s."branchId"` : Prisma.sql`x."drugId"`;
-    const label = by === "basket" ? Prisma.sql`MAX(s."receiptNo")` : by === "branch" ? Prisma.sql`MAX(b.name)` : Prisma.sql`MAX(d."brandName")`;
+    const key = by === "basket" ? Prisma.sql`s.id` : by === "branch" ? Prisma.sql`s."branchId"` : by === "category" ? Prisma.sql`COALESCE(NULLIF(TRIM(d.category), ''), '')` : Prisma.sql`x."drugId"`;
+    const label = by === "basket" ? Prisma.sql`MAX(s."receiptNo")` : by === "branch" ? Prisma.sql`MAX(b.name)` : by === "category" ? Prisma.sql`MAX(COALESCE(NULLIF(TRIM(d.category), ''), 'UNCATEGORIZED'))` : Prisma.sql`MAX(d."brandName")`;
     const rows = await this.prisma.$queryRaw<Array<{ key: string; label: string; units: bigint; revenue: unknown; cost: unknown }>>`
       WITH x AS (
         SELECT sl."saleId", sl."drugId", sl.quantity AS units, sl."unitPrice" * sl.quantity - sl.discount - sl."vatAmount" AS revenue, sl.quantity * l."unitCost" AS cost
@@ -234,6 +234,24 @@ export class MetricsService {
     return {
       by, period: { from: s.from, to: s.to }, currency: await this.currencyOf(s.orgId), kind: "ACTUAL" as const, formula: "margin = revenue ex VAT - lot cost; lowest margin first",
       rows: rows.map((r) => { const rev = D(r.revenue as DecimalValue), cost = D(r.cost as DecimalValue); return { key: r.key, label: r.label, units: Number(r.units), revenue: money(rev), cost: money(cost), margin: money(rev.minus(cost)), marginPct: rev.gt(0) ? Number(rev.minus(cost).div(rev).mul(100).toFixed(1)) : null }; }),
+    };
+  }
+
+  /** Stock written off or counted short, at batch cost, by reason. Shown beside margin; it is not added to direct cost. */
+  async losses(s: Scope) {
+    const { from, to } = this.range(s);
+    const rows = await this.prisma.$queryRaw<Array<{ reason: string; units: bigint; cost: unknown; records: bigint }>>`
+      SELECT CASE WHEN m.type = 'EXPIRY_WRITE_OFF' THEN 'EXPIRED' WHEN m.type = 'RECALL_WRITE_OFF' THEN 'RECALLED' WHEN m.type = 'COUNT_VARIANCE' THEN 'COUNT_LOSS'
+                  WHEN m."reasonCode" = 'DAMAGE' THEN 'DAMAGED' ELSE 'SHRINK' END AS reason,
+             SUM(-m."qtyDelta") AS units, SUM(-m."qtyDelta" * l."unitCost") AS cost, COUNT(*) AS records
+      FROM "StockMovement" m JOIN "StockLot" l ON l.id = m."lotId"
+      WHERE m."orgId" = ${s.orgId} AND m."occurredAt" >= ${from} AND m."occurredAt" <= ${to} AND m."qtyDelta" < 0 ${this.branch(s, Prisma.sql`m."branchId"`)}
+        AND (m.type IN ('EXPIRY_WRITE_OFF','RECALL_WRITE_OFF','COUNT_VARIANCE') OR (m.type = 'ADJUSTMENT' AND m."reasonCode" IN ('DAMAGE','LOSS','THEFT')))
+      GROUP BY 1 ORDER BY SUM(-m."qtyDelta" * l."unitCost") DESC`;
+    return {
+      period: { from: s.from, to: s.to }, currency: await this.currencyOf(s.orgId), kind: "ACTUAL" as const, formula: "units removed x batch cost; counts found over are not netted off",
+      total: money(rows.reduce((a, r) => a.plus(D(r.cost as DecimalValue)), D(0))),
+      rows: rows.map((r) => ({ reason: r.reason, units: Number(r.units), records: Number(r.records), cost: money(r.cost as DecimalValue) })),
     };
   }
 
