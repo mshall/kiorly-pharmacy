@@ -14899,6 +14899,35 @@
         ]
       }
     },
+    "/api/v1/accounting/journal": {
+      "get": {
+        "operationId": "AccountingController_journal",
+        "parameters": [
+          {
+            "name": "month",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "ADR-113 accrual journal for a month; NOT_ENABLED until a cut-over date is set",
+        "tags": [
+          "accounting"
+        ]
+      }
+    },
     "/api/v1/accounting/export": {
       "get": {
         "operationId": "AccountingController_summary",

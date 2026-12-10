@@ -1,4 +1,5 @@
 import { marketToday } from "../../common/dates";
+import { requireSecondPerson } from "../accounting/accounting.contract";
 import { Inject, Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -73,6 +74,7 @@ export class PosService {
   // ---------------------------------------------------------------- returns & voids (KPPOS03)
   async returnItems(user: AuthUser, saleId: string, input: { lines: Array<{ saleLineId: string; quantity: number }>; reason: string; refundMethod: "CASH" | "CARD" | "INSTAPAY" | "FAWRY" | "WALLET" | "CUSTOMER_CREDIT"; approval?: ApprovalDto; idempotencyKey?: string }) {
     const approvedBy = await this.approvals.approver(user, "pos.refund_approve", input.approval);
+    await requireSecondPerson(this.prisma, user.orgId, user.userId, approvedBy);
     const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: user.orgId }, include: { lines: true, returns: true, payments: true } });
     if (!sale) throw notFound("Sale", saleId);
     const requestKey = input.idempotencyKey?.trim() || null;
@@ -104,7 +106,7 @@ export class PosService {
         refundTotal = refundTotal.plus(refund);
         // restock to the SAME lot (traceability). If that lot is blocked now it simply stays blocked.
         await this.ledger.post(tx, { orgId: user.orgId, branchId: sale.branchId, lotId: line.lotId, type: "RETURN_FROM_CUSTOMER", quantity: rl.quantity, performedBy: user.userId, reason: input.reason, refType: "SaleReturn", refId: sale.id });
-        await tx.saleReturn.create({ data: { saleId, saleLineId: line.id, lotId: line.lotId, quantity: rl.quantity, refund, reason: input.reason, approvedBy, refundMethod: input.refundMethod, requestKey } });
+        await tx.saleReturn.create({ data: { saleId, saleLineId: line.id, lotId: line.lotId, quantity: rl.quantity, refund, reason: input.reason, requestedBy: user.userId, approvedBy, refundMethod: input.refundMethod, requestKey } });
       }
       const all = await tx.saleReturn.findMany({ where: { saleId } });
       const fullyReturned = sale.lines.every((l) => all.filter((r) => r.saleLineId === l.id).reduce((a, r) => a + r.quantity, 0) >= l.quantity);
@@ -153,6 +155,7 @@ export class PosService {
 
   async voidSale(user: AuthUser, saleId: string, reason: string, approval?: ApprovalDto) {
     const approvedBy = await this.approvals.approver(user, "pos.refund_approve", approval);
+    await requireSecondPerson(this.prisma, user.orgId, user.userId, approvedBy);
     const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: user.orgId }, include: { lines: true, payments: true, returns: true } });
     if (!sale) throw notFound("Sale", saleId);
     if (sale.status !== "COMPLETED") throw new DomainError("SALE_NOT_VOIDABLE", `Sale is ${sale.status}`, 409);

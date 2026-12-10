@@ -1112,6 +1112,8 @@ model SaleReturn {
   quantity     Int
   refund       Decimal       @db.Decimal(14, 2)
   reason       String
+  /// Who asked for the return (ADR-113: beside who approved it).
+  requestedBy String?
   approvedBy   String
   createdAt    DateTime      @default(now())
   /// E30: the client's idempotency key for the return request (optional); a retry with the same key replays the first result.

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 // Money and calendar integrity of Pharmacy's Financial Intelligence source: record currency, market business days (including daylight saving) and no row limit. Synthetic data.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -158,5 +159,25 @@ describe("financial intelligence: currency, business days and completeness", () 
     assert.equal((await t.http.get("/api/v1/intelligence/losses").set(auth(f.users.cashier.token))).status, 403);
     const cat = await t.http.get("/api/v1/intelligence/profitability?by=category").set(auth(f.users.owner.token));
     assert.equal(cat.status, 200, JSON.stringify(cat.body));
+  });
+
+  it("ADR-113 journal: off without a cut-over date, then balanced entries from a real sale; a refund then needs a second person", async () => {
+    const f = await seedTenant(t);
+    const drug = await seedDrug(t, f);
+    await lot(f, { drugId: drug.id, qtyOnHand: 10 });
+    const owner = auth(f.users.owner.token);
+    assert.equal((await t.http.post("/api/v1/pos/shifts/open").set(owner).send({ branchId: f.branchId, openingFloat: "0" })).status, 201);
+    const sold = await t.http.post("/api/v1/pos/sales").set(owner).send({ branchId: f.branchId, idempotencyKey: randomUUID(), lines: [{ drugId: drug.id, quantity: 2 }], payments: [{ method: "CASH", amount: "100.00" }] });
+    assert.equal(sold.status, 201, JSON.stringify(sold.body));
+    const month = new Date().toISOString().slice(0, 7);
+    const journal = async () => (await t.http.get(`/api/v1/accounting/journal?month=${month}`).set(owner)).body;
+    assert.equal((await journal()).status, "NOT_ENABLED");
+    await t.prisma.$executeRaw`insert into accounting_cutover(org_id, starts_on, set_by) values (${f.orgId}, ${`${month}-01`}::date, 'test')`;
+    const j = await journal();
+    assert.equal(j.status, "ENABLED", JSON.stringify(j));
+    assert.equal(j.netDebitByAccountMinor.EGP.CASH, 10000);
+    assert.equal(j.netDebitByAccountMinor.EGP.PATIENT_RECEIVABLE, 0);
+    const voided = await t.http.post(`/api/v1/pos/sales/${sold.body.id}/void`).set(owner).send({ reason: "wrong item" });
+    assert.equal(voided.body.code, "APPROVAL_REQUIRED", JSON.stringify(voided.body));
   });
 });

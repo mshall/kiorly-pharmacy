@@ -173,19 +173,21 @@ export class ActionsService {
     try {
       if (cmd.type === "complete") await this.assertSources(u.orgId, cmd.evidence);
       if (cmd.type === "measure") await this.assertSources(u.orgId, cmd.measurement.sources);
-      // one recorded result counts once: a second verification over the same source records is refused
-      if (cmd.type === "verify") {
-        const all = await this.fi.store.list(u.orgId);
-        const item = all.find((a) => a.id === id);
-        if (item && alreadyCounted(item, all)) throw new DomainError("ACTION_DOUBLE_COUNT", "These source records already count toward another verified action", 409);
-      }
       // work is only assigned to active staff of this organisation who may carry it out in the item's branch
       if (cmd.type === "assign") {
         const [item, staff] = await Promise.all([this.fi.store.get(u.orgId, id), this.prisma.staffUser.findFirst({ where: { id: cmd.assigneeId, orgId: u.orgId, active: true }, select: { role: true, branchId: true } })]);
         if (!item) throw new fiActionCenter.ActionError("NOT_FOUND");
         if (!staff || (staff.branchId && staff.branchId !== item.branchRef) || !(await this.perms.has(u.orgId, staff.role, FI_PERMS["fi.action.execute"]))) throw new DomainError("ACTION_ASSIGNEE_INVALID", "Choose active staff of this branch who can carry the work out", 422);
       }
-      const result = await this.fi.store.run(u.orgId, id, cmd, actor, new Date().toISOString(), expectedVersion);
+      const run = () => this.fi.store.run(u.orgId, id, cmd, actor, new Date().toISOString(), expectedVersion);
+      // one recorded result counts once: verifications of an organisation are serialised (the second is told to retry, never queued), then the sources are checked
+      const result = cmd.type !== "verify" ? await run() : await this.prisma.$transaction(async (tx) => {
+        const [lock] = await tx.$queryRaw<Array<{ ok: boolean }>>`select pg_try_advisory_xact_lock(hashtext(${`fi-verify:${u.orgId}`})) as ok`;
+        if (!lock?.ok) throw new DomainError("ACTION_VERIFY_BUSY", "Another verification is in progress; try again", 409);
+        const all = await this.fi.store.list(u.orgId), item = all.find((a) => a.id === id);
+        if (item && alreadyCounted(item, all)) throw new DomainError("ACTION_DOUBLE_COUNT", "These source records already count toward another verified action", 409);
+        return run();
+      }, { timeout: 20_000 });
       await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: `action.${cmd.type}`, entityType: "FiAction", entityId: id, meta: { ruleId: result.ruleId, status: result.status } } });
       return result;
     } catch (e) {

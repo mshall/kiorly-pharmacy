@@ -4,6 +4,10 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
 import { resolveBranchId } from "../../common/branch-scope";
 import type { AuthUser } from "../../auth/auth-user";
+import { orgMoney } from "../../common/org-money";
+import { minorOf } from "../intelligence/intelligence.contract";
+import { accountingCutover } from "./cutover";
+import { buildJournal, type Billed } from "./posting";
 
 const minor = (v: { toString(): string } | number) => Math.round(Number(v.toString()) * 100);
 const bps = (rate: { toString(): string } | number | string) => Math.round(Number(rate.toString()) * 10_000);
@@ -16,6 +20,48 @@ const bps = (rate: { toString(): string } | number | string) => Math.round(Numbe
 @Injectable()
 export class AccountingService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  /**
+   * ADR-113 journal for a month, derived from sales, payments, returns and claim payments. A sale is delivered when the goods are handed over
+   * (soldAt). Off until the organisation has a cut-over date. Organisation-wide: account repayments are not tied to a branch.
+   */
+  async journal(u: AuthUser, q: { month: string }) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(q.month)) throw new DomainError("VALIDATION_FAILED", "month is YYYY-MM", 400);
+    if (u.branchId) throw new DomainError("FORBIDDEN", "The journal covers the whole organisation", 403);
+    const cutover = await accountingCutover(this.prisma, u.orgId);
+    if (!cutover) return { status: "NOT_ENABLED" as const, month: q.month };
+    const money_ = await orgMoney(this.prisma, u.orgId);
+    const currency = money_.currency, day = new Intl.DateTimeFormat("en-CA", { timeZone: money_.timeZone });
+    const on = (d: Date) => day.format(d);
+    const [y, m] = q.month.split("-").map(Number) as [number, number];
+    // a day of margin each side; the exact local-day window is applied by the posting map
+    const range = { gte: new Date(Date.UTC(y, m - 1, 0)), lt: new Date(Date.UTC(y, m, 2)) };
+    const claims = await this.prisma.insurerClaim.findMany({ where: { orgId: u.orgId, saleId: { not: null } }, select: { id: true, saleId: true } });
+    const claimPayments = await this.prisma.claimPayment.findMany({ where: { orgId: u.orgId, claimId: { in: claims.map((c) => c.id) } } });
+    const saleOfClaim = new Map(claims.map((c) => [c.id, c.saleId!]));
+    const paidClaims = claimPayments.filter((p) => p.paidAt >= range.gte && p.paidAt < range.lt).map((p) => saleOfClaim.get(p.claimId)!);
+    const sales = await this.prisma.sale.findMany({ where: { orgId: u.orgId, OR: [{ soldAt: range }, { voidedAt: range }, { returns: { some: { createdAt: range } } }, { id: { in: paidClaims } }] }, include: { payments: true, returns: true } });
+    const noMoneyYet = new Set(["INSURANCE", "CUSTOMER_CREDIT", "LOYALTY_POINTS", "KIOREX_PREPAID"]);
+    const docs: Billed[] = sales.map((s) => {
+      const payer = s.payments.filter((p) => p.method === "INSURANCE").reduce((a, p) => a + minorOf(p.amount, currency), 0);
+      const account = (method: string) => (method === "CASH" ? ("CASH" as const) : ("BANK" as const));
+      return {
+        ref: s.id, currency, deliveredOn: on(s.soldAt), voidedOn: s.status === "VOIDED" && s.voidedAt ? on(s.voidedAt) : null,
+        patientMinor: minorOf(s.total, currency) - payer, payerMinor: payer, taxMinor: minorOf(s.vatTotal, currency),
+        collections: [
+          ...s.payments.filter((p) => !noMoneyYet.has(p.method) && p.status === "CAPTURED").map((p) => ({ ref: p.id, on: on(p.paidAt), debtor: "PATIENT" as const, account: account(p.method), amountMinor: minorOf(p.amount, currency) })),
+          ...claimPayments.filter((p) => saleOfClaim.get(p.claimId) === s.id).map((p) => ({ ref: p.id, on: on(p.paidAt), debtor: "PAYER" as const, account: "BANK" as const, amountMinor: minorOf(p.amount, currency) })),
+        ],
+        adjustments: s.payments.filter((p) => p.method === "LOYALTY_POINTS").map((p) => ({ ref: p.id, on: on(p.paidAt), debtor: "PATIENT" as const, amountMinor: minorOf(p.amount, currency) })),
+        refunds: s.returns.map((r) => ({ ref: r.id, on: on(r.createdAt), account: r.refundMethod === "CUSTOMER_CREDIT" ? ("PATIENT_RECEIVABLE" as const) : account(r.refundMethod), amountMinor: minorOf(r.refund, currency), requestedBy: r.requestedBy, approvedBy: r.approvedBy })),
+      };
+    });
+    // account repayments; entries written by a return or a void are already covered by the sale itself
+    const credit = await this.prisma.customerCreditEntry.findMany({ where: { orgId: u.orgId, kind: { in: ["PAYMENT", "REFUND"] }, createdAt: range } });
+    const settlements = credit.filter((e) => !(e.note && /^(return|void)/i.test(e.note))).map((e) => ({ ref: e.id, on: on(e.createdAt), currency, debtor: "PATIENT" as const, account: e.note?.startsWith("cash:") ? ("CASH" as const) : ("BANK" as const), amountMinor: -minorOf(e.amount, currency) }));
+    const first = `${q.month}-01`, last = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    return { status: "ENABLED" as const, month: q.month, basis: "ACCRUAL (management accounting, ADR-113)", ...buildJournal(docs, { cutover, from: first, to: last }, settlements) };
+  }
 
   async export(u: AuthUser, q: { branchId?: string; month: string }) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(q.month)) throw new DomainError("VALIDATION_FAILED", "month is YYYY-MM", 400);
