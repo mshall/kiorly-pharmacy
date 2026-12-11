@@ -23,7 +23,7 @@ class RequestDto { @IsOptional() @IsBoolean() rotate?: boolean; @IsOptional() @I
 @ApiTags("kiorex-connect")
 @ApiBearerAuth()
 @Controller("kiorex-connect")
-export class MarketplaceConnectController {
+export class KiorexConnectController {
   constructor(@Inject(MarketplaceConnectService) private readonly svc: MarketplaceConnectService) {}
   @Get() @Perm("settings.read") get(@CurrentUser() u: AuthUser) { return this.svc.get(u.orgId); }
   @Get("branches") @Perm("settings.read") branches(@CurrentUser() u: AuthUser) { return this.svc.branches(u.orgId); }

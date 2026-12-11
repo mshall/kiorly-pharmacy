@@ -30,7 +30,7 @@ interface ErxInboxPayload { type: ErxType; branchId: string | null; envelope: Re
 @ApiTags("webhooks")
 @Public()
 @Controller("webhooks")
-export class MarketplaceWebhookController implements OnModuleInit {
+export class KiorexWebhookController implements OnModuleInit {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PrescriptionsService) private readonly rx: PrescriptionsService, @Inject(TenantModeService) private readonly mode: TenantModeService,
     @Inject(InboxService) private readonly inbox: InboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService,
@@ -96,5 +96,5 @@ export class MarketplaceWebhookController implements OnModuleInit {
   }
 }
 
-@Module({ imports: [PrescriptionsModule], controllers: [MarketplaceWebhookController] })
+@Module({ imports: [PrescriptionsModule], controllers: [KiorexWebhookController] })
 export class WebhooksModule {}

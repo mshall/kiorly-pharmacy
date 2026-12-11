@@ -16,7 +16,7 @@ class PauseDto { @IsOptional() @IsString() @MaxLength(200) reason?: string }
 @ApiTags("kiorex-connect")
 @ApiBearerAuth()
 @Controller("kiorex-connect/front-door")
-export class MarketplaceFrontDoorController {
+export class KiorexFrontDoorController {
   constructor(@Inject(MarketplaceFrontDoorService) private readonly svc: MarketplaceFrontDoorService) {}
   @Get() @Perm("settings.write") get(@CurrentUser() u: AuthUser) { return this.svc.get(u.orgId); }
   @Post("interest") @HttpCode(200) @Perm("settings.write") interest(@CurrentUser() u: AuthUser) { return this.svc.interest(u.orgId); }
