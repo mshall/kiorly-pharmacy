@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 
 
-describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
+describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t);
@@ -163,7 +163,7 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
     assert.equal((ev.payload as { data: { reasonCode: string } }).data.reasonCode, "CUSTOMER_UNREACHABLE");
   });
 
-  it("SLA sweep expires unanswered orders with OrderRejected(SLA_EXPIRED); Kiorex can cancel", async () => {
+  it("SLA sweep expires unanswered orders with OrderRejected(SLA_EXPIRED); Kiorly can cancel", async () => {
     const drug = await seedDrug(t, f, { price: "20.00" });
     await receive(t, f, { drugId: drug.id, quantity: 5 });
     const orderId = `ord-${randomUUID()}`;
@@ -204,7 +204,7 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
     assert.equal((await machine("POST", "/marketplace/v1/catalogue/quote", { pharmacyId: f.branchId, items: [{ sku: otc.id, qty: 50 }] })).body.items[0].available, false, "qty above ATP is not promised");
   });
 
-  it("order intent carries Kiorex context, is idempotent, and a stale price is refused (409 PRICE_CHANGED), never re-priced", async () => {
+  it("order intent carries Kiorly context, is idempotent, and a stale price is refused (409 PRICE_CHANGED), never re-priced", async () => {
     const drug = await seedDrug(t, f, { price: "30.00" });
     await receive(t, f, { drugId: drug.id, quantity: 5 });
     const orderId = `kx_ph_${randomUUID()}`;
@@ -220,7 +220,7 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
     assert.equal(stale.body.code, "PRICE_CHANGED");
   });
 
-  describe("Rx validation request (KPMKT04) against Kiorex /rx/verify", () => {
+  describe("Rx validation request (KPMKT04) against Kiorly /rx/verify", () => {
     let kiorex: Server, verdict: object = { valid: true, status: "ACTIVE", clinicId: "clinic_9", signedAt: new Date().toISOString() }, base = "";
     before(async () => {
       kiorex = createServer((req, res) => { if (req.url?.startsWith("/api/v1/rx/verify")) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(verdict)); } else { res.statusCode = 404; res.end(); } });
@@ -253,7 +253,7 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
       assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({})).status, 201);
     });
 
-    it("an invalid/revoked token => INVALID, order REJECTED(RX_INVALID) and OrderRejected emitted (Kiorex then refunds in full)", async () => {
+    it("an invalid/revoked token => INVALID, order REJECTED(RX_INVALID) and OrderRejected emitted (Kiorly then refunds in full)", async () => {
       verdict = { valid: false, status: "REVOKED" };
       const orderId = await rxOrder();
       const r = await validate(orderId);
@@ -265,11 +265,11 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
       assert.equal(validateEvent("OrderRejected", ev.payload).valid, true);
       assert.equal((await validate(orderId)).body.status, "INVALID", "idempotent");
       const cancel = await machine("POST", `/marketplace/v1/orders/${orderId}/cancel`, { reason: "RX_INVALID" });
-      assert.equal(cancel.body.status, "REJECTED", "Kiorex follow-up cancel does not overwrite the rejection");
+      assert.equal(cancel.body.status, "REJECTED", "Kiorly follow-up cancel does not overwrite the rejection");
       assert.equal((await t.prisma.outboxEvent.count({ where: { orgId: f.orgId, aggregateId: orderId, type: "OrderRejected" } })), 1);
     });
 
-    it("Kiorex unreachable => PENDING (manual pharmacist verification), never a silent VALID", async () => {
+    it("Kiorly unreachable => PENDING (manual pharmacist verification), never a silent VALID", async () => {
       const orderId = await rxOrder();
       await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: "http://127.0.0.1:1" } });
       assert.deepEqual((await validate(orderId)).body, { status: "PENDING", reason: "KIOREX_UNREACHABLE" });
@@ -277,7 +277,7 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
     });
   });
 
-  it("outbox delivery uses the per-tenant webhook secret and sends X-Kiorly-Client-Key (real mode posts to Kiorex /webhooks/pharmacy)", async () => {
+  it("outbox delivery uses the per-tenant webhook secret and sends X-Kiorly-Client-Key (real mode posts to Kiorly marketplace /webhooks/pharmacy)", async () => {
     const seen: Array<{ url: string; headers: Record<string, string>; body: string }> = [];
     const srv = createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { seen.push({ url: req.url!, headers: req.headers as Record<string, string>, body: b }); res.end("{}"); }); });
     await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
@@ -294,7 +294,7 @@ describe("Kiorex orders (KPMKT01-05, KPINV07)", () => {
       await t.http.post(`/api/v1/kiorex-orders/${o.id}/reject`).set(pharm()).send({ reason: "Out of stock today", reasonCode: "OUT_OF_STOCK" });
       assert.deepEqual(await t.outbox.deliverDue(), { sent: 1, failed: 0 });
       assert.equal(seen[0]!.url, "/api/v1/webhooks/pharmacy");
-      assert.equal(seen[0]!.headers["content-type"], "application/json", "REGRESSION: a duplicated content-type header made Kiorex skip body parsing (RAW_BODY_REQUIRED)");
+      assert.equal(seen[0]!.headers["content-type"], "application/json", "REGRESSION: a duplicated content-type header made Kiorly skip body parsing (RAW_BODY_REQUIRED)");
       assert.equal(seen[0]!.headers["x-kiorly-client-key"], f.client.key);
       assert.equal(verifyWebhook({ secret: f.client.webhookSecret, body: seen[0]!.body, timestamp: seen[0]!.headers["x-kiorly-timestamp"], signature: seen[0]!.headers["x-kiorly-signature"] }).ok, true);
       assert.equal(JSON.parse(seen[0]!.body).type, "OrderRejected");

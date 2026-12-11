@@ -16,7 +16,7 @@ for (const [lang, theme] of [["en", "light"], ["ar", "light"], ["en", "dark"], [
     await login(page, demo.owner, lang);
     await page.goto("/customers");
     await page.getByRole("button", { name: lang === "ar" ? /جديد|إضافة/ : /New customer|Add customer/i }).first().click();
-    await page.getByRole("button", { name: lang === "ar" ? "مسح جواز كيوريكس" : "Scan Kiorex Passport" }).click();
+    await page.getByRole("button", { name: lang === "ar" ? "مسح جواز كيورلي" : "Scan Kiorly Passport" }).click();
     const token = `kxhp1.mock.approve.p${1 + (Date.now() % 5)}_${randomUUID().slice(0, 8)}`;
     await page.getByLabel(lang === "ar" ? "نص الرمز" : "Code text").fill(token);
     await audit(page, `passport-panel-${lang}-${theme}`);
@@ -26,7 +26,7 @@ for (const [lang, theme] of [["en", "light"], ["ar", "light"], ["en", "dark"], [
     await audit(page, `passport-granted-${lang}-${theme}`);
     const create = page.getByRole("button", { name: lang === "ar" ? "إنشاء من الجواز" : "Create from passport" });
     if (!(await create.isVisible())) { // this person was created by an earlier run: the existing customer is shown as linked, and there is nothing to create
-      await expect(page.getByText(lang === "ar" ? "مرتبط بالفعل بهذا المريض" : "Already linked to this Kiorex patient")).toBeVisible();
+      await expect(page.getByText(lang === "ar" ? "مرتبط بالفعل بهذا المريض" : "Already linked to this Kiorly marketplace patient")).toBeVisible();
       return;
     }
     await create.click();
@@ -41,8 +41,8 @@ test("passport scan: a malformed code is refused with a clear message", async ({
   await login(page, demo.owner, "en");
   await page.goto("/customers");
   await page.getByRole("button", { name: /New customer|Add customer/i }).first().click();
-  await page.getByRole("button", { name: "Scan Kiorex Passport" }).click();
+  await page.getByRole("button", { name: "Scan Kiorly Passport" }).click();
   await page.getByLabel("Code text").fill("not-a-passport-code");
   await page.getByRole("button", { name: "Read code" }).click();
-  await expect(page.getByText("This is not a valid Kiorex Passport code.")).toBeVisible();
+  await expect(page.getByText("This is not a valid Kiorly Passport code.")).toBeVisible();
 });

@@ -37,9 +37,9 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
   /** Say loudly how outbox events leave this process: mock mode marks them SENT without any network call, so a Kiorex patient order never moves (a silent trap in local dev). */
   private announceMode() {
     const flagsPolling = process.env.FLAGS_POLL_ENABLED === "true";
-    if (marketplaceMode() === "real") this.log.log(`Kiorex outbox delivery: real (flag polling ${flagsPolling ? "on" : "OFF"})`);
-    else this.log.warn("KIOREX_MODE=mock: outbox events are verified locally and marked SENT WITHOUT reaching Kiorex, so patient orders will not move past SUBMITTED. Set KIOREX_MODE=real FLAGS_POLL_ENABLED=true (npm run dev:kiorex, or e2e/scripts/up.sh) for the full chain.");
-    if (!flagsPolling) this.log.warn("FLAGS_POLL_ENABLED is not true: Kiorex flag changes (pharmacy.kiorex_orders, ...) reach this API only through the signed push.");
+    if (marketplaceMode() === "real") this.log.log(`Kiorly outbox delivery: real (flag polling ${flagsPolling ? "on" : "OFF"})`);
+    else this.log.warn("KIOREX_MODE=mock: outbox events are verified locally and marked SENT WITHOUT reaching Kiorly, so patient orders will not move past SUBMITTED. Set KIOREX_MODE=real FLAGS_POLL_ENABLED=true (npm run dev:kiorex, or e2e/scripts/up.sh) for the full chain.");
+    if (!flagsPolling) this.log.warn("FLAGS_POLL_ENABLED is not true: Kiorly flag changes (pharmacy.kiorex_orders, ...) reach this API only through the signed push.");
   }
 
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
@@ -70,7 +70,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
       if (this.mockInbox.length > 500) this.mockInbox.shift();
     } else {
       const res = await fetch(t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
-      if (!res.ok) throw new Error(`Kiorex responded ${res.status}`);
+      if (!res.ok) throw new Error(`Kiorly responded ${res.status}`);
     }
   }
 }

@@ -106,7 +106,7 @@ describe("E26 inventory closure: reservations, expiry, batches under concurrency
     assert.equal(p.qtyOnHand, 6 - sold - dispatched, `dispatch ${disp.status} ${disp.body?.code ?? ""}, sold ${sold}`);
   });
 
-  it("4 parallel accepts of one Kiorex order create one dispensing and reserve once", async () => {
+  it("4 parallel accepts of one Kiorly order create one dispensing and reserve once", async () => {
     const drug = await seedDrug(t, f, { price: "20.00" });
     const lot = await receive(t, f, { drugId: drug.id, quantity: 10 });
     const orderId = `inv-${randomUUID()}`;

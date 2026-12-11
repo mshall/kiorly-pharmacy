@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { signKiorlyRequest, validateEvent } from "@kiorex/contracts";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-describe("E16/E46 Kiorex order events: outbox, races, no PHI", () => {
+describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);
@@ -58,7 +58,7 @@ describe("E16/E46 Kiorex order events: outbox, races, no PHI", () => {
     }
   });
 
-  it("Kiorex cancel racing 'ready': the order never goes back from CANCELLED and no OrderReady is enqueued after a cancel", async () => {
+  it("Kiorly cancel racing 'ready': the order never goes back from CANCELLED and no OrderReady is enqueued after a cancel", async () => {
     const drug = await seedDrug(t, f, { price: "20.00" });
     const lot = await receive(t, f, { drugId: drug.id, quantity: 50 });
     for (let i = 0; i < 6; i++) {
@@ -121,7 +121,7 @@ describe("E16 deterministic race windows (paused between read and write)", () =>
     return t.http.post(path).set({ ...s.headers, "content-type": "application/json" }).send(raw);
   };
 
-  it("ready read the order before Kiorex cancelled it: the cancel wins, no OrderReady, the order stays CANCELLED", async () => {
+  it("ready read the order before Kiorly cancelled it: the cancel wins, no OrderReady, the order stays CANCELLED", async () => {
     const drug = await seedDrug(t, f, { price: "20.00" });
     await receive(t, f, { drugId: drug.id, quantity: 10 });
     const orderId = `det-${randomUUID()}`;

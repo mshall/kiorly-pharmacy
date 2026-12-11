@@ -22,7 +22,7 @@ describe("Kiorly pharmacy: modules per role (default RBAC)", () => {
   it("chain ops: head-office read view (no Rx, till, receiving, count or controlled)", () => {
     assert.deepEqual(keys("CHAIN_OPS"), ["barcode", "customers", "expiry", "orders", "search"]);
   });
-  it("orders module disappears when the tenant is STANDALONE or the Kiorex orders flag is off", () => {
+  it("orders module disappears when the tenant is STANDALONE or the Kiorly orders flag is off", () => {
     for (const r of ["OWNER", "PHARMACIST", "BRANCH_MANAGER", "CHAIN_OPS"] as const) assert.ok(!keys(r, false).includes("orders"), r);
   });
   it("only licensed signers (dispense.signoff) get the rx.override screen: not the manager, cashier or assistant", () => {

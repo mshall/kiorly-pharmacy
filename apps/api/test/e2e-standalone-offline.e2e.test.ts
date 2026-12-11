@@ -9,7 +9,7 @@ import { createServer, type Server } from "node:http";
 import { signKiorlyRequest, signWebhook } from "@kiorex/contracts";
 import { auth, bootApp, isoDate, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-describe("E2E: standalone and Kiorex offline", () => {
+describe("E2E: standalone and Kiorly offline", () => {
   let t: TestApp, solo: Fixture, f: Fixture;
   before(async () => {
     t = await bootApp();
@@ -20,7 +20,7 @@ describe("E2E: standalone and Kiorex offline", () => {
   });
   after(async () => { delete process.env.KIOREX_MODE; await t.close(); });
 
-  it("STANDALONE: walk-in sale, paper Rx dispense and PO to goods receipt work; Kiorex events and machine calls are refused; nothing is queued for Kiorex", async () => {
+  it("STANDALONE: walk-in sale, paper Rx dispense and PO to goods receipt work; Kiorly events and machine calls are refused; nothing is queued for Kiorly", async () => {
     const otc = await seedDrug(t, solo, { price: "15.00" });
     const rxDrug = await seedDrug(t, solo, { price: "40.00", rxOnly: true });
     await receive(t, solo, { drugId: otc.id, quantity: 20 }); await receive(t, solo, { drugId: rxDrug.id, quantity: 20 });
@@ -53,7 +53,7 @@ describe("E2E: standalone and Kiorex offline", () => {
     assert.equal(await t.prisma.outboxEvent.count({ where: { orgId: solo.orgId } }), 0);
   });
 
-  it("INTEGRATED, Kiorex offline: the order completes at the counter, events back off, dead-letter, and an audited replay delivers each exactly once when Kiorex is back", async () => {
+  it("INTEGRATED, Kiorly offline: the order completes at the counter, events back off, dead-letter, and an audited replay delivers each exactly once when Kiorly is back", async () => {
     // Kiorex is down: a closed port
     await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: "http://127.0.0.1:9" } });
     process.env.KIOREX_MODE = "real";
@@ -69,7 +69,7 @@ describe("E2E: standalone and Kiorex offline", () => {
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(ph).send({});
     assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(ph)).status, 201);
     const done = await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(ph).send({ idempotencyKey: key() });
-    assert.equal(done.status, 201, "the counter never waits for Kiorex");
+    assert.equal(done.status, 201, "the counter never waits for Kiorly");
     const mine = () => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
     for (let i = 0; i < 8; i++) {
       await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, status: "PENDING" }, data: { nextAttemptAt: new Date(0) } });

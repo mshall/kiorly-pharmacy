@@ -105,8 +105,8 @@ export class MarketplaceConnectService {
     if (!rotating && !state.canRequest && state.status !== "REQUESTED") throw conflict("CONNECT_NOT_READY", "Finish every required step first", { open: state.steps.filter((s) => !s.optional && !["request", "live"].includes(s.key) && s.status !== "done").map((s) => s.key) });
     // the first request needs the one-time enrolment code Kiorex ops handed over; later ones are signed with the intake key Kiorex issued then
     const code = o.enrolmentCode?.trim(); const intakeKey = d0?.intakeKeyEnc ? unseal(d0.intakeKeyEnc) : undefined;
-    if (code && !isEnrolmentCode(code)) throw badRequest("ENROLMENT_CODE_INVALID", "That enrolment code is not valid. Copy it exactly as Kiorex gave it to you");
-    if (!code && !intakeKey) throw conflict("ENROLMENT_CODE_REQUIRED", "Enter the enrolment code Kiorex gave you");
+    if (code && !isEnrolmentCode(code)) throw badRequest("ENROLMENT_CODE_INVALID", "That enrolment code is not valid. Copy it exactly as Kiorly gave it to you");
+    if (!code && !intakeKey) throw conflict("ENROLMENT_CODE_REQUIRED", "Enter the enrolment code Kiorly gave you");
     const t = await this.tenant(u.orgId); const host = marketplaceHost();
     // partner notifications (submitted / changes / live) go to the person who asked, unless a contact was given
     const contact = o.contactEmail ?? d0?.contactEmail ?? (await this.prisma.staffUser.findUnique({ where: { id: u.userId }, select: { email: true } }))?.email ?? undefined;
@@ -120,8 +120,8 @@ export class MarketplaceConnectService {
     const ts = Math.floor(Date.now() / 1000);
     let res: Response;
     try { res = await fetch(intakeUrl(host), { method: "POST", headers: intakeHeaders(code ?? intakeKey!, ts, body, code), body, signal: AbortSignal.timeout(8000) }); }
-    catch { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict("KIOREX_UNREACHABLE", "Kiorex could not be reached. Nothing was sent. Try again."); }
-    if (!res.ok) { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict(res.status === 401 ? "ENROLMENT_CODE_REJECTED" : res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", res.status === 401 ? "Kiorex did not accept the enrolment code. Check it, or ask Kiorex for a new one" : "Kiorex did not accept the request", { status: res.status, ...(res.status === 429 ? { retryAfterSec: Number(res.headers.get("retry-after")) || undefined } : {}) }); }
+    catch { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict("KIOREX_UNREACHABLE", "Kiorly could not be reached. Nothing was sent. Try again."); }
+    if (!res.ok) { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict(res.status === 401 ? "ENROLMENT_CODE_REJECTED" : res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", res.status === 401 ? "Kiorly did not accept the enrolment code. Check it, or ask Kiorly for a new one" : "Kiorly did not accept the request", { status: res.status, ...(res.status === 429 ? { retryAfterSec: Number(res.headers.get("retry-after")) || undefined } : {}) }); }
     const sent = (await res.json()) as { id: string; intakeKey?: string };
     await this.save(u.orgId, (d) => ({ ...d, status: rotating ? d.status : "REQUESTED", request: { id: sent.id, submittedAt: new Date().toISOString(), clientKey }, contactEmail: o.contactEmail ?? d.contactEmail, ...(sent.intakeKey ? { intakeKeyEnc: seal(sent.intakeKey) } : {}) }));
     await this.setMode(u.orgId, "INTEGRATED");
@@ -140,6 +140,6 @@ export class MarketplaceConnectService {
       const next = map[s.status];
       await this.save(orgId, (cur) => ({ ...cur, kiorex: { status: s.status, at: new Date().toISOString() }, ...(next ? { status: next } : {}) }));
       if (next === "REJECTED") await this.setMode(orgId, "STANDALONE");
-    } catch { /* Kiorex unreachable: keep the last known state */ }
+    } catch { /* Kiorly unreachable: keep the last known state */ }
   }
 }

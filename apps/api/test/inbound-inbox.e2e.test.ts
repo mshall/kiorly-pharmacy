@@ -8,7 +8,7 @@ import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
 
 const snap = (on: boolean): FlagSnapshot => ({ product: "kiorly-pharmacy", version: Date.now(), generatedAt: new Date().toISOString(), flags: [{ key: "pharmacy.inbound_inbox", class: "Integration", launchLocked: true, gateSatisfied: on, scopes: {}, values: { global: on ? "ON" : "OFF" } }] } as never);
 
-describe("E46 inbound inbox for Kiorex orders (retry, dead-letter, org-scoped replay), off by default", () => {
+describe("E46 inbound inbox for Kiorly orders (retry, dead-letter, org-scoped replay), off by default", () => {
   let t: TestApp, f: Fixture, g: Fixture, drugId: string;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); g = await seedTenant(t);

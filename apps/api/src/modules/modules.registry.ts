@@ -6,5 +6,5 @@ export const BOUNDED_CONTEXTS = [
   { dir: "dispensing", name: "DispensingModule", prefix: "KPRX", title: "Dispensing and pharmacist sign-off", safetyPath: true },
   { dir: "pos", name: "PosModule", prefix: "KPPOS", title: "POS and money", safetyPath: false },
   { dir: "suppliers", name: "SuppliersModule", prefix: "KPSUP", title: "Suppliers, purchase orders and recalls", safetyPath: false },
-  { dir: "marketplace", name: "MarketplaceModule", prefix: "KPMKT", title: "Kiorex orders (phase 2)", safetyPath: false },
+  { dir: "marketplace", name: "MarketplaceModule", prefix: "KPMKT", title: "Kiorly orders (phase 2)", safetyPath: false },
 ] as const;

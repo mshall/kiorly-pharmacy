@@ -4,7 +4,7 @@ import { signKiorlyRequest } from "@kiorex/contracts";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 /** COM-2 commission rate (pharmacy): Kiorex reports it over the HMAC machine API; owner / branch manager / chain operations read it, read only. Every rate is a TEST placeholder. */
-describe("Kiorex commission rate view (pharmacy)", () => {
+describe("Kiorly marketplace commission rate view (pharmacy)", () => {
   let t: TestApp, f: Fixture, other: Fixture;
   before(async () => { t = await bootApp(); f = await seedTenant(t); other = await seedTenant(t); });
   after(async () => { await t.close(); });
@@ -24,12 +24,12 @@ describe("Kiorex commission rate view (pharmacy)", () => {
     assert.deepEqual([r.body.known, r.body.state, r.body.effective.spec], [false, "NOT_SET", null]);
   });
 
-  it("Kiorex reports a view: idempotent, newest version wins, a malformed view is refused, a view is stored only for the signing organisation", async () => {
+  it("Kiorly reports a view: idempotent, newest version wins, a malformed view is refused, a view is stored only for the signing organisation", async () => {
     assert.equal((await push(f, view(f.orgId, "100", [def(1, "2026-01-01T00:00:00Z")]))).body.applied, true);
     assert.equal((await push(f, view(f.orgId, "100", [def(1, "2026-01-01T00:00:00Z", spec({ percentBps: 9999 }))]))).body.applied, false);
     assert.equal((await push(f, view(f.orgId, "90", []))).body.applied, false);
     assert.equal((await read(f.users.owner.token)).body.effective.spec.percentBps, 800);
-    assert.equal((await push(f, view("pr_pharmacy_registration", "200", [def(1, "2026-01-01T00:00:00Z", spec({ percentBps: 700 }))]))).body.applied, true); // Kiorex's own reference to the organisation (registration id) is accepted, stored for the SIGNING organisation only
+    assert.equal((await push(f, view("pr_pharmacy_registration", "200", [def(1, "2026-01-01T00:00:00Z", spec({ percentBps: 700 }))]))).body.applied, true); // Kiorly's own reference to the organisation (registration id) is accepted, stored for the SIGNING organisation only
     assert.equal((await read(other.users.owner.token)).body.known, false);
     assert.equal((await read(f.users.owner.token)).body.effective.spec.percentBps, 700);
     assert.equal((await push(f, view(f.orgId, "250", [def(1, "2026-01-01T00:00:00Z")]))).body.applied, true); // restore for the next test

@@ -21,7 +21,7 @@ const EN = {
   "confirmTitle": "Upgrade to {{plan}}?", "confirmBody": "The plan starts today and renews automatically. You can turn renewal off at any time.", "confirm": "Confirm upgrade", "upgraded": "Your plan is updated.", "needsCard": "Add a card so the first renewal can be charged.",
   "lapse": "If a payment cannot be collected we retry and remind you. After {{days}} days your pharmacy moves to the free plan; nothing is locked or deleted.", "reminders": "We remind you {{days}} days before each renewal.", "tax": "Tax of {{rate}}% is added at invoicing where it applies.",
   "status_ACTIVE": "Active", "status_PAST_DUE": "Payment overdue", "inv_PAID": "Paid", "inv_ISSUED": "Due", "inv_VOID": "Void",
-  "cap_kiorex_orders": "Kiorex orders", "cap_purchasing": "Purchasing", "cap_forecasting": "Forecasting", "cap_transfers": "Branch transfers", "cap_central_price_book": "Central price book", "cap_insurer_claims": "Insurer claims", "cap_insurer_claims (add-on)": "Insurer claims (add-on)",
+  "cap_kiorex_orders": "Kiorly orders", "cap_purchasing": "Purchasing", "cap_forecasting": "Forecasting", "cap_transfers": "Branch transfers", "cap_central_price_book": "Central price book", "cap_insurer_claims": "Insurer claims", "cap_insurer_claims (add-on)": "Insurer claims (add-on)",
   "ed_LITE": "Lite", "ed_PRO": "Pro", "ed_CHAIN": "Chain", "ed_ENTERPRISE": "Enterprise", "nav": "Plan and subscription",
 };
 const AR: typeof EN = {
@@ -44,7 +44,7 @@ const AR: typeof EN = {
   "confirmTitle": "الترقية إلى {{plan}}؟", "confirmBody": "تبدأ الخطة اليوم وتتجدد تلقائياً. يمكنك إيقاف التجديد في أي وقت.", "confirm": "تأكيد الترقية", "upgraded": "تم تحديث خطتك.", "needsCard": "أضف بطاقة ليتم خصم أول تجديد.",
   "lapse": "إذا تعذّر تحصيل دفعة نعيد المحاولة ونذكّرك. بعد {{days}} يوماً تنتقل صيدليتك إلى الخطة المجانية؛ لا يُقفل شيء ولا يُحذف.", "reminders": "نذكّرك قبل كل تجديد بـ {{days}} أيام.", "tax": "تُضاف ضريبة {{rate}}% عند إصدار الفاتورة حيثما تنطبق.",
   "status_ACTIVE": "نشطة", "status_PAST_DUE": "دفعة متأخرة", "inv_PAID": "مدفوعة", "inv_ISSUED": "مستحقة", "inv_VOID": "ملغاة",
-  "cap_kiorex_orders": "طلبات كيوريكس", "cap_purchasing": "المشتريات", "cap_forecasting": "التنبؤ", "cap_transfers": "التحويل بين الفروع", "cap_central_price_book": "دفتر الأسعار المركزي", "cap_insurer_claims": "مطالبات التأمين", "cap_insurer_claims (add-on)": "مطالبات التأمين (إضافة)",
+  "cap_kiorex_orders": "طلبات كيورلي", "cap_purchasing": "المشتريات", "cap_forecasting": "التنبؤ", "cap_transfers": "التحويل بين الفروع", "cap_central_price_book": "دفتر الأسعار المركزي", "cap_insurer_claims": "مطالبات التأمين", "cap_insurer_claims (add-on)": "مطالبات التأمين (إضافة)",
   "ed_LITE": "لايت", "ed_PRO": "برو", "ed_CHAIN": "سلسلة", "ed_ENTERPRISE": "مؤسسات", "nav": "الخطة والاشتراك",
 };
 i18n.addResourceBundle("en", "translation", { sub: EN }, true, false);

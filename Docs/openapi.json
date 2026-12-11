@@ -8308,7 +8308,7 @@
             "bearer": []
           }
         ],
-        "summary": "What the signed-in user can do in Growth, plan limits, whether the pharmacy is connected to Kiorex",
+        "summary": "What the signed-in user can do in Growth, plan limits, whether the pharmacy is connected to Kiorly",
         "tags": [
           "growth"
         ]
@@ -8355,7 +8355,7 @@
             "bearer": []
           }
         ],
-        "summary": "Create a link (ORG, BRANCH or DESK scope); 8-character code, audited, registry event to Kiorex",
+        "summary": "Create a link (ORG, BRANCH or DESK scope); 8-character code, audited, registry event to Kiorly",
         "tags": [
           "growth"
         ]
@@ -8384,7 +8384,7 @@
             "bearer": []
           }
         ],
-        "summary": "Rename, retag, pause, resume or revoke a link (revoke is permanent and immediately stops attribution at Kiorex)",
+        "summary": "Rename, retag, pause, resume or revoke a link (revoke is permanent and immediately stops attribution at Kiorly)",
         "tags": [
           "growth"
         ]
@@ -8560,7 +8560,7 @@
             "bearer": []
           }
         ],
-        "summary": "COM-2: the pharmacy's effective Kiorex commission rate, the default, any own rate and the history (read only; set by Kiorex; owner, branch manager, chain operations)",
+        "summary": "COM-2: the pharmacy's effective Kiorly marketplace commission rate, the default, any own rate and the history (read only; set by Kiorly; owner, branch manager, chain operations)",
         "tags": [
           "growth"
         ]
@@ -8589,7 +8589,7 @@
             "bearer": []
           }
         ],
-        "summary": "COM-3: settlement statement of one period (YYYY-MM): the same figures Kiorex finance sees (read only; owner, branch manager, chain operations)",
+        "summary": "COM-3: settlement statement of one period (YYYY-MM): the same figures Kiorly finance sees (read only; owner, branch manager, chain operations)",
         "tags": [
           "growth"
         ]
@@ -8692,7 +8692,7 @@
             "bearer": []
           }
         ],
-        "summary": "Orders originated through your links versus the Kiorex marketplace (counts only, no money)",
+        "summary": "Orders originated through your links versus the Kiorly marketplace (counts only, no money)",
         "tags": [
           "growth"
         ]
@@ -8790,7 +8790,7 @@
             "bearer": []
           }
         ],
-        "summary": "COM-2: the Kiorex commission rate, read only (owner, branch manager, chain operations)",
+        "summary": "COM-2: the Kiorly marketplace commission rate, read only (owner, branch manager, chain operations)",
         "tags": [
           "mobile"
         ]
@@ -8909,7 +8909,7 @@
             "description": ""
           }
         },
-        "summary": "QR short link: 302 to the Kiorex pharmacy page with the signed touch (JSON `{target,status}` when Accept: application/json)",
+        "summary": "QR short link: 302 to the Kiorly pharmacy page with the signed touch (JSON `{target,status}` when Accept: application/json)",
         "tags": [
           "public"
         ]
@@ -16236,7 +16236,7 @@
   },
   "info": {
     "title": "Kiorly Pharmacy API",
-    "description": "Kiorly Pharmacy (KX-06): catalogue, inventory/lots/FEFO, Rx + dispensing with pharmacist sign-off, POS, suppliers, Kiorex orders.",
+    "description": "Kiorly Pharmacy (KX-06): catalogue, inventory/lots/FEFO, Rx + dispensing with pharmacist sign-off, POS, suppliers, Kiorly marketplace orders.",
     "version": "1.0.0",
     "contact": {}
   },

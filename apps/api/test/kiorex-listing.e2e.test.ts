@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { signKiorlyRequest } from "@kiorex/contracts";
 import { auth, bootApp, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-describe("Kiorex tab: pause/resume of the whole listing, per-user card dismissal, shared sign-in throttle", () => {
+describe("Kiorly tab: pause/resume of the whole listing, per-user card dismissal, shared sign-in throttle", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t);

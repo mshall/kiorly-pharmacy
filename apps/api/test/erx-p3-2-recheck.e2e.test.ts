@@ -9,7 +9,7 @@ import { auth, bootApp, key, ledgerOnHand, receive, seedDrug, seedTenant, type F
  * eRx P3-2: a marketplace order's prescription is checked with Kiorex again at pharmacist sign-off and again right before completion (not only at validation).
  * A withdrawn answer is recorded like a signed cancellation; anything but a clean ACTIVE answer stops the step (fail closed).
  */
-describe("eRx P3-2: Kiorex token re-check at sign-off and completion", () => {
+describe("eRx P3-2: Kiorly token re-check at sign-off and completion", () => {
   let t: TestApp, f: Fixture, kiorex: Server, base = "";
   let verdict: { valid: boolean; status: string } | "down" = { valid: true, status: "ACTIVE" };
   const asked: string[] = [];
@@ -79,7 +79,7 @@ describe("eRx P3-2: Kiorex token re-check at sign-off and completion", () => {
     assert.equal((await t.prisma.dispensing.findUniqueOrThrow({ where: { id: dispId } })).status, "RESERVED", "the pharmacist releases it the normal way");
     assert.equal(await ledgerOnHand(t.prisma, lot.id), onHand);
     const n = asked.length;
-    verdict = { valid: true, status: "ACTIVE" }; // even if Kiorex said ACTIVE again, the recorded withdrawal stands
+    verdict = { valid: true, status: "ACTIVE" }; // even if Kiorly said ACTIVE again, the recorded withdrawal stands
     const s2 = await signoff(dispId); assert.equal(s2.body.code, "RX_CANCELLED");
     assert.equal(asked.length, n, "the recorded withdrawal is enforced locally");
     assert.equal(await t.prisma.auditLog.count({ where: { orgId: f.orgId, action: "rx.kiorex_recheck_withdrawn", entityId: rxId } }), 1);
@@ -99,7 +99,7 @@ describe("eRx P3-2: Kiorex token re-check at sign-off and completion", () => {
     assert.equal((await rx(rxId)).erxState, "CANCELLED");
   });
 
-  it("fail closed: Kiorex unreachable stops sign-off and completion (503) without recording a withdrawal; when it is back the same dispensing completes", async () => {
+  it("fail closed: Kiorly unreachable stops sign-off and completion (503) without recording a withdrawal; when it is back the same dispensing completes", async () => {
     verdict = { valid: true, status: "ACTIVE" };
     const { rxId, dispId } = await acceptedOrder();
     verdict = "down";
@@ -130,7 +130,7 @@ describe("eRx P3-2: Kiorex token re-check at sign-off and completion", () => {
     await t.prisma.kiorexRxToken.delete({ where: { prescriptionId: rxId } });
     verdict = { valid: false, status: "REVOKED" };
     const n = asked.length;
-    assert.equal((await signoff(dispId)).status, 201, "nothing to ask Kiorex with");
+    assert.equal((await signoff(dispId)).status, 201, "nothing to ask Kiorly with");
     assert.equal(asked.length, n);
   });
 });

@@ -69,7 +69,7 @@ export class KiorexWebhookController implements OnModuleInit {
     const key = h[WEBHOOK_HEADERS.clientKey.toLowerCase()];
     const client = key ? await this.prisma.integrationClient.findUnique({ where: { key } }) : null;
     if (!client || !client.active || !client.webhookSecretEnc) throw new UnauthorizedException({ statusCode: 401, code: "INVALID_CLIENT", message: "unknown client key" });
-    if (await this.mode.isStandalone(client.orgId)) throw new DomainError("STANDALONE_MODE", "This pharmacy runs in standalone mode; Kiorex integration is off", 403);
+    if (await this.mode.isStandalone(client.orgId)) throw new DomainError("STANDALONE_MODE", "This pharmacy runs in standalone mode; Kiorly integration is off", 403);
     const secret = open(client.webhookSecretEnc);
     const raw = req.rawBody ?? Buffer.from(JSON.stringify(req.body));
     const v = verifyWebhook({ secret, body: raw, timestamp: h["x-kiorly-timestamp"], signature: h["x-kiorly-signature"] });

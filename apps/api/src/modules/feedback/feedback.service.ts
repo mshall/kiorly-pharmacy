@@ -123,7 +123,7 @@ export class FeedbackService {
           const data = { providerRef: b.providerRef as string, average: (b.average as number).toFixed(2), count: b.count as number, distribution: dist as never, dimensions: b.dimensions as never, updatedAt, lastEventId: eventId };
           await tx.providerRating.upsert({ where: { orgId_ratingId: { orgId, ratingId } }, create: { orgId, ratingId, ...data }, update: data });
         }
-        if (typeof b.lowScoreReviewRef === "string") await tx.alert.createMany({ data: [{ orgId, kind: "PUBLIC_LOW_RATING", severity: "WARN", title: "New 1 or 2 star review on Kiorex", link: "/feedback", refType: "KiorexReview", refId: b.lowScoreReviewRef, dedupeKey: `kiorex-review:${b.lowScoreReviewRef}` }], skipDuplicates: true });
+        if (typeof b.lowScoreReviewRef === "string") await tx.alert.createMany({ data: [{ orgId, kind: "PUBLIC_LOW_RATING", severity: "WARN", title: "New 1 or 2 star review on Kiorly", link: "/feedback", refType: "KiorexReview", refId: b.lowScoreReviewRef, dedupeKey: `kiorex-review:${b.lowScoreReviewRef}` }], skipDuplicates: true });
       });
     } catch (e) { if ((e as { code?: string }).code === "P2002") return { recorded: true, replayed: true }; throw e; }
     return { recorded: true, replayed: false, stale };

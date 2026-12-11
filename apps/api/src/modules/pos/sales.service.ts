@@ -212,7 +212,7 @@ export class SalesService {
       let amount = D(p.amount);
       if (amount.lte(0)) throw new DomainError("INVALID_AMOUNT", "Payment amounts must be positive", 400);
       if (p.method === "CASH" && changeLeft.gt(0)) { const cut = Prisma.Decimal.min(changeLeft, amount); amount = amount.minus(cut); changeLeft = changeLeft.minus(cut); if (amount.isZero()) continue; }
-      if (p.method === "KIOREX_PREPAID") throw new DomainError("METHOD_NOT_ALLOWED", "KIOREX_PREPAID is only valid for Kiorex orders", 400);
+      if (p.method === "KIOREX_PREPAID") throw new DomainError("METHOD_NOT_ALLOWED", "KIOREX_PREPAID is only valid for Kiorly orders", 400);
       if (p.method === "INSURANCE") {
         if (offline) throw new DomainError("OFFLINE_METHOD_NOT_SUPPORTED", "Insured sales cannot be taken offline", 409);
         if (!p.insurance) throw new DomainError("INSURANCE_DETAILS_REQUIRED", "Choose the insurer, plan and member number for the insured part", 400);

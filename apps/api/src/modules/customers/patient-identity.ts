@@ -258,10 +258,12 @@ export class PatientIdentityService {
 }
 
 /** Written by Kiorex order intake when the order carries no name. It stands for "unknown", so it never counts as a name. */
-export const UNNAMED_ORDER_PATIENT = "Kiorex patient";
+export const UNNAMED_ORDER_PATIENT = "Kiorly marketplace patient";
+/** Rows already stored carry the earlier placeholder, so it stays recognised. */
+const UNNAMED = [UNNAMED_ORDER_PATIENT.toLowerCase(), "kiorex patient"];
 const realName = (name: string | null | undefined): string | undefined => {
   const n = name?.trim();
-  return n && n.toLowerCase() !== UNNAMED_ORDER_PATIENT.toLowerCase() ? n : undefined;
+  return n && !UNNAMED.includes(n.toLowerCase()) ? n : undefined;
 };
 
 /**

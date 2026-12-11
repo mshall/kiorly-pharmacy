@@ -43,7 +43,7 @@ describe("catalogue reset and import", () => {
     assert.equal((await t.http.get("/api/v1/catalogue/drugs?q=RESET-A").set(owner())).body.items.length, 3);
   });
 
-  it("open Kiorex orders, purchase orders and prescriptions protect their items; the undo window can expire", async () => {
+  it("open Kiorly orders, purchase orders and prescriptions protect their items; the undo window can expire", async () => {
     const f = await seedTenant(t); const d1 = await seedDrug(t, f, { brandName: "PO-ITEM" }); await seedDrug(t, f, { brandName: "FREE-ITEM" });
     const sup = await t.prisma.supplier.create({ data: { orgId: f.orgId, name: "S1" } });
     await t.prisma.purchaseOrder.create({ data: { orgId: f.orgId, branchId: f.branchId, supplierId: sup.id, status: "SENT", createdBy: f.users.owner.id, lines: { create: [{ drugId: d1.id, qtyOrdered: 5, unitCost: "1.00" }] } } as never });

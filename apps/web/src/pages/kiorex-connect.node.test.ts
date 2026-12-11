@@ -8,7 +8,7 @@ const en = JSON.parse(readFileSync(join(here0, "../locales/en.json"), "utf8")).k
 const ar = JSON.parse(readFileSync(join(here0, "../locales/ar.json"), "utf8")).kiorexConnect as Record<string, unknown>;
 
 const flat = (o: Record<string, unknown>, p = ""): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" && v ? flat(v as Record<string, unknown>, `${p}${k}.`) : [`${p}${k}`]));
-describe("pharmacy Connect to Kiorex wizard", () => {
+describe("pharmacy Connect to Kiorly wizard", () => {
   it("AR and EN bundles match and every static key used by the page exists", () => {
     assert.deepEqual(flat(en).sort(), flat(ar).sort());
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "KiorexConnect.tsx"), "utf8");

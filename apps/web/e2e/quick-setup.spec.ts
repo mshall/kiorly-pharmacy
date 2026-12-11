@@ -127,7 +127,7 @@ test("Pharmacy journey: every step opens its screen, detects completion, animate
   await openStep(page, "connect_kiorex", /\/kiorex-connect/);
   await page.getByTestId("setup-bar-back").click();
   await expect(checklist(page)).toBeVisible();
-  expect(await pct(page)).toBeGreaterThanOrEqual(85); // 7 of 8 units: only the optional Kiorex connection is left
+  expect(await pct(page)).toBeGreaterThanOrEqual(85); // 7 of 8 units: only the optional Kiorly connection is left
 });
 
 test("Pharmacy multi-branch: per-branch rows with their own state and deep link; a new branch reopens the step", async ({ page, request }) => {
@@ -169,7 +169,7 @@ test("Pharmacy multi-branch: per-branch rows with their own state and deep link;
   await expect(page.getByTestId("setup-steps")).toBeVisible();
 });
 
-test("Pharmacy role-restricted: a cashier sees who can do owner steps, never a dead click; Connect to Kiorex is hidden", async ({ page, request }) => {
+test("Pharmacy role-restricted: a cashier sees who can do owner steps, never a dead click; Connect to Kiorly is hidden", async ({ page, request }) => {
   const org = await freshPharmacy(request);
   const cashier = `qs.cashier.${uniq()}@example.com`;
   const mk = await request.post(`${API}/api/v1/staff`, { headers: auth(org.token), data: { displayName: "QS Cashier", email: cashier, password: PASSWORD, role: "CASHIER" } });

@@ -23,7 +23,7 @@ for (const lang of ["en", "ar"] as const) {
     await partial.selectOption("ALLOW");
     await page.getByRole("button", { name: lang === "ar" ? "حفظ" : "Save", exact: true }).click();
     await page.goto("/settings?tab=system");
-    await expect(page.getByText(lang === "ar" ? "أحداث إلى Kiorex لم تُرسل" : "Events to Kiorex that failed")).toBeVisible();
+    await expect(page.getByText(lang === "ar" ? "أحداث إلى Kiorly لم تُرسل" : "Events to Kiorly that failed")).toBeVisible();
   });
 }
 

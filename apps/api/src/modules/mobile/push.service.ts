@@ -22,7 +22,7 @@ export interface PushInput {
 /** Bilingual templates (rendered the same way in mock and real mode). */
 export const PUSH_TEMPLATES = {
   "rx.awaiting": { kind: "CLINICAL", en: ["Prescription awaiting verification", "A new prescription is waiting in the verification queue."], ar: ["وصفة بانتظار المراجعة", "وصفة جديدة في طابور مراجعة الصيدلي."] },
-  "order.received": { kind: "OPS", en: ["New Kiorex order", "Order {order} arrived. Respond within {minutes} minutes."], ar: ["طلب كيوريكس جديد", "وصل الطلب {order}. يرجى الرد خلال {minutes} دقيقة."] },
+  "order.received": { kind: "OPS", en: ["New Kiorly order", "Order {order} arrived. Respond within {minutes} minutes."], ar: ["طلب كيورلي جديد", "وصل الطلب {order}. يرجى الرد خلال {minutes} دقيقة."] },
   "controlled.discrepancy": { kind: "SAFETY", en: ["Controlled-drug discrepancy", "{drug}: expected {expected}, counted {counted}. Countersign required."], ar: ["فرق في دواء مراقب", "{drug}: المتوقع {expected} والمعدود {counted}. مطلوب توقيع شاهد."] },
   "stock.expiry": { kind: "OPS", en: ["Expiry alert", "{drug} lot {lot} expires in {days} days ({qty} on hand)."], ar: ["تنبيه صلاحية", "{drug} تشغيلة {lot} تنتهي خلال {days} يوم (الكمية {qty})."] },
   "upgrade.request": { kind: "OPS", en: ["Staff asked to upgrade Kiorly", "A team member asked for the Kiorly staff app (Pro plan). Review your plan in Settings."], ar: ["طلب موظف ترقية كيورلي", "طلب أحد أعضاء الفريق تطبيق كيورلي للموظفين (باقة Pro). راجع باقتك من الإعدادات."] },

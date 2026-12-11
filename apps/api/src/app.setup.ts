@@ -56,6 +56,6 @@ export function configureApp(app: INestApplication): void {
 export function buildOpenApi(app: INestApplication) {
   return SwaggerModule.createDocument(
     app,
-    new DocumentBuilder().setTitle("Kiorly Pharmacy API").setDescription("Kiorly Pharmacy (KX-06): catalogue, inventory/lots/FEFO, Rx + dispensing with pharmacist sign-off, POS, suppliers, Kiorex orders.").setVersion("1.0.0").addBearerAuth().build(),
+    new DocumentBuilder().setTitle("Kiorly Pharmacy API").setDescription("Kiorly Pharmacy (KX-06): catalogue, inventory/lots/FEFO, Rx + dispensing with pharmacist sign-off, POS, suppliers, Kiorly marketplace orders.").setVersion("1.0.0").addBearerAuth().build(),
   );
 }

@@ -29,7 +29,7 @@ test.describe("golden flow", () => {
     expect(await stock()).toBe(before - 1);
   });
 
-  test("Kiorex order -> accept -> sign-off -> ready -> dispense -> OrderReady + DispenseCompleted events", async ({ page, request }) => {
+  test("Kiorly order -> accept -> sign-off -> ready -> dispense -> OrderReady + DispenseCompleted events", async ({ page, request }) => {
     const owner = await apiLogin(request, demo.owner);
     const me = await (await request.get(`${API}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${owner}` } })).json();
     const branchId = me.branches.find((b: { code: string }) => b.code === "MAIN").id as string;
@@ -38,7 +38,7 @@ test.describe("golden flow", () => {
     const orderId = await sendKiorexOrder(request, branchId, item.id, 1, item.price);
 
     await login(page, demo.pharmacist);
-    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Kiorex orders" }).click();
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Kiorly orders" }).click();
     const card = page.getByRole("article", { name: `#${orderId}` });
     await expect(card).toBeVisible();
     await expect(card.getByRole("timer")).toBeVisible();

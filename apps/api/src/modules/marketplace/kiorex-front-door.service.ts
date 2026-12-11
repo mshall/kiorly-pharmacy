@@ -48,7 +48,7 @@ export class MarketplaceFrontDoorService {
   /** Owner pauses the WHOLE Kiorex listing (every branch) without touching the per-branch settings; resuming restores exactly what was set. Only a live listing can be paused. */
   async pauseListing(u: AuthUser, reason?: unknown) {
     const st = await this.get(u.orgId);
-    if (st.state !== "LIVE") throw conflict("NOT_LIVE", "Only a live Kiorex listing can be paused");
+    if (st.state !== "LIVE") throw conflict("NOT_LIVE", "Only a live Kiorly listing can be paused");
     if (st.listing.paused) return st;
     const t = await this.tenant(u.orgId); const why = cleanPauseReason(reason);
     await this.prisma.tenant.update({ where: { id: u.orgId }, data: { settings: { ...((t.settings ?? {}) as Record<string, unknown>), [LISTING_KEY]: { paused: true, pausedAt: new Date().toISOString(), by: u.userId, ...(why ? { reason: why } : {}) } } as unknown as Prisma.InputJsonValue } });
@@ -87,12 +87,12 @@ export class MarketplaceFrontDoorService {
     const c = await this.connect.get(u.orgId, { pull: false }); if (c.legacy) throw conflict("ALREADY_CONNECTED", "This pharmacy is already connected");
     let clean; try { clean = cleanTalkToUs(input ?? {}); } catch (e) { if (e instanceof LeadInputError) throw badRequest(e.code, "Check the form", { field: e.field }); throw e; }
     const secret = leadSigningSecret(); const t = await this.tenant(u.orgId);
-    if (!secret) throw conflict("KIOREX_NOT_CONFIGURED", "Kiorex connection is not configured for this deployment");
+    if (!secret) throw conflict("KIOREX_NOT_CONFIGURED", "Kiorly connection is not configured for this deployment");
     const body = JSON.stringify({ nonce: newLeadNonce(), kind: "PHARMACY", orgRef: u.orgId, orgName: t.name, ...clean, locale: "en", market: t.marketCode, consent: true });
     let res: Response;
     try { res = await fetch(`${marketplaceHost()}/api/v1/partners/v1/leads`, { method: "POST", headers: leadHeaders(secret, Math.floor(Date.now() / 1000), body), body, signal: AbortSignal.timeout(8000) }); }
-    catch { throw conflict("KIOREX_UNREACHABLE", "Kiorex could not be reached. Nothing was sent. Try again."); }
-    if (!res.ok) throw conflict(res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", "Kiorex did not accept the request", { status: res.status });
+    catch { throw conflict("KIOREX_UNREACHABLE", "Kiorly could not be reached. Nothing was sent. Try again."); }
+    if (!res.ok) throw conflict(res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", "Kiorly did not accept the request", { status: res.status });
     await this.setFlags(u.orgId, { leadAt: new Date().toISOString(), interestAt: this.flags(t.settings).interestAt ?? new Date().toISOString() });
     await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorex_connect.talk_to_us", entityType: "Tenant", entityId: u.orgId });
     return this.get(u.orgId);

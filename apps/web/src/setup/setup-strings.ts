@@ -40,7 +40,7 @@ const EN = {
     "invite_staff": "Add a team member",
     "receipt_settings": "Set up your receipt",
     "first_sale": "Make your first sale",
-    "connect_kiorex": "Connect to Kiorex"
+    "connect_kiorex": "Connect to Kiorly"
   },
   "why": {
     "branch_licence": "The licence number and address print on receipts and labels.",
@@ -50,7 +50,7 @@ const EN = {
     "invite_staff": "Add a cashier, assistant or another pharmacist.",
     "receipt_settings": "Header and footer text for printed receipts.",
     "first_sale": "Ring up a sale at the counter.",
-    "connect_kiorex": "Optional. Let patients find and order from you on Kiorex."
+    "connect_kiorex": "Optional. Let patients find and order from you on Kiorly."
   },
   "roles": {
     "OWNER": "Owner",
@@ -100,7 +100,7 @@ const AR = {
     "invite_staff": "أضف عضوًا في الفريق",
     "receipt_settings": "جهّز الإيصال",
     "first_sale": "نفّذ أول عملية بيع",
-    "connect_kiorex": "الربط مع كيوريكس"
+    "connect_kiorex": "الربط مع كيورلي"
   },
   "why": {
     "branch_licence": "رقم الترخيص والعنوان يُطبعان على الإيصالات والملصقات.",
@@ -110,7 +110,7 @@ const AR = {
     "invite_staff": "أضف كاشيرًا أو مساعدًا أو صيدليًا آخر.",
     "receipt_settings": "نص رأس الإيصال وذيله عند الطباعة.",
     "first_sale": "نفّذ عملية بيع على الكاونتر.",
-    "connect_kiorex": "اختياري. دع المرضى يجدونك ويطلبون منك عبر كيوريكس."
+    "connect_kiorex": "اختياري. دع المرضى يجدونك ويطلبون منك عبر كيورلي."
   },
   "roles": {
     "OWNER": "المالك",

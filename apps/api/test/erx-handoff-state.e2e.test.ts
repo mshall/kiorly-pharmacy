@@ -5,7 +5,7 @@ import { signKiorlyRequest, signWebhook } from "@kiorex/contracts";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 /** eRx: Kiorex asks (read only, signed machine API) whether anything of a handed-off prescription was dispensed before it lets the patient change pharmacy. */
-describe("eRx hand-off state for Kiorex", () => {
+describe("eRx hand-off state for Kiorly", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);

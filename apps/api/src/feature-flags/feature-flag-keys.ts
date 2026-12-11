@@ -12,14 +12,14 @@ export interface FlagDefinition {
 
 export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.module", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new sign-ups; existing tenants read-only with export" },
-  { key: "pharmacy.kiorex_orders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorex" },
+  { key: "pharmacy.kiorex_orders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly" },
   { key: "pharmacy.forecasting", cls: "AI", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Min/max reorder only" },
   /** Kiorly staff app: commercial entitlement (PRO and above). NOT a safety control: safety alerts reach every plan (ADR-025). */
   { key: "mobile_staff_app", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Kiorly shows the upgrade screen; the read-only safety-alert inbox stays available" },
   /** GRW-P4-B1: new provider links, QR and counter cards. OFF: nothing new can be created; existing links keep resolving and counting and a revoke still reaches Kiorex. Ships ON. */
   { key: "growth.provider_links", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new links, QR codes or counter cards; existing links keep resolving and counting" },
   /** E46: Kiorex order intake records retry state and dead-letters through the inbox. Launch-locked: OFF until enabled; OFF = the order route behaves exactly as before. */
-  { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorex_orders"], launchLocked: true, offBehaviour: "Kiorex order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
+  { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorex_orders"], launchLocked: true, offBehaviour: "Kiorly order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
   /** E46 (G-P1-05): inbound eRx events (PrescriptionIssued, PrescriptionCancelled, PrescriptionSuperseded) record retry state and dead-letter through the shared inbox runner, with org-scoped audited replay. Launch-locked: OFF = the webhook behaves exactly as before (durable dedupe on eventId, no retry bookkeeping). */
   { key: "pharmacy.inbound_inbox_erx", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "eRx webhook works as before (de-duplicated on eventId); transient failures answer 5xx with no retry bookkeeping or dead-letter queue" },
   /** ADR-101: messages to customers and staff go through the Kiorex MessagingHub (shadow by default per organisation, primary when chosen). Launch-locked: OFF = the existing senders, unchanged. */
@@ -39,9 +39,9 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.refill_requests", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Refill requests from replies or the patient app are not accepted; staff refill as before" },
   { key: "pharmacy.clinical_services", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new service records (medication review, blood pressure, glucose, counselling); existing records stay readable" },
   /** Contracts 1.64.0: the only switch for emitting the vertical events (SerialDispensed, InsuranceClaimStateChanged, FormSubmitted); gate VE-WC. */
-  { key: "pharmacy.vertical_events", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "Serials, claims and forms are recorded as today; no vertical event is sent to Kiorex" },
+  { key: "pharmacy.vertical_events", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "Serials, claims and forms are recorded as today; no vertical event is sent to Kiorly" },
   /** Contracts 1.76.0 (OB-26): the only switch for ProviderCredentialStatusChanged from the pharmacist credential register; gate: the Kiorex consumer proven end to end. */
-  { key: "pharmacy.credential_events", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "Pharmacist licences and certificates are recorded and checked as today; no ProviderCredentialStatusChanged is sent to Kiorex" },
+  { key: "pharmacy.credential_events", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "Pharmacist licences and certificates are recorded and checked as today; no ProviderCredentialStatusChanged is sent to Kiorly" },
   { key: "pharmacy.storefront", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No public storefront or click-and-collect orders (human gate NH-PH-004)" },
   { key: "pharmacy.digital_forms", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new forms or submissions; submitted forms stay readable" },
   { key: "pharmacy.followup_reminders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Follow-up due lists and campaign sends stop; refill reminders work as before" },
@@ -50,7 +50,7 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.credential_alerts", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No expiry alerts; the licence check on pharmacist sign-off is a safety control and is not affected" },
   { key: "pharmacy.data_requests", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new data-subject requests or exports; retention and legal holds still apply" },
   /** ADR-110 Final Closure: evaluate-only marketplace acquisition scaffold; launch-locked OFF; never sends. TODO(contracts): add to shared catalogue. */
-  { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorex marketplace invitation eligibility evaluate after local customer create; registration never blocked" },
+  { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorly marketplace invitation eligibility evaluate after local customer create; registration never blocked" },
 ];
 
 export const FLAG_KEYS = FLAG_DEFINITIONS.map((f) => f.key);

@@ -6,7 +6,7 @@ import { computePharmacySteps, pharmacyProviderAdvice, type PharmacyConnectFacts
 const ready = (o: Partial<PharmacyConnectFacts> = {}): PharmacyConnectFacts => ({ status: "CONSENTED", subscriptionStatus: "ACTIVE", optedInBranches: 1, pricedItems: 12, branchesMissingHours: 0, branchesMissingLicenceNo: 0, licenceDocument: true, payoutLabel: true, termsAccepted: true, liveOnKiorex: false, ...o });
 const st = (f: PharmacyConnectFacts, k: string, advice = null as ReturnType<typeof pharmacyProviderAdvice>) => computePharmacySteps(f, advice).find((s) => s.key === k)!.status;
 
-describe("pharmacy Connect to Kiorex (ADR-040)", () => {
+describe("pharmacy Connect to Kiorly (ADR-040)", () => {
   it("a complete standalone pharmacy can request registration", () => {
     const steps = computePharmacySteps(ready());
     assert.equal(canRequest(steps, "CONSENTED"), true); assert.equal(st(ready(), "request"), "action_needed");
@@ -17,13 +17,13 @@ describe("pharmacy Connect to Kiorex (ADR-040)", () => {
     }
     assert.equal(st(ready({ subscriptionStatus: "SUSPENDED" }), "subscription"), "blocked");
   });
-  it("waits on Kiorex once requested and is done only when approved and live", () => {
+  it("waits on Kiorly once requested and is done only when approved and live", () => {
     assert.equal(st(ready({ status: "REQUESTED" }), "request"), "waiting_kiorex");
     assert.equal(canRequest(computePharmacySteps(ready({ status: "REQUESTED" })), "REQUESTED"), false);
     const live = ready({ status: "APPROVED", liveOnKiorex: true });
     assert.equal(progressPct(computePharmacySteps(live)), 100);
   });
-  it("OB-26: with adviceFor, product steps stay mandatory and Kiorex registry credentials are optional (never block canRequest)", () => {
+  it("OB-26: with adviceFor, product steps stay mandatory and Kiorly registry credentials are optional (never block canRequest)", () => {
     const advice = pharmacyProviderAdvice({ connectStatus: "CONSENTED", agreementsSigned: true, licenceDocument: true, payoutLabel: true });
     assert.ok(advice);
     const steps = computePharmacySteps(ready(), advice);
@@ -45,7 +45,7 @@ describe("pharmacy Connect to Kiorex (ADR-040)", () => {
   it("status token is derived (never stored), stable per org and differs per org", () => {
     assert.equal(deriveStatusToken("k", "org1"), deriveStatusToken("k", "org1")); assert.notEqual(deriveStatusToken("k", "org1"), deriveStatusToken("k", "org2")); assert.ok(deriveStatusToken("k", "o").length >= 32);
   });
-  it("signs like the outbox and targets the Kiorex intake route", () => {
+  it("signs like the outbox and targets the Kiorly intake route", () => {
     assert.equal(intakeUrl(marketplaceHost({ KIOREX_BASE_URL: "http://localhost:4000/api/v1/" })), "http://localhost:4000/api/v1/partners/v1/connection-requests");
   });
   it("intake auth (contracts 1.9.0): enrolment code signs the first request, the issued key later ones; same derivation as kiorex-contracts", () => {

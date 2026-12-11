@@ -39,7 +39,7 @@ describe("Kiorly mobile API (mobile_staff_app entitlement, devices, inbox, safet
     assert.equal((await t.http.get("/api/v1/mobile/alerts").set({ ...auth(f.users.owner.token), ...CLIENT })).status, 200);
   });
 
-  it("Kiorex org-scope / global flag OFF turns a PRO org off (reason FLAG_OFF) without touching other orgs; code default is ON", async () => {
+  it("Kiorly org-scope / global flag OFF turns a PRO org off (reason FLAG_OFF) without touching other orgs; code default is ON", async () => {
     t.flags.setSnapshot(snap([{ key: "mobile_staff_app", values: { orgs: { [pro.orgId]: "OFF" } } }]));
     const r = await boot(pro, "owner");
     assert.deepEqual([r.body.entitlement.enabled, r.body.entitlement.reason, r.body.safetyAlertsOnly], [false, "FLAG_OFF", true]);

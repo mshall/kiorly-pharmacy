@@ -108,7 +108,7 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
   });
 
   it("outbound dead letter: only FAILED events of the caller's organisation are reset, the replay is audited and delivery resumes", async () => {
-    const mk = (fx: Fixture) => t.prisma.outboxEvent.create({ data: { orgId: fx.orgId, type: "OrderRejected", aggregateType: "PharmacyOrder", aggregateId: `o-${randomUUID()}`, payload: { eventId: "x", type: "OrderRejected" }, dedupeKey: `t:${randomUUID()}`, target: "KIOREX", status: "FAILED", attempts: 8, lastError: "Kiorex responded 500" } });
+    const mk = (fx: Fixture) => t.prisma.outboxEvent.create({ data: { orgId: fx.orgId, type: "OrderRejected", aggregateType: "PharmacyOrder", aggregateId: `o-${randomUUID()}`, payload: { eventId: "x", type: "OrderRejected" }, dedupeKey: `t:${randomUUID()}`, target: "KIOREX", status: "FAILED", attempts: 8, lastError: "Kiorly responded 500" } });
     const mine = await mk(f), theirs = await mk(g);
     for (const who of [f.users.cashier, f.users.pharmacist]) assert.equal((await t.http.get("/api/v1/ops/outbox").set(auth(who.token))).status, 403);
     const list = await t.http.get("/api/v1/ops/outbox").set(auth(f.users.owner.token));
