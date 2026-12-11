@@ -8,7 +8,7 @@ import { open as unseal, seal } from "../../common/secret-box";
 import { PrismaService } from "../../prisma/prisma.service";
 import { StorageAdapter } from "../../platform/adapters/storage.adapter";
 import { MarketplaceService } from "./marketplace.service";
-import { KIOREX_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, kiorexHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorex-connect.core";
+import { MARKETPLACE_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, marketplaceHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorex-connect.core";
 import { computePharmacySteps, pharmacyProviderAdvice } from "./kiorex-connect.logic";
 
 interface Doc { status: ConnectStatus; terms?: { at: string; userId: string; version: string }; payoutLabel?: string; licenceDocument?: { at: string; bytes: number }; request?: { id: string; submittedAt: string; clientKey: string }; intakeKeyEnc?: string; kiorex?: { status: string; at: string }; contactEmail?: string }
@@ -17,7 +17,7 @@ const kek = () => process.env.INTEGRATION_KEK ?? "dev-kek-change-me-dev-kek-chan
 
 /** Connect to Kiorex for a standalone pharmacy (ADR-040). State lives in Tenant.settings.kiorexConnect (no schema change); secrets are shown once and never logged. */
 @Injectable()
-export class KiorexConnectService {
+export class MarketplaceConnectService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(AuditService) private readonly audit: AuditService,
     @Inject(MarketplaceService) private readonly market: MarketplaceService, @Inject(StorageAdapter) private readonly storage: StorageAdapter,
@@ -60,7 +60,7 @@ export class KiorexConnectService {
       branchesMissingLicenceNo: branches.filter((b) => !b.licenceNo?.trim()).length, licenceDocument: !!d?.licenceDocument, payoutLabel: !!d?.payoutLabel, termsAccepted: !!d?.terms,
       liveOnKiorex: status === "APPROVED",
     }, providerPolicy);
-    return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorex: d?.kiorex ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: KIOREX_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE"), providerPolicy };
+    return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorex: d?.kiorex ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: MARKETPLACE_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE"), providerPolicy };
   }
 
   /** Branch opt-in lives here too: the regular Kiorex-orders settings routes are 403 STANDALONE_MODE for a pharmacy that has not connected yet. */
@@ -75,7 +75,7 @@ export class KiorexConnectService {
   }
 
   async acceptTerms(u: AuthUser, version: string) {
-    if (version !== KIOREX_TERMS_VERSION) throw badRequest("TERMS_VERSION_MISMATCH", "Reload the page: the terms changed");
+    if (version !== MARKETPLACE_TERMS_VERSION) throw badRequest("TERMS_VERSION_MISMATCH", "Reload the page: the terms changed");
     await this.save(u.orgId, (d) => ({ ...d, status: d.status === "STANDALONE" ? "CONSENTED" : d.status, terms: { at: new Date().toISOString(), userId: u.userId, version } }));
     await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorex_connect.terms_accepted", entityType: "Tenant", entityId: u.orgId, meta: { version } });
     return this.get(u.orgId, { pull: false });
@@ -107,7 +107,7 @@ export class KiorexConnectService {
     const code = o.enrolmentCode?.trim(); const intakeKey = d0?.intakeKeyEnc ? unseal(d0.intakeKeyEnc) : undefined;
     if (code && !isEnrolmentCode(code)) throw badRequest("ENROLMENT_CODE_INVALID", "That enrolment code is not valid. Copy it exactly as Kiorex gave it to you");
     if (!code && !intakeKey) throw conflict("ENROLMENT_CODE_REQUIRED", "Enter the enrolment code Kiorex gave you");
-    const t = await this.tenant(u.orgId); const host = kiorexHost();
+    const t = await this.tenant(u.orgId); const host = marketplaceHost();
     // partner notifications (submitted / changes / live) go to the person who asked, unless a contact was given
     const contact = o.contactEmail ?? d0?.contactEmail ?? (await this.prisma.staffUser.findUnique({ where: { id: u.userId }, select: { email: true } }))?.email ?? undefined;
     const clientKey = newClientKey("kp"); const clientSecret = newSecret(); const webhookSecret = newSecret();
@@ -133,7 +133,7 @@ export class KiorexConnectService {
   async pull(orgId: string, d: Doc): Promise<void> {
     if (!d.request) return;
     try {
-      const res = await fetch(`${intakeUrl(kiorexHost())}/${encodeURIComponent(d.request.id)}`, { headers: { "x-connection-token": deriveStatusToken(kek(), orgId) }, signal: AbortSignal.timeout(4000) });
+      const res = await fetch(`${intakeUrl(marketplaceHost())}/${encodeURIComponent(d.request.id)}`, { headers: { "x-connection-token": deriveStatusToken(kek(), orgId) }, signal: AbortSignal.timeout(4000) });
       if (!res.ok) return;
       const s = (await res.json()) as { status: string };
       const map: Record<string, ConnectStatus | undefined> = { LIVE: "APPROVED", PAUSED: "PAUSED", REJECTED: "REJECTED", CHANGES_REQUESTED: "CHANGES_REQUESTED" };

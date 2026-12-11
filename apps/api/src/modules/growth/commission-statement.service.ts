@@ -3,7 +3,7 @@ import { signKiorlyRequest } from "@kiorex/contracts";
 import { QUERY_SIGNATURE_HEADER, assertStatementUrl, signStatementQuery, statementSigningSecret, statementWireHeaders } from "./commission-statement-signing";
 import type { AuthUser } from "../../auth/auth-user";
 import { open } from "../../common/secret-box";
-import { kiorexMode } from "../../outbox/outbox-delivery.service";
+import { marketplaceMode } from "../../outbox/outbox-delivery.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CommissionRateService, RATE_ROLES } from "./commission-rate.service";
 import { normalizeStatement, periodRange, type StatementView } from "./commission-statement";
@@ -30,7 +30,7 @@ export class CommissionStatementService {
   }
 
   private async fetchKiorex(orgId: string, tail: string, r: { from: Date; to: Date }, accept: string): Promise<Response> {
-    if (kiorexMode() !== "real") throw new ServiceUnavailableException({ code: "STATEMENT_NOT_CONNECTED", message: "The Kiorex statement is not connected in this environment" });
+    if (marketplaceMode() !== "real") throw new ServiceUnavailableException({ code: "STATEMENT_NOT_CONNECTED", message: "The Kiorex statement is not connected in this environment" });
     const ref = await this.rates.kiorexOrgRef(orgId); const t = await this.target(orgId);
     if (!ref || !t) throw new ServiceUnavailableException({ code: "STATEMENT_NOT_CONNECTED", message: "The Kiorex statement is not connected yet" });
     const url = new URL(`${t.base}/api/v1/partner/commissions/settlement-statement${tail}`);

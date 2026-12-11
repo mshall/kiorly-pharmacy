@@ -30,10 +30,10 @@ export const MODULE_DEFS: readonly ModuleDef[] = [
   { key: "pharmacy.growth", perms: [], screens: ["growth.links"], extra: "growth" },
 ];
 
-export function modulesFor(perms: ReadonlySet<string>, kiorexOrders: boolean, growth: "admin" | "read" | "none" = "none") {
+export function modulesFor(perms: ReadonlySet<string>, marketplaceOrders: boolean, growth: "admin" | "read" | "none" = "none") {
   return MODULE_DEFS.map((m) => {
     let enabled = m.perms.every((p) => perms.has(p));
-    if (m.extra === "kiorex_orders" && !kiorexOrders) enabled = false;
+    if (m.extra === "kiorex_orders" && !marketplaceOrders) enabled = false;
     if (m.extra === "growth") enabled = growth !== "none";
     const screens = [...m.screens];
     if (m.key === "pharmacy.rx" && perms.has("rx.validate")) screens.push("rx.validate");

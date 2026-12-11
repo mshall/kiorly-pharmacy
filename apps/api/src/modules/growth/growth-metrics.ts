@@ -3,20 +3,20 @@
  * Kiorex marketplace. COUNTS ONLY: no order value, no Kiorex fee and no customer identifier is ever part of this view (a pharmacy owes Kiorex no commission today).
  * Until the Kiorex acquisition block arrives (P4-B2) the link daily `orders` and `completed` are zero, so every Kiorex order is shown as marketplace.
  */
-export interface KiorexOrderCounts { total: number; completed: number; rejectedOrCancelled: number }
+export interface MarketplaceOrderCounts { total: number; completed: number; rejectedOrCancelled: number }
 export interface LinkCountTotals { visits: number; orders: number; completed: number }
 
 const rate = (n: number, d: number): number | null => (d > 0 ? Math.round((n / d) * 1000) / 1000 : null);
 
-export function buildPerformance(kiorex: KiorexOrderCounts, links: LinkCountTotals) {
-  const linkOrders = Math.min(links.orders, kiorex.total || links.orders);
+export function buildPerformance(marketplace: MarketplaceOrderCounts, links: LinkCountTotals) {
+  const linkOrders = Math.min(links.orders, marketplace.total || links.orders);
   const linkCompleted = Math.min(links.completed, linkOrders);
-  const market = { orders: Math.max(0, kiorex.total - linkOrders), completed: Math.max(0, kiorex.completed - linkCompleted) };
+  const market = { orders: Math.max(0, marketplace.total - linkOrders), completed: Math.max(0, marketplace.completed - linkCompleted) };
   return {
     providerOriginated: { orders: linkOrders, completed: linkCompleted, completionRate: rate(linkCompleted, linkOrders) },
     marketplaceOriginated: { orders: market.orders, completed: market.completed, completionRate: rate(market.completed, market.orders) },
     links: { visits: links.visits, orders: links.orders, completed: links.completed, visitToOrder: rate(links.orders, links.visits), orderToCompleted: rate(links.completed, links.orders) },
-    kiorex: { orders: kiorex.total, completed: kiorex.completed, rejectedOrCancelled: kiorex.rejectedOrCancelled },
+    kiorex: { orders: marketplace.total, completed: marketplace.completed, rejectedOrCancelled: marketplace.rejectedOrCancelled },
     acquisitionPending: links.orders === 0,
   };
 }

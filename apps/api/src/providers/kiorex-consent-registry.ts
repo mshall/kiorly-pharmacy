@@ -13,16 +13,16 @@ import type { ConsentRegistry } from "./consent-provider";
  * Select with `CONSENT_MODE=real` and `CONSENT_REGISTRY=kiorex`. Fail closed: no integration client, an unreachable Kiorex, a 4xx/5xx or a malformed answer all throw a ProviderError, which the
  * ConsentVerifier maps to REGISTRY_UNAVAILABLE (503, nothing stored, the Clinic's relay retries).
  */
-export interface KiorexConn { baseUrl: string; clientKey: string; clientSecret: string }
-export const KIOREX_CONSENT_PATH = "/api/v1/partner/erx/consent/introspect";
+export interface MarketplaceConn { baseUrl: string; clientKey: string; clientSecret: string }
+export const MARKETPLACE_CONSENT_PATH = "/api/v1/partner/erx/consent/introspect";
 const h = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
-export class KiorexConsentRegistry implements ConsentRegistry {
+export class MarketplaceConsentRegistry implements ConsentRegistry {
   readonly mode = "real" as const;
   readonly name = "kiorex";
   /** Test seam (the test double is a real HTTP server standing in for Kiorex, or this fetch). */
   static fetchImpl: typeof fetch | undefined;
-  constructor(private readonly connFor: (orgId: string | undefined) => Promise<KiorexConn | null>, private readonly timeoutMs = 5000) {}
+  constructor(private readonly connFor: (orgId: string | undefined) => Promise<MarketplaceConn | null>, private readonly timeoutMs = 5000) {}
 
   async grant(r: ConsentGrantRequest): Promise<ConsentGrantResult> { return { providerRef: `kiorexconsent_${h(r.idempotencyKey)}`, status: "ACTIVE", expiresAt: r.expiresAt }; }
   async query(subjectRef: string, purpose: ConsentPurpose): Promise<ConsentQueryResult> { return { subjectRef, purpose, consents: [] }; }
@@ -34,12 +34,12 @@ export class KiorexConsentRegistry implements ConsentRegistry {
     const conn = await this.connFor(ctx.orgId);
     if (!conn) throw new ProviderError("NOT_CONFIGURED", "this pharmacy has no Kiorex integration client");
     const raw = JSON.stringify({ token, patientRef: ctx.patientRef, ...(ctx.clinicId ? { clinicId: ctx.clinicId } : {}) });
-    const signed = signKiorlyRequest({ clientKey: conn.clientKey, clientSecret: conn.clientSecret, method: "POST", path: KIOREX_CONSENT_PATH, body: raw });
+    const signed = signKiorlyRequest({ clientKey: conn.clientKey, clientSecret: conn.clientSecret, method: "POST", path: MARKETPLACE_CONSENT_PATH, body: raw });
     const { [KIORLY_HEADERS.clientSecret]: _never, ...headers } = signed.headers as Record<string, string>; // the secret only signs; it is never sent
     void _never;
     let res: Response;
     try {
-      res = await (KiorexConsentRegistry.fetchImpl ?? fetch)(`${conn.baseUrl.replace(/\/+$/, "")}${KIOREX_CONSENT_PATH}`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: raw, signal: AbortSignal.timeout(this.timeoutMs) });
+      res = await (MarketplaceConsentRegistry.fetchImpl ?? fetch)(`${conn.baseUrl.replace(/\/+$/, "")}${MARKETPLACE_CONSENT_PATH}`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: raw, signal: AbortSignal.timeout(this.timeoutMs) });
     } catch { throw new ProviderError("NETWORK", "Kiorex could not be reached", undefined, true); }
     if (res.status === 401 || res.status === 403) throw new ProviderError("AUTH", "Kiorex refused this pharmacy's credentials", res.status);
     if (res.status >= 500 || res.status === 429) throw new ProviderError("PROVIDER_5XX", `Kiorex answered ${res.status}`, res.status, true);

@@ -10,7 +10,7 @@ import { canGrowth, growthLevel, type GrowthAction } from "./growth-access";
 import { growthLimitsFor } from "./growth-plan-limits";
 import { generateLinkCode, normalizeLinkCode } from "./link-code";
 import { bumpLinkCounter, utcDay } from "./link-counters";
-import { isKiorexConnected } from "./kiorex-connection";
+import { isMarketplaceConnected } from "./kiorex-connection";
 import { effectiveTags, sanitizeLinkTags } from "./link-tags";
 import { REFERRAL_LINK_CREATED, REFERRAL_LINK_REVOKED, linkEventData, toReferralLinkRecord, type ReferralLinkRecord } from "./link-registry";
 import { signLinkTouch } from "./link-touch";
@@ -59,7 +59,7 @@ export class ProviderLinksService {
 
   /** Every Growth route needs a Kiorex-connected pharmacy (links hand off to Kiorex): 403 KIOREX_NOT_CONNECTED otherwise. */
   async assertConnected(orgId: string): Promise<void> {
-    if (!(await isKiorexConnected(this.prisma, orgId))) throw forbidden(GROWTH_ERROR.NOT_CONNECTED, "Connect this pharmacy to Kiorex to use Growth links");
+    if (!(await isMarketplaceConnected(this.prisma, orgId))) throw forbidden(GROWTH_ERROR.NOT_CONNECTED, "Connect this pharmacy to Kiorex to use Growth links");
   }
 
   /** A branch-scoped user (branchId set) may only see org-wide links and links of their own branch. */
@@ -84,7 +84,7 @@ export class ProviderLinksService {
     const used = await this.prisma.providerReferralLink.count({ where: { orgId, status: { not: "REVOKED" } } });
     return {
       level: growthLevel(user.role),
-      connected: await isKiorexConnected(this.prisma, orgId),
+      connected: await isMarketplaceConnected(this.prisma, orgId),
       branchScoped: Boolean(user.branchId),
       can: { view: canGrowth(user.role, "view"), create: canGrowth(user.role, "create"), update: canGrowth(user.role, "update"), revoke: canGrowth(user.role, "revoke") },
       plan: { key: t.edition, ...limits, linksUsed: used },
@@ -297,7 +297,7 @@ export class ProviderLinksService {
    */
   async touch(rawCode: unknown, opts: { bot: boolean; now?: Date }): Promise<{ link: ProviderReferralLink; lt: string | null } | null> {
     const link = await this.findByCode(rawCode);
-    if (!link || link.status !== "ACTIVE" || !(await isKiorexConnected(this.prisma, link.orgId))) return null;
+    if (!link || link.status !== "ACTIVE" || !(await isMarketplaceConnected(this.prisma, link.orgId))) return null;
     if (!opts.bot) await bumpLinkCounter(this.prisma, link, "visits", opts.now);
     return { link, lt: signLinkTouch({ orgId: link.orgId, code: link.code, now: opts.now }) };
   }

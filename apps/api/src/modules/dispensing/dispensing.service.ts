@@ -19,7 +19,7 @@ import { roleHas } from "../../auth/permissions";
 import { renderRxLabelsHtml } from "./rx-label-template";
 import { ClinicalKnowledge } from "../clinical/knowledge";
 import { lifecycleBlock } from "../prescriptions/erx-lifecycle.core";
-import { KiorexRxRecheck } from "./kiorex-rx-recheck.service";
+import { MarketplaceRxRecheck } from "./kiorex-rx-recheck.service";
 import { RECIPIENT_KINDS, collectorViolation, passportLast4, type RecipientKind } from "./collector.core";
 import { erxPartialFillOf, partialFillViolation, rxExpired } from "./erx-dispense-policy.core";
 
@@ -61,7 +61,7 @@ export class DispensingService {
     @Inject(DispenseHooks) private readonly hooks: DispenseHooks,
     @Inject(ClinicalKnowledge) private readonly kb: ClinicalKnowledge,
     @Inject(CredentialsService) private readonly credentials: CredentialsService,
-    @Inject(KiorexRxRecheck) private readonly recheck: KiorexRxRecheck,
+    @Inject(MarketplaceRxRecheck) private readonly recheck: MarketplaceRxRecheck,
   ) {}
 
   // ----------------------------------------------------------------------------------------------- create (validate, check, reserve)

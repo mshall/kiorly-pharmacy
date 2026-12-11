@@ -5,7 +5,7 @@ import { DomainError } from "../../common/errors";
 import { open, seal } from "../../common/secret-box";
 import { ErxSignatureService } from "../prescriptions/erx-signature.service";
 import { decideLifecycle } from "../prescriptions/erx-lifecycle.core";
-import { decideRecheck, needsRecheck, type KiorexVerdict, type RecheckStage, type TrustCheck } from "./kiorex-rx-recheck.core";
+import { decideRecheck, needsRecheck, type MarketplaceVerdict, type RecheckStage, type TrustCheck } from "./kiorex-rx-recheck.core";
 
 /**
  * eRx P3-2: claim-before-dispense for marketplace orders, first half. The Kiorex verification token that arrived with the order is kept (sealed) and presented to Kiorex again at
@@ -14,7 +14,7 @@ import { decideRecheck, needsRecheck, type KiorexVerdict, type RecheckStage, typ
  * when something was already dispensed), so every later step refuses without asking Kiorex again.
  */
 @Injectable()
-export class KiorexRxRecheck {
+export class MarketplaceRxRecheck {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(ErxSignatureService) private readonly signatures: ErxSignatureService) {}
 
   /** Remember the token of a marketplace prescription (idempotent; keeps the newest token). */
@@ -66,13 +66,13 @@ export class KiorexRxRecheck {
     });
   }
 
-  private async ask(orgId: string, token: string): Promise<KiorexVerdict | null> {
+  private async ask(orgId: string, token: string): Promise<MarketplaceVerdict | null> {
     try {
       const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
       const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
       const base = (client?.kiorexBaseUrl ?? process.env.KIOREX_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "");
       const res = await fetch(`${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(tenant.externalOrgId ?? tenant.id)}`, { signal: AbortSignal.timeout(5000) });
-      return res.ok ? ((await res.json()) as KiorexVerdict) : null;
+      return res.ok ? ((await res.json()) as MarketplaceVerdict) : null;
     } catch {
       return null;
     }
