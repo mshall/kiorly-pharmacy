@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { Button, ErrorNote, Field, Input } from "@/components/ui";
 import { KiorlyBrandLockup, KiorlyFootText, KxControlPair, LanguageToggle, Pulse, ThemeToggle } from "@/brand/ui-kit";
-import { KiorexLogo } from "@/brand/components";
+import { KiorlyLogo } from "@/brand/kiorly-logo";
 import { setLang } from "@/lib/i18n";
 import { fetchAuthConfig, startPassportSignIn, stashOwnerClaim } from "@/lib/passport";
 import { currentNavigationType, readHandoff, wantsPassportAutostart, withoutHandoff } from "@/lib/kiorly-home";
@@ -23,7 +23,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle?: string
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <aside aria-hidden={false} className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:sticky lg:top-0 lg:flex lg:h-screen" data-testid="login-brand-panel">
         <KxBrandBackdrop />
-        <div className="relative"><KiorexLogo variant="lockup" product="pharmacy" lang={i18n.language} tone="inverse" height={i18n.language === "ar" ? 76 : 52} /><p data-kx-tagline className="mt-1 text-xs text-white/70">{t("app.tagline")}</p></div>
+        <div className="relative"><KiorlyLogo variant="full" product="pharmacy" theme="dark" lang={i18n.language?.startsWith("ar") ? "ar" : "en"} size={i18n.language === "ar" ? 76 : 52} /><p data-kx-tagline className="mt-1 text-xs text-white/70">{t("app.tagline")}</p></div>
         <div className="relative max-w-md">
           <Pulse size={28} loop />
           <h2 className="mt-5 text-4xl font-semibold leading-tight tracking-tight text-balance">{t("auth.heroTitle")}</h2>
