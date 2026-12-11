@@ -10,6 +10,7 @@ import { passportConfig } from "./passport";
 import { PRIVILEGED_ROLES, type Permission } from "./permissions";
 import { PermissionsService } from "./permissions.service";
 import type { AuthUser } from "./auth-user";
+import { WORKSPACE_HEADER, workspaceStale } from "./workspace-gate";
 import { isMobilePlanGated } from "../modules/mobile/mobile-gate";
 import { DomainError, forbidden } from "../common/errors";
 
@@ -64,6 +65,9 @@ export class AuthGuard implements CanActivate {
       market: staff.tenant.marketCode, edition: staff.tenant.edition, pharmacistLicenceNo: staff.pharmacistLicenceNo, mfa: verified.mfa,
     };
     req.user = user;
+    if (staff.subject && await workspaceStale({ sub: staff.subject, localOrgId: staff.orgId, localBranchId: staff.branchId ?? undefined, contextId: req.headers[WORKSPACE_HEADER] })) {
+      throw new DomainError("WORKSPACE_STALE", "This workspace changed. Open it again from the workspace switcher.", 409);
+    }
     const need = this.reflector.getAllAndOverride<Permission[] | undefined>(REQUIRES_PERM, [ctx.getHandler(), ctx.getClass()]);
     if (need?.length && isMobilePlanGated(req)) {
       // plan-gated /mobile routes: FEATURE_DISABLED must win over PERMISSION_DENIED, so MobileClientGuard runs this check after the entitlement check
