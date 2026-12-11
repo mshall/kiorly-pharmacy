@@ -1,7 +1,7 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { open } from "../../common/secret-box";
-import type { KiorexConn } from "../../providers/kiorex-consent-registry";
+import type { MarketplaceConn } from "../../providers/kiorex-consent-registry";
 import { ProviderError, type FetchLike } from "../../providers/http";
 import { consentRegistry } from "../../providers/consent-provider";
 
@@ -19,7 +19,7 @@ export class ConsentVerifier {
   constructor(@Optional() @Inject(PrismaService) private readonly prisma?: PrismaService) {}
 
   /** CONSENT_REGISTRY=kiorex: this organisation's own Kiorex integration client (the credentials that sign the outbox). */
-  private kiorexConn = async (orgId: string | undefined): Promise<KiorexConn | null> => {
+  private kiorexConn = async (orgId: string | undefined): Promise<MarketplaceConn | null> => {
     if (!orgId || !this.prisma) return null;
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
     if (!c?.webhookSecretEnc) return null;

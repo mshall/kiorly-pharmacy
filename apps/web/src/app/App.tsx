@@ -76,8 +76,8 @@ const Promotions = lazy(PAGES.Promotions);
 const Finance = lazy(PAGES.Finance);
 const Audit = lazy(PAGES.Audit);
 const Notifications = lazy(PAGES.Notifications);
-const KiorexConnect = lazy(PAGES.KiorexConnect);
-const KiorexFrontDoor = lazy(PAGES.KiorexFrontDoor);
+const MarketplaceConnect = lazy(PAGES.KiorexConnect);
+const MarketplaceFrontDoor = lazy(PAGES.KiorexFrontDoor);
 const GrowthPage = lazy(PAGES.GrowthPage);
 const Plan = lazy(PAGES.Plan);
 /** Signed-in staff only: public pages (sign-in, the supplier order page) never download the back office. */
@@ -154,8 +154,8 @@ export function App() {
                 <Route path="feedback" element={<Feedback />} />
                 <Route path="storefront" element={<StorefrontOrders />} />
                 <Route path="growth" element={<GrowthPage />} />
-                <Route path="kiorex-connect" element={<KiorexFrontDoor />} />
-                <Route path="kiorex-connect/steps" element={<KiorexConnect />} />
+                <Route path="kiorex-connect" element={<MarketplaceFrontDoor />} />
+                <Route path="kiorex-connect/steps" element={<MarketplaceConnect />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

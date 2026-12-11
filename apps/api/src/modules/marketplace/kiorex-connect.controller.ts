@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { IsBoolean, IsEmail, IsInt, IsNumberString, IsObject, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import type { AuthUser } from "../../auth/auth-user";
 import { CurrentUser, Perm } from "../../auth/decorators";
-import { KiorexConnectService } from "./kiorex-connect.service";
+import { MarketplaceConnectService } from "./kiorex-connect.service";
 
 class TermsDto { @IsString() version!: string; }
 class PayoutDto { @IsString() @MaxLength(60) label!: string; }
@@ -23,8 +23,8 @@ class RequestDto { @IsOptional() @IsBoolean() rotate?: boolean; @IsOptional() @I
 @ApiTags("kiorex-connect")
 @ApiBearerAuth()
 @Controller("kiorex-connect")
-export class KiorexConnectController {
-  constructor(@Inject(KiorexConnectService) private readonly svc: KiorexConnectService) {}
+export class MarketplaceConnectController {
+  constructor(@Inject(MarketplaceConnectService) private readonly svc: MarketplaceConnectService) {}
   @Get() @Perm("settings.read") get(@CurrentUser() u: AuthUser) { return this.svc.get(u.orgId); }
   @Get("branches") @Perm("settings.read") branches(@CurrentUser() u: AuthUser) { return this.svc.branches(u.orgId); }
   @Put("branches/:id") @Perm("settings.write") branch(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: BranchDto) { return this.svc.setBranch(u, id, d); }

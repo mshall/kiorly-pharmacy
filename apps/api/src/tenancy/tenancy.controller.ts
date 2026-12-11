@@ -15,7 +15,7 @@ import { normalizePhone } from "../auth/passport";
 import { PassportSessions } from "../auth/passport-sessions.service";
 import { TokenVerifier } from "../auth/token-verifier";
 import { effectiveOrgDefault, type SignInDefaultMethod } from "../auth/sign-in-default";
-import { tenantLinkedToKiorex } from "../auth/sign-in-config";
+import { tenantLinkedToMarketplace } from "../auth/sign-in-config";
 
 class BranchDto {
   @IsString() @MinLength(2) name!: string;
@@ -241,8 +241,8 @@ export class TenancyController {
   async settings(@CurrentUser() u: AuthUser) {
     const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: u.orgId } });
     const pack = this.packs.get(t.marketCode, null);
-    const linkedToKiorex = await tenantLinkedToKiorex(this.prisma, t);
-    return { name: t.name, edition: t.edition, market: t.marketCode, subscriptionStatus: t.subscriptionStatus, pack, settings: t.settings ?? {}, defaultSignInMethod: t.defaultSignInMethod, effectiveSignInMethod: effectiveOrgDefault({ stored: t.defaultSignInMethod, linkedToKiorex }), linkedToKiorex };
+    const linkedToMarketplace = await tenantLinkedToMarketplace(this.prisma, t);
+    return { name: t.name, edition: t.edition, market: t.marketCode, subscriptionStatus: t.subscriptionStatus, pack, settings: t.settings ?? {}, defaultSignInMethod: t.defaultSignInMethod, effectiveSignInMethod: effectiveOrgDefault({ stored: t.defaultSignInMethod, linkedToKiorex: linkedToMarketplace }), linkedToKiorex: linkedToMarketplace };
   }
 
   @Patch("settings")

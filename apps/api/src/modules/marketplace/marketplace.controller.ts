@@ -35,7 +35,7 @@ class RejectDto { @IsString() @MinLength(3) reason!: string; @IsOptional() @IsSt
 @UseGuards(RequiresFlagGuard, RequiresIntegrationGuard)
 @RequiresFlag("pharmacy.kiorex_orders")
 @Controller("kiorex-orders")
-export class KiorexOrdersController {
+export class MarketplaceOrdersController {
   constructor(@Inject(MarketplaceService) private readonly svc: MarketplaceService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   @Get() @Perm("orders.read")

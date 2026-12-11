@@ -40,7 +40,7 @@ const moved = () => { throw new DomainError("FEEDBACK_MOVED", "Ratings are given
  */
 @ApiTags("feedback")
 @Controller("vertical/v1/surveys")
-export class KiorexSurveyResponsesController {
+export class MarketplaceSurveyResponsesController {
   constructor(@Inject(FeedbackService) private readonly svc: FeedbackService) {}
   @Public() @Post(":surveyRef/responses") @HttpCode(200) @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard) @RequiresFlag("pharmacy.feedback")
   respond(@Param("surveyRef") surveyRef: string, @Req() req: { tenant?: { id: string }; body: Record<string, unknown> }, @Headers("x-kiorly-org-ref") orgRef?: string) {
@@ -52,7 +52,7 @@ export class KiorexSurveyResponsesController {
 /** S08: the provider's public Kiorex rating (ProviderRatingUpdated, contracts 1.67.0), signed like the marketplace API; X-Kiorly-Org-Ref must match. */
 @ApiTags("feedback")
 @Controller("vertical/v1/ratings")
-export class KiorexRatingsController {
+export class MarketplaceRatingsController {
   constructor(@Inject(FeedbackService) private readonly svc: FeedbackService) {}
   @Public() @Post() @HttpCode(200) @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard) @RequiresFlag("pharmacy.feedback")
   receive(@Req() req: { tenant?: { id: string }; body: Record<string, unknown> }, @Headers("x-kiorly-org-ref") orgRef?: string) {

@@ -3,7 +3,7 @@ import { providerRequest, type FetchLike } from "./http";
 import { providerConfig, type ProviderConfig } from "./provider-env";
 import type { CanonicalEvent, ConsentGrantRequest, ConsentGrantResult, ConsentIntrospection, ConsentPurpose, ConsentQueryResult, ConsentRevokeRequest, ConsentRevokeResult } from "./provider-types";
 import { consentMapping as M } from "./mapping/consent.mapping";
-import { KiorexConsentRegistry, type KiorexConn } from "./kiorex-consent-registry";
+import { MarketplaceConsentRegistry, type MarketplaceConn } from "./kiorex-consent-registry";
 
 /** Port: external consent registry. */
 export interface ConsentRegistry {
@@ -60,8 +60,8 @@ export class HttpConsentRegistry implements ConsentRegistry {
  * CONSENT_MODE=mock (default) | real. In real mode `CONSENT_REGISTRY` picks the adapter: `generic` (default, the gateway shape of mapping/consent.mapping.ts) or `kiorex` (Kiorex itself answers
  * for the tokens it relayed, see kiorex-consent-registry.ts; needs `deps.kiorexConn` to find the organisation's integration client).
  */
-export function consentRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: FetchLike, deps: { kiorexConn?: (orgId: string | undefined) => Promise<KiorexConn | null> } = {}): ConsentRegistry {
+export function consentRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: FetchLike, deps: { kiorexConn?: (orgId: string | undefined) => Promise<MarketplaceConn | null> } = {}): ConsentRegistry {
   const cfg = providerConfig("CONSENT", env);
   if (cfg.mode !== "real") return new MockConsentRegistry();
-  return env.CONSENT_REGISTRY === "kiorex" ? new KiorexConsentRegistry(deps.kiorexConn ?? (async () => null)) : new HttpConsentRegistry(cfg, fetchImpl);
+  return env.CONSENT_REGISTRY === "kiorex" ? new MarketplaceConsentRegistry(deps.kiorexConn ?? (async () => null)) : new HttpConsentRegistry(cfg, fetchImpl);
 }

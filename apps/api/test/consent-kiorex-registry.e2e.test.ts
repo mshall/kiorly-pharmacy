@@ -4,7 +4,7 @@ import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
 import { signWebhook, verifyKiorlyRequest } from "@kiorex/contracts";
 import { bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
-import { KiorexConsentRegistry } from "../src/providers/kiorex-consent-registry";
+import { MarketplaceConsentRegistry } from "../src/providers/kiorex-consent-registry";
 import { consentRegistry } from "../src/providers/consent-provider";
 
 /**
@@ -40,7 +40,7 @@ describe("consent registry adapter: Kiorex answers for the tokens it relayed", (
   });
   afterEach(() => { for (const k of ENV) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } mode = "active"; seen.length = 0; });
   after(async () => { await new Promise((r) => kiorex.close(r)); await t.close(); });
-  const useKiorex = () => { process.env.CONSENT_MODE = "real"; process.env.CONSENT_REGISTRY = "kiorex"; };
+  const useMarketplace = () => { process.env.CONSENT_MODE = "real"; process.env.CONSENT_REGISTRY = "kiorex"; };
 
   const post = (consentToken: string) => {
     const body = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: "enc_c", target: "KIOREX", occurredAt: new Date().toISOString(), data: { prescriptionId: `enc_${randomUUID().slice(0, 6)}`, clinicId: "clinic_c", patientRef: "pat_c", prescriberId: "clin_1", consentToken, issuedAt: new Date().toISOString(), items: [{ activeIngredient: "cefixime", quantity: 2 }], aggregateType: "Prescription", aggregateId: "enc_c" } };
@@ -56,7 +56,7 @@ describe("consent registry adapter: Kiorex answers for the tokens it relayed", (
   });
 
   it("active at Kiorex: stored; the request is signed, carries token, patient reference and clinic, and never sends the client secret", async () => {
-    useKiorex();
+    useMarketplace();
     const r = await post("rsc_AbCdEfGhIjKl");
     assert.equal(r.status, 200, JSON.stringify(r.body));
     assert.equal(seen.length, 1);
@@ -65,7 +65,7 @@ describe("consent registry adapter: Kiorex answers for the tokens it relayed", (
   });
 
   it("revoked, malformed or missing at Kiorex: 422 CONSENT_INVALID and nothing is stored", async () => {
-    useKiorex();
+    useMarketplace();
     const before = await t.prisma.prescription.count({ where: { orgId: f.orgId } });
     for (const m of ["revoked", "malformed", "missing"] as const) {
       mode = m;
@@ -78,7 +78,7 @@ describe("consent registry adapter: Kiorex answers for the tokens it relayed", (
   });
 
   it("fail closed: Kiorex down, capability off (404), refusing our credentials, or answering nonsense is 503 CONSENT_REGISTRY_UNAVAILABLE and nothing is stored", async () => {
-    useKiorex();
+    useMarketplace();
     const before = await t.prisma.prescription.count({ where: { orgId: f.orgId } });
     for (const m of ["down", "off", "unauth", "garbage"] as const) {
       mode = m;
@@ -92,7 +92,7 @@ describe("consent registry adapter: Kiorex answers for the tokens it relayed", (
   it("the adapter is selected by CONSENT_REGISTRY only in real mode; grant, query and revoke stay local; a missing token is MISSING without a call", async () => {
     assert.equal(consentRegistry({ CONSENT_MODE: "mock", CONSENT_REGISTRY: "kiorex" }).name, "mock");
     const reg = consentRegistry({ CONSENT_MODE: "real", CONSENT_REGISTRY: "kiorex" });
-    assert.equal(reg instanceof KiorexConsentRegistry, true);
+    assert.equal(reg instanceof MarketplaceConsentRegistry, true);
     assert.equal((await reg.grant({ subjectRef: "s", purpose: "PRESCRIPTIONS" as never, idempotencyKey: "k1", reference: "r" } as never)).status, "ACTIVE");
     assert.deepEqual((await reg.query("s", "PRESCRIPTIONS" as never)).consents, []);
     assert.equal((await reg.revoke({ providerRef: "p", idempotencyKey: "k2" } as never)).status, "REVOKED");

@@ -6,8 +6,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { PrismaOutboxStore } from "./prisma-outbox.store";
 
 const MAX_ATTEMPTS = 8;
-export type KiorexMode = "mock" | "real";
-export const kiorexMode = (): KiorexMode => (process.env.KIOREX_MODE === "real" ? "real" : "mock");
+export type MarketplaceMode = "mock" | "real";
+export const marketplaceMode = (): MarketplaceMode => (process.env.KIOREX_MODE === "real" ? "real" : "mock");
 
 /**
  * Delivers PENDING outbox rows to Kiorex, signed with the Kiorly webhook scheme
@@ -37,7 +37,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
   /** Say loudly how outbox events leave this process: mock mode marks them SENT without any network call, so a Kiorex patient order never moves (a silent trap in local dev). */
   private announceMode() {
     const flagsPolling = process.env.FLAGS_POLL_ENABLED === "true";
-    if (kiorexMode() === "real") this.log.log(`Kiorex outbox delivery: real (flag polling ${flagsPolling ? "on" : "OFF"})`);
+    if (marketplaceMode() === "real") this.log.log(`Kiorex outbox delivery: real (flag polling ${flagsPolling ? "on" : "OFF"})`);
     else this.log.warn("KIOREX_MODE=mock: outbox events are verified locally and marked SENT WITHOUT reaching Kiorex, so patient orders will not move past SUBMITTED. Set KIOREX_MODE=real FLAGS_POLL_ENABLED=true (npm run dev:kiorex, or e2e/scripts/up.sh) for the full chain.");
     if (!flagsPolling) this.log.warn("FLAGS_POLL_ENABLED is not true: Kiorex flag changes (pharmacy.kiorex_orders, ...) reach this API only through the signed push.");
   }
@@ -63,7 +63,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
     const body = JSON.stringify(ev.payload);
     const t = await this.target(ev.orgId);
     const signed = signWebhook({ secret: t.secret, eventType: ev.type, eventId: ev.id, body, clientKey: t.clientKey });
-    if (kiorexMode() === "mock") {
+    if (marketplaceMode() === "mock") {
       const ok = verifyWebhook({ secret: t.secret, body, timestamp: signed.timestamp, signature: signed.signature });
       if (!ok.ok) throw new Error(`mock receiver rejected signature: ${ok.reason}`);
       this.mockInbox.push({ eventId: ev.id, type: ev.type, body });

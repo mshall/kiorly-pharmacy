@@ -14,13 +14,13 @@ import { DispensingService } from "../dispensing/dispensing.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { toMinor as kernelToMinor } from "@kiorly/commerce-kernel";
 import { KERNEL, type MarketPackPort, type SettlementPort } from "../../kernel-adapter/ports";
-import { isKiorexExposable } from "../catalogue/kiorex-projection";
+import { isMarketplaceExposable } from "../catalogue/kiorex-projection";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, skuCoveredBySignedLines, type ErxPrescriberIn, type SignedRxLine } from "../prescriptions/erx-intake.core";
 import { PriceService } from "../catalogue/price.service";
-import { dosageFormAr, projectDrugForKiorex } from "../catalogue/kiorex-projection";
+import { dosageFormAr, projectDrugForMarketplace } from "../catalogue/kiorex-projection";
 import { seal } from "../../common/secret-box";
-import { KiorexRxRecheck } from "../dispensing/kiorex-rx-recheck.service";
+import { MarketplaceRxRecheck } from "../dispensing/kiorex-rx-recheck.service";
 import { acquisitionColumns, creditLinkOnce, parseAcquisitionBlock } from "../growth/acquisition-fact";
 import { randomBytes } from "node:crypto";
 import { UNNAMED_ORDER_PATIENT } from "../customers/patient-identity.contract";
@@ -62,7 +62,7 @@ export class MarketplaceService implements OnModuleInit {
     @Inject(NotificationsService) private readonly notify: NotificationsService,
     @Inject(PriceService) private readonly prices: PriceService,
     @Inject(PatientIdentityService) private readonly identity: PatientIdentityService,
-    @Inject(KiorexRxRecheck) private readonly recheck: KiorexRxRecheck,
+    @Inject(MarketplaceRxRecheck) private readonly recheck: MarketplaceRxRecheck,
     @Inject(InboxService) private readonly inboxSvc: InboxService,
     @Optional() @Inject(PushService) private readonly push?: PushService,
   ) {}
@@ -114,7 +114,7 @@ export class MarketplaceService implements OnModuleInit {
     for (const s of settings) {
       const atp = await this.inv.atp(orgId, s.branchId);
       const drugs = await this.prisma.drug.findMany({ where: { id: { in: [...atp.keys()] } } });
-      const items = drugs.filter((d) => isKiorexExposable(d)).map((d) => ({ sku: d.id, gtin: d.gtin, name: d.brandName, availableQty: atp.get(d.id) ?? 0, requiresPrescription: d.rxOnly }));
+      const items = drugs.filter((d) => isMarketplaceExposable(d)).map((d) => ({ sku: d.id, gtin: d.gtin, name: d.brandName, availableQty: atp.get(d.id) ?? 0, requiresPrescription: d.rxOnly }));
       branches.push({ branchId: s.branchId, deliveryRadiusKm: s.deliveryRadiusKm.toString(), prepMinutes: s.prepMinutes, openingHours: s.openingHours, items });
     }
     return { generatedAt: new Date().toISOString(), branches };
@@ -132,7 +132,7 @@ export class MarketplaceService implements OnModuleInit {
     for (const l of input.lines) {
       const d = dm.get(l.sku);
       if (!d) throw new DomainError("UNKNOWN_SKU", `Unknown sku ${l.sku}`, 422, { sku: l.sku });
-      if (!isKiorexExposable(d)) throw new DomainError("CONTROLLED_NOT_ORDERABLE", "Controlled medicines can never be ordered through Kiorex", 422, { sku: l.sku });
+      if (!isMarketplaceExposable(d)) throw new DomainError("CONTROLLED_NOT_ORDERABLE", "Controlled medicines can never be ordered through Kiorex", 422, { sku: l.sku });
     }
     // price authority is the pharmacy's own price book (KPCAT03): a stale Kiorex cart is refused, never silently re-priced
     const priced = await this.prices.pricesAt(orgId, input.branchId, input.lines.map((l) => l.sku));
@@ -407,7 +407,7 @@ export class MarketplaceService implements OnModuleInit {
       const priced = await this.prices.pricesAt(orgId, s.branchId, drugs.map((d) => d.id));
       for (const d of drugs) {
         const p = priced.get(d.id);
-        const proj = projectDrugForKiorex(d);
+        const proj = projectDrugForMarketplace(d);
         if (!p || !proj) continue; // unpriced items cannot be promised
         items.push({ pharmacyId: s.branchId, sku: d.id, name: d.brandName, ...(d.brandNameAr ? { nameAr: d.brandNameAr } : {}), activeIngredient: d.activeIngredient, strength: d.strength, form: d.dosageForm, ...(dosageFormAr(d.dosageForm) ? { formAr: dosageFormAr(d.dosageForm) } : {}), priceMinor: toMinor(p), rxRequired: d.rxOnly, controlled: false, available: (atp.get(d.id) ?? 0) > 0, availableQty: atp.get(d.id) ?? 0 });
       }

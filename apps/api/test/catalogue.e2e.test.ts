@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { auth, bootApp, isoDate, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
-import { projectDrugForKiorex } from "../src/modules/catalogue/kiorex-projection";
+import { projectDrugForMarketplace } from "../src/modules/catalogue/kiorex-projection";
 
 describe("catalogue (KPCAT01-04)", () => {
   let t: TestApp, f: Fixture;
@@ -39,7 +39,7 @@ describe("catalogue (KPCAT01-04)", () => {
     assert.equal((await t.http.get("/api/v1/catalogue/drugs?coldChain=true").set(owner())).body.items.some((d: { id: string }) => d.id === cold.id), true);
     assert.equal((await t.http.get("/api/v1/catalogue/drugs?otc=true&q=OtcX").set(owner())).body.items.some((d: { id: string }) => d.id === otc.id), true);
     const all = await t.prisma.drug.findMany({ where: { orgId: f.orgId } });
-    const projected = all.map(projectDrugForKiorex).filter(Boolean);
+    const projected = all.map(projectDrugForMarketplace).filter(Boolean);
     assert.ok(projected.length > 0);
     assert.equal(projected.some((p) => p!.sku === ctrl.id), false);
     const r = await t.http.patch(`/api/v1/catalogue/drugs/${otc.id}`).set(owner()).send({ controlledSchedule: "SCHEDULE_4" });
