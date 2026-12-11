@@ -5,7 +5,7 @@ import { twMerge } from "tailwind-merge";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "@/lib/api";
 import { EmptyState, PageHeader as KitPageHeader } from "@/brand/ui-kit";
-import { PulseLine } from "@/brand/components";
+import { PulseLine } from "@/brand/PulseLine";
 import { Search, X } from "lucide-react";
 
 export const cn = (...i: ClassValue[]) => twMerge(clsx(i));
