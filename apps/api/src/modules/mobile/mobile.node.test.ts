@@ -17,7 +17,7 @@ describe("Kiorly plan mapping (pure)", () => {
     assert.ok(isKnownFlagKey("mobile_staff_app"));
     assert.equal(isSafetyControlKey("mobile_staff_app"), false);
   });
-  it("modulesFor enables a module only when all its permissions are held; orders need Kiorex integration", () => {
+  it("modulesFor enables a module only when all its permissions are held; orders need Kiorly integration", () => {
     const m = modulesFor(new Set(["rx.read", "orders.read", "catalogue.read", "inventory.read"]), false);
     const on = m.filter((x) => x.enabled).map((x) => x.key).sort();
     assert.deepEqual(on, ["pharmacy.barcode", "pharmacy.expiry", "pharmacy.rx", "pharmacy.search"]);

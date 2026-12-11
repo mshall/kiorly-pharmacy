@@ -70,7 +70,7 @@ async function throttle(prisma: PrismaService, key: string, perMinute = Number(p
  */
 export async function passwordRoleRefusal(role: string): Promise<DomainError | null> {
   return mfaEnforced() && (PRIVILEGED_ROLES as readonly string[]).includes(role) && await mfaMandatoryForRole(role, true)
-    ? new DomainError("PASSPORT_REQUIRED_FOR_ROLE", "This role signs in with Kiorex Passport (two-step verification). Use Sign in with Kiorex Passport.", 403)
+    ? new DomainError("PASSPORT_REQUIRED_FOR_ROLE", "This role signs in with Kiorly Passport (two-step verification). Use Sign in with Kiorly Passport.", 403)
     : null;
 }
 /** Per client address, on top of the per e-mail limit: blunts password spraying across many addresses. */
@@ -131,7 +131,7 @@ export class AuthController {
   @Public()
   @HttpCode(200)
   async login(@Body() dto: LoginDto, @Req() req: Request) {
-    if (!localLoginEnabled()) throw new DomainError("LOCAL_LOGIN_DISABLED", "Sign in with Kiorex Passport", 404);
+    if (!localLoginEnabled()) throw new DomainError("LOCAL_LOGIN_DISABLED", "Sign in with Kiorly Passport", 404);
     await throttle(this.prisma, `ip:${req.ip ?? "anon"}`, IP_SIGNIN_PER_MINUTE());
     await throttle(this.prisma, dto.email.toLowerCase());
     const staff = await this.prisma.staffUser.findUnique({ where: { email: dto.email.toLowerCase() } });
@@ -153,7 +153,7 @@ export class AuthController {
   async handoffLogin(@Body() dto: HandoffLoginDto, @Headers("origin") origin: string | undefined, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
     res.setHeader("Cache-Control", "no-store");
     if (!isHomeOrigin(origin)) throw new DomainError("HANDOFF_ORIGIN_NOT_ALLOWED", "This sign-in start is not allowed from here", 403);
-    if (!localLoginEnabled()) throw new DomainError("LOCAL_LOGIN_DISABLED", "Sign in with Kiorex Passport", 404);
+    if (!localLoginEnabled()) throw new DomainError("LOCAL_LOGIN_DISABLED", "Sign in with Kiorly Passport", 404);
     await throttle(this.prisma, `ip:${req.ip ?? "anon"}`, IP_SIGNIN_PER_MINUTE());
     await throttle(this.prisma, dto.email.toLowerCase());
     const staff = await this.prisma.staffUser.findUnique({ where: { email: dto.email.toLowerCase() } });

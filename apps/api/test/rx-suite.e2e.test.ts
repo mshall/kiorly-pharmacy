@@ -196,7 +196,7 @@ describe("Prescription suite: manual entry, prescribers, verification, partial f
     assert.ok(notes.body.some((n: { kind: string }) => n.kind === "COUNSELLING"));
   });
 
-  it("standalone tenants get 403 STANDALONE_MODE on the Kiorex inbox and e-Rx webhook; integrated tenants keep working", async () => {
+  it("standalone tenants get 403 STANDALONE_MODE on the Kiorly inbox and e-Rx webhook; integrated tenants keep working", async () => {
     const standalone = await seedTenant(t, { settings: { mode: "STANDALONE" } });
     const inbox = await t.http.get("/api/v1/kiorex-orders").set(auth(standalone.users.owner.token));
     assert.equal(inbox.status, 403); assert.equal(inbox.body.code, "STANDALONE_MODE");

@@ -52,7 +52,7 @@ test("public pages: verify and feedback links answer clearly without signing in"
   await expect(page.getByRole("heading", { name: "Document not found" })).toBeVisible();
   await audit(page, "verify");
   await page.goto("/feedback/not-a-token");
-  await expect(page.getByRole("heading", { name: "Ratings moved to Kiorex" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ratings moved to Kiorly" })).toBeVisible();
 });
 
 test("bank reconciliation: a statement imported from a file opens with its lines and passes axe at phone width", async ({ page }) => {

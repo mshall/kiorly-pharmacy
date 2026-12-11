@@ -37,7 +37,7 @@ const SAFETY_CONTROLS = [
   {
     "id": "safety.pharmacy.controlled_substance_log",
     "name": "CONTROLLED_SUBSTANCE_LOG",
-    "description": "Controlled-medicine dispensing log with ID capture; never exposed to Kiorex ordering",
+    "description": "Controlled-medicine dispensing log with ID capture; never exposed to Kiorly ordering",
     "requirements": "KPRX05"
   },
   {

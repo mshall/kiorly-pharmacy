@@ -40,7 +40,7 @@ export class AdminController {
   async mode(@CurrentUser() u: AuthUser) {
     const mode = await this.modes.mode(u.orgId);
     const clients = await this.prisma.integrationClient.count({ where: { orgId: u.orgId, active: true } });
-    return { mode, integrationClients: clients, external: { kiorex: mode === "INTEGRATED", clinicalKb: "local", messaging: process.env.MESSAGING_MODE === "real" ? "real" : "mock", payments: process.env.PSP_MODE === "real" ? "real" : "mock" }, standaloneNote: "In standalone mode no Kiorly or Kiorex service is contacted; every module works on this pharmacy's own data." };
+    return { mode, integrationClients: clients, external: { kiorex: mode === "INTEGRATED", clinicalKb: "local", messaging: process.env.MESSAGING_MODE === "real" ? "real" : "mock", payments: process.env.PSP_MODE === "real" ? "real" : "mock" }, standaloneNote: "In standalone mode no Kiorly or Kiorly marketplace service is contacted; every module works on this pharmacy's own data." };
   }
 
   @Get("import/:kind/template") @Header("Content-Type", "text/csv; charset=utf-8") @Perm("data.import")

@@ -70,7 +70,7 @@ export class MarketplaceService implements OnModuleInit {
   /** KPMKT05: DispenseCompleted fires from the dispensing transaction hook (outbox row commits atomically with the dispense). */
   onModuleInit() {
     this.inboxSvc.register("kiorex.order", (orgId, payload) => this.ingest(orgId, payload as IngestOrderInput));
-    this.inboxSvc.register(ORDER_CANCEL_CONSUMER, (orgId, payload) => this.cancelByKiorex(orgId, (payload as { orderId: string }).orderId)); // G-P1-05: replay of a dead-lettered Kiorex cancel (idempotent on the order state) // E46 operator replay re-applies a dead-lettered order (ingest is idempotent on externalOrderId)
+    this.inboxSvc.register(ORDER_CANCEL_CONSUMER, (orgId, payload) => this.cancelByKiorex(orgId, (payload as { orderId: string }).orderId)); // G-P1-05: replay of a dead-lettered Kiorly cancel (idempotent on the order state) // E46 operator replay re-applies a dead-lettered order (ingest is idempotent on externalOrderId)
     this.hooks.register(async (tx, c) => {
       if (!c.kiorexOrderRef) return;
       const order = await tx.kiorexOrder.findFirst({ where: { id: c.kiorexOrderRef, orgId: c.orgId }, include: { lines: true } });
@@ -124,15 +124,15 @@ export class MarketplaceService implements OnModuleInit {
   async ingest(orgId: string, input: IngestOrderInput) {
     const dup = await this.prisma.kiorexOrder.findUnique({ where: { orgId_externalOrderId: { orgId, externalOrderId: input.orderId } }, include: { lines: true } });
     if (dup) return { order: dup, replayed: true };
-    if (listingPause((await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { settings: true } })).settings)) throw new DomainError("LISTING_PAUSED", "This pharmacy paused its Kiorex listing and is not taking new orders", 409);
+    if (listingPause((await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { settings: true } })).settings)) throw new DomainError("LISTING_PAUSED", "This pharmacy paused its Kiorly listing and is not taking new orders", 409);
     const setting = await this.prisma.branchMarketplaceSetting.findFirst({ where: { orgId, branchId: input.branchId, optedIn: true } });
-    if (!setting) throw new DomainError("BRANCH_NOT_OPTED_IN", "Branch is not accepting Kiorex orders", 409);
+    if (!setting) throw new DomainError("BRANCH_NOT_OPTED_IN", "Branch is not accepting Kiorly orders", 409);
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: input.lines.map((l) => l.sku) }, OR: [{ orgId: null }, { orgId }] } });
     const dm = new Map(drugs.map((d) => [d.id, d]));
     for (const l of input.lines) {
       const d = dm.get(l.sku);
       if (!d) throw new DomainError("UNKNOWN_SKU", `Unknown sku ${l.sku}`, 422, { sku: l.sku });
-      if (!isMarketplaceExposable(d)) throw new DomainError("CONTROLLED_NOT_ORDERABLE", "Controlled medicines can never be ordered through Kiorex", 422, { sku: l.sku });
+      if (!isMarketplaceExposable(d)) throw new DomainError("CONTROLLED_NOT_ORDERABLE", "Controlled medicines can never be ordered through Kiorly", 422, { sku: l.sku });
     }
     // price authority is the pharmacy's own price book (KPCAT03): a stale Kiorex cart is refused, never silently re-priced
     const priced = await this.prices.pricesAt(orgId, input.branchId, input.lines.map((l) => l.sku));
@@ -143,7 +143,7 @@ export class MarketplaceService implements OnModuleInit {
     }
     const hasRx = input.lines.some((l) => dm.get(l.sku)!.rxOnly);
     const erx = input.prescription?.verificationToken && input.prescription.recordRef;
-    if (hasRx && !input.prescription?.prescriberName && !erx) throw new DomainError("PRESCRIPTION_REQUIRED", "Rx items need a Kiorex prescription (recordRef + verificationToken) or prescription details", 422);
+    if (hasRx && !input.prescription?.prescriberName && !erx) throw new DomainError("PRESCRIPTION_REQUIRED", "Rx items need a Kiorly prescription (recordRef + verificationToken) or prescription details", 422);
     // P0-6: when the order intent carries the lines of the signed prescription, every ordered Rx-only product must be covered by one of them
     const signedLines = (input.prescription?.lines ?? []).filter((l) => l && typeof l.name === "string");
     if (hasRx && signedLines.length) {
@@ -167,8 +167,8 @@ export class MarketplaceService implements OnModuleInit {
         // An older intent keeps the previous behaviour (header placeholders, lines from the ordered SKUs).
         const signed = signedLines.length > 0 || !!p.prescriber || !!p.validUntil;
         const header = signed
-          ? { ...mapPrescriber(p.prescriber ?? (p.prescriberName || p.prescriberLicenceNo ? { name: p.prescriberName, licenceNo: p.prescriberLicenceNo } : undefined), { name: "Kiorex e-Rx (clinic prescriber)", licenceNo: null, badge: false }), ...mapValidity({ validUntil: p.validUntil }, issued, rxValidityDaysFor(orgSettings)) }
-          : { prescriberName: p.prescriberName ?? "Kiorex e-Rx (clinic prescriber)", prescriberLicenceNo: p.prescriberLicenceNo ?? (erx ? "KIOREX-ERX" : undefined), validUntil: new Date(issued.getTime() + rxValidityDaysFor(orgSettings) * 86_400_000) };
+          ? { ...mapPrescriber(p.prescriber ?? (p.prescriberName || p.prescriberLicenceNo ? { name: p.prescriberName, licenceNo: p.prescriberLicenceNo } : undefined), { name: "Kiorly e-Rx (clinic prescriber)", licenceNo: null, badge: false }), ...mapValidity({ validUntil: p.validUntil }, issued, rxValidityDaysFor(orgSettings)) }
+          : { prescriberName: p.prescriberName ?? "Kiorly e-Rx (clinic prescriber)", prescriberLicenceNo: p.prescriberLicenceNo ?? (erx ? "KIOREX-ERX" : undefined), validUntil: new Date(issued.getTime() + rxValidityDaysFor(orgSettings) * 86_400_000) };
         const { prescriberMeta, ...headerRest } = header as typeof header & { prescriberMeta?: Record<string, unknown> | null };
         const rx = await tx.prescription.create({
           data: {
@@ -189,7 +189,7 @@ export class MarketplaceService implements OnModuleInit {
             await tx.prescriptionLine.create({ data: { prescriptionId: rx.id, drugId: d.id, activeIngredient: d.activeIngredient, strength: d.strength, dosageForm: d.dosageForm, drugName: d.brandName, quantity: l.quantity, controlled: false } });
           }
         }
-        await this.recheck.remember(tx, orgId, rx.id, p.verificationToken); // P3-2: kept sealed so sign-off and completion can ask Kiorex again
+        await this.recheck.remember(tx, orgId, rx.id, p.verificationToken); // P3-2: kept sealed so sign-off and completion can ask Kiorly again
         prescriptionId = rx.id;
       }
       const block = parseAcquisitionBlock(input.acquisition, "PHARMACY");
@@ -347,7 +347,7 @@ export class MarketplaceService implements OnModuleInit {
       if (["REJECTED", "EXPIRED", "CANCELLED"].includes(order.status)) return { status: order.status };
       if (order.dispensingId && ["ACCEPTED", "PARTIALLY_ACCEPTED", "READY", "OUT_FOR_DELIVERY"].includes(order.status)) {
         const sys = await this.prisma.staffUser.findFirst({ where: { orgId, role: "OWNER" } });
-        if (sys) await this.dispensing.cancel({ userId: sys.id, orgId, role: sys.role, displayName: sys.displayName, branchId: null, market: "EG", edition: "LITE", pharmacistLicenceNo: null, mfa: false }, order.dispensingId, "Cancelled by Kiorex").catch((e) => { if (e?.code !== "BAD_STATE" && e?.status !== 409) throw e; });
+        if (sys) await this.dispensing.cancel({ userId: sys.id, orgId, role: sys.role, displayName: sys.displayName, branchId: null, market: "EG", edition: "LITE", pharmacistLicenceNo: null, mfa: false }, order.dispensingId, "Cancelled by Kiorly").catch((e) => { if (e?.code !== "BAD_STATE" && e?.status !== 409) throw e; });
       }
       const won = await this.prisma.kiorexOrder.updateMany({ where: { id: order.id, status: order.status, dispensingId: order.dispensingId }, data: { status: "CANCELLED" } });
       if (!won.count) continue; // the order moved while we were cancelling: look again
@@ -418,7 +418,7 @@ export class MarketplaceService implements OnModuleInit {
   /** POST /catalogue/quote: authoritative prices + availability (ATP) for a cart. Controlled lines are flagged, never promised. */
   async quote(orgId: string, b: { pharmacyId: string; items: Array<{ sku: string; qty: number }>; delivery?: { method?: string } }) {
     const { settings, branches, tenant } = await this.optedInBranches(orgId, b.pharmacyId);
-    if (!settings.length || !branches.length) throw new DomainError("BRANCH_NOT_OPTED_IN", "Branch is not accepting Kiorex orders", 409);
+    if (!settings.length || !branches.length) throw new DomainError("BRANCH_NOT_OPTED_IN", "Branch is not accepting Kiorly orders", 409);
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: b.items.map((i) => i.sku) }, OR: [{ orgId: null }, { orgId }] } });
     const dm = new Map(drugs.map((d) => [d.id, d]));
     const atp = await this.inv.atp(orgId, b.pharmacyId);
@@ -447,7 +447,7 @@ export class MarketplaceService implements OnModuleInit {
       const res = await fetch(`${await this.kiorexBase(orgId)}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(pharmacyId)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as { valid: boolean; status?: string; clinicId?: string; signedAt?: string }) : null;
     } catch {
-      return null; // Kiorex unreachable: stay PENDING, the pharmacist can verify manually
+      return null; // Kiorly unreachable: stay PENDING, the pharmacist can verify manually
     }
   }
 
@@ -481,7 +481,7 @@ export class MarketplaceService implements OnModuleInit {
     const verdict = await this.verifyWithKiorex(orgId, b.verificationToken);
     if (!verdict) return { status: "PENDING", reason: "KIOREX_UNREACHABLE" };
     if (!verdict.valid) {
-      await this.prisma.prescription.update({ where: { id: order.prescriptionId }, data: { status: "REJECTED", rejectionReason: `Kiorex token ${verdict.status ?? "INVALID"}` } });
+      await this.prisma.prescription.update({ where: { id: order.prescriptionId }, data: { status: "REJECTED", rejectionReason: `Kiorly token ${verdict.status ?? "INVALID"}` } });
       if (["RECEIVED", "ACCEPTED", "PARTIALLY_ACCEPTED"].includes(order.status)) {
         await this.prisma.$transaction(async (tx) => {
           await tx.kiorexOrder.update({ where: { id: order.id }, data: { status: "REJECTED", rejectionReason: "Prescription token invalid", rejectionCode: "RX_INVALID", respondedAt: new Date() } });

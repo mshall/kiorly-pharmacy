@@ -22,7 +22,7 @@ export const TEMPLATES: Record<string, { en: string; ar: string }> = {
   "receipt.email": { en: "{pharmacy}: receipt {receipt} on {date}. Total {total} {currency}. Thank you for your purchase.", ar: "{pharmacy}: إيصال {receipt} بتاريخ {date}. الإجمالي {total} {currency}. شكراً لشرائك." },
   "paylink.send": { en: "{pharmacy}: pay {amount} {currency} towards your account securely: {link}", ar: "{pharmacy}: ادفع {amount} {currency} لحسابك بأمان: {link}" },
   "paylink.receipt": { en: "{pharmacy}: we received your payment of {amount} {currency}. Remaining balance {balance} {currency}. Thank you.", ar: "{pharmacy}: استلمنا دفعتك بقيمة {amount} {currency}. الرصيد المتبقي {balance} {currency}. شكراً لك." },
-  "order.inbox": { en: "New Kiorex order {order}: respond within {minutes} minutes.", ar: "طلب كيوريكس جديد {order}: يرجى الرد خلال {minutes} دقيقة." },
+  "order.inbox": { en: "New Kiorly order {order}: respond within {minutes} minutes.", ar: "طلب كيورلي جديد {order}: يرجى الرد خلال {minutes} دقيقة." },
 };
 
 /** Email subjects (other channels ignore them). */

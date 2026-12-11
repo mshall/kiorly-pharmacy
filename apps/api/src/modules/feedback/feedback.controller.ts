@@ -32,7 +32,7 @@ export class PublicFeedbackController {
   @Public() @Get(":token") gone(@Param("token") _token: string) { return moved(); }
   @Public() @Post(":token") goneToo(@Param("token") _token: string) { return moved(); }
 }
-const moved = () => { throw new DomainError("FEEDBACK_MOVED", "Ratings are given on the Kiorex review page; this link is no longer used", 410); };
+const moved = () => { throw new DomainError("FEEDBACK_MOVED", "Ratings are given on the Kiorly review page; this link is no longer used", 410); };
 
 /**
  * S08: the answer a patient gave on the shared Kiorex survey/review page (contracts 1.63.0, verticals 0.3.0). Signed like the marketplace API with this

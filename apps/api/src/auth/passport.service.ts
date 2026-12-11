@@ -53,7 +53,7 @@ export class PassportService {
         return { ...staff, subject: claims.sub };
       }
     }
-    throw new DomainError("PASSPORT_NOT_LINKED", "This Kiorex Passport is not linked to a staff account. Ask your pharmacy owner to add your verified phone number.", 403);
+    throw new DomainError("PASSPORT_NOT_LINKED", "This Kiorly Passport is not linked to a staff account. Ask your pharmacy owner to add your verified phone number.", 403);
   }
 
   /**
@@ -63,22 +63,22 @@ export class PassportService {
    */
   async bindOwnerClaim(claim: string, claims: PassportClaims) {
     let staffId: string;
-    try { staffId = await this.tokens.readOwnerClaim(claim); } catch { throw new DomainError("CLAIM_INVALID", "The sign-up link expired. Sign in with Kiorex Passport from the login page.", 400); }
+    try { staffId = await this.tokens.readOwnerClaim(claim); } catch { throw new DomainError("CLAIM_INVALID", "The sign-up link expired. Sign in with Kiorly Passport from the login page.", 400); }
     const phone = claims.phone_number_verified === true ? normalizePhone(claims.phone_number) : null;
-    if (!phone) throw new DomainError("PHONE_NOT_VERIFIED", "Kiorex Passport did not return a verified phone number", 400);
+    if (!phone) throw new DomainError("PHONE_NOT_VERIFIED", "Kiorly Passport did not return a verified phone number", 400);
     const staff = await this.prisma.staffUser.findFirst({ where: { id: staffId, active: true, role: "OWNER", subject: null } });
-    if (!staff) throw new DomainError("CLAIM_INVALID", "This sign-up was already completed. Sign in with Kiorex Passport.", 400);
-    if (await this.prisma.staffUser.findFirst({ where: { subject: claims.sub, active: true }, select: { id: true } })) throw new DomainError("PASSPORT_ALREADY_LINKED", "This Kiorex Passport is already linked to another staff account", 409);
+    if (!staff) throw new DomainError("CLAIM_INVALID", "This sign-up was already completed. Sign in with Kiorly Passport.", 400);
+    if (await this.prisma.staffUser.findFirst({ where: { subject: claims.sub, active: true }, select: { id: true } })) throw new DomainError("PASSPORT_ALREADY_LINKED", "This Kiorly Passport is already linked to another staff account", 409);
     const phoneTaken = await this.prisma.staffUser.findFirst({ where: { orgId: staff.orgId, phone, id: { not: staff.id } }, select: { id: true } });
     const done = await this.prisma.staffUser.updateMany({ where: { id: staff.id, subject: null }, data: { subject: claims.sub, ...(phoneTaken ? {} : { phone }) } });
-    if (done.count !== 1) throw new DomainError("CLAIM_INVALID", "This sign-up was already completed. Sign in with Kiorex Passport.", 400);
+    if (done.count !== 1) throw new DomainError("CLAIM_INVALID", "This sign-up was already completed. Sign in with Kiorly Passport.", 400);
     await this.audit.record({ orgId: staff.orgId, actorId: staff.id, action: "auth.passport_linked", entityType: "StaffUser", entityId: staff.id, meta: { via: "signup_claim", phoneVerified: true } });
   }
 
   /** Web sign-in: server-side code exchange (no CORS on the IdP), then a product session for the mapped staff. */
   async exchange(input: ExchangeInput) {
     const cfg = passportConfig();
-    if (!cfg) throw new DomainError("PASSPORT_DISABLED", "Sign in with Kiorex Passport is not enabled", 404);
+    if (!cfg) throw new DomainError("PASSPORT_DISABLED", "Sign in with Kiorly Passport is not enabled", 404);
     let access: PassportClaims; let idToken: string; let idClaims: PassportClaims;
     try {
       const d = await discover(cfg.issuer, this.fetchImpl);
@@ -96,7 +96,7 @@ export class PassportService {
       if (access.sub !== idClaims.sub) throw new Error("sub mismatch");
     } catch (e) {
       this.log.warn(`Passport exchange failed: ${e instanceof Error ? e.message : String(e)}`);
-      throw new DomainError("PASSPORT_EXCHANGE_FAILED", "Kiorex Passport sign-in failed", 401);
+      throw new DomainError("PASSPORT_EXCHANGE_FAILED", "Kiorly Passport sign-in failed", 401);
     }
     const merged = { ...idClaims, ...access };
     if (input.claim) await this.bindOwnerClaim(input.claim, merged);

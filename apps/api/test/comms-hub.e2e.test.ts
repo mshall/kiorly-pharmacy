@@ -14,7 +14,7 @@ import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
 const SECRET = "comms_test_secret_synthetic";
 const snap = (on: boolean): FlagSnapshot => ({ product: "kiorly-pharmacy", version: Date.now(), generatedAt: new Date().toISOString(), flags: [{ key: "pharmacy.comms_via_hub", class: "Integration", launchLocked: true, gateSatisfied: on, scopes: {}, values: { global: on ? "ON" : "OFF" } }] } as never);
 
-describe("ADR-101 Pharmacy -> Kiorex MessagingHub (shadow and primary, OFF by default)", () => {
+describe("ADR-101 Pharmacy -> Kiorly MessagingHub (shadow and primary, OFF by default)", () => {
   let t: TestApp, f: Fixture, g: Fixture, srv: Server, port = 0;
   let up = true; const got: Array<{ key: string; body: Record<string, unknown>; verified: boolean }> = []; const seen = new Map<string, string>();
   before(async () => {

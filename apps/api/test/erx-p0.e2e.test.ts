@@ -175,7 +175,7 @@ describe("eRx P0-5: intake keeps the issuer's identity, quantity and validity", 
   });
 });
 
-describe("eRx P0-6: Kiorex order Rx lines come from the signed prescription; the token is verified with p=<pharmacyId>", () => {
+describe("eRx P0-6: Kiorly order Rx lines come from the signed prescription; the token is verified with p=<pharmacyId>", () => {
   let t: TestApp, f: Fixture, kiorex: Server;
   const seen: string[] = [];
   before(async () => {
@@ -262,7 +262,7 @@ describe("eRx P0-6: Kiorex order Rx lines come from the signed prescription; the
     assert.deepEqual([rx.lines.length, rx.lines[0]!.drugId, rx.lines[0]!.quantity], [1, d.id, 2]);
   });
 
-  it("validating the order token presents p=<the pharmacy id Kiorex knows>", async () => {
+  it("validating the order token presents p=<the pharmacy id Kiorly knows>", async () => {
     const d = await seedDrug(t, f, { rxOnly: true, price: "11.00", activeIngredient: "montelukast", strength: "10 mg" });
     await receive(t, f, { drugId: d.id, quantity: 5 });
     const orderId = `kx_ph_${randomUUID()}`;

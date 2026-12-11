@@ -80,7 +80,7 @@ describe("Growth provider links (pharmacy)", () => {
     assert.equal((await t.http.patch(`/api/v1/growth/links/${l.id}`).set(owner()).send({ status: "BOGUS" })).status, 400);
     const rev = await t.http.patch(`/api/v1/growth/links/${l.id}`).set(owner()).send({ status: "REVOKED" });
     assert.equal(rev.status, 200); assert.equal(rev.body.status, "REVOKED");
-    const l2 = await lookup(); assert.equal(l2.status, "REVOKED"); assert.ok(l2.revokedAt, "revoked is visible to Kiorex immediately");
+    const l2 = await lookup(); assert.equal(l2.status, "REVOKED"); assert.ok(l2.revokedAt, "revoked is visible to Kiorly immediately");
     const ev = (await events(f.orgId, "ReferralLinkRevoked")).find((e) => (e.payload as { data: { linkCode: string } }).data.linkCode === l.code)!;
     assert.equal(validateEvent("ReferralLinkRevoked", ev.payload as never).valid, true); assert.equal((ev.payload as { data: { product: string } }).data.product, "PHARMACY");
     assert.equal((await t.http.patch(`/api/v1/growth/links/${l.id}`).set(owner()).send({ status: "ACTIVE" })).status, 409);
@@ -110,7 +110,7 @@ describe("Growth provider links (pharmacy)", () => {
       assert.equal(r.status, 404, `${m} ${p}`);
     }
     assert.equal((await t.http.get(`/api/v1/growth/links/${l.id}/qr.svg`).set(owner())).status, 200, "still intact");
-    assert.equal((await machine(other, `/marketplace/v1/referral-links/${l.code}`)).status, 404, "a Kiorex client key of another organisation cannot read it");
+    assert.equal((await machine(other, `/marketplace/v1/referral-links/${l.code}`)).status, 404, "a Kiorly client key of another organisation cannot read it");
     assert.equal(((await machine(other, "/marketplace/v1/referral-links")).body.items as Array<{ code: string }>).some((x) => x.code === l.code), false);
     assert.equal(((await machine(f, "/marketplace/v1/referral-links")).body.items as Array<{ code: string }>).some((x) => x.code === l.code), true);
     assert.equal((await t.http.get(`/marketplace/v1/referral-links/${l.code}`)).status, 401, "unsigned");
@@ -126,7 +126,7 @@ describe("Growth provider links (pharmacy)", () => {
     for (const it of [...page1.items, ...page2.items]) { assert.equal(it.orgRef, f.orgId); assert.equal(it.product, "PHARMACY"); }
   });
 
-  it("public resolver: 302 to the Kiorex pharmacy page with a verifiable lt, UTM tags, one visit per non-bot hit, no PII stored; bots are not counted", async () => {
+  it("public resolver: 302 to the Kiorly pharmacy page with a verifiable lt, UTM tags, one visit per non-bot hit, no PII stored; bots are not counted", async () => {
     const l = await mk({ ownerScope: "DESK", branchId: f.branchId, channelKind: "QR_DESK", tags: { utm_campaign: "counter-26" } });
     const res = await t.http.get(`/api/v1/public/links/q/${l.code.toLowerCase()}`).set("user-agent", UA).set("x-forwarded-for", "203.0.113.9");
     assert.equal(res.status, 302);
@@ -171,7 +171,7 @@ describe("Growth provider links (pharmacy)", () => {
     assert.equal((await prisma.providerReferralLinkDaily.aggregate({ where: { linkId: l.id }, _sum: { visits: true } }))._sum.visits ?? 0, before, "no counting once paused or revoked");
   });
 
-  it("an organisation that is not connected to Kiorex: every Growth route is 403 KIOREX_NOT_CONNECTED, the public link opens the plain page and counts nothing", async () => {
+  it("an organisation that is not connected to Kiorly: every Growth route is 403 KIOREX_NOT_CONNECTED, the public link opens the plain page and counts nothing", async () => {
     const l = await mk({ ownerScope: "ORG" });
     await prisma.tenant.update({ where: { id: f.orgId }, data: { settings: { ownerPhone: "+201000000000", mode: "STANDALONE" } } });
     try {
@@ -191,7 +191,7 @@ describe("Growth provider links (pharmacy)", () => {
     await prisma.tenant.update({ where: { id: f.orgId }, data: { settings: { ownerPhone: "+201000000000" } } });
   });
 
-  it("flag growth.provider_links OFF: nothing new can be created or printed, existing links keep resolving and counting, a revoke still reaches Kiorex", async () => {
+  it("flag growth.provider_links OFF: nothing new can be created or printed, existing links keep resolving and counting, a revoke still reaches Kiorly", async () => {
     const l = await mk({ ownerScope: "ORG" });
     t.flags.setSnapshot(snap([{ key: "growth.provider_links", values: { global: "OFF" } }]));
     try {
@@ -223,7 +223,7 @@ describe("Growth provider links (pharmacy)", () => {
     assert.deepEqual(keys.filter((k) => /value|price|amount|fee|money|revenue|commission|customer|patient|phone/i.test(k)), []);
     const rec = (await t.http.get("/api/v1/growth/recommendations").set(owner())).body;
     for (const r of rec.items) assert.ok(["CREATE_FIRST_LINK", "PRINT_COUNTER_CARD", "BRANCH_NOT_LISTED", "LINKS_UNUSED", "HIGH_REJECTION"].includes(r.id));
-    assert.ok(rec.items.some((r: { id: string }) => r.id === "BRANCH_NOT_LISTED"), "the second branch is not opted in to Kiorex");
+    assert.ok(rec.items.some((r: { id: string }) => r.id === "BRANCH_NOT_LISTED"), "the second branch is not opted in to Kiorly");
   });
 
   describe("Kiorly staff app: /mobile/growth", () => {

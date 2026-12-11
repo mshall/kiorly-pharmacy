@@ -11,7 +11,7 @@ export class RequiresIntegrationGuard implements CanActivate {
     const orgId = req.user?.orgId ?? req.tenant?.id;
     if (!orgId) return true; // unauthenticated routes verify their own credentials first
     if (await this.mode.isStandalone(orgId)) {
-      throw new ForbiddenException({ statusCode: 403, code: "STANDALONE_MODE", message: "This pharmacy runs in standalone mode; Kiorex integration is switched off in Settings." });
+      throw new ForbiddenException({ statusCode: 403, code: "STANDALONE_MODE", message: "This pharmacy runs in standalone mode; Kiorly integration is switched off in Settings." });
     }
     return true;
   }

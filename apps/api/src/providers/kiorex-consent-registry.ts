@@ -32,7 +32,7 @@ export class MarketplaceConsentRegistry implements ConsentRegistry {
   async introspect(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string; orgId?: string }): Promise<ConsentIntrospection> {
     if (!token) return { valid: false, reason: "MISSING" };
     const conn = await this.connFor(ctx.orgId);
-    if (!conn) throw new ProviderError("NOT_CONFIGURED", "this pharmacy has no Kiorex integration client");
+    if (!conn) throw new ProviderError("NOT_CONFIGURED", "this pharmacy has no Kiorly integration client");
     const raw = JSON.stringify({ token, patientRef: ctx.patientRef, ...(ctx.clinicId ? { clinicId: ctx.clinicId } : {}) });
     const signed = signKiorlyRequest({ clientKey: conn.clientKey, clientSecret: conn.clientSecret, method: "POST", path: MARKETPLACE_CONSENT_PATH, body: raw });
     const { [KIORLY_HEADERS.clientSecret]: _never, ...headers } = signed.headers as Record<string, string>; // the secret only signs; it is never sent
@@ -40,12 +40,12 @@ export class MarketplaceConsentRegistry implements ConsentRegistry {
     let res: Response;
     try {
       res = await (MarketplaceConsentRegistry.fetchImpl ?? fetch)(`${conn.baseUrl.replace(/\/+$/, "")}${MARKETPLACE_CONSENT_PATH}`, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: raw, signal: AbortSignal.timeout(this.timeoutMs) });
-    } catch { throw new ProviderError("NETWORK", "Kiorex could not be reached", undefined, true); }
-    if (res.status === 401 || res.status === 403) throw new ProviderError("AUTH", "Kiorex refused this pharmacy's credentials", res.status);
-    if (res.status >= 500 || res.status === 429) throw new ProviderError("PROVIDER_5XX", `Kiorex answered ${res.status}`, res.status, true);
-    if (res.status !== 200) throw new ProviderError("REJECTED", `Kiorex answered ${res.status}`, res.status); // includes 404 while the capability is off at Kiorex
+    } catch { throw new ProviderError("NETWORK", "Kiorly could not be reached", undefined, true); }
+    if (res.status === 401 || res.status === 403) throw new ProviderError("AUTH", "Kiorly refused this pharmacy's credentials", res.status);
+    if (res.status >= 500 || res.status === 429) throw new ProviderError("PROVIDER_5XX", `Kiorly answered ${res.status}`, res.status, true);
+    if (res.status !== 200) throw new ProviderError("REJECTED", `Kiorly answered ${res.status}`, res.status); // includes 404 while the capability is off at Kiorly
     const j = (await res.json().catch(() => null)) as { active?: unknown; reason?: unknown } | null;
-    if (!j || typeof j.active !== "boolean") throw new ProviderError("BAD_RESPONSE", "Kiorex consent answer has no `active`");
+    if (!j || typeof j.active !== "boolean") throw new ProviderError("BAD_RESPONSE", "Kiorly consent answer has no `active`");
     if (j.active) return { valid: true };
     const r = String(j.reason ?? "").toLowerCase();
     return { valid: false, reason: r === "expired" ? "EXPIRED" : r === "malformed" ? "MALFORMED" : r === "missing" ? "MISSING" : "REVOKED" };

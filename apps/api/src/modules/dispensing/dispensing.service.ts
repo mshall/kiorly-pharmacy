@@ -271,7 +271,7 @@ export class DispensingService {
     const right = await this.credentials.assertPharmacistRight(user, "SIGN_OFF");
     const d = await this.get(user.orgId, id);
     if (d.prescriptionId) await this.assertRxNotWithdrawn(this.prisma, user.orgId, d.prescriptionId);
-    if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "SIGN_OFF"); // P3-2: marketplace orders ask Kiorex again (withdrawn since validation?)
+    if (d.prescriptionId) await this.recheck.check(user.orgId, d.prescriptionId, "SIGN_OFF"); // P3-2: marketplace orders ask Kiorly again (withdrawn since validation?)
     if (d.status !== "RESERVED") throw new DomainError("BAD_STATE", `Dispensing must be RESERVED to sign off (is ${d.status})`, 409);
     if (d.prescription && rxExpired(d.prescription.validUntil)) throw new DomainError("RX_EXPIRED", "The prescription has expired", 409, { validUntil: d.prescription.validUntil });
     if (!d.safetyChecksRunAt) throw new DomainError("SAFETY_CHECKS_NOT_RUN", "Safety checks have not run", 409);

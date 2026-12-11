@@ -5,7 +5,7 @@ import { signKiorlyRequest } from "@kiorex/contracts";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 /** E25 (Commerce Order): the order-creating entry points are idempotent under concurrent duplicate delivery. Local Postgres, one process: NOT a real-environment load test. */
-describe("E25 idempotency under concurrent duplicates (Kiorex orders, offline POS sync, POS checkout)", () => {
+describe("E25 idempotency under concurrent duplicates (Kiorly orders, offline POS sync, POS checkout)", () => {
   let t: TestApp, f: Fixture, drugId: string;
   const onHand = async () => (await t.prisma.stockLot.aggregate({ where: { orgId: f.orgId, drugId }, _sum: { qtyOnHand: true, qtyReserved: true } }))._sum;
   before(async () => {
@@ -15,7 +15,7 @@ describe("E25 idempotency under concurrent duplicates (Kiorex orders, offline PO
   });
   after(async () => { await t.close(); });
 
-  it("25 concurrent deliveries of one Kiorex order create one order, one set of lines, one stock effect", async () => {
+  it("25 concurrent deliveries of one Kiorly order create one order, one set of lines, one stock effect", async () => {
     const orderId = `ord-${randomUUID()}`; const body = JSON.stringify({ orderId, branchId: f.branchId, lines: [{ sku: drugId, quantity: 3, unitPrice: "10.00" }] });
     const send = (o: string, bd: string) => { const s2 = signKiorlyRequest({ clientKey: f.client.key, clientSecret: f.client.secret, method: "POST", path: "/marketplace/v1/orders", body: bd }); return t.http.post("/marketplace/v1/orders").set({ ...s2.headers, "content-type": "application/json" }).send(bd).then((r) => ({ ...r, o })); };
     const c0 = await onHand(); await send("ctl", JSON.stringify({ orderId: `ctl-${randomUUID()}`, branchId: f.branchId, lines: [{ sku: drugId, quantity: 3, unitPrice: "10.00" }] }));

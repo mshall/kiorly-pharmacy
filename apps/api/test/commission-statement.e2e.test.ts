@@ -47,7 +47,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     assert.equal((await mobile(f.users.cashier.token)).status, 403);
   });
 
-  it("feesMinor: Kiorex figure wins; without one it is the pharmacy's own settlement ledger of the period (nothing invented); printable statement", async () => {
+  it("feesMinor: Kiorly figure wins; without one it is the pharmacy's own settlement ledger of the period (nothing invented); printable statement", async () => {
     process.env.KIOREX_MODE = "real";
     const get = (q = "2026-12") => t.http.get(`/api/v1/growth/commission-statement?period=${q}`).set(auth(f.users.owner.token));
     let r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [100, "KIOREX"]);
@@ -76,7 +76,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     fees = 100;
   });
 
-  it("real mode: the statement comes from the Kiorex statement API with the partner HMAC; roles, isolation, CSV, bad period", async () => {
+  it("real mode: the statement comes from the Kiorly statement API with the partner HMAC; roles, isolation, CSV, bad period", async () => {
     process.env.KIOREX_MODE = "real";
     const ok = await t.http.get("/api/v1/growth/commission-statement?period=2026-12").set(auth(f.users.owner.token));
     assert.equal(ok.status, 200);

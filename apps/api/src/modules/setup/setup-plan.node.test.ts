@@ -32,7 +32,7 @@ describe("pharmacy quick setup rules", () => {
     assert.equal(step(p, "invite_staff").status, "skipped");
     assert.equal(step(p, "branch_licence").status, "pending");
   });
-  it("roles: a cashier cannot change settings and sees who can; Connect to Kiorex is hidden for non-owners", () => {
+  it("roles: a cashier cannot change settings and sees who can; Connect to Kiorly is hidden for non-owners", () => {
     const p = buildPlan(snap(), {}, { role: "CASHIER" });
     assert.equal(step(p, "branch_licence").canPerform, false);
     assert.ok(step(p, "branch_licence").whoCan.includes("OWNER"));

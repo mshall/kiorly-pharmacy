@@ -101,7 +101,7 @@ describe("E03 cross-tenant isolation sweep (every route class)", () => {
     assert.deepEqual(failures, [], failures.join("\n"));
   });
 
-  it("machine API (Kiorex HMAC): B's credentials never see or touch A's orders, stock or pharmacies; a client key addresses exactly one tenant", async () => {
+  it("machine API (Kiorly HMAC): B's credentials never see or touch A's orders, stock or pharmacies; a client key addresses exactly one tenant", async () => {
     const machine = (f: Fixture, method: "GET" | "POST", path: string, body?: object) => {
       const raw = body ? JSON.stringify(body) : "";
       const s = signKiorlyRequest({ clientKey: f.client.key, clientSecret: f.client.secret, method, path, body: raw });
@@ -114,14 +114,14 @@ describe("E03 cross-tenant isolation sweep (every route class)", () => {
       assert.deepEqual(cfg.leaks(res.body, ""), [], `${p} leaked tenant A`);
     }
     const cancel = await machine(b, "POST", `/marketplace/v1/orders/${orderExt}/cancel`, {});
-    assert.ok(cancel.status >= 400 && cancel.status < 500, `B cancelling A's Kiorex order -> ${cancel.status}`);
+    assert.ok(cancel.status >= 400 && cancel.status < 500, `B cancelling A's Kiorly order -> ${cancel.status}`);
     const order = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: a.orgId, externalOrderId: orderExt } });
     assert.ok(!/CANCEL/i.test(String(order.status)), "A's order was not cancelled by B");
     const hand = await machine(b, "POST", "/marketplace/v1/erx/handoff-state", { prescriptionIds: [randomUUID()] });
     assert.deepEqual(cfg.leaks(hand.body, ""), []);
     // B's staff routes for the same order
     const asB = await t.http.get(`/api/v1/kiorex-orders/${order.id}`).set(auth(b.users.owner.token));
-    assert.ok(asB.status >= 400, `B reading A's Kiorex order via the staff route -> ${asB.status}`);
+    assert.ok(asB.status >= 400, `B reading A's Kiorly order via the staff route -> ${asB.status}`);
     // a request signed with A's key is A's, never B's: availability lists A's branch only
     const mine = await machine(a, "GET", "/marketplace/v1/availability");
     assert.equal(mine.status, 200);

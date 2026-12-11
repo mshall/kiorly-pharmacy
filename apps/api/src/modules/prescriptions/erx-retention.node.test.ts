@@ -18,7 +18,7 @@ function files(dir: string, out: string[] = []): string[] {
   return out;
 }
 describe("eRx retention floor (no hard delete of prescriptions)", () => {
-  it("no source file deletes prescriptions, lines, lifecycle events or Kiorex tokens", () => {
+  it("no source file deletes prescriptions, lines, lifecycle events or Kiorly tokens", () => {
     const hits = files(ROOT).filter((f) => FORBIDDEN.test(readFileSync(f, "utf8")));
     assert.deepEqual(hits.map((h) => h.replace(ROOT, "src")), []);
   });

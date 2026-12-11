@@ -28,7 +28,7 @@ describe("catalogue (KPCAT01-04)", () => {
     assert.ok(byAr.body.items.some((x: { id: string }) => x.id === d.id), "Arabic brand name search");
   });
 
-  it("KPCAT02 regulatory flags are stored, filterable and consistent; controlled drugs are excluded from every Kiorex projection", async () => {
+  it("KPCAT02 regulatory flags are stored, filterable and consistent; controlled drugs are excluded from every Kiorly projection", async () => {
     const ctrl = await seedDrug(t, f, { brandName: "CtrlX", controlledSchedule: "SCHEDULE_2" });
     const cold = await seedDrug(t, f, { brandName: "ColdX", coldChain: true });
     const otc = await seedDrug(t, f, { brandName: "OtcX" });

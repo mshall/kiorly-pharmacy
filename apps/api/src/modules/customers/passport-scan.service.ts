@@ -22,7 +22,7 @@ const REFUSAL: Record<string, [number, string]> = {
   PASSPORT_UNREACHABLE: [503, "PASSPORT_UNREACHABLE"], PASSPORT_NOT_CONNECTED: [503, "PASSPORT_NOT_CONNECTED"],
 };
 export const mapPassportError = (e: unknown): never => {
-  if (e instanceof PassportClientError) { const [status, code] = REFUSAL[e.code] ?? [e.status >= 500 ? 502 : 400, "PASSPORT_REFUSED"]; throw new DomainError(code, "The Kiorex Passport request was refused", status); }
+  if (e instanceof PassportClientError) { const [status, code] = REFUSAL[e.code] ?? [e.status >= 500 ? 502 : 400, "PASSPORT_REFUSED"]; throw new DomainError(code, "The Kiorly Passport request was refused", status); }
   throw e;
 };
 
@@ -108,12 +108,12 @@ export class PassportScanService {
       if (!d.customerId) throw new DomainError("CUSTOMER_REQUIRED", "customerId is required to link", 400);
       const c = await this.prisma.patientRef.findFirst({ where: { id: d.customerId, orgId: u.orgId, active: true, mergedIntoId: null } });
       if (!c) throw notFound("Customer", d.customerId);
-      if (taken && taken.id !== c.id) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorex patient is already linked to another customer", { customerId: taken.id });
-      if (c.kiorexPassportRef && c.kiorexPassportRef !== d.kiorexPatientRef) throw conflict("CUSTOMER_LINKED_TO_OTHER_PASSPORT", "This customer is already linked to a different Kiorex patient");
+      if (taken && taken.id !== c.id) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorly marketplace patient is already linked to another customer", { customerId: taken.id });
+      if (c.kiorexPassportRef && c.kiorexPassportRef !== d.kiorexPatientRef) throw conflict("CUSTOMER_LINKED_TO_OTHER_PASSPORT", "This customer is already linked to a different Kiorly marketplace patient");
       if (!c.kiorexPassportRef) { await this.prisma.$transaction(async (tx) => { await tx.patientRef.update({ where: { id: c.id }, data: { kiorexPassportRef: d.kiorexPatientRef } }); await this.audit(u, "customer.passport_link", c.id, { via: "passport" }); }); }
       return { action: "LINK", customerId: c.id, customerNo: c.customerNo, alreadyLinked: !!c.kiorexPassportRef };
     }
-    if (taken) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorex patient is already a customer here: open the existing record", { customerId: taken.id });
+    if (taken) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorly marketplace patient is already a customer here: open the existing record", { customerId: taken.id });
     if (!d.draft?.displayName) throw new DomainError("DRAFT_REQUIRED", "A name is required to create a customer", 400);
     const created = await this.registry.create(u, { ...d.draft, consentDataProcessing: true }, { force: d.force, passportRef: d.kiorexPatientRef });
     await this.audit(u, "customer.passport_create", created.id, { via: "passport" });

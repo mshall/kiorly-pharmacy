@@ -57,7 +57,7 @@ test("signing out other sessions on the Passport account page ends the Pharmacy 
   const pharmacy = await (await browser.newContext({ locale: "en" })).newPage();
   await pharmacy.addInitScript(() => { try { localStorage.setItem("kiorly.lang", "en"); } catch { /* ignore */ } });
   await pharmacy.goto(`${WEB}/login`);
-  await pharmacy.getByRole("button", { name: "Sign in with Kiorex Passport" }).click();
+  await pharmacy.getByRole("button", { name: "Sign in with Kiorly Passport" }).click();
   await passportPages(pharmacy);
   await expect(pharmacy.getByRole("navigation")).toBeVisible({ timeout: 20_000 });
   await expect(pharmacy).toHaveURL(new RegExp(`^${WEB}/?$`));

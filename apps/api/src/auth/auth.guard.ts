@@ -58,7 +58,7 @@ export class AuthGuard implements CanActivate {
     if (!staff || !staff.active) throw new UnauthorizedException({ statusCode: 401, code: "UNKNOWN_STAFF", message: "No active staff account" });
     // two-step verification follows the Passport MFA policy for the pharmacy type (mfa-policy.ts): OFF = a Passport (or permitted password) session without the factor works
     if (mfaEnforced() && PRIVILEGED_ROLES.includes(staff.role) && !verified.mfa && await mfaMandatoryForRole(staff.role)) {
-      throw forbidden("MFA_REQUIRED", "Two-step verification is required by the Kiorex Passport policy for this role");
+      throw forbidden("MFA_REQUIRED", "Two-step verification is required by the Kiorly Passport policy for this role");
     }
     const user: AuthUser = {
       userId: staff.id, orgId: staff.orgId, role: staff.role, displayName: staff.displayName, branchId: staff.branchId,
