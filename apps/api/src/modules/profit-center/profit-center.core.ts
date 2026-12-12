@@ -209,3 +209,31 @@ export function findInvoiceDuplicates(existing: InvoiceKey[], incoming: InvoiceK
   const suspect = existing.find((e) => e.supplierId === incoming.supplierId && e.total === incoming.total && e.date.slice(0, 10) === incoming.date.slice(0, 10));
   return suspect ? { kind: "SUSPECT", match: suspect } : { kind: "NONE" };
 }
+
+// ---------- expiry and dead-stock recovery: which actions are lawful for this product ----------
+
+export interface RecoveryInput {
+  rxOnly: boolean;
+  controlled: boolean;
+  otc: boolean;
+  /** Negative = already expired. */
+  daysToExpiry: number;
+  quarantinedOrRecalled: boolean;
+  /** Days left in which the supplier accepts returns; null = unknown, which blocks a return recommendation. */
+  supplierReturnWindowDaysLeft: number | null;
+  otherBranchHasDemand: boolean;
+  sameLegalEntityBranches: boolean;
+}
+
+export type RecoveryAction = "BLOCK_SALE" | "DISPOSAL_PROCESS" | "SUPPLIER_RETURN" | "BRANCH_TRANSFER" | "PROMOTION" | "INVESTIGATE";
+
+/** Ordered, most useful first. Prescription and controlled medicines are never promoted; expired, quarantined or recalled stock is never offered for sale or transfer. */
+export function recoveryActions(i: RecoveryInput): RecoveryAction[] {
+  if (i.quarantinedOrRecalled || i.daysToExpiry < 0) return ["BLOCK_SALE", "DISPOSAL_PROCESS", ...(i.supplierReturnWindowDaysLeft != null && i.supplierReturnWindowDaysLeft > 0 ? ["SUPPLIER_RETURN" as const] : [])];
+  const out: RecoveryAction[] = [];
+  if (i.supplierReturnWindowDaysLeft != null && i.supplierReturnWindowDaysLeft > 0) out.push("SUPPLIER_RETURN");
+  if (i.otherBranchHasDemand && i.sameLegalEntityBranches) out.push("BRANCH_TRANSFER");
+  if (i.otc && !i.rxOnly && !i.controlled) out.push("PROMOTION");
+  if (!out.length) out.push("INVESTIGATE");
+  return out;
+}

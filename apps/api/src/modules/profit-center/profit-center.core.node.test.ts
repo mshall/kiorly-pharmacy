@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { assessQuote, compareQuotes, skuProfitability, lostSalesEstimate, proposeTransfers, findInvoiceDuplicates, invoiceFingerprint } from "./profit-center.core";
+import { assessQuote, compareQuotes, skuProfitability, lostSalesEstimate, proposeTransfers, findInvoiceDuplicates, invoiceFingerprint, recoveryActions } from "./profit-center.core";
 
 describe("supplier quotes: effective acquisition cost", () => {
   it("ranks by effective cost, not by advertised price", () => {
@@ -102,5 +102,28 @@ describe("duplicate supplier invoices", () => {
   });
   it("fingerprint ignores spacing and case", () => {
     assert.equal(invoiceFingerprint({ supplierId: "S", invoiceNo: "a-1", total: 1, date: "2026-01-01T10:00" }), invoiceFingerprint({ supplierId: "S", invoiceNo: " A 1", total: 1, date: "2026-01-01" }));
+  });
+});
+
+describe("expiry and dead-stock recovery actions", () => {
+  const base = { rxOnly: false, controlled: false, otc: true, daysToExpiry: 60, quarantinedOrRecalled: false, supplierReturnWindowDaysLeft: null, otherBranchHasDemand: false, sameLegalEntityBranches: true };
+  it("never promotes prescription or controlled medicines", () => {
+    assert.ok(!recoveryActions({ ...base, rxOnly: true, otc: false }).includes("PROMOTION"));
+    assert.ok(!recoveryActions({ ...base, controlled: true }).includes("PROMOTION"));
+    assert.deepEqual(recoveryActions({ ...base, rxOnly: true, otc: false }), ["INVESTIGATE"]);
+  });
+  it("an unknown return window is not a return recommendation", () => {
+    assert.ok(!recoveryActions(base).includes("SUPPLIER_RETURN"));
+    assert.equal(recoveryActions({ ...base, supplierReturnWindowDaysLeft: 10 })[0], "SUPPLIER_RETURN");
+  });
+  it("expired, quarantined or recalled stock is blocked from sale and transfer", () => {
+    for (const x of [{ daysToExpiry: -1 }, { quarantinedOrRecalled: true }]) {
+      const a = recoveryActions({ ...base, ...x, otherBranchHasDemand: true });
+      assert.equal(a[0], "BLOCK_SALE"); assert.ok(!a.includes("BRANCH_TRANSFER") && !a.includes("PROMOTION"));
+    }
+  });
+  it("transfer only inside one legal entity and only where another branch has demand", () => {
+    assert.ok(recoveryActions({ ...base, otherBranchHasDemand: true }).includes("BRANCH_TRANSFER"));
+    assert.ok(!recoveryActions({ ...base, otherBranchHasDemand: true, sameLegalEntityBranches: false }).includes("BRANCH_TRANSFER"));
   });
 });
