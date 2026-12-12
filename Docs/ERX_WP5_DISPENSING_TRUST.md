@@ -24,3 +24,7 @@ Only an owner or licensed pharmacist (`dispense.signoff`) approves dispensing.
 
 ## Screens
 Web: `/rx/workstation` (scan or paste, eight-check panel, prescriber evidence, alerts, remaining quantity, clarification request; links to the existing dispensing screen for partial fill, substitution and counselling). Arabic and English, RTL.
+
+## Shared ledger, tenant attribution and scope
+The entitlement and its lines are shared across pharmacies by design (one record per prescription). Reservations and journal rows carry `tenantId` (the acting pharmacy tenant, from `pharmacyRef`; null for system operations such as register and expiry). Only the entitlement service (`modules/dispensing/entitlement`) may read or write these tables; a unit test fails if any other module does.
+This database ledger covers pharmacies on Kiorly Pharmacy only (closed network, matrix PH-05/PH-06). The authoritative cross-product ledger should live behind the Platform verification gateway.

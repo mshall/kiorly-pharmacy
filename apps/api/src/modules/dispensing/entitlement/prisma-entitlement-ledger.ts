@@ -51,9 +51,11 @@ export class PrismaEntitlementLedger implements EntitlementLedgerPort, Entitleme
     if (!j) return null;
     return j.payloadHash === h ? { replay: { ...(j.result as object), replayed: true } as T } : { reused: true };
   }
+  /** The tenant is the org part of pharmacyRef ("<orgId>:<branchId>"); a ref with no separator is not attributable. */
+  private tenantOf(ref?: string | null): string | undefined { return ref && ref.includes(":") ? ref.split(":")[0] : undefined; }
   private async journal(tx: Tx, e: { entitlementId: string; kind: string; key: string; hash: string; reservationId?: string; pharmacyRef?: string; actorRef?: string; outcome: string; code?: string; delta: unknown; result: unknown }) {
     const rejected = e.outcome === "REJECTED";
-    await tx.entitlementJournal.create({ data: { entitlementId: e.entitlementId, kind: e.kind, idempotencyKey: rejected ? `${e.key}#rejected#${randomUUID()}` : e.key, payloadHash: e.hash, reservationId: e.reservationId, pharmacyRef: e.pharmacyRef, actorRef: e.actorRef, outcome: e.outcome, code: e.code, delta: e.delta as Prisma.InputJsonValue, result: e.result as Prisma.InputJsonValue } });
+    await tx.entitlementJournal.create({ data: { entitlementId: e.entitlementId, kind: e.kind, idempotencyKey: rejected ? `${e.key}#rejected#${randomUUID()}` : e.key, payloadHash: e.hash, reservationId: e.reservationId, tenantId: this.tenantOf(e.pharmacyRef), pharmacyRef: e.pharmacyRef, actorRef: e.actorRef, outcome: e.outcome, code: e.code, delta: e.delta as Prisma.InputJsonValue, result: e.result as Prisma.InputJsonValue } });
   }
   /** Returns open reservations whose time ran out to the balance (inside the lock), journalled once each. */
   private async sweep(tx: Tx, id: string, s: EntitlementState, now: Date): Promise<EntitlementState> {
@@ -121,7 +123,7 @@ export class PrismaEntitlementLedger implements EntitlementLedgerPort, Entitleme
         await this.journal(tx, { entitlementId: l.id, kind: "RESERVE", key: req.idempotencyKey, hash: h, pharmacyRef: req.pharmacyRef, actorRef: req.pharmacistRef, outcome: "REJECTED", code: d.code, delta: { lines: req.lines }, result });
         return result;
       }
-      const row = await tx.entitlementReservation.create({ data: { entitlementId: l.id, pharmacyRef: req.pharmacyRef, pharmacistRef: req.pharmacistRef, expiresAt: d.expiresAt, lines: d.lines as unknown as Prisma.InputJsonValue } });
+      const row = await tx.entitlementReservation.create({ data: { entitlementId: l.id, tenantId: this.tenantOf(req.pharmacyRef), pharmacyRef: req.pharmacyRef, pharmacistRef: req.pharmacistRef, expiresAt: d.expiresAt, lines: d.lines as unknown as Prisma.InputJsonValue } });
       await this.save(tx, l.id, d.state);
       const result = { outcome: "RESERVED" as const, replayed: false, reservationId: row.id, expiresAt: d.expiresAt.toISOString(), state: toView(d.state, now) };
       await this.journal(tx, { entitlementId: l.id, kind: "RESERVE", key: req.idempotencyKey, hash: h, reservationId: row.id, pharmacyRef: req.pharmacyRef, actorRef: req.pharmacistRef, outcome: "RESERVED", delta: { lines: d.lines }, result });
