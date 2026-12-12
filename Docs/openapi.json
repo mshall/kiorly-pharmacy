@@ -16232,6 +16232,25 @@
           "intelligence"
         ]
       }
+    },
+    "/api/v1/profit-center/sku-profitability": {
+      "get": {
+        "operationId": "ProfitCenterController_sku",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profit-center"
+        ]
+      }
     }
   },
   "info": {
