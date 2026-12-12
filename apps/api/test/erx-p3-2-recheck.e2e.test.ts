@@ -2,11 +2,11 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import { auth, bootApp, key, ledgerOnHand, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 /**
- * eRx P3-2: a marketplace order's prescription is checked with Kiorex again at pharmacist sign-off and again right before completion (not only at validation).
+ * eRx P3-2: a marketplace order's prescription is checked with Kiorly again at pharmacist sign-off and again right before completion (not only at validation).
  * A withdrawn answer is recorded like a signed cancellation; anything but a clean ACTIVE answer stops the step (fail closed).
  */
 describe("eRx P3-2: Kiorly token re-check at sign-off and completion", () => {

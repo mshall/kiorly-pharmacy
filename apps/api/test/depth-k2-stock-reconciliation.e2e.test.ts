@@ -6,7 +6,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import type { PrismaClient } from "../src/generated/prisma/client";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 

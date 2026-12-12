@@ -2,8 +2,8 @@ import { after, afterEach, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { generateKeyPairSync, randomUUID, sign as nodeSign } from "node:crypto";
-import { signWebhook } from "@kiorex/contracts";
-import { HuaweiKmsSigner, detachJws, handoffContentDigest, signRxStatement, type KmsLikeClient, type RxSigner } from "@kiorex/erx-core";
+import { signWebhook } from "@kiorly/contracts";
+import { HuaweiKmsSigner, detachJws, handoffContentDigest, signRxStatement, type KmsLikeClient, type RxSigner } from "@kiorly/erx-core";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { ErxSignatureService } from "../src/modules/prescriptions/erx-signature.service";
 
@@ -35,7 +35,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const s = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
   /** A hand-off exactly as the Clinic builds it, signed with the "managed" key over the content digest. */
   async function handoff(o: { tamper?: (d: Record<string, any>) => void; sign?: boolean; signer?: RxSigner; jwksUrl?: string | null; controlled?: boolean; version?: number; expectRefused?: boolean } = {}): Promise<any> {
@@ -109,7 +109,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
   });
 
   it("a dev key is refused unless the stack explicitly allows it (never in production)", async () => {
-    const { LocalDevSigner } = await import("@kiorex/erx-core");
+    const { LocalDevSigner } = await import("@kiorly/erx-core");
     const dev = new LocalDevSigner();
     served = { keys: [await signer.publicJwk(), await dev.publicJwk()] };
     t.app.get(ErxSignatureService).clearCache();

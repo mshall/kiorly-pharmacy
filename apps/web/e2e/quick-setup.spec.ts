@@ -121,7 +121,7 @@ test("Pharmacy journey: every step opens its screen, detects completion, animate
   await flips(page, "first_sale", "receipt_settings");
   await expect(row(page, "invite_staff")).toHaveAttribute("data-status", "done"); // the pharmacist added in step 2 is also "a team member"
 
-  // optional steps: skip one, open Connect to Kiorex (owner only), then everything required is done
+  // optional steps: skip one, open Connect to Kiorly (owner only), then everything required is done
   await row(page, "receipt_settings").getByTestId("setup-skip").click();
   await expect(row(page, "receipt_settings")).toHaveAttribute("data-status", "skipped");
   await openStep(page, "connect_kiorex", /\/kiorex-connect/);

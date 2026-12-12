@@ -47,9 +47,9 @@ describe("feature flag evaluator (stub)", () => {
   });
 
   it("refresh keeps last good snapshot on failure and honours 304", async () => {
-    process.env.KIOREX_FLAGS_URL = "http://localhost:4000/api/v1/control/v1/flags/snapshot";
-    process.env.KIOREX_PRODUCT_KEY = "k";
-    process.env.KIOREX_PRODUCT_SECRET = "s";
+    process.env.KIORLY_FLAGS_URL = "http://localhost:4000/api/v1/control/v1/flags/snapshot";
+    process.env.KIORLY_PRODUCT_KEY = "k";
+    process.env.KIORLY_PRODUCT_SECRET = "s";
     const s = new FeatureFlagsService();
     const ok = await s.refresh((async () => new Response(JSON.stringify(snap([])), { status: 200, headers: { etag: '"v1"' } })) as typeof fetch);
     assert.equal(ok, "updated");
@@ -64,7 +64,7 @@ describe("feature flag evaluator (stub)", () => {
 
   it("control-plane request is signed with the product key header and never carries the secret", () => {
     const h = signSnapshotRequest("ff_k", "s3cret", "/api/v1/control/v1/flags/snapshot", 1_700_000_000_000, "n1");
-    assert.equal(h["X-Kiorex-Product-Key"], "ff_k");
+    assert.equal((h["X-Kiorly-Product-Key"] ?? h["X-Kiorly-Product-Key"]), "ff_k");
     assert.match(h["X-Kiorly-Signature"]!, /^[A-Za-z0-9_-]+$/);
     assert.ok(!JSON.stringify(h).includes("s3cret"));
     assert.deepEqual(h, signSnapshotRequest("ff_k", "s3cret", "/api/v1/control/v1/flags/snapshot", 1_700_000_000_000, "n1"));
@@ -73,5 +73,16 @@ describe("feature flag evaluator (stub)", () => {
   it("plan entitlement false turns the flag OFF with scope entitlement", () => {
     const s = new FeatureFlagsService();
     assert.deepEqual(s.evaluate("pharmacy.forecasting", { entitled: false }), { key: "pharmacy.forecasting", enabled: false, scope: "entitlement", reason: "not_entitled" });
+  });
+});
+
+describe("Kiorly flag aliases", () => {
+  it("pharmacy.kiorly_orders resolves to the stored key and reports it", () => {
+    const s = new FeatureFlagsService();
+    s.setSnapshot({ ...snap([{ key: "pharmacy.kiorex_orders", values: { orgs: { o1: "OFF" } } }]) });
+    const d = s.evaluate("pharmacy.kiorly_orders", { orgId: "o1" });
+    assert.equal(d.enabled, false);
+    assert.equal(d.key, "pharmacy.kiorex_orders", "the OFF body keeps the stored key");
+    assert.equal(s.isEnabled("pharmacy.kiorly_orders", { orgId: "o2" }), true);
   });
 });

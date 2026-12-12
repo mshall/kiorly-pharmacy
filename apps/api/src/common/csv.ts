@@ -1,4 +1,4 @@
-import { csvWriter } from "@kiorex/engines";
+import { csvWriter } from "@kiorly/engines";
 
 /** Minimal RFC-4180 CSV parser (BOM, CRLF, quoted fields, doubled quotes, `,` `;` or tab delimiter auto-detected) returning rows keyed by lower-cased, trimmed header names. */
 export function parseCsv(text: string): { headers: string[]; rows: Array<Record<string, string>> } {
@@ -25,7 +25,7 @@ export function parseCsv(text: string): { headers: string[]; rows: Array<Record<
 /** A value as the shared writer takes it: numbers, booleans and text as they are; anything else (a Date, an object) as its String() text, as before. */
 const cellValue = (v: unknown): csvWriter.CsvValue => (v == null || typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) ? (v as csvWriter.CsvValue) : String(v));
 
-/** One export cell through @kiorex/engines csvWriter (formula neutralisation, minimal quoting). */
+/** One export cell through @kiorly/engines csvWriter (formula neutralisation, minimal quoting). */
 export const csvCell = (v: unknown): string => csvWriter.csvField(cellValue(v));
-/** CSV document through @kiorex/engines csvWriter: UTF-8 BOM (Excel opens Arabic), CRLF, header first, formulas neutralised, numbers kept numeric. */
+/** CSV document through @kiorly/engines csvWriter: UTF-8 BOM (Excel opens Arabic), CRLF, header first, formulas neutralised, numbers kept numeric. */
 export const toCsvText = (headers: string[], rows: Array<Array<unknown>>): string => csvWriter.toCsv([headers, ...rows.map((r) => r.map(cellValue))]);

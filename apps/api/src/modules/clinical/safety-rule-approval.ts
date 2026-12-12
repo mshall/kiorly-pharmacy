@@ -1,7 +1,7 @@
-import { makerChecker } from "@kiorex/engines";
+import { makerChecker } from "@kiorly/engines";
 
 /**
- * E22: the maker-checker decision for a clinical rule version comes from @kiorex/engines makerChecker (the same decision the engine RuleBook applies, proved by
+ * E22: the maker-checker decision for a clinical rule version comes from @kiorly/engines makerChecker (the same decision the engine RuleBook applies, proved by
  * safety-rule-approval.node.test.ts), so Pharmacy and the contract cannot drift. This file only maps the engine's codes to Pharmacy's messages.
  */
 export type ApprovalVerdict = { ok: true } | { ok: false; code: "RULE_NOT_DRAFT" | "APPROVER_NOT_CLINICAL" | "AUTHOR_CANNOT_APPROVE"; message: string };

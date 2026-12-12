@@ -1,10 +1,10 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import { auth, bootApp, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-/** GRW-P4-B2 partner half: the optional Kiorex acquisition block is stored, credits the organisation's own link once, and is ignored when absent, malformed or foreign. */
+/** GRW-P4-B2 partner half: the optional Kiorly acquisition block is stored, credits the organisation's own link once, and is ignored when absent, malformed or foreign. */
 describe("Product acquisition block (pharmacy)", () => {
   let t: TestApp, f: Fixture, other: Fixture;
   const hash = "a".repeat(64);

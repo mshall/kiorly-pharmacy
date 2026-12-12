@@ -13,7 +13,7 @@ import { CatalogueModule } from "../modules/catalogue/catalogue.module";
 import { ReferenceSyncService } from "../modules/catalogue/reference/reference-sync";
 import { CommsHubService } from "../providers/comms/comms-hub.service";
 
-/** Background sweeps: expiry status + 90/60/30 alerts, Kiorex order SLA expiry. Disabled in tests (JOBS_ENABLED=false). */
+/** Background sweeps: expiry status + 90/60/30 alerts, Kiorly order SLA expiry. Disabled in tests (JOBS_ENABLED=false). */
 @Injectable()
 export class JobsService implements OnModuleInit, OnModuleDestroy {
   private readonly log = new Logger(JobsService.name);
@@ -24,7 +24,7 @@ export class JobsService implements OnModuleInit, OnModuleDestroy {
     if (process.env.JOBS_ENABLED === "false" || process.env.NODE_ENV === "test") return;
     const every = (ms: number, fn: () => Promise<unknown>) => { const t = setInterval(() => void fn().catch((e) => this.log.warn(String(e))), ms); t.unref(); this.timers.push(t); };
     every(60 * 60_000, async () => { await this.inv.expirySweep(); await this.inv.runExpiryAlerts(); });
-    every(60_000, async () => { if (this.flags.isEnabled("pharmacy.kiorex_orders")) await this.mkt.expireOverdue(); });
+    every(60_000, async () => { if (this.flags.isEnabled("pharmacy.kiorly_orders")) await this.mkt.expireOverdue(); });
     every(15 * 60_000, async () => { for (const t of await this.prisma.tenant.findMany({ select: { id: true } })) await this.alerts.scan(t.id); });
     every(6 * 60 * 60_000, async () => { await this.subs.runDaily(); }); // SUB-01: idempotent, safe to run many times a day
     every(Number(process.env.REFERENCE_SYNC_INTERVAL_MS) || 15 * 60_000, async () => { await this.reference.syncOnce("schedule"); }); // national reference list: signed pull, previous version stays on any failure

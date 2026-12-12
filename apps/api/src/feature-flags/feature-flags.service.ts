@@ -1,9 +1,10 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
-import { evaluateFlag, verifySnapshot, type FlagReason } from "@kiorex/contracts";
+import { evaluateFlag, verifySnapshot, type FlagReason } from "@kiorly/contracts";
 import { PrismaService } from "../prisma/prisma.service";
-import { FLAG_DEFINITIONS, isKnownFlagKey } from "./feature-flag-keys";
+import { FLAG_DEFINITIONS, isKnownFlagKey, resolveFlagKey } from "./feature-flag-keys";
 import { type FlagSnapshot, signSnapshotRequest } from "./flag-snapshot";
 import { SafetyControlNotAFlagError, isSafetyControlKey } from "./safety-controls";
+import { kiorlyEnv } from "../common/env-compat";
 
 export interface FlagContext {
   orgId?: string;
@@ -22,7 +23,7 @@ export interface FlagDecision {
 const CODE_DEFAULTS = Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, { launchLocked: f.launchLocked, dependsOn: f.dependsOn }]));
 
 /**
- * Flag evaluator over the Kiorex snapshot (PH-F03/PH-F10). Evaluation is local (@kiorex/contracts evaluateFlag):
+ * Flag evaluator over the Kiorly snapshot (PH-F03/PH-F10). Evaluation is local (@kiorly/contracts evaluateFlag):
  * global AND market AND org AND entitlement AND gate AND dependencies. Missing snapshot => code defaults (ON, launch-locked OFF).
  * The last good snapshot is persisted in FlagSnapshotCache and restored on boot. Safety controls are NEVER evaluable (ADR-025).
  */
@@ -70,9 +71,9 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
 
   /** Poll once with If-None-Match. Failures keep the last good snapshot. */
   async refresh(fetchImpl: typeof fetch = fetch): Promise<"updated" | "not-modified" | "failed"> {
-    const base = process.env.KIOREX_FLAGS_URL;
-    const key = process.env.KIOREX_PRODUCT_KEY;
-    const secret = process.env.KIOREX_PRODUCT_SECRET;
+    const base = kiorlyEnv(process.env, "FLAGS_URL");
+    const key = kiorlyEnv(process.env, "PRODUCT_KEY");
+    const secret = kiorlyEnv(process.env, "PRODUCT_SECRET");
     if (!base || !key || !secret) return "failed";
     try {
       const url = new URL(base);
@@ -94,7 +95,8 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  evaluate(key: string, ctx: FlagContext = {}): FlagDecision {
+  evaluate(requestedKey: string, ctx: FlagContext = {}): FlagDecision {
+    const key = resolveFlagKey(requestedKey);
     if (isSafetyControlKey(key)) throw new SafetyControlNotAFlagError(key);
     if (!isKnownFlagKey(key)) throw new Error(`Unknown flag key "${key}"`);
     const d = evaluateFlag(this.snapshot, key, { orgId: ctx.orgId, market: ctx.market, entitled: ctx.entitled }, CODE_DEFAULTS);

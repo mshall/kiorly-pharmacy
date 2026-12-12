@@ -22,7 +22,7 @@ export class DashboardService {
   async summary(u: AuthUser, branchId: string) {
     const start = marketToday();
     const in30 = new Date(start.getTime() + 30 * 86_400_000);
-    const ordersOn = this.flags.isEnabled("pharmacy.kiorex_orders", { orgId: u.orgId, market: u.market });
+    const ordersOn = this.flags.isEnabled("pharmacy.kiorly_orders", { orgId: u.orgId, market: u.market });
     const [sales, rxQueue, blocked, expiring, expired, shift, orders, pendingDisp, conflicts, lowRows] = await Promise.all([
       this.prisma.sale.aggregate({ where: { orgId: u.orgId, branchId, soldAt: { gte: start }, status: { not: "VOIDED" } }, _sum: { total: true }, _count: true }),
       this.prisma.prescription.count({ where: { orgId: u.orgId, branchId, status: { in: ["RECEIVED", "VALIDATING", "VALIDATED", "PARTIALLY_DISPENSED"] } } }),
@@ -143,7 +143,7 @@ export class DashboardController {
   @Get("notifications") @Perm("settings.read")
   notifications(@CurrentUser() u: AuthUser) { return this.prisma.notification.findMany({ where: { orgId: u.orgId }, orderBy: { createdAt: "desc" }, take: 100 }); }
 
-  /** Outbox visibility for operators (events to Kiorex and their delivery state). */
+  /** Outbox visibility for operators (events to Kiorly and their delivery state). */
   @Get("outbox") @Perm("settings.read")
   outbox(@CurrentUser() u: AuthUser) { return this.prisma.outboxEvent.findMany({ where: { orgId: u.orgId }, orderBy: { occurredAt: "desc" }, take: 100, select: { id: true, type: true, aggregateId: true, status: true, attempts: true, lastError: true, occurredAt: true, sentAt: true } }); }
 }

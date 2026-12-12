@@ -36,7 +36,7 @@ class ConfirmDto {
   @IsOptional() @IsBoolean() force?: boolean;
 }
 
-/** Provider-side Kiorex Passport scan: redeem a scanned code, poll the patient's approval, then (staff decision) link or create. Mode mock|real (KIOREX_PASSPORT_MODE). */
+/** Provider-side Kiorly Passport scan: redeem a scanned code, poll the patient's approval, then (staff decision) link or create. Mode mock|real (KIORLY_PASSPORT_MODE). */
 @ApiTags("customers")
 @ApiBearerAuth()
 @Controller("customers/identity/passport")

@@ -1,14 +1,14 @@
 import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { signWebhook } from "@kiorex/contracts";
-import type { ClientFetch } from "@kiorex/pay-contract/client";
+import { signWebhook } from "@kiorly/contracts";
+import type { ClientFetch } from "@kiorly/pay-contract/client";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { PspAdapter } from "../src/platform/adapters/psp.adapter";
 import { RenewalCharge } from "../src/subscription/renewal-charge";
 import { SubscriptionService } from "../src/subscription/subscription.service";
 
 /**
- * Kiorly Pay WS5: the Pharmacy as a thin client of the Kiorex product payment API, end to end on a private synthetic database, against an in-process fake
+ * Kiorly Pay WS5: the Pharmacy as a thin client of the Kiorly product payment API, end to end on a private synthetic database, against an in-process fake
  * of the API (the real one is kiorex-platform WS2; no provider, no network). Status comes only from signed product callbacks; the till waits for Kiorly
  * Pay's own answer and gives up (cancel, decline, refund a late success) when it is not final in time.
  */

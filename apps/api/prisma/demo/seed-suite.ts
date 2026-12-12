@@ -6,7 +6,7 @@
  * Enriches the base demo tenant "Kiorly Demo Pharmacy" (INTEGRATED, 2 branches) with: customers (families, allergies, credit, loyalty), a prescriber directory,
  * prescriptions in EVERY state, safety-check findings, a controlled register with witnessed adjustments and discrepancies, promotions + coupons, ~150 sales over
  * 30 days, held carts, returns / exchanges, cash drawer movements, expenses, RFQs, supplier aging, cost variance, insurer claims, locations, pack units, categories.
- * It also creates a second, STANDALONE tenant "Kiorly Solo Pharmacy (DEMO)" with no Kiorly / Kiorex integration at all.
+ * It also creates a second, STANDALONE tenant "Kiorly Solo Pharmacy (DEMO)" with no Kiorly / Kiorly integration at all.
  * No tax-authority anything: VAT is the configured display line only.
  */
 import "reflect-metadata";
@@ -103,7 +103,7 @@ export async function seedSuite(): Promise<void> {
       await prisma.tenant.update({ where: { id: main.id }, data: { settings: { ...(((await prisma.tenant.findUniqueOrThrow({ where: { id: main.id } })).settings ?? {}) as object), suiteSeeded: true } } });
     }
 
-    // ------------------------------------------------------------------ standalone tenant (no Kiorex / Kiorly at all)
+    // ------------------------------------------------------------------ standalone tenant (no Kiorly / Kiorly at all)
     let solo = await prisma.tenant.findUnique({ where: { externalOrgId: "org_demo_solo" } });
     if (!solo) {
       solo = await prisma.tenant.create({ data: { name: "Kiorly Solo Pharmacy (DEMO)", externalOrgId: "org_demo_solo", edition: "PRO", marketCode: "EG", onboardedAt: new Date(), settings: { mode: "STANDALONE", currency: "EGP", languages: ["ar", "en"], receipt: { header: "Standalone demo pharmacy", footer: "Thank you", paper: "80mm" }, loyalty: { enabled: true, earnPer: "10", redeemValue: "0.50" } } } });
@@ -121,7 +121,7 @@ export async function seedSuite(): Promise<void> {
       await prisma.tenant.update({ where: { id: solo.id }, data: { settings: { ...(((await prisma.tenant.findUniqueOrThrow({ where: { id: solo.id } })).settings ?? {}) as object), suiteSeeded: true } } });
     }
 
-    // everything the suite wrote stays local: never push demo events to Kiorex
+    // everything the suite wrote stays local: never push demo events to Kiorly
     await prisma.$executeRawUnsafe(`UPDATE "OutboxEvent" SET status='SENT', "sentAt"=now() WHERE status<>'SENT'`).catch(() => 0);
     const c = async (org: string) => ({ customers: await prisma.patientRef.count({ where: { orgId: org } }), rx: await prisma.prescription.count({ where: { orgId: org } }), sales: await prisma.sale.count({ where: { orgId: org } }), controlled: await prisma.controlledRegisterEntry.count({ where: { orgId: org } }), claims: await prisma.insurerClaim.count({ where: { orgId: org } }), alerts: await prisma.alert.count({ where: { orgId: org } }) });
     console.log(`Suite seed OK — main ${JSON.stringify(await c(main.id))}; solo ${JSON.stringify(await c(solo.id))}. Logins: owner@ / pharmacist@ / cashier@ / manager@ / assistant@demo.kiorly.local and solo.owner@ / solo.pharmacist@ / solo.cashier@ / solo.manager@ / solo.assistant@demo.kiorly.local — ${DEMO_PASSWORD} (DEV ONLY)`);
@@ -232,7 +232,7 @@ async function seedOperations(app: any, prisma: PrismaService, x: Ctx): Promise<
 
 
   });
-  const custs = (await prisma.patientRef.findMany({ where: { orgId: org, active: true, mergedIntoId: null, customerNo: { not: null }, displayName: { not: { contains: "Kiorex patient" } } }, orderBy: { createdAt: "asc" }, take: 80, select: { id: true, customerNo: true, displayName: true } }));
+  const custs = (await prisma.patientRef.findMany({ where: { orgId: org, active: true, mergedIntoId: null, customerNo: { not: null }, displayName: { not: { contains: "Kiorly patient" } } }, orderBy: { createdAt: "asc" }, take: 80, select: { id: true, customerNo: true, displayName: true } }));
   const creditCusts = (await prisma.customerAccount.findMany({ where: { orgId: org }, select: { patientId: true }, take: 12 })).map((a) => custs.find((c) => c.id === a.patientId)).filter((c): c is NonNullable<typeof c> => !!c);
   const acct = async (id: string) => (await prisma.customerAccount.findUnique({ where: { patientId: id } }))?.id;
   const peopleRx = custs.slice(solo ? 3 : 10, solo ? 23 : 30);
@@ -295,7 +295,7 @@ async function seedOperations(app: any, prisma: PrismaService, x: Ctx): Promise<
         const drug = withIng(ing); if (!drug) continue; const r = await rxFor(cust, drug.id, 2, directions); if (!r) continue; await rxSvc.validate(x.pharm, r.id).catch(() => undefined); await disp.create(x.pharm, { branchId: x.b1.id, prescriptionId: r.id, items: [{ drugId: drug.id, quantity: 2 }] } as any).catch(warn("safety-demo"));
       }
       // e-Rx style row (integrated tenant only: arrives from Kiorly with a consent token hash)
-      if (x.mode === "INTEGRATED") { const e = await prisma.patientRef.create({ data: { orgId: org, externalId: "sub_demo_erx_1", customerNo: `CUS-${String(900000 + 1)}`, displayName: "Kiorex patient 0001", allergies: [] } }); const er = await prisma.prescription.create({ data: { orgId: org, branchId: x.b1.id, source: "KIORLY_E_RX", status: "RECEIVED", patientId: e.id, sourceEventId: `ev_suite_erx_1_${org.slice(-4)}`, sourceRxRef: "rx_suite_1", clinicRef: "clinic_demo_1", prescriberRef: "clin_demo_1", prescriberName: "Clinic prescriber demo1", prescriberLicenceNo: "KIORLY:clin_demo_1", prescriberVerifiedBadge: true, consentTokenHash: "0".repeat(64), consentVerifiedAt: new Date(), consentExpiresAt: new Date(Date.now() + 7 * DAY), issuedAt: new Date(), validUntil: new Date(Date.now() + 30 * DAY) } }); await prisma.prescriptionLine.create({ data: { prescriptionId: er.id, activeIngredient: "amoxicillin", strength: "500 mg", quantity: 1, directions: "1 capsule three times daily" } }); }
+      if (x.mode === "INTEGRATED") { const e = await prisma.patientRef.create({ data: { orgId: org, externalId: "sub_demo_erx_1", customerNo: `CUS-${String(900000 + 1)}`, displayName: "Kiorly patient 0001", allergies: [] } }); const er = await prisma.prescription.create({ data: { orgId: org, branchId: x.b1.id, source: "KIORLY_E_RX", status: "RECEIVED", patientId: e.id, sourceEventId: `ev_suite_erx_1_${org.slice(-4)}`, sourceRxRef: "rx_suite_1", clinicRef: "clinic_demo_1", prescriberRef: "clin_demo_1", prescriberName: "Clinic prescriber demo1", prescriberLicenceNo: "KIORLY:clin_demo_1", prescriberVerifiedBadge: true, consentTokenHash: "0".repeat(64), consentVerifiedAt: new Date(), consentExpiresAt: new Date(Date.now() + 7 * DAY), issuedAt: new Date(), validUntil: new Date(Date.now() + 30 * DAY) } }); await prisma.prescriptionLine.create({ data: { prescriptionId: er.id, activeIngredient: "amoxicillin", strength: "500 mg", quantity: 1, directions: "1 capsule three times daily" } }); }
     }
 
   });

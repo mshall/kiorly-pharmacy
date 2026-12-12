@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fiDetectors } from "@kiorex/engines";
+import { fiDetectors } from "@kiorly/engines";
 
 /**
  * Known problems injected among normal records (V4.3 100), judged by the shared detectors. Every record is synthetic and labelled up front:

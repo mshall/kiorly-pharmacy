@@ -7,7 +7,7 @@ import { resetMfaPolicyCache } from "../src/auth/mfa-policy";
 import { auth, bootApp, seedTenant, PASSWORD, type Fixture, type TestApp } from "./helpers";
 
 /**
- * AUTH_MODE=both (founder decision 28 Nov 2026): e-mail + password AND Kiorex Passport side by side, also in a production-like process.
+ * AUTH_MODE=both (founder decision 28 Nov 2026): e-mail + password AND Kiorly Passport side by side, also in a production-like process.
  * Passport identities exist by their verified phone only; an organisation owner created by self sign-up is bound to Passport by the sign-up claim, a staff member added by the
  * owner (phone typed by an authorised person) is bound by the verified phone when OIDC_PHONE_LINK=true. Privileged roles must use Passport (MFA).
  */

@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   SUPPLIER_LINK_TTL_DAYS, newSupplierLinkId, parseSupplierLink, signSupplierLink, supplierLinkExpiry, validateSupplierOrderResponse, validateSupplierOrderView, verifySupplierLink,
-} from "@kiorex/contracts";
+} from "@kiorly/contracts";
 import { Prisma, type SupplierOrderLink, type SupplierOrderResponse } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";

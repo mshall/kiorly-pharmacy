@@ -9,7 +9,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signWebhook } from "@kiorex/contracts";
+import { signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 describe("E16 eRx dispense closure", () => {
@@ -21,7 +21,7 @@ describe("E16 eRx dispense closure", () => {
   const post = (body: { eventId: string; type: string }, fx: Fixture = f) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: fx.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: fx.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": fx.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": fx.branchId }).send(raw);
   };
   const envelope = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: `ev_${randomUUID()}`, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
   const issued = (rxRef: string, ing: string, quantity = 10, o: Record<string, unknown> = {}) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: `pat_${rxRef}`, prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Closure", licenceNo: "EG-MD-1", licenceVerified: true }, items: [{ activeIngredient: ing, strength: "400 mg", quantity, quantitySource: "PRESCRIBER" }], ...o });

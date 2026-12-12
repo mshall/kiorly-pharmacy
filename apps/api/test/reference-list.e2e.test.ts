@@ -71,8 +71,8 @@ describe("national reference list in Kiorly Pharmacy", () => {
     await t.prisma.$executeRawUnsafe(`UPDATE "ReferenceCatalogueState" SET "lastAttemptAt" = now()`);
     const r = await t.http.post("/api/v1/catalogue/reference/sync").set(owner()); assert.equal(r.status, 200); assert.equal(r.body.status, "throttled");
     assert.equal((await t.http.post("/api/v1/catalogue/reference/sync").set(cashier())).status, 403);
-    const saved = { ...process.env }; delete process.env.KIOREX_PRODUCT_SECRET;
-    try { const s = await t.app.get(ReferenceSyncService).syncOnce("schedule"); assert.equal(s.status, "not-configured"); assert.equal((await get("/status")).configured, false); assert.equal((await get("/drugs")).items.length, 4); } finally { process.env.KIOREX_PRODUCT_SECRET = saved.KIOREX_PRODUCT_SECRET; }
+    const saved = { ...process.env }; delete process.env.KIORLY_PRODUCT_SECRET;
+    try { const s = await t.app.get(ReferenceSyncService).syncOnce("schedule"); assert.equal(s.status, "not-configured"); assert.equal((await get("/status")).configured, false); assert.equal((await get("/drugs")).items.length, 4); } finally { process.env.KIORLY_PRODUCT_SECRET = saved.KIORLY_PRODUCT_SECRET; }
   });
 
   it("adopt copies the entry into the pharmacy's own catalogue; price and stock are the pharmacy's own; the same entry cannot be adopted twice", async () => {
@@ -170,8 +170,8 @@ describe("national reference list in Kiorly Pharmacy", () => {
     feed.envClient();
     try { const r = await sync(); assert.equal(r.status, "updated"); assert.ok((await get("/drugs?q=TEST-REG-9")).items.some((x: { itemKey: string }) => x.itemKey === "TEST-REG-9"), "pulled with the dedicated reference feed credential");
       feed.wrongSecret = true; await t.prisma.$executeRawUnsafe(`UPDATE "ReferenceCatalogueState" SET "lastAttemptAt" = NULL`); feed.publish([drug("TEST-REG-10")]); assert.equal((await sync()).status, "failed"); feed.wrongSecret = false;
-      delete process.env.KIOREX_REFERENCE_FEED_CLIENT_SECRET; assert.equal((await t.app.get(ReferenceSyncService).syncOnce("schedule")).status, "not-configured");
-      process.env.KIOREX_PLANS_ADMIN_CLIENT_KEY = feed.clientKey; process.env.KIOREX_PLANS_ADMIN_CLIENT_SECRET = feed.clientSecret; assert.equal((await t.app.get(ReferenceSyncService).syncOnce("schedule")).status, "not-configured", "no fallback to the plan-price pair");
-    } finally { delete process.env.KIOREX_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIOREX_PLANS_ADMIN_CLIENT_SECRET; delete process.env.KIOREX_REFERENCE_FEED_CLIENT_KEY; delete process.env.KIOREX_REFERENCE_FEED_CLIENT_SECRET; feed.env(); }
+      delete process.env.KIORLY_REFERENCE_FEED_CLIENT_SECRET; assert.equal((await t.app.get(ReferenceSyncService).syncOnce("schedule")).status, "not-configured");
+      process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY = feed.clientKey; process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET = feed.clientSecret; assert.equal((await t.app.get(ReferenceSyncService).syncOnce("schedule")).status, "not-configured", "no fallback to the plan-price pair");
+    } finally { delete process.env.KIORLY_PLANS_ADMIN_CLIENT_KEY; delete process.env.KIORLY_PLANS_ADMIN_CLIENT_SECRET; delete process.env.KIORLY_REFERENCE_FEED_CLIENT_KEY; delete process.env.KIORLY_REFERENCE_FEED_CLIENT_SECRET; feed.env(); }
   });
 });

@@ -1,9 +1,10 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { open } from "../../common/secret-box";
-import type { MarketplaceConn } from "../../providers/kiorex-consent-registry";
+import type { MarketplaceConn } from "../../providers/kiorly-consent-registry";
 import { ProviderError, type FetchLike } from "../../providers/http";
 import { consentRegistry } from "../../providers/consent-provider";
+import { kiorlyEnv } from "../../common/env-compat";
 
 export interface ConsentCheck { valid: boolean; reason?: "MISSING" | "MALFORMED" | "REVOKED" | "EXPIRED" | "REGISTRY_UNAVAILABLE"; expiresAt?: Date }
 
@@ -18,12 +19,12 @@ export class ConsentVerifier {
   static fetchImpl?: FetchLike;
   constructor(@Optional() @Inject(PrismaService) private readonly prisma?: PrismaService) {}
 
-  /** CONSENT_REGISTRY=kiorex: this organisation's own Kiorex integration client (the credentials that sign the outbox). */
+  /** CONSENT_REGISTRY=kiorex: this organisation's own Kiorly integration client (the credentials that sign the outbox). */
   private kiorexConn = async (orgId: string | undefined): Promise<MarketplaceConn | null> => {
     if (!orgId || !this.prisma) return null;
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
     if (!c?.webhookSecretEnc) return null;
-    return { baseUrl: c.kiorexBaseUrl ?? process.env.KIOREX_BASE_URL ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
+    return { baseUrl: c.kiorexBaseUrl ?? kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
   };
 
   async verify(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string; orgId?: string }): Promise<ConsentCheck> {

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-/** @kiorex/patient-identity integration: reuse only on strong evidence; a shared phone never attaches two people. */
+/** @kiorly/patient-identity integration: reuse only on strong evidence; a shared phone never attaches two people. */
 describe("Patient identity (PatientRef reuse rule, match endpoint, National ID validation)", () => {
   let t: TestApp, f: Fixture, g: Fixture;
   before(async () => { t = await bootApp(); f = await seedTenant(t); g = await seedTenant(t); await openShift(t, f, "100.00"); });

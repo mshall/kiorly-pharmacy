@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { flagsOff } from "./wc-helpers";
 import { FeedbackService } from "../src/modules/feedback/feedback.service";
-import { signKiorlyRequest, verifySurveyToken } from "@kiorex/contracts";
+import { signKiorlyRequest, verifySurveyToken } from "@kiorly/contracts";
 
 describe("S08 feedback and S18 accountant export", () => {
   let t: TestApp, f: Fixture, other: Fixture, patientId: string, saleId: string, lineId: string;
@@ -17,14 +17,14 @@ describe("S08 feedback and S18 accountant export", () => {
     saleId = s.body.sale.id; lineId = s.body.sale.lines[0].id;
     await t.prisma.sale.update({ where: { id: saleId }, data: { soldAt: new Date(Date.now() - 3 * 3_600_000) } });
   });
-  after(async () => { t.flags.setSnapshot(null); delete process.env.KIOREX_SURVEY_BASE_URL; await t.close(); });
+  after(async () => { t.flags.setSnapshot(null); delete process.env.KIORLY_SURVEY_BASE_URL; await t.close(); });
   const own = () => auth(f.users.owner.token);
 
   it("one invitation per sale with a signed Kiorly survey link; Kiorly posts the answer back signed (idempotent, one answer per survey); a low score opens one complaint; the old public page is gone", async () => {
     const svc = t.app.get(FeedbackService);
-    delete process.env.KIOREX_SURVEY_BASE_URL;
+    delete process.env.KIORLY_SURVEY_BASE_URL;
     assert.equal((await svc.inviteRecent(f.orgId)).skipped, "KIOREX_SURVEY_BASE_URL_NOT_SET", "no Kiorly page base: nothing is sent");
-    process.env.KIOREX_SURVEY_BASE_URL = "https://kiorex.example/survey/";
+    process.env.KIORLY_SURVEY_BASE_URL = "https://kiorex.example/survey/";
     await t.prisma.branchMarketplaceSetting.create({ data: { orgId: f.orgId, branchId: f.branchId, optedIn: true } });
     const [a, b] = await Promise.all([svc.inviteRecent(f.orgId), svc.inviteRecent(f.orgId)]);
     assert.equal((a.sent ?? 0) + (b.sent ?? 0), 1);
@@ -36,7 +36,7 @@ describe("S08 feedback and S18 accountant export", () => {
     assert.equal(pr, f.branchId, "a branch listed on Kiorly is the providerRef (contracts 1.68.0)");
     const msg = await t.prisma.notification.findFirstOrThrow({ where: { orgId: f.orgId, template: "feedback.invite" } });
     assert.ok(msg.body.includes(`https://kiorex.example/survey/${inv.token}`), msg.body);
-    // the Kiorex answer, signed like the marketplace API with this organisation's client
+    // the Kiorly answer, signed like the marketplace API with this organisation's client
     const post = (surveyRef: string, body: object, orgRef = f.orgId, client = f.client) => {
       const raw = JSON.stringify(body); const path = `/vertical/v1/surveys/${surveyRef}/responses`;
       const sgn = signKiorlyRequest({ clientKey: client.key, clientSecret: client.secret, method: "POST", path, body: raw });

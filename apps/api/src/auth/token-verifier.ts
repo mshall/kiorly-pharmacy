@@ -4,7 +4,7 @@ import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { hasMfa, passportConfig, peekAlg, verifyPassportAccessToken } from "./passport";
 
 export interface VerifiedToken {
-  /** Local mode: StaffUser.id. OIDC mode: Kiorex Passport `sub` (mapped to StaffUser.subject). */
+  /** Local mode: StaffUser.id. OIDC mode: Kiorly Passport `sub` (mapped to StaffUser.subject). */
   sub: string;
   mfa: boolean;
   claims: JWTPayload;
@@ -16,7 +16,7 @@ export interface VerifiedToken {
   sessionId?: string;
 }
 
-/** `both` (explicit, per environment): e-mail + password AND Kiorex Passport side by side, also in production. Default stays `local` (dev) or `oidc` (hosted). */
+/** `both` (explicit, per environment): e-mail + password AND Kiorly Passport side by side, also in production. Default stays `local` (dev) or `oidc` (hosted). */
 export type AuthMode = "local" | "oidc" | "both";
 
 const key = () => new TextEncoder().encode(secret());

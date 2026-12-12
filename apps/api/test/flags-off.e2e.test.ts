@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { signKiorlyRequest, signWebhook } from "@kiorex/contracts";
+import { signKiorlyRequest, signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { FLAG_DEFINITIONS } from "../src/feature-flags/feature-flag-keys";
 import { SafetyControlNotAFlagError, SAFETY_CONTROL_IDS } from "../src/feature-flags/safety-controls";

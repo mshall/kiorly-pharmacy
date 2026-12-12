@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { auth, bootApp, isoDate, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
-import { projectDrugForMarketplace } from "../src/modules/catalogue/kiorex-projection";
+import { projectDrugForMarketplace } from "../src/modules/catalogue/kiorly-projection";
 
 describe("catalogue (KPCAT01-04)", () => {
   let t: TestApp, f: Fixture;

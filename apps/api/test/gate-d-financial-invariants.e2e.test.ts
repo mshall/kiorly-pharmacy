@@ -10,7 +10,7 @@
 //  D6 idempotent posting: replaying any keyed operation (sale, return, customer payment, supplier payment) posts nothing.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ledger as lg } from "@kiorex/engines/testkit";
+import { ledger as lg } from "@kiorly/engines/testkit";
 import { Prisma } from "../src/generated/prisma/client";
 import { auth, bootApp, isoDate, key, openShift, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 

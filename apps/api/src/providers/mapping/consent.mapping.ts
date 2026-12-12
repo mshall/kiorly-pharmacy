@@ -15,7 +15,7 @@ const status = (v: unknown): "ACTIVE" | "REVOKED" | "EXPIRED" => {
 const iso = (v: unknown) => (typeof v === "string" && !Number.isNaN(Date.parse(v)) ? v : undefined);
 
 /**
- * Consent registry (Kiorex vault / consent service or any registry): the ONLY file to adapt for a concrete one. INTEGRATION.md documents no
+ * Consent registry (Kiorly vault / consent service or any registry): the ONLY file to adapt for a concrete one. INTEGRATION.md documents no
  * registry wire contract (only consent TOKENS on events), so this is the generic gateway shape, all under {CONSENT_API_URL}:
  *   POST /consents                 { subjectRef, purpose, expiresAt?, reference, evidence? }  ->  { id, status: "active", expiresAt? }
  *   GET  /consents?subjectRef=&purpose=                                                         ->  { data: [{ id, status: active|revoked|expired, grantedAt?, expiresAt?, revokedAt? }] }

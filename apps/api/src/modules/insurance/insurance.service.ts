@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { orgMoney } from "../../common/org-money";
 import { APPEALABLE, workQueues } from "./insurance-queues";
-import { insuranceCore } from "@kiorex/engines";
+import { insuranceCore } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../../outbox/outbox.service";
 import { DomainError, conflict, notFound } from "../../common/errors";

@@ -14,7 +14,7 @@ import { fmtDate, fmtDateTime, fmtMoney, fmtNum, todayIso } from "@/lib/format";
 type L = { en: string; ar: string };
 interface Metric { id: string; label: L; formula: L; basis: L; source: string[]; unit: "MONEY" | "PERCENT" | "DAYS" | "COUNT"; currency: string | null; value: string | null; kind: "ACTUAL" | "ESTIMATE"; period: { from: string; to: string } | null; freshness: string | null; scope: "ORGANISATION" | "BRANCH"; computedAt: string }
 interface MetricDetail extends Metric { totalRows: number; page: number; pageSize: number; rows: Array<{ ref: string; refType: string; label: string; at: string | null; amount: string }> }
-/** Shapes of the shared Financial Intelligence contract (@kiorex/engines fi-*): money in integer minor units. */
+/** Shapes of the shared Financial Intelligence contract (@kiorly/engines fi-*): money in integer minor units. */
 interface Ref { sourceType: string; sourceId: string }
 interface FiMetric { id: string; label: string; status: "OK" | "INSUFFICIENT_DATA" | "UNSUPPORTED"; valueMinor: number | null; currency: string; nature: "ACTUAL" | "ESTIMATED"; formula: string; basis: string; completenessBps: number; freshAsOf: string | null; notes: string[]; sources: Ref[] }
 interface Action { id: string; ruleId: string; title: L; link: string; status: string; version: number; facts: string[]; recommendation: string | null; evidence: Ref[]; currency: string | null; estimatedImpactMinor: number | null; realisedMinor: number | null; assigneeId: string | null; executorId: string | null; recommenderId: string | null; createdAt: string; dueAt: string | null; escalationLevel: number }

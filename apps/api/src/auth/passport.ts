@@ -1,7 +1,8 @@
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTPayload } from "jose";
+import { kiorlyEnv } from "../common/env-compat";
 
 /**
- * Kiorex Passport (OIDC) relying-party configuration for the Pharmacy API.
+ * Kiorly Passport (OIDC) relying-party configuration for the Pharmacy API.
  *
  * Modes (AUTH_MODE):
  *  - `local` (default; dev/demo/E2E): staff e-mail + password. Passport sign-in is ALSO accepted when AUTH_ACCEPT_PASSPORT=true and
@@ -45,7 +46,7 @@ export function sessionIdleMinutes(v: string | undefined): number {
 }
 
 export function passportConfig(env: NodeJS.ProcessEnv = process.env): PassportConfig | null {
-  const issuer = (env.OIDC_ISSUER ?? env.KIOREX_OIDC_ISSUER)?.trim().replace(/\/+$/, "");
+  const issuer = (env.OIDC_ISSUER ?? kiorlyEnv(env, "OIDC_ISSUER"))?.trim().replace(/\/+$/, "");
   if (!issuer) return null;
   const prod = env.NODE_ENV === "production";
   const oidc = env.AUTH_MODE === "oidc" || env.AUTH_MODE === "both";

@@ -1,11 +1,11 @@
-import type { outboxRunner } from "@kiorex/engines";
+import type { outboxRunner } from "@kiorly/engines";
 import { Prisma, type PrismaClient } from "../generated/prisma/client";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 const due = (now: Date) => ({ OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }] });
 
 /**
- * Prisma adapter for the shared E39/E46 `OutboxStore` port (@kiorex/engines outboxRunner, G-P1-04). Storage only: enqueue-once, claim lease,
+ * Prisma adapter for the shared E39/E46 `OutboxStore` port (@kiorly/engines outboxRunner, G-P1-04). Storage only: enqueue-once, claim lease,
  * backoff, dead-lettering and scoped replay are the engine's. `tx` is the caller's business transaction, so the event exists iff the change committed.
  */
 export class PrismaOutboxStore implements outboxRunner.OutboxStore<Prisma.TransactionClient> {

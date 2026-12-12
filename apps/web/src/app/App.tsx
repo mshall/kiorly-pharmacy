@@ -53,8 +53,8 @@ const PAGES = {
   Finance: () => import("@/pages/Finance").then((x) => ({ default: x.Finance })),
   Audit: () => import("@/pages/Audit").then((x) => ({ default: x.Audit })),
   Notifications: () => import("@/pages/Notifications").then((x) => ({ default: x.Notifications })),
-  KiorexConnect: () => import("@/pages/KiorexConnect").then((x) => ({ default: x.KiorexConnect })),
-  KiorexFrontDoor: () => import("@/pages/KiorexFrontDoor").then((x) => ({ default: x.KiorexFrontDoor })),
+  KiorlyConnect: () => import("@/pages/KiorlyConnect").then((x) => ({ default: x.KiorlyConnect })),
+  KiorlyFrontDoor: () => import("@/pages/KiorlyFrontDoor").then((x) => ({ default: x.KiorlyFrontDoor })),
   GrowthPage: () => import("@/features/growth/GrowthPage").then((x) => ({ default: x.GrowthPage })),
   Plan: () => import("@/pages/Plan").then((x) => ({ default: x.Plan })),
 } as const;
@@ -78,8 +78,8 @@ const Promotions = lazy(PAGES.Promotions);
 const Finance = lazy(PAGES.Finance);
 const Audit = lazy(PAGES.Audit);
 const Notifications = lazy(PAGES.Notifications);
-const MarketplaceConnect = lazy(PAGES.KiorexConnect);
-const MarketplaceFrontDoor = lazy(PAGES.KiorexFrontDoor);
+const MarketplaceConnect = lazy(PAGES.KiorlyConnect);
+const MarketplaceFrontDoor = lazy(PAGES.KiorlyFrontDoor);
 const GrowthPage = lazy(PAGES.GrowthPage);
 const Plan = lazy(PAGES.Plan);
 /** Signed-in staff only: public pages (sign-in, the supplier order page) never download the back office. */

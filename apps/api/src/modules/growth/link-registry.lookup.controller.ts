@@ -5,8 +5,8 @@ import { MarketplaceHmacGuard } from "../marketplace/marketplace-hmac.guard";
 import { ProviderLinksService } from "./provider-links.service";
 
 /**
- * Signed lookup and reconciliation feed for the Kiorex link registry (copy of the Clinic 1.11.0 contract, `product` PHARMACY added; machine API outside /api/v1,
- * request HMAC). The client key binds exactly ONE organisation, so a Kiorex client can only ever read the links of the organisation it is registered for.
+ * Signed lookup and reconciliation feed for the Kiorly link registry (copy of the Clinic 1.11.0 contract, `product` PHARMACY added; machine API outside /api/v1,
+ * request HMAC). The client key binds exactly ONE organisation, so a Kiorly client can only ever read the links of the organisation it is registered for.
  */
 @ApiTags("kiorex-links")
 @Public()

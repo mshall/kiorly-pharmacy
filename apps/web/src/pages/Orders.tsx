@@ -16,7 +16,7 @@ const FLOW = ["RECEIVED", "ACCEPTED", "READY", "DISPENSED"] as const;
 /** DELIVERY orders have one more step (1.8.0): the courier hand-over. */
 const DELIVERY_FLOW = ["RECEIVED", "ACCEPTED", "READY", "OUT_FOR_DELIVERY", "DISPENSED"] as const;
 const REASONS = ["outOfStock", "rxInvalid", "cannotDeliver", "other"] as const;
-/** Machine code sent to Kiorex with the free-text reason, so the patient sees a localised explanation. */
+/** Machine code sent to Kiorly with the free-text reason, so the patient sees a localised explanation. */
 const REASON_CODE: Record<string, string> = { outOfStock: "OUT_OF_STOCK", rxInvalid: "RX_INVALID", cannotDeliver: "CANNOT_DELIVER" };
 type View = "open" | "progress" | "closed" | "all";
 const shortId = (id: string) => (id.length > 14 ? `${id.slice(0, 6)}…${id.slice(-6)}` : id);
@@ -148,7 +148,7 @@ function AcceptModal({ order, onClose, onSubmit, busy, error }: { order: Order |
   );
 }
 
-/** KPMKT02-04: Kiorex order inbox with SLA timer. Hidden (nav + API 403) when pharmacy.kiorex_orders is OFF. */
+/** KPMKT02-04: Kiorly order inbox with SLA timer. Hidden (nav + API 403) when pharmacy.kiorly_orders is OFF. */
 export function Orders() {
   const { t } = useTranslation();
   const qc = useQueryClient(); const toast = useToast();
@@ -162,7 +162,7 @@ export function Orders() {
   const ready = useMutation({ mutationFn: (id: string) => api(`/kiorex-orders/${id}/ready`, { body: {} }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
   const outForDelivery = useMutation({ mutationFn: (id: string) => api(`/kiorex-orders/${id}/out-for-delivery`, { body: {} }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
   const reject = useMutation({ mutationFn: () => api(`/kiorex-orders/${rej!.id}/reject`, { body: { reason, reasonCode } }), onSuccess: () => { setRej(null); setReason(""); setReasonCode("PHARMACY_REJECTED"); refresh(); } });
-  if (res.error instanceof ApiError && res.error.featureDisabled) return <Card><p>{t("errors.featureDisabled", { key: "pharmacy.kiorex_orders" })}</p></Card>;
+  if (res.error instanceof ApiError && res.error.featureDisabled) return <Card><p>{t("errors.featureDisabled", { key: "pharmacy.kiorly_orders" })}</p></Card>;
   const all = res.data ?? [];
   const counts = { open: all.filter(isOpen).length, progress: all.filter(isProgress).length, closed: all.filter((o) => !isOpen(o) && !isProgress(o)).length };
   const shown = all.filter((o) => (view === "all" ? true : view === "open" ? isOpen(o) : view === "progress" ? isProgress(o) : !isOpen(o) && !isProgress(o)));

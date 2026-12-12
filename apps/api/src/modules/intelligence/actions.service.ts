@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { accountingCutover } from "../accounting/accounting.contract";
 import { checkCutover, type FiThresholds, parseThresholds } from "./fi-settings";
 import { Inject, Injectable } from "@nestjs/common";
-import { fiActionCenter, fiCommandCenter, fiDetectors, type fiMetrics } from "@kiorex/engines";
+import { fiActionCenter, fiCommandCenter, fiDetectors, type fiMetrics } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { PermissionsService } from "../../auth/permissions.service";
 import type { Permission } from "../../auth/permissions";
@@ -18,7 +18,7 @@ import { minorOf, PharmacyFiAdapter } from "./fi.adapter";
 import { alreadyCounted } from "./fi.planning";
 
 /**
- * Business Action Center on the shared @kiorex/engines state machine and store (investigate, recommend, approve, assign, execute, measure, verify).
+ * Business Action Center on the shared @kiorly/engines state machine and store (investigate, recommend, approve, assign, execute, measure, verify).
  * Nothing here changes stock or money: the work is done in the owning screen. Findings are the shared leakage rules plus pharmacy situations.
  */
 export const PHARMACY_RULES = {

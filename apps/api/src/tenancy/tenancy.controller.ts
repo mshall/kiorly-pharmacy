@@ -38,7 +38,7 @@ class StaffDto {
   @IsIn(Object.values(StaffRole)) role!: StaffRole;
   @IsOptional() @IsString() branchId?: string;
   @IsOptional() @IsString() pharmacistLicenceNo?: string;
-  /** E.164 (spaces/dashes tolerated); links this staff row to the person's Kiorex Passport on first Passport sign-in. */
+  /** E.164 (spaces/dashes tolerated); links this staff row to the person's Kiorly Passport on first Passport sign-in. */
   @IsOptional() @IsString() @MaxLength(32) phone?: string;
 }
 class StaffPatchDto {
@@ -146,7 +146,7 @@ export class TenancyController {
       await this.audit.record({ orgId: tenant.id, actorId: owner.id, action: "tenant.signup", entityType: "Tenant", entityId: tenant.id }, tx);
       return { tenantId: tenant.id, branchId: branch.id, ownerId: owner.id };
     });
-    // the browser that created the organisation can bind its owner to a Kiorex Passport at the next step (no manual linking, no unverified phone)
+    // the browser that created the organisation can bind its owner to a Kiorly Passport at the next step (no manual linking, no unverified phone)
     return { ...r, ownerClaim: await this.tokens.issueOwnerClaim(r.ownerId) };
   }
 
@@ -230,7 +230,7 @@ export class TenancyController {
       throw e;
     }
     await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "staff.update", entityType: "StaffUser", entityId: id, meta: { fields: Object.keys(dto).filter((k) => k !== "password" && k !== "phone"), passwordChanged: !!password, linkKeyChanged: rawPhone !== undefined } });
-    // deactivating a staff member ends their Kiorex Passport web sessions straight away
+    // deactivating a staff member ends their Kiorly Passport web sessions straight away
     if (dto.active === false && s.active) await this.sessions.revokeForStaff(id, "staff_deactivated");
     const { passwordHash: _p, subject, ...out } = r;
     return { ...out, passportLinked: !!subject };
@@ -242,7 +242,7 @@ export class TenancyController {
     const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: u.orgId } });
     const pack = this.packs.get(t.marketCode, null);
     const linkedToMarketplace = await tenantLinkedToMarketplace(this.prisma, t);
-    return { name: t.name, edition: t.edition, market: t.marketCode, subscriptionStatus: t.subscriptionStatus, pack, settings: t.settings ?? {}, defaultSignInMethod: t.defaultSignInMethod, effectiveSignInMethod: effectiveOrgDefault({ stored: t.defaultSignInMethod, linkedToKiorex: linkedToMarketplace }), linkedToKiorex: linkedToMarketplace };
+    return { name: t.name, edition: t.edition, market: t.marketCode, subscriptionStatus: t.subscriptionStatus, pack, settings: t.settings ?? {}, defaultSignInMethod: t.defaultSignInMethod, effectiveSignInMethod: effectiveOrgDefault({ stored: t.defaultSignInMethod, linkedToKiorly: linkedToMarketplace }), linkedToKiorly: linkedToMarketplace };
   }
 
   @Patch("settings")

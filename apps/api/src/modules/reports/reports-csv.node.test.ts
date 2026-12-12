@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { toCsv, type Report } from "./reports.service";
 
-/** The local writer before the move to @kiorex/engines csvWriter, kept here only as the parity reference. */
+/** The local writer before the move to @kiorly/engines csvWriter, kept here only as the parity reference. */
 const legacyCell = (v: unknown) => { const s = v == null ? "" : String(v); return /[",\n\r]/.test(s) || /^[=+\-@]/.test(s) ? `"${(/^[=+\-@]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"` : s; };
 const legacy = (r: Report) => "﻿" + [r.columns.map((c) => legacyCell(c.label)).join(","), ...r.rows.map((row) => r.columns.map((c) => legacyCell(row[c.key])).join(","))].join("\r\n") + "\r\n";
 
@@ -32,7 +32,7 @@ const report: Report = {
   ],
 };
 
-describe("report CSV on @kiorex/engines csvWriter: same cells as the local writer", () => {
+describe("report CSV on @kiorly/engines csvWriter: same cells as the local writer", () => {
   it("UTF-8 BOM, CRLF, header first", () => {
     const csv = toCsv(report);
     assert.ok(csv.startsWith("﻿ا"));

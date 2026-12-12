@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { JwksCache, type JsonWebKeyEs256 } from "@kiorex/erx-core";
+import { JwksCache, type JsonWebKeyEs256 } from "@kiorly/erx-core";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
 import { chooseKeySet, gateTrust, judgeSignature, pinnedJwks, sigEnvEnabled, type EventSignature, type SigOutcome } from "./erx-signature.core";
@@ -49,7 +49,7 @@ export class ErxSignatureService {
   }
 
   /**
-   * The gate for an e-Rx hand-off (source KIORLY_E_RX) at sign-off and completion. Marketplace prescriptions are covered by the Kiorex re-check. Throws 409 RX_TRUST_LEVEL_TOO_LOW (fail closed)
+   * The gate for an e-Rx hand-off (source KIORLY_E_RX) at sign-off and completion. Marketplace prescriptions are covered by the Kiorly re-check. Throws 409 RX_TRUST_LEVEL_TOO_LOW (fail closed)
    * when enforcement is on and the stored level does not satisfy the policy. A prescription taken before verification existed has no level (= L1) and is refused under an L2 policy: turning enforcement on is a decision, see ERX_BACKLOG.
    */
   async assertTrust(orgId: string, prescriptionId: string, stage: "SIGN_OFF" | "COMPLETE", env: NodeJS.ProcessEnv = process.env): Promise<void> {

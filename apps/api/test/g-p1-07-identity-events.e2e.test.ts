@@ -3,7 +3,7 @@
 // Opaque ids and closed codes only: no name, phone, national id or birth year leaves.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { validateEvent } from "@kiorex/contracts";
+import { validateEvent } from "@kiorly/contracts";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
 

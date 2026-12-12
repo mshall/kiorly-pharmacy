@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { API, apiLogin, demo, login, sendERx, sendKiorexOrder } from "./helpers";
+import { API, apiLogin, demo, login, sendERx, sendKiorlyOrder } from "./helpers";
 
 /** Golden flow (KX-06 §04): Rx -> safety checks -> pharmacist sign-off -> dispense -> stock decrement -> event. */
 test.describe("golden flow", () => {
@@ -35,7 +35,7 @@ test.describe("golden flow", () => {
     const branchId = me.branches.find((b: { code: string }) => b.code === "MAIN").id as string;
     const lots = await (await request.get(`${API}/api/v1/pos/offline-bundle`, { params: { branchId }, headers: { Authorization: `Bearer ${owner}` } })).json();
     const item = lots.items[0] as { id: string; brandName: string; price: string };
-    const orderId = await sendKiorexOrder(request, branchId, item.id, 1, item.price);
+    const orderId = await sendKiorlyOrder(request, branchId, item.id, 1, item.price);
 
     await login(page, demo.pharmacist);
     await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Kiorly orders" }).click();

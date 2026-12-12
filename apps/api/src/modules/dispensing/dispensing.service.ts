@@ -19,7 +19,7 @@ import { roleHas } from "../../auth/permissions";
 import { renderRxLabelsHtml } from "./rx-label-template";
 import { ClinicalKnowledge } from "../clinical/knowledge";
 import { lifecycleBlock } from "../prescriptions/erx-lifecycle.core";
-import { MarketplaceRxRecheck } from "./kiorex-rx-recheck.service";
+import { MarketplaceRxRecheck } from "./kiorly-rx-recheck.service";
 import { RECIPIENT_KINDS, collectorViolation, passportLast4, type RecipientKind } from "./collector.core";
 import { erxPartialFillOf, partialFillViolation, rxExpired } from "./erx-dispense-policy.core";
 import { EntitlementGate, type Committed } from "./entitlement/entitlement.gate";
@@ -530,7 +530,7 @@ export class DispensingService {
     }, lang);
   }
 
-  /** KPRX05 controlled-substance register for an auditor (never exposed to Kiorex). */
+  /** KPRX05 controlled-substance register for an auditor (never exposed to Kiorly). */
   async controlledRegister(orgId: string, q: { branchId?: string; from?: Date; to?: Date; skip: number; take: number }) {
     const where: Prisma.ControlledSubstanceLogEntryWhereInput = { orgId, ...(q.branchId ? { branchId: q.branchId } : {}), ...(q.from || q.to ? { loggedAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}) };
     const [items, total] = await Promise.all([this.prisma.controlledSubstanceLogEntry.findMany({ where, orderBy: { loggedAt: "desc" }, skip: q.skip, take: q.take }), this.prisma.controlledSubstanceLogEntry.count({ where })]);

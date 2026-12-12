@@ -41,7 +41,7 @@ export function Feedback() {
   </>);
 }
 
-/** S08: the old public survey link. Ratings are now given on the one Kiorex review page, so this page only says so (nothing is collected here). */
+/** S08: the old public survey link. Ratings are now given on the one Kiorly review page, so this page only says so (nothing is collected here). */
 export function FeedbackPublic() {
   const { t } = useTranslation();
   return (<main className="mx-auto max-w-lg p-4 pt-10"><Card><h1 className="mb-2 text-lg font-semibold">{t("wc.fb.movedTitle")}</h1><p className="text-sm">{t("wc.fb.moved")}</p></Card></main>);

@@ -25,7 +25,7 @@ export class FeedbackController {
   @Post("complaints/:id/move") @HttpCode(200) @Perm("customer.write") move(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: MoveDto) { return this.svc.move(u, id, d.to, d.note); }
 }
 
-/** S08 retired public page: answers are given on the shared Kiorex review page now; old links answer 410 so nothing is collected twice. */
+/** S08 retired public page: answers are given on the shared Kiorly review page now; old links answer 410 so nothing is collected twice. */
 @ApiTags("feedback")
 @Controller("public/feedback")
 export class PublicFeedbackController {
@@ -35,24 +35,24 @@ export class PublicFeedbackController {
 const moved = () => { throw new DomainError("FEEDBACK_MOVED", "Ratings are given on the Kiorly review page; this link is no longer used", 410); };
 
 /**
- * S08: the answer a patient gave on the shared Kiorex survey/review page (contracts 1.63.0, verticals 0.3.0). Signed like the marketplace API with this
+ * S08: the answer a patient gave on the shared Kiorly survey/review page (contracts 1.63.0, verticals 0.3.0). Signed like the marketplace API with this
  * organisation's integration client; X-Kiorly-Org-Ref must be the same organisation. Unknown extra fields (star dimensions, additive) are accepted.
  */
 @ApiTags("feedback")
 @Controller("vertical/v1/surveys")
-export class KiorexSurveyResponsesController {
+export class KiorlySurveyResponsesController {
   constructor(@Inject(FeedbackService) private readonly svc: FeedbackService) {}
   @Public() @Post(":surveyRef/responses") @HttpCode(200) @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard) @RequiresFlag("pharmacy.feedback")
   respond(@Param("surveyRef") surveyRef: string, @Req() req: { tenant?: { id: string }; body: Record<string, unknown> }, @Headers("x-kiorly-org-ref") orgRef?: string) {
     if (!req.tenant || !orgRef || orgRef !== req.tenant.id) throw new DomainError("NOT_FOUND", "Survey not found", 404);
-    return this.svc.receiveKiorexResponse(req.tenant.id, surveyRef.slice(0, 64), (req.body ?? {}) as Record<string, unknown>);
+    return this.svc.receiveKiorlyResponse(req.tenant.id, surveyRef.slice(0, 64), (req.body ?? {}) as Record<string, unknown>);
   }
 }
 
-/** S08: the provider's public Kiorex rating (ProviderRatingUpdated, contracts 1.67.0), signed like the marketplace API; X-Kiorly-Org-Ref must match. */
+/** S08: the provider's public Kiorly rating (ProviderRatingUpdated, contracts 1.67.0), signed like the marketplace API; X-Kiorly-Org-Ref must match. */
 @ApiTags("feedback")
 @Controller("vertical/v1/ratings")
-export class KiorexRatingsController {
+export class KiorlyRatingsController {
   constructor(@Inject(FeedbackService) private readonly svc: FeedbackService) {}
   @Public() @Post() @HttpCode(200) @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard) @RequiresFlag("pharmacy.feedback")
   receive(@Req() req: { tenant?: { id: string }; body: Record<string, unknown> }, @Headers("x-kiorly-org-ref") orgRef?: string) {

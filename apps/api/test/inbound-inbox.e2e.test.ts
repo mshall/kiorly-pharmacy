@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import { auth, bootApp, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { MarketplaceService } from "../src/modules/marketplace/marketplace.service";
 import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
@@ -103,8 +103,8 @@ describe("E46 inbound inbox for Kiorly orders (retry, dead-letter, org-scoped re
     const unknown = await cancel(f, `ord-${randomUUID()}`); assert.equal(unknown.status, 404, "a business answer passes through");
     assert.equal(await t.prisma.inboxEvent.count({ where: { consumer: "kiorex.order.cancel", orgId: f.orgId, state: { not: "PROCESSED" } } }), 0, "a deterministic rejection is not a failed event");
 
-    const svc = t.app.get(MarketplaceService); const real = svc.cancelByKiorex.bind(svc); let broken = true;
-    (svc as unknown as { cancelByKiorex: unknown }).cancelByKiorex = async (...a: Parameters<typeof real>) => { if (broken) throw new Error("database briefly unavailable"); return real(...a); };
+    const svc = t.app.get(MarketplaceService); const real = svc.cancelByKiorly.bind(svc); let broken = true;
+    (svc as unknown as { cancelByKiorly: unknown }).cancelByKiorly = async (...a: Parameters<typeof real>) => { if (broken) throw new Error("database briefly unavailable"); return real(...a); };
     try {
       const o2 = order(); assert.ok((await post(f, o2)).status < 300); const key = `${f.orgId}:${o2.orderId}`;
       assert.equal((await cancel(f, o2.orderId)).status, 503);
@@ -119,6 +119,6 @@ describe("E46 inbound inbox for Kiorly orders (retry, dead-letter, org-scoped re
       assert.deepEqual(rep.body.results, [{ eventId: key, outcome: "APPLIED" }], JSON.stringify(rep.body));
       assert.equal((await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: o2.orderId } })).status, "CANCELLED");
       assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "inbox.replay", entityId: "kiorex.order.cancel" } }));
-    } finally { (svc as unknown as { cancelByKiorex: unknown }).cancelByKiorex = real; t.flags.setSnapshot(null); }
+    } finally { (svc as unknown as { cancelByKiorly: unknown }).cancelByKiorly = real; t.flags.setSnapshot(null); }
   });
 });

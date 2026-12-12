@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { inflateRawSync } from "node:zlib";
 import { nextRun, pharmacyKpis, previousPeriod, type BranchFacts } from "./analytics.core";
-import { xlsxWriter } from "@kiorex/engines";
+import { xlsxWriter } from "@kiorly/engines";
 import { readTable } from "../catalogue/reference/table-reader";
 
 const f = (o: Partial<BranchFacts>): BranchFacts => ({ branchRef: "b1", salesMinor: 0, salesCount: 0, costMinor: 0, rxSales: 0, refundsMinor: 0, reorderTracked: 0, reorderOut: 0, stockMinor: 0, nearExpiryMinor: 0, approvedMinor: 0, paidMinor: 0, ...o });

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { makerChecker, reconcile } from "@kiorex/engines";
+import { makerChecker, reconcile } from "@kiorly/engines";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import type { AuthUser } from "../../auth/auth-user";
@@ -12,7 +12,7 @@ type Tx = Prisma.TransactionClient;
 const day = (d: Date) => d.toISOString().slice(0, 10);
 const MAX_LINES = 5000;
 const DAY_MS = 86_400_000;
-/** Non-cash tenders that reach the bank. Cash goes through the shift cash-up; credit, loyalty, insurer share and Kiorex-prepaid never do. */
+/** Non-cash tenders that reach the bank. Cash goes through the shift cash-up; credit, loyalty, insurer share and Kiorly-prepaid never do. */
 export const BANKED_METHODS = ["CARD", "INSTAPAY", "FAWRY", "WALLET"] as const;
 const BANKED_SALE_STATES = ["COMPLETED", "PARTIALLY_RETURNED", "RETURNED"] as const;
 const minorOf = (v: Prisma.Decimal | string) => toMinor(D(v).toFixed(2));

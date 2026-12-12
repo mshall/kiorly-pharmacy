@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { PushService } from "../src/modules/mobile/push.service";
 
-/** Shared provider host (@kiorex/engines providers.ProviderHost) over Prisma: push for staff devices. FIXTURE_TESTED (simulated adapter only); everything off by default. */
+/** Shared provider host (@kiorly/engines providers.ProviderHost) over Prisma: push for staff devices. FIXTURE_TESTED (simulated adapter only); everything off by default. */
 describe("provider host adoption: push through the shared host", () => {
   let t: TestApp, f: Fixture, g: Fixture, push: PushService;
   const rows = (org: string) => t.prisma.$queryRawUnsafe<Array<Record<string, unknown>>>(`select id::text as id, org_id, direction, family, adapter_id, mode, provenance, operation, outcome, error_code, idempotency_key, vendor_ref from provider_audit where org_id = $1 order by id`, org);
