@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canRequest, deriveIntakeSigningKey, enrolmentIdOf, intakeHeaders, isEnrolmentCode, newIntakeNonce, deriveStatusToken, intakeUrl, marketplaceHost, progressPct, validatePayoutLabel } from "./kiorex-connect.core";
-import { computePharmacySteps, pharmacyProviderAdvice, type PharmacyConnectFacts } from "./kiorex-connect.logic";
+import { canRequest, deriveIntakeSigningKey, enrolmentIdOf, intakeHeaders, isEnrolmentCode, newIntakeNonce, deriveStatusToken, intakeUrl, marketplaceHost, progressPct, validatePayoutLabel } from "./kiorly-connect.core";
+import { computePharmacySteps, pharmacyProviderAdvice, type PharmacyConnectFacts } from "./kiorly-connect.logic";
 
-const ready = (o: Partial<PharmacyConnectFacts> = {}): PharmacyConnectFacts => ({ status: "CONSENTED", subscriptionStatus: "ACTIVE", optedInBranches: 1, pricedItems: 12, branchesMissingHours: 0, branchesMissingLicenceNo: 0, licenceDocument: true, payoutLabel: true, termsAccepted: true, liveOnKiorex: false, ...o });
+const ready = (o: Partial<PharmacyConnectFacts> = {}): PharmacyConnectFacts => ({ status: "CONSENTED", subscriptionStatus: "ACTIVE", optedInBranches: 1, pricedItems: 12, branchesMissingHours: 0, branchesMissingLicenceNo: 0, licenceDocument: true, payoutLabel: true, termsAccepted: true, liveOnKiorly: false, ...o });
 const st = (f: PharmacyConnectFacts, k: string, advice = null as ReturnType<typeof pharmacyProviderAdvice>) => computePharmacySteps(f, advice).find((s) => s.key === k)!.status;
 
 describe("pharmacy Connect to Kiorly (ADR-040)", () => {
@@ -20,7 +20,7 @@ describe("pharmacy Connect to Kiorly (ADR-040)", () => {
   it("waits on Kiorly once requested and is done only when approved and live", () => {
     assert.equal(st(ready({ status: "REQUESTED" }), "request"), "waiting_kiorex");
     assert.equal(canRequest(computePharmacySteps(ready({ status: "REQUESTED" })), "REQUESTED"), false);
-    const live = ready({ status: "APPROVED", liveOnKiorex: true });
+    const live = ready({ status: "APPROVED", liveOnKiorly: true });
     assert.equal(progressPct(computePharmacySteps(live)), 100);
   });
   it("OB-26: with adviceFor, product steps stay mandatory and Kiorly registry credentials are optional (never block canRequest)", () => {
@@ -46,15 +46,15 @@ describe("pharmacy Connect to Kiorly (ADR-040)", () => {
     assert.equal(deriveStatusToken("k", "org1"), deriveStatusToken("k", "org1")); assert.notEqual(deriveStatusToken("k", "org1"), deriveStatusToken("k", "org2")); assert.ok(deriveStatusToken("k", "o").length >= 32);
   });
   it("signs like the outbox and targets the Kiorly intake route", () => {
-    assert.equal(intakeUrl(marketplaceHost({ KIOREX_BASE_URL: "http://localhost:4000/api/v1/" })), "http://localhost:4000/api/v1/partners/v1/connection-requests");
+    assert.equal(intakeUrl(marketplaceHost({ KIORLY_BASE_URL: "http://localhost:4000/api/v1/" })), "http://localhost:4000/api/v1/partners/v1/connection-requests");
   });
   it("intake auth (contracts 1.9.0): enrolment code signs the first request, the issued key later ones; same derivation as kiorex-contracts", () => {
     const code = "kxe_AAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
     assert.equal(deriveIntakeSigningKey(code), "a0ce8b1dc66e4970ef3b844867fabe228c276e5bfffaccfe2ace5e67232adac3"); // contracts test vector
     const h = intakeHeaders(code, 1700000000, '{"a":1}', code);
     assert.equal(h["X-Kiorly-Signature"], "sha256=0f75288125b5933d50f18d797e51ff3160081300fb82c2b8753a22711baf3e14"); // contracts test vector
-    assert.equal(h["X-Kiorex-Enrolment"], "kxe_AAAAAAAA");
-    assert.equal(intakeHeaders("kxi_secret", 1, "{}")["X-Kiorex-Enrolment"], undefined);
+    assert.equal(h["X-Kiorly-Enrolment"] ?? h["X-Kiorex-Enrolment"], "kxe_AAAAAAAA"); // contracts 1.88.0 still emits the legacy header name
+    assert.equal(intakeHeaders("kxi_secret", 1, "{}")["X-Kiorly-Enrolment"] ?? intakeHeaders("kxi_secret", 1, "{}")["X-Kiorex-Enrolment"], undefined);
     assert.equal(isEnrolmentCode(code), true); assert.equal(isEnrolmentCode("kxe_short"), false); assert.equal(isEnrolmentCode(undefined), false);
     assert.match(newIntakeNonce(), /^[A-Za-z0-9_-]{16,64}$/);
     assert.equal(enrolmentIdOf(code), "kxe_AAAAAAAA");

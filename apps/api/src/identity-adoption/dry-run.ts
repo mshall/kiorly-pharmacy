@@ -7,12 +7,13 @@ import { PrismaClient } from "../generated/prisma/client";
 import { createPgAdapter } from "../prisma/pg-adapter";
 import { pharmacyIdentityRecords } from "./adapter";
 import { registryResolver } from "./resolver";
+import { kiorlyEnv } from "../common/env-compat";
 
 async function main() {
   const i = process.argv.indexOf("--org");
   const prisma = new PrismaClient({ adapter: createPgAdapter() });
   try {
-    const records = await pharmacyIdentityRecords(prisma, process.env.KIOREX_OIDC_ISSUER, i > 0 ? process.argv[i + 1] : undefined);
+    const records = await pharmacyIdentityRecords(prisma, kiorlyEnv(process.env, "OIDC_ISSUER"), i > 0 ? process.argv[i + 1] : undefined);
     console.log(JSON.stringify(await dryRunMapping(records, registryResolver())));
   } finally {
     await prisma.$disconnect();

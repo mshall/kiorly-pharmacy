@@ -26,7 +26,7 @@ const KEY = ["kiorex-connect"];
 interface BranchRow { id: string; name: string; licenceNo: string | null; optedIn: boolean; openingHours: Record<string, string[]> | null; deliveryRadiusKm: string; latitude: string | null; longitude: string | null }
 const STD_HOURS = Object.fromEntries(["sat", "sun", "mon", "tue", "wed", "thu"].map((d) => [d, ["09:00", "23:00"]]));
 
-/** Branch opt-in, hours, map pin and licence number: the regular Kiorex-orders settings are blocked while the pharmacy is standalone, so they are edited here. */
+/** Branch opt-in, hours, map pin and licence number: the regular Kiorly-orders settings are blocked while the pharmacy is standalone, so they are edited here. */
 function BranchEditor({ onSaved }: { onSaved: () => void }) {
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ["kiorex-connect", "branches"], queryFn: () => api<BranchRow[]>("/kiorex-connect/branches") });
@@ -50,8 +50,8 @@ function BranchForm({ b, onSaved }: { b: BranchRow; onSaved: () => void }) {
   );
 }
 
-/** Connect to Kiorex (ADR-040): checklist computed by the API from real state. Secrets from a rotation are shown once, from memory only. */
-export function KiorexConnect() {
+/** Connect to Kiorly (ADR-040): checklist computed by the API from real state. Secrets from a rotation are shown once, from memory only. */
+export function KiorlyConnect() {
   const { t } = useTranslation(); const qc = useQueryClient();
   const q = useQuery({ queryKey: KEY, queryFn: () => api<Connect>("/kiorex-connect"), refetchInterval: (s) => (s.state.data?.status === "REQUESTED" ? 15000 : false) });
   const [code, setCode] = useState(""); const [label, setLabel] = useState(""); const [creds, setCreds] = useState<Connect["credentials"]>(); const file = useRef<HTMLInputElement>(null);

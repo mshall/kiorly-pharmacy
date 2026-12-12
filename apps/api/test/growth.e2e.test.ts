@@ -130,7 +130,7 @@ describe("Growth provider links (pharmacy)", () => {
     const l = await mk({ ownerScope: "DESK", branchId: f.branchId, channelKind: "QR_DESK", tags: { utm_campaign: "counter-26" } });
     const res = await t.http.get(`/api/v1/public/links/q/${l.code.toLowerCase()}`).set("user-agent", UA).set("x-forwarded-for", "203.0.113.9");
     assert.equal(res.status, 302);
-    const loc = new URL(res.headers.location!); assert.equal(loc.pathname, "/pharmacy"); assert.equal(loc.origin, new URL(process.env.KIOREX_PATIENT_WEB_URL ?? "http://localhost:5180").origin);
+    const loc = new URL(res.headers.location!); assert.equal(loc.pathname, "/pharmacy"); assert.equal(loc.origin, new URL(process.env.KIORLY_PATIENT_WEB_URL ?? "http://localhost:5180").origin);
     assert.equal(loc.searchParams.get("utm_medium"), "qr"); assert.equal(loc.searchParams.get("utm_campaign"), "counter-26");
     const v = verifyLinkTouch(loc.searchParams.get("lt")); assert.ok(v.ok); if (v.ok) { assert.equal(v.claims.o, f.orgId); assert.equal(v.claims.c, l.code); }
     await t.http.get(`/api/v1/public/links/q/${l.code}`).set("user-agent", "curl/8.4.0");
@@ -153,7 +153,7 @@ describe("Growth provider links (pharmacy)", () => {
 
   it("open redirect: nothing the caller sends changes the destination; paused, revoked, unknown and malformed codes never attribute or leak", async () => {
     const l = await mk({ ownerScope: "ORG" });
-    const kiorexHost = new URL(process.env.KIOREX_PATIENT_WEB_URL ?? "http://localhost:5180").host;
+    const kiorexHost = new URL(process.env.KIORLY_PATIENT_WEB_URL ?? "http://localhost:5180").host;
     for (const probe of [`?next=https://evil.test`, `?redirect=//evil.test`, `?url=javascript:alert(1)`, `?s=https://evil.test`]) {
       const r = await t.http.get(`/api/v1/public/links/q/${l.code}${probe}`).set("user-agent", UA).set("referer", "https://evil.test").set("host", "evil.test");
       assert.equal(r.status, 302, probe); assert.equal(new URL(r.headers.location!).host, kiorexHost, probe);
@@ -185,7 +185,7 @@ describe("Growth provider links (pharmacy)", () => {
       assert.equal(await prisma.providerReferralLinkDaily.count({ where: { linkId: l.id } }), 0);
     } finally { await prisma.tenant.update({ where: { id: f.orgId }, data: { settings: { ownerPhone: "+201000000000" } } }); }
     assert.equal((await t.http.get("/api/v1/growth/links").set(owner())).status, 200);
-    // a paused Kiorex connection (front-door state) is not connected either
+    // a paused Kiorly connection (front-door state) is not connected either
     await prisma.tenant.update({ where: { id: f.orgId }, data: { settings: { ownerPhone: "+201000000000", kiorexConnect: { status: "PAUSED" } } } });
     assert.equal((await t.http.get("/api/v1/growth/links").set(owner())).body.code, "KIOREX_NOT_CONNECTED");
     await prisma.tenant.update({ where: { id: f.orgId }, data: { settings: { ownerPhone: "+201000000000" } } });

@@ -8,7 +8,7 @@ import { InboxService } from "../../outbox/inbox.service";
 import { CommsHubService } from "./comms-hub.service";
 
 /**
- * ADR-101 status callbacks from the Kiorex MessagingHub (CommunicationDelivered / Read / Failed / OptOutRecorded). HMAC-verified on the raw body with the current
+ * ADR-101 status callbacks from the Kiorly MessagingHub (CommunicationDelivered / Read / Failed / OptOutRecorded). HMAC-verified on the raw body with the current
  * and previous secret, contract-validated, de-duplicated on eventId through the shared inbox runner (consumer kiorex.comms), never logged with contact data.
  * Unknown event types are acknowledged and ignored (forward compatible). Works whatever the flag state: it only ever updates rows the hub was asked to send.
  */

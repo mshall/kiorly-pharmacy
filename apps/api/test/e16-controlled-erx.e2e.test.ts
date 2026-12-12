@@ -15,7 +15,7 @@ describe("E16 controlled medicines are blocked from eRx", () => {
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
   const issued = (items: Array<Record<string, unknown>>) => {
     const rxRef = `enc_${randomUUID().slice(0, 8)}`;

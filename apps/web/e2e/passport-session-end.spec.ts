@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 /**
- * A Pharmacy web session started with Kiorex Passport (driven through the real browser UI) ends when the person signs out other sessions through the
+ * A Pharmacy web session started with Kiorly Passport (driven through the real browser UI) ends when the person signs out other sessions through the
  * Passport account API (`DELETE /api/sessions`, what the account page's "Sign out all other sessions" calls; OIDC back-channel logout -> POST /api/v1/auth/oidc/backchannel-logout). Real browser, real Passport dev IdP (:4400), real API (:3100).
  * The Passport redirect URI is registered for http://localhost:5192 (the dev web), so this spec drives that origin; it skips when the
  * stack is not up. Demo owner persona +201000002007 (OTP 000000, linked to owner@demo.kiorly.local).
@@ -53,7 +53,7 @@ test("signing out other sessions on the Passport account page ends the Pharmacy 
 
   const playwrightRequest = await playwright.request.newContext();
   await fetch(`${PASSPORT}/dev/reset-rate-limits`, { method: "POST" }); // dev IdP only: OTP send limits are 5 per phone and hour
-  // 1) the Pharmacy web: sign in with Kiorex Passport
+  // 1) the Pharmacy web: sign in with Kiorly Passport
   const pharmacy = await (await browser.newContext({ locale: "en" })).newPage();
   await pharmacy.addInitScript(() => { try { localStorage.setItem("kiorly.lang", "en"); } catch { /* ignore */ } });
   await pharmacy.goto(`${WEB}/login`);

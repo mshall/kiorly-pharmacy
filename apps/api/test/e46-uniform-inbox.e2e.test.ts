@@ -20,7 +20,7 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
   const post = (body: { eventId: string; type: string }, fx: Fixture = f, branch?: string) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: fx.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: fx.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, ...(branch ? { "x-kiorex-branch-id": branch } : {}) }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, ...(branch ? { "x-kiorly-branch-id": branch } : {}) }).send(raw);
   };
   const envelope = (type: string, id: string, data: Record<string, unknown>, eventId = `ev_${randomUUID()}`) => ({ eventId, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
   const issued = (rxRef: string, eventId?: string) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: "pat_inbox", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Inbox", licenceNo: "EG-MD-1", licenceVerified: true }, items: [{ activeIngredient: "amoxicillin", strength: "500 mg", quantity: 10, quantitySource: "PRESCRIBER" }] }, eventId);

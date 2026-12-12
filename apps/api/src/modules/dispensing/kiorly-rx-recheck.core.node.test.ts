@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { decideRecheck, needsRecheck } from "./kiorex-rx-recheck.core";
+import { decideRecheck, needsRecheck } from "./kiorly-rx-recheck.core";
 
 describe("eRx P3-2 re-check rules", () => {
   it("only a clean ACTIVE answer allows the step", () => {

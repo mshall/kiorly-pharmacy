@@ -18,7 +18,7 @@ describe("WP5 e-Prescription pharmacy workstation, entitlement, substitution, de
   const post = (body: { eventId: string; type: string }, fx: Fixture) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: fx.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: fx.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": fx.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": fx.branchId }).send(raw);
   };
   const envelope = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: `ev_${randomUUID()}`, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
   const issued = (rxRef: string, ing: string, quantity: number, o: Record<string, unknown> = {}) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: `pat_${rxRef}`, prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Wp5", licenceNo: "EG-MD-5", licenceVerified: true }, items: [{ activeIngredient: ing, strength: "400 mg", quantity, quantitySource: "PRESCRIBER" }], ...o });

@@ -21,10 +21,10 @@ type ErxType = "PrescriptionIssued" | "PrescriptionCancelled" | "PrescriptionSup
 interface ErxInboxPayload { type: ErxType; branchId: string | null; envelope: Record<string, unknown> }
 
 /**
- * Inbound Kiorex events (Kiorex -> pharmacy), signed with the webhook scheme (X-Kiorly-Timestamp seconds + X-Kiorly-Signature sha256=HMAC(ts.body)).
+ * Inbound Kiorly events (Kiorly -> pharmacy), signed with the webhook scheme (X-Kiorly-Timestamp seconds + X-Kiorly-Signature sha256=HMAC(ts.body)).
  * Handles PrescriptionIssued (KPRX01) and, from contracts 1.16.0, PrescriptionCancelled and PrescriptionSuperseded (eRx P3-1). At-least-once delivery: de-duplicated on eventId. Unknown types are acknowledged (forward compatibility).
- * Addressing (NH-PH-024 resolved, kiorex-contracts 1.4.0): Kiorex sends X-Kiorly-Client-Key (the tenant's integration client key), which
- * selects the tenant AND the per-tenant webhook secret; the branch is optional via X-Kiorex-Branch-Id (default: first active branch).
+ * Addressing (NH-PH-024 resolved, kiorex-contracts 1.4.0): Kiorly sends X-Kiorly-Client-Key (the tenant's integration client key), which
+ * selects the tenant AND the per-tenant webhook secret; the branch is optional via X-Kiorly-Branch-Id, legacy X-Kiorly-Branch-Id accepted (default: first active branch).
  * E46 (G-P1-05): with `pharmacy.inbound_inbox_erx` ON the three eRx types go through the shared inbox runner (consumer `kiorex.erx`): a business rejection (4xx)
  * passes through untouched and leaves no trace, a transient failure (5xx, e.g. consent registry down) is recorded with backoff and answers 503, after the
  * maximum attempts it is dead-lettered (409 EVENT_DEAD_LETTERED) and only an org-scoped, permissioned, audited replay (`POST /ops/inbox/replay`) re-applies it.
@@ -32,7 +32,7 @@ interface ErxInboxPayload { type: ErxType; branchId: string | null; envelope: Re
 @ApiTags("webhooks")
 @Public()
 @Controller("webhooks")
-export class KiorexWebhookController implements OnModuleInit {
+export class KiorlyWebhookController implements OnModuleInit {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PrescriptionsService) private readonly rx: PrescriptionsService, @Inject(TenantModeService) private readonly mode: TenantModeService,
     @Inject(InboxService) private readonly inbox: InboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService,
@@ -89,7 +89,7 @@ export class KiorexWebhookController implements OnModuleInit {
     const tenant = await this.prisma.tenant.findUnique({ where: { id: client.orgId }, select: { id: true, marketCode: true } });
     if (!tenant) throw new DomainError("UNKNOWN_ORG", "client key is not bound to a pharmacy tenant", 404);
     // a branch header naming another organisation's branch is refused (cross-tenant addressing), never silently used
-    const headerBranch = h["x-kiorex-branch-id"];
+    const headerBranch = h["x-kiorly-branch-id"] ?? h["x-kiorex-branch-id"];
     if (headerBranch && !(await this.prisma.branch.findFirst({ where: { id: headerBranch, orgId: tenant.id }, select: { id: true } }))) throw new DomainError("UNKNOWN_BRANCH", "branch is not part of this pharmacy", 404);
     const branchId = type === "PrescriptionIssued" ? headerBranch ?? (await this.defaultBranch(tenant.id)) : null;
 
@@ -104,5 +104,5 @@ export class KiorexWebhookController implements OnModuleInit {
   }
 }
 
-@Module({ imports: [PrescriptionsModule, DispensingModule], controllers: [KiorexWebhookController] })
+@Module({ imports: [PrescriptionsModule, DispensingModule], controllers: [KiorlyWebhookController] })
 export class WebhooksModule {}

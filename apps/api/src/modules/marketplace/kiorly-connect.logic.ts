@@ -1,5 +1,5 @@
 import { providerOnboarding, providerPolicyPacks } from "@kiorly/engines";
-import type { ConnectStatus, ConnectStep, StepStatus } from "./kiorex-connect.core";
+import type { ConnectStatus, ConnectStep, StepStatus } from "./kiorly-connect.core";
 
 type ProviderPolicyAdvice = providerOnboarding.ProviderPolicyAdvice;
 
@@ -15,17 +15,17 @@ export interface PharmacyConnectFacts {
   licenceDocument: boolean;
   payoutLabel: boolean;
   termsAccepted: boolean;
-  liveOnKiorex: boolean;
+  liveOnKiorly: boolean;
 }
 
-/** Document keys Pharmacy Connect can satisfy locally (everything else is Kiorex-held / optional). */
+/** Document keys Pharmacy Connect can satisfy locally (everything else is Kiorly-held / optional). */
 const PRODUCT_LICENCE_DOC_KEYS = new Set(["pharmacy_licence", "facility_licence"]);
 const PRODUCT_PAYOUT_DOC_KEYS = new Set(["bank_proof"]);
 
 /**
  * OB-26: Connect setup plan driven by the shared policy pack when advice is present.
  * Product-held requirements (licence upload, payout label, terms) stay mandatory and map to pack document keys.
- * Registry credentials Kiorex verifies are listed as optional steps so they never block canRequest.
+ * Registry credentials Kiorly verifies are listed as optional steps so they never block canRequest.
  */
 export function computePharmacySteps(f: PharmacyConnectFacts, advice: ProviderPolicyAdvice | null = null): ConnectStep[] {
   const reqDocs = (advice?.documents ?? []).filter((d) => d.required);
@@ -65,7 +65,7 @@ export function computePharmacySteps(f: PharmacyConnectFacts, advice: ProviderPo
   });
   s.push({ key: "terms", status: f.termsAccepted ? "done" : "action_needed", detail: {} });
 
-  // Kiorex-held registry credentials from the pack: optional, never block the request.
+  // Kiorly-held registry credentials from the pack: optional, never block the request.
   if (advice) {
     const afterRequest = ["REQUESTED", "PAUSED", "CHANGES_REQUESTED", "APPROVED"].includes(f.status);
     for (const c of reqCreds) {
@@ -82,7 +82,7 @@ export function computePharmacySteps(f: PharmacyConnectFacts, advice: ProviderPo
   const prereq = s.filter((x) => !x.optional).every((x) => x.status === "done");
   const requested: StepStatus = f.status === "APPROVED" ? "done" : ["REQUESTED", "PAUSED"].includes(f.status) ? "waiting_kiorex" : prereq ? "action_needed" : "blocked";
   s.push({ key: "request", status: f.status === "CHANGES_REQUESTED" || f.status === "REJECTED" ? (prereq ? "action_needed" : "blocked") : requested, detail: { connectStatus: f.status } });
-  s.push({ key: "live", status: f.status === "APPROVED" && f.liveOnKiorex ? "done" : "blocked", detail: {} });
+  s.push({ key: "live", status: f.status === "APPROVED" && f.liveOnKiorly ? "done" : "blocked", detail: {} });
   return s;
 }
 

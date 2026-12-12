@@ -8,14 +8,14 @@ import { open as unseal, seal } from "../../common/secret-box";
 import { PrismaService } from "../../prisma/prisma.service";
 import { StorageAdapter } from "../../platform/adapters/storage.adapter";
 import { MarketplaceService } from "./marketplace.service";
-import { MARKETPLACE_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, marketplaceHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorex-connect.core";
-import { computePharmacySteps, pharmacyProviderAdvice } from "./kiorex-connect.logic";
+import { MARKETPLACE_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, marketplaceHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorly-connect.core";
+import { computePharmacySteps, pharmacyProviderAdvice } from "./kiorly-connect.logic";
 
 interface Doc { status: ConnectStatus; terms?: { at: string; userId: string; version: string }; payoutLabel?: string; licenceDocument?: { at: string; bytes: number }; request?: { id: string; submittedAt: string; clientKey: string }; intakeKeyEnc?: string; kiorex?: { status: string; at: string }; contactEmail?: string }
 
 const kek = () => process.env.INTEGRATION_KEK ?? "dev-kek-change-me-dev-kek-change-me!";
 
-/** Connect to Kiorex for a standalone pharmacy (ADR-040). State lives in Tenant.settings.kiorexConnect (no schema change); secrets are shown once and never logged. */
+/** Connect to Kiorly for a standalone pharmacy (ADR-040). State lives in Tenant.settings.kiorexConnect (no schema change); secrets are shown once and never logged. */
 @Injectable()
 export class MarketplaceConnectService {
   constructor(
@@ -53,17 +53,17 @@ export class MarketplaceConnectService {
       licenceDocument: !!d?.licenceDocument,
       payoutLabel: !!d?.payoutLabel,
     });
-    // OB-26: steps are driven by the shared policy pack (product-held keys mandatory; Kiorex registry credentials optional).
+    // OB-26: steps are driven by the shared policy pack (product-held keys mandatory; Kiorly registry credentials optional).
     const steps = computePharmacySteps({
       status, subscriptionStatus: t.subscriptionStatus, optedInBranches: branches.length, pricedItems: priced,
       branchesMissingHours: settings.filter((s) => !s.openingHours || Object.keys(s.openingHours as object).length === 0 || s.latitude == null || s.longitude == null).length,
       branchesMissingLicenceNo: branches.filter((b) => !b.licenceNo?.trim()).length, licenceDocument: !!d?.licenceDocument, payoutLabel: !!d?.payoutLabel, termsAccepted: !!d?.terms,
-      liveOnKiorex: status === "APPROVED",
+      liveOnKiorly: status === "APPROVED",
     }, providerPolicy);
     return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorex: d?.kiorex ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: MARKETPLACE_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE"), providerPolicy };
   }
 
-  /** Branch opt-in lives here too: the regular Kiorex-orders settings routes are 403 STANDALONE_MODE for a pharmacy that has not connected yet. */
+  /** Branch opt-in lives here too: the regular Kiorly-orders settings routes are 403 STANDALONE_MODE for a pharmacy that has not connected yet. */
   async branches(orgId: string) {
     const [branches, settings] = await Promise.all([this.prisma.branch.findMany({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } }), this.prisma.branchMarketplaceSetting.findMany({ where: { orgId } })]);
     return branches.map((b) => { const s = settings.find((x) => x.branchId === b.id); return { id: b.id, name: b.name, licenceNo: b.licenceNo, optedIn: s?.optedIn ?? false, openingHours: s?.openingHours ?? null, deliveryRadiusKm: s ? s.deliveryRadiusKm.toString() : "5", prepMinutes: s?.prepMinutes ?? 30, latitude: s?.latitude?.toString() ?? null, longitude: s?.longitude?.toString() ?? null }; });
@@ -96,14 +96,14 @@ export class MarketplaceConnectService {
     return this.get(u.orgId, { pull: false });
   }
 
-  /** Issues a fresh HMAC client + webhook secret for Kiorex, switches the pharmacy to INTEGRATED and submits the signed request. Secrets leave this method ONCE (rotation response) and are never logged. */
+  /** Issues a fresh HMAC client + webhook secret for Kiorly, switches the pharmacy to INTEGRATED and submits the signed request. Secrets leave this method ONCE (rotation response) and are never logged. */
   async request(u: AuthUser, o: { rotate?: boolean; contactEmail?: string; enrolmentCode?: string } = {}) {
     const state = await this.get(u.orgId, { pull: false });
     const d0 = this.doc((await this.tenant(u.orgId)).settings);
     if (state.legacy) throw conflict("ALREADY_CONNECTED", "This pharmacy is already connected");
     const rotating = !!o.rotate && state.status === "APPROVED";
     if (!rotating && !state.canRequest && state.status !== "REQUESTED") throw conflict("CONNECT_NOT_READY", "Finish every required step first", { open: state.steps.filter((s) => !s.optional && !["request", "live"].includes(s.key) && s.status !== "done").map((s) => s.key) });
-    // the first request needs the one-time enrolment code Kiorex ops handed over; later ones are signed with the intake key Kiorex issued then
+    // the first request needs the one-time enrolment code Kiorly ops handed over; later ones are signed with the intake key Kiorly issued then
     const code = o.enrolmentCode?.trim(); const intakeKey = d0?.intakeKeyEnc ? unseal(d0.intakeKeyEnc) : undefined;
     if (code && !isEnrolmentCode(code)) throw badRequest("ENROLMENT_CODE_INVALID", "That enrolment code is not valid. Copy it exactly as Kiorly gave it to you");
     if (!code && !intakeKey) throw conflict("ENROLMENT_CODE_REQUIRED", "Enter the enrolment code Kiorly gave you");
@@ -129,7 +129,7 @@ export class MarketplaceConnectService {
     return { ...(await this.get(u.orgId, { pull: false })), ...(rotating ? { credentials: { clientKey, clientSecret, webhookSecret, shownOnce: true } } : {}) };
   }
 
-  /** Polls Kiorex with the derived status token and maps its status to the pharmacy state. */
+  /** Polls Kiorly with the derived status token and maps its status to the pharmacy state. */
   async pull(orgId: string, d: Doc): Promise<void> {
     if (!d.request) return;
     try {

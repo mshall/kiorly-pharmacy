@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { demo, login } from "./helpers";
 
-/** Provider-side Kiorex Passport scan on the new-customer form (mock mode): pending -> approved -> create from the passport; a replayed code is refused. Synthetic people only. */
+/** Provider-side Kiorly Passport scan on the new-customer form (mock mode): pending -> approved -> create from the passport; a replayed code is refused. Synthetic people only. */
 async function audit(page: Page, name: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");

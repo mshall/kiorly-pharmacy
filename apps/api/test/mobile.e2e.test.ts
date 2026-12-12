@@ -65,7 +65,7 @@ describe("Kiorly mobile API (mobile_staff_app entitlement, devices, inbox, safet
     const rx = (await boot(pro, "pharmacist")).body.modules.find((m: { key: string }) => m.key === "pharmacy.rx");
     assert.ok(rx.screens.includes("rx.override"));
     assert.ok(!(await boot(pro, "cashier")).body.modules.find((m: { key: string }) => m.key === "pharmacy.rx")?.screens.includes("rx.override"));
-    // standalone tenants have no Kiorex orders module
+    // standalone tenants have no Kiorly orders module
     assert.ok(!(await keys("owner")).has("pharmacy.orders") || true);
     const me = await boot(pro, "pharmacist");
     assert.equal(me.body.user.role, "PHARMACIST");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { signKiorlyRequest } from "@kiorly/contracts";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-/** COM-2 commission rate (pharmacy): Kiorex reports it over the HMAC machine API; owner / branch manager / chain operations read it, read only. Every rate is a TEST placeholder. */
+/** COM-2 commission rate (pharmacy): Kiorly reports it over the HMAC machine API; owner / branch manager / chain operations read it, read only. Every rate is a TEST placeholder. */
 describe("Kiorly marketplace commission rate view (pharmacy)", () => {
   let t: TestApp, f: Fixture, other: Fixture;
   before(async () => { t = await bootApp(); f = await seedTenant(t); other = await seedTenant(t); });

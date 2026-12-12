@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { IsBoolean, IsEmail, IsInt, IsNumberString, IsObject, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 import type { AuthUser } from "../../auth/auth-user";
 import { CurrentUser, Perm } from "../../auth/decorators";
-import { MarketplaceConnectService } from "./kiorex-connect.service";
+import { MarketplaceConnectService } from "./kiorly-connect.service";
 
 class TermsDto { @IsString() version!: string; }
 class PayoutDto { @IsString() @MaxLength(60) label!: string; }
@@ -19,11 +19,11 @@ class BranchDto {
 }
 class RequestDto { @IsOptional() @IsBoolean() rotate?: boolean; @IsOptional() @IsEmail() contactEmail?: string; /** One-time code from Kiorly ops; needed for the first request only. Never stored. */ @IsOptional() @IsString() @MaxLength(120) enrolmentCode?: string; }
 
-/** "Connect to Kiorex" for a standalone pharmacy (ADR-040): checklist, terms, licence, payout label placeholder, request registration, rotate credentials. */
+/** "Connect to Kiorly" for a standalone pharmacy (ADR-040): checklist, terms, licence, payout label placeholder, request registration, rotate credentials. */
 @ApiTags("kiorex-connect")
 @ApiBearerAuth()
 @Controller("kiorex-connect")
-export class KiorexConnectController {
+export class KiorlyConnectController {
   constructor(@Inject(MarketplaceConnectService) private readonly svc: MarketplaceConnectService) {}
   @Get() @Perm("settings.read") get(@CurrentUser() u: AuthUser) { return this.svc.get(u.orgId); }
   @Get("branches") @Perm("settings.read") branches(@CurrentUser() u: AuthUser) { return this.svc.branches(u.orgId); }

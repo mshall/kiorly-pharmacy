@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { signWebhook as signKiorex } from "@kiorly/contracts";
+import { signWebhook as signKiorly } from "@kiorly/contracts";
 import { randomUUID } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -26,7 +26,7 @@ describe("consent registry, AI gateway and object storage (mock end to end, real
   after(async () => { await t.close(); });
   const owner = () => auth(f.users.owner.token);
   const ph = () => auth(f.users.pharmacist.token);
-  const hook = (body: string, secret: string | null = MOCK_WEBHOOK_SECRET) => t.http.post("/api/v1/webhooks/providers/consent").set({ "content-type": "application/json", ...(secret ? { "x-kiorex-signature": signWebhook(secret, body) } : {}) }).send(body);
+  const hook = (body: string, secret: string | null = MOCK_WEBHOOK_SECRET) => t.http.post("/api/v1/webhooks/providers/consent").set({ "content-type": "application/json", ...(secret ? { "x-kiorly-provider-signature": signWebhook(secret, body) } : {}) }).send(body);
 
   it("status lists the new kinds (booleans only); demo endpoints run consent grant/revoke, an AI sample with the redacted prompt, and a storage round trip", async () => {
     const st = await t.http.get("/api/v1/dev/providers/status").set(owner());
@@ -101,8 +101,8 @@ describe("consent registry, AI gateway and object storage (mock end to end, real
     const token = `ct_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const body = JSON.stringify({ eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIOREX", occurredAt: new Date().toISOString(),
       data: { prescriptionId: `rx_${eventId}`, encounterId: "enc_1", clinicId: "clinic_1", patientRef: `sub_${RUN}`, prescriberId: "clin_01JF3Z7AAA", consentToken: token, issuedAt: new Date().toISOString(), items: [{ activeIngredient: "amoxicillin", strength: "500 mg", quantity: 1 }] } });
-    const signed = signKiorex({ secret: f.client.webhookSecret, body, eventType: "PrescriptionIssued", eventId, clientKey: f.client.key });
-    const r = await t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": f.branchId }).send(body);
+    const signed = signKiorly({ secret: f.client.webhookSecret, body, eventType: "PrescriptionIssued", eventId, clientKey: f.client.key });
+    const r = await t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(body);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const rec = await t.prisma.consentRecord.findFirstOrThrow({ where: { orgId: f.orgId, subjectRef: `sub_${RUN}`, purpose: "ERX_DISPENSE" } });
     assert.equal(rec.status, "ACTIVE");

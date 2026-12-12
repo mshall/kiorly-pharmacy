@@ -1,5 +1,5 @@
 import { PatientIdentityService } from "../customers/patient-identity";
-import { listingPause } from "./kiorex-front-door.core";
+import { listingPause } from "./kiorly-front-door.core";
 import { PushService } from "../mobile/push.service";
 import { Optional, Inject, Injectable, OnModuleInit } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client";
@@ -14,18 +14,19 @@ import { DispensingService } from "../dispensing/dispensing.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { toMinor as kernelToMinor } from "@kiorly/commerce-kernel";
 import { KERNEL, type MarketPackPort, type SettlementPort } from "../../kernel-adapter/ports";
-import { isMarketplaceExposable } from "../catalogue/kiorex-projection";
+import { isMarketplaceExposable } from "../catalogue/kiorly-projection";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, skuCoveredBySignedLines, type ErxPrescriberIn, type SignedRxLine } from "../prescriptions/erx-intake.core";
 import { PriceService } from "../catalogue/price.service";
-import { dosageFormAr, projectDrugForMarketplace } from "../catalogue/kiorex-projection";
+import { dosageFormAr, projectDrugForMarketplace } from "../catalogue/kiorly-projection";
 import { seal } from "../../common/secret-box";
-import { MarketplaceRxRecheck } from "../dispensing/kiorex-rx-recheck.service";
+import { MarketplaceRxRecheck } from "../dispensing/kiorly-rx-recheck.service";
 import { acquisitionColumns, creditLinkOnce, parseAcquisitionBlock } from "../growth/acquisition-fact";
 import { randomBytes } from "node:crypto";
 import { UNNAMED_ORDER_PATIENT } from "../customers/patient-identity.contract";
+import { kiorlyEnv } from "../../common/env-compat";
 
-/** E46 consumer name for the Kiorex order cancel callback (G-P1-05). */
+/** E46 consumer name for the Kiorly order cancel callback (G-P1-05). */
 export const ORDER_CANCEL_CONSUMER = "kiorex.order.cancel";
 const toMinor = (v: DecimalValue) => Math.round(D(v).mul(100).toNumber());
 
@@ -33,19 +34,19 @@ export interface IngestOrderInput {
   orderId: string;
   branchId: string;
   customer?: { name?: string; phone?: string; address?: string };
-  /** Kiorex patient subject (opaque). */
+  /** Kiorly patient subject (opaque). */
   patientRef?: string;
   prepaid?: boolean;
   lines: Array<{ sku: string; quantity: number; unitPrice: string }>;
   delivery?: { method: "PICKUP" | "DELIVERY"; address?: Record<string, unknown> };
   payment?: { reference?: string; totalMinor?: number; currency?: string };
-  /** Either a Kiorex e-Rx (recordRef + verificationToken, verified with Kiorex) or an uploaded scan (prescriberName + scanRef). */
+  /** Either a Kiorly e-Rx (recordRef + verificationToken, verified with Kiorly) or an uploaded scan (prescriberName + scanRef). */
   prescription?: {
     patientRef?: string; recordRef?: string; verificationToken?: string; prescriberName?: string; prescriberLicenceNo?: string; issuedAt?: string; scanRef?: string;
     /** P0-6 (contracts 1.15.0): what the SIGNED prescription says; the Rx lines are built from `lines`, never from the ordered SKUs. */
     validUntil?: string; prescriber?: ErxPrescriberIn; source?: string; lines?: SignedRxLine[];
   };
-  /** GRW-P4-B2 optional Kiorex acquisition block (contracts 1.12.0 `ProductAcquisitionBlock`); an invalid or foreign block is ignored, never an error. */
+  /** GRW-P4-B2 optional Kiorly acquisition block (contracts 1.12.0 `ProductAcquisitionBlock`); an invalid or foreign block is ignored, never an error. */
   acquisition?: unknown;
 }
 
@@ -70,7 +71,7 @@ export class MarketplaceService implements OnModuleInit {
   /** KPMKT05: DispenseCompleted fires from the dispensing transaction hook (outbox row commits atomically with the dispense). */
   onModuleInit() {
     this.inboxSvc.register("kiorex.order", (orgId, payload) => this.ingest(orgId, payload as IngestOrderInput));
-    this.inboxSvc.register(ORDER_CANCEL_CONSUMER, (orgId, payload) => this.cancelByKiorex(orgId, (payload as { orderId: string }).orderId)); // G-P1-05: replay of a dead-lettered Kiorly cancel (idempotent on the order state) // E46 operator replay re-applies a dead-lettered order (ingest is idempotent on externalOrderId)
+    this.inboxSvc.register(ORDER_CANCEL_CONSUMER, (orgId, payload) => this.cancelByKiorly(orgId, (payload as { orderId: string }).orderId)); // G-P1-05: replay of a dead-lettered Kiorly cancel (idempotent on the order state) // E46 operator replay re-applies a dead-lettered order (ingest is idempotent on externalOrderId)
     this.hooks.register(async (tx, c) => {
       if (!c.kiorexOrderRef) return;
       const order = await tx.kiorexOrder.findFirst({ where: { id: c.kiorexOrderRef, orgId: c.orgId }, include: { lines: true } });
@@ -134,7 +135,7 @@ export class MarketplaceService implements OnModuleInit {
       if (!d) throw new DomainError("UNKNOWN_SKU", `Unknown sku ${l.sku}`, 422, { sku: l.sku });
       if (!isMarketplaceExposable(d)) throw new DomainError("CONTROLLED_NOT_ORDERABLE", "Controlled medicines can never be ordered through Kiorly", 422, { sku: l.sku });
     }
-    // price authority is the pharmacy's own price book (KPCAT03): a stale Kiorex cart is refused, never silently re-priced
+    // price authority is the pharmacy's own price book (KPCAT03): a stale Kiorly cart is refused, never silently re-priced
     const priced = await this.prices.pricesAt(orgId, input.branchId, input.lines.map((l) => l.sku));
     for (const l of input.lines) {
       const p = priced.get(l.sku);
@@ -249,7 +250,7 @@ export class MarketplaceService implements OnModuleInit {
       items: accepted.map((a) => ({ drugId: a.line.drugId, quantity: a.qty })),
     });
     const full = accepted.length === order.lines.length && accepted.every((a) => a.qty === a.line.qtyRequested);
-    // Compare-and-set RECEIVED -> ACCEPTED: Kiorex may have cancelled (or the SLA sweep expired / a colleague rejected) the order while the dispensing was being built.
+    // Compare-and-set RECEIVED -> ACCEPTED: Kiorly may have cancelled (or the SLA sweep expired / a colleague rejected) the order while the dispensing was being built.
     // An unconditional update here used to flip a CANCELLED order back to ACCEPTED (patient refunded, pharmacy preparing it). The loser releases its reservation.
     try {
       await this.prisma.$transaction(async (tx) => {
@@ -287,7 +288,7 @@ export class MarketplaceService implements OnModuleInit {
     const d = await this.prisma.dispensing.findUniqueOrThrow({ where: { id: order.dispensingId } });
     if (d.status !== "SIGNED_OFF" || !d.pharmacistId || !d.signedOffAt) throw new DomainError("SIGNOFF_REQUIRED", "A pharmacist must sign off the dispensing before the order is ready", 409);
     await this.prisma.$transaction(async (tx) => {
-      // compare-and-set (E16 closure): a Kiorex cancel or a reject that committed after the read above wins; READY never overwrites CANCELLED and no OrderReady follows it
+      // compare-and-set (E16 closure): a Kiorly cancel or a reject that committed after the read above wins; READY never overwrites CANCELLED and no OrderReady follows it
       const [disp] = await tx.$queryRaw<Array<{ status: string }>>`SELECT status::text AS status FROM "Dispensing" WHERE id = ${order.dispensingId} FOR UPDATE`;
       const moved = disp?.status === "SIGNED_OFF" ? await tx.kiorexOrder.updateMany({ where: { id, orgId: user.orgId, status: { in: ["ACCEPTED", "PARTIALLY_ACCEPTED"] }, dispensingId: order.dispensingId }, data: { status: "READY", readyAt: new Date() } }) : { count: 0 };
       if (!moved.count) throw new DomainError("BAD_STATE", "The order changed while it was being marked ready (cancelled, rejected or re-picked); reload", 409);
@@ -308,7 +309,7 @@ export class MarketplaceService implements OnModuleInit {
   }
 
   /**
-   * OUT_FOR_DELIVERY (1.8.0): a READY order with deliveryMethod DELIVERY is handed to the courier. Emits OrderOutForDelivery (Kiorex mirrors the state
+   * OUT_FOR_DELIVERY (1.8.0): a READY order with deliveryMethod DELIVERY is handed to the courier. Emits OrderOutForDelivery (Kiorly mirrors the state
    * and notifies the patient); the dispense (DispenseCompleted) still completes the order on hand-over. Pickup orders can never take this step.
    */
   async markOutForDelivery(user: AuthUser, id: string, d: { estimatedMinutes?: number } = {}) {
@@ -335,8 +336,8 @@ export class MarketplaceService implements OnModuleInit {
     return this.get(user.orgId, id);
   }
 
-  /** Kiorex cancels an order (HMAC). Releases the reservations. */
-  async cancelByKiorex(orgId: string, externalOrderId: string) {
+  /** Kiorly cancels an order (HMAC). Releases the reservations. */
+  async cancelByKiorly(orgId: string, externalOrderId: string) {
     // Compare-and-set against the state that was read: if the pharmacist accepted (or rejected) the order between the read and the write, re-read and cancel the
     // dispensing that appeared, instead of overwriting ACCEPTED with CANCELLED and leaving its lot reservations behind.
     for (let attempt = 0; attempt < 4; attempt++) {
@@ -357,7 +358,7 @@ export class MarketplaceService implements OnModuleInit {
     throw new DomainError("ORDER_BUSY", "The order is being changed; try again", 409);
   }
 
-  /** SLA sweep: unanswered orders past their SLA are rejected with SLA_EXPIRED (event to Kiorex). */
+  /** SLA sweep: unanswered orders past their SLA are rejected with SLA_EXPIRED (event to Kiorly). */
   async expireOverdue(orgId?: string): Promise<{ expired: number }> {
     const overdue = await this.prisma.kiorexOrder.findMany({ where: { ...(orgId ? { orgId } : {}), status: "RECEIVED", slaDueAt: { lt: new Date() } } });
     for (const o of overdue) {
@@ -370,16 +371,16 @@ export class MarketplaceService implements OnModuleInit {
     return { expired: overdue.length };
   }
 
-  // ------------------------------------------------------------------------------------------------ Kiorex catalogue / quote / Rx validation (1.4.0)
+  // ------------------------------------------------------------------------------------------------ Kiorly catalogue / quote / Rx validation (1.4.0)
   private async optedInBranches(orgId: string, branchId?: string) {
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
-    // the owner paused the whole Kiorex listing: nothing is offered (the per-branch settings are untouched and come back on resume)
+    // the owner paused the whole Kiorly listing: nothing is offered (the per-branch settings are untouched and come back on resume)
     const settings = listingPause(tenant.settings) ? [] : await this.prisma.branchMarketplaceSetting.findMany({ where: { orgId, optedIn: true, ...(branchId ? { branchId } : {}) } });
     const branches = await this.prisma.branch.findMany({ where: { orgId, id: { in: settings.map((x) => x.branchId) }, active: true } });
     return { settings, branches, tenant };
   }
 
-  /** GET /pharmacies: opted-in branches. `id` is the branch id (= Kiorex pharmacyId). Delivery fee is tenant config (NEEDS_HUMAN #22). */
+  /** GET /pharmacies: opted-in branches. `id` is the branch id (= Kiorly pharmacyId). Delivery fee is tenant config (NEEDS_HUMAN #22). */
   async pharmacies(orgId: string) {
     const { settings, branches, tenant } = await this.optedInBranches(orgId);
     const fee = Number(((tenant.settings ?? {}) as { kiorexDeliveryFeeMinor?: number }).kiorexDeliveryFeeMinor ?? 0);
@@ -434,15 +435,15 @@ export class MarketplaceService implements OnModuleInit {
     return { items, ...(b.delivery?.method === "DELIVERY" ? { delivery: { feeMinor: fee } } : {}) };
   }
 
-  /** Where Kiorex lives for this tenant (Rx token verification). */
+  /** Where Kiorly lives for this tenant (Rx token verification). */
   private async kiorexBase(orgId: string): Promise<string> {
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
-    return (c?.kiorexBaseUrl ?? process.env.KIOREX_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+    return (c?.kiorexBaseUrl ?? kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000").replace(/\/+$/, "");
   }
 
-  private async verifyWithKiorex(orgId: string, token: string): Promise<{ valid: boolean; status?: string; clinicId?: string; signedAt?: string } | null> {
+  private async verifyWithKiorly(orgId: string, token: string): Promise<{ valid: boolean; status?: string; clinicId?: string; signedAt?: string } | null> {
     try {
-      // P0-6: kxrx2 order tokens may be bound to one pharmacy; present our own id (the one Kiorex knows us by) as p
+      // P0-6: kxrx2 order tokens may be bound to one pharmacy; present our own id (the one Kiorly knows us by) as p
       const pharmacyId = await this.pharmacyId(this.prisma, orgId);
       const res = await fetch(`${await this.kiorexBase(orgId)}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(pharmacyId)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as { valid: boolean; status?: string; clinicId?: string; signedAt?: string }) : null;
@@ -452,7 +453,7 @@ export class MarketplaceService implements OnModuleInit {
   }
 
   /**
-   * eRx hand-off state for Kiorex (patient changes pharmacy): READ ONLY. Per prescription id (the id the Clinic put on PrescriptionIssued): whether this pharmacy holds it, whether anything was
+   * eRx hand-off state for Kiorly (patient changes pharmacy): READ ONLY. Per prescription id (the id the Clinic put on PrescriptionIssued): whether this pharmacy holds it, whether anything was
    * dispensed (a quantity above zero or a DISPENSED dispensing: the hand-off can no longer be withdrawn) and whether a dispensing is in progress (reserved or signed off). Ids and flags only.
    */
   async erxHandoffState(orgId: string, ids: string[]): Promise<{ items: Array<{ prescriptionId: string; found: boolean; status?: string; dispensed: boolean; inProgress: boolean }> }> {
@@ -470,15 +471,15 @@ export class MarketplaceService implements OnModuleInit {
   }
 
   /**
-   * POST /prescriptions/validate (KPMKT04). The pharmacy checks the opaque token with Kiorex (GET /api/v1/rx/verify): an unknown or
-   * revoked token => INVALID and the order is rejected (OrderRejected => Kiorex full refund). A valid token still needs the
+   * POST /prescriptions/validate (KPMKT04). The pharmacy checks the opaque token with Kiorly (GET /api/v1/rx/verify): an unknown or
+   * revoked token => INVALID and the order is rejected (OrderRejected => Kiorly full refund). A valid token still needs the
    * pharmacist's validation (safety control, never auto): answer PENDING until a pharmacist validated, VALID afterwards.
    */
   async validatePrescription(orgId: string, b: { orderId: string; prescriptionRef: string; verificationToken: string; patientRef?: string }): Promise<{ status: "VALID" | "INVALID" | "PENDING"; reason?: string }> {
     const order = await this.prisma.kiorexOrder.findUnique({ where: { orgId_externalOrderId: { orgId, externalOrderId: b.orderId } } });
     if (!order) throw notFound("Order", b.orderId);
     if (!order.hasRx || !order.prescriptionId) return { status: "INVALID", reason: "ORDER_HAS_NO_PRESCRIPTION" };
-    const verdict = await this.verifyWithKiorex(orgId, b.verificationToken);
+    const verdict = await this.verifyWithKiorly(orgId, b.verificationToken);
     if (!verdict) return { status: "PENDING", reason: "KIOREX_UNREACHABLE" };
     if (!verdict.valid) {
       await this.prisma.prescription.update({ where: { id: order.prescriptionId }, data: { status: "REJECTED", rejectionReason: `Kiorly token ${verdict.status ?? "INVALID"}` } });

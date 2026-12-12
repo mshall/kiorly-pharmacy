@@ -207,7 +207,7 @@ enum PaymentMethod {
   CUSTOMER_CREDIT
   /// Redeemed loyalty points (value per point from tenant settings).
   LOYALTY_POINTS
-  /// Kiorex order already paid on Kiorex Pay (settled by the kernel, not at the till).
+  /// Kiorly order already paid on Kiorly Pay (settled by the kernel, not at the till).
   KIOREX_PREPAID
   /// P07/S06: the insurer's share of an insured sale; becomes an InsurerClaim (DRAFT) in the same transaction. Not cash.
   INSURANCE
@@ -276,14 +276,14 @@ enum OutboxStatus {
 
 model Tenant {
   id                 String    @id @default(cuid())
-  /// Kiorly org id as issued by the Kiorex flag/identity plane.
+  /// Kiorly org id as issued by the Kiorly flag/identity plane.
   externalOrgId      String?   @unique
   name               String
   edition            Edition   @default(LITE)
   marketCode         String    @default("EG")
   /// Local stand-in for the kernel subscription (PH-F09 seam): ACTIVE | TRIAL | SUSPENDED.
   subscriptionStatus String    @default("ACTIVE")
-  /// Preselected sign-in method (both stay offered). null = automatic: PASSPORT when the org is linked to Kiorex, else PASSWORD.
+  /// Preselected sign-in method (both stay offered). null = automatic: PASSPORT when the org is linked to Kiorly, else PASSWORD.
   defaultSignInMethod SignInMethod?
   /// Market-pack overrides (VAT label/rate, currency, thresholds). See kernel-adapter/market-pack.
   settings           Json?
@@ -321,16 +321,16 @@ model Branch {
 model StaffUser {
   id                  String    @id @default(cuid())
   orgId               String
-  /// Kiorex Account subject (OIDC `sub`); identity stays out of clinical data (ADR-013).
+  /// Kiorly Account subject (OIDC `sub`); identity stays out of clinical data (ADR-013).
   subject             String?
-  /// Verified E.164 phone used to link the staff row to its Kiorex Passport on first Passport sign-in (identity only, never clinical).
+  /// Verified E.164 phone used to link the staff row to its Kiorly Passport on first Passport sign-in (identity only, never clinical).
   phone               String?
   displayName         String
   role                StaffRole
   /// Required for PHARMACIST: syndicate licence number.
   pharmacistLicenceNo String?
   active              Boolean   @default(true)
-  /// Local-auth login (AUTH_MODE=local). In AUTH_MODE=oidc identity comes from Kiorex Passport and these stay null.
+  /// Local-auth login (AUTH_MODE=local). In AUTH_MODE=oidc identity comes from Kiorly Passport and these stay null.
   email               String?   @unique
   passwordHash        String?
   branchId            String?
@@ -348,7 +348,7 @@ model StaffUser {
   @@index([phone])
 }
 
-/// A staff web session started with Kiorex Passport. The product session JWT carries this row id (`jti`); a back-channel logout (or
+/// A staff web session started with Kiorly Passport. The product session JWT carries this row id (`jti`); a back-channel logout (or
 /// deactivating the staff member) sets `revokedAt`, which ends the session at the next request. Identity only: no tokens are stored.
 model PassportSession {
   id            String    @id @default(cuid())
@@ -686,7 +686,7 @@ model PatientRef {
   registration Json?
   id              String   @id @default(cuid())
   orgId           String
-  /// Kiorex/Kiorly patient pseudonymous id when known (integrated mode only; standalone customers have none).
+  /// Kiorly patient pseudonymous id when known (integrated mode only; standalone customers have none).
   externalId      String?
   /// Human-friendly customer number (CUS-000123), unique per tenant.
   customerNo      String?
@@ -699,7 +699,7 @@ model PatientRef {
   /// Egyptian national ID captured for controlled dispensing (KPRX05): store hash + last4 only.
   nationalIdHash  String?
   nationalIdLast4 String?
-  /// Kiorex Digital Health Passport: the per-provider pseudonymous kiorexPatientRef (kxpr_...) of the person this customer was linked to by a patient-approved scan. Never a name, phone or id; unique per tenant. Separate from `externalId` (the Kiorex order identity) so the two never collide.
+  /// Kiorly Digital Health Passport: the per-provider pseudonymous kiorexPatientRef (kxpr_...) of the person this customer was linked to by a patient-approved scan. Never a name, phone or id; unique per tenant. Separate from `externalId` (the Kiorly order identity) so the two never collide.
   kiorexPassportRef String?
   /// Active ingredients the patient is allergic to (KPRX03). Captured at the counter or from consented Rx context.
   allergies       String[]
@@ -783,7 +783,7 @@ model LoyaltyEntry {
   @@index([orgId, patientId, createdAt])
 }
 
-/// KPRX01: Rx intake from paper scan, Kiorly e-Rx (PrescriptionIssued v2 + consent token) or Kiorex upload.
+/// KPRX01: Rx intake from paper scan, Kiorly e-Rx (PrescriptionIssued v2 + consent token) or Kiorly upload.
 model Prescription {
   id                      String    @id @default(cuid())
   orgId                   String
@@ -924,7 +924,7 @@ model Dispensing {
   pharmacistId         String?
   signedOffAt          DateTime?
   counsellingNotes     String?
-  /// KPMKT: origin when it fulfils a Kiorex order.
+  /// KPMKT: origin when it fulfils a Kiorly order.
   kiorexOrderRef       String?
   /// Controlled substances: ID captured (KPRX05).
   controlledIdCaptured Boolean          @default(false)
@@ -1217,7 +1217,7 @@ model AuditLog {
   @@index([entityType, entityId])
 }
 
-/// Last good Kiorex flag snapshot (survives restarts; evaluation stays local).
+/// Last good Kiorly flag snapshot (survives restarts; evaluation stays local).
 model FlagSnapshotCache {
   product   String   @id
   version   String
@@ -1386,7 +1386,7 @@ model BranchMarketplaceSetting {
   @@index([orgId])
 }
 
-/// COM-2: the pharmacy's commission rate as Kiorex reports it (default for pharmacies, this pharmacy's own rate, history). Read-only here: Kiorex super admins set it (maker-checker). One row per tenant, newest `version` wins.
+/// COM-2: the pharmacy's commission rate as Kiorly reports it (default for pharmacies, this pharmacy's own rate, history). Read-only here: Kiorly super admins set it (maker-checker). One row per tenant, newest `version` wins.
 model KiorexCommissionRateView {
   id         String   @id @default(cuid())
   orgId      String   @unique
@@ -1399,12 +1399,12 @@ model KiorexCommissionRateView {
   tenant Tenant @relation(fields: [orgId], references: [id], onDelete: Cascade)
 }
 
-/// KPMKT02: order received from Kiorex (HMAC REST). Controlled medicines are rejected at ingest (KPRX05).
+/// KPMKT02: order received from Kiorly (HMAC REST). Controlled medicines are rejected at ingest (KPRX05).
 model KiorexOrder {
   id              String            @id @default(cuid())
   orgId           String
   branchId        String
-  /// Kiorex order id. Idempotent ingest key.
+  /// Kiorly order id. Idempotent ingest key.
   externalOrderId String
   status          KiorexOrderStatus @default(RECEIVED)
   hasRx           Boolean           @default(false)
@@ -1423,13 +1423,13 @@ model KiorexOrder {
   /// 1.8.0: set when a DELIVERY order is handed to the courier (OrderOutForDelivery).
   outForDeliveryAt DateTime?
   dispensingId    String?
-  /// Kiorex patient subject (opaque ref; also the Rx patient externalId). Never shown outside the order.
+  /// Kiorly patient subject (opaque ref; also the Rx patient externalId). Never shown outside the order.
   patientRef      String?
-  /// PICKUP | DELIVERY as chosen in Kiorex.
+  /// PICKUP | DELIVERY as chosen in Kiorly.
   deliveryMethod  String?
-  /// Kiorex Pay payment reference (reconciliation only).
+  /// Kiorly Pay payment reference (reconciliation only).
   paymentRef      String?
-  /// GRW-P4-B2: Kiorex product acquisition block (origin only; never patient data). Counters credit the cited link of THIS organisation once per order.
+  /// GRW-P4-B2: Kiorly product acquisition block (origin only; never patient data). Counters credit the cited link of THIS organisation once per order.
   acquisitionOrigin             String?
   acquisitionDecisionRef        String?
   acquisitionReason             String?
@@ -1457,7 +1457,7 @@ model KiorexOrderLine {
   @@index([orderId])
 }
 
-/// Kiorex machine-API credentials of ONE tenant (INTEGRATION.md "Vertical partners"): the client key binds the request to the
+/// Kiorly machine-API credentials of ONE tenant (INTEGRATION.md "Vertical partners"): the client key binds the request to the
 /// tenant, so there is no org header. Secrets are AES-GCM sealed (KEK from the secrets adapter in production).
 model IntegrationClient {
   id               String   @id @default(cuid())
@@ -1466,7 +1466,7 @@ model IntegrationClient {
   secretEnc        String
   /// KIOREX (only source today).
   source           String   @default("KIOREX")
-  /// Kiorex API base for outbox events and Rx token verification, e.g. http://localhost:4000 (paths are fixed by the contract).
+  /// Kiorly API base for outbox events and Rx token verification, e.g. http://localhost:4000 (paths are fixed by the contract).
   kiorexBaseUrl    String?
   webhookSecretEnc String?
   active           Boolean  @default(true)
@@ -1475,7 +1475,7 @@ model IntegrationClient {
   @@index([orgId])
 }
 
-/// Inbound webhook de-duplication (Kiorex dedups on eventId; so do we).
+/// Inbound webhook de-duplication (Kiorly dedups on eventId; so do we).
 /// eRx P3-1: a PrescriptionCancelled / PrescriptionSuperseded received from the issuing clinic (duplicate protection, audit, late-arrival memory). Ids and a closed code only.
 model ErxLifecycleEvent {
   id              String   @id @default(cuid())
@@ -1493,7 +1493,7 @@ model ErxLifecycleEvent {
   @@index([orgId, sourceRxRef])
 }
 
-/// eRx P3-2: the Kiorex verification token that came with a marketplace order's prescription (sealed, AES-GCM like integration secrets). It lets the pharmacy ask Kiorex again at sign-off and at completion
+/// eRx P3-2: the Kiorly verification token that came with a marketplace order's prescription (sealed, AES-GCM like integration secrets). It lets the pharmacy ask Kiorly again at sign-off and at completion
 /// whether the prescription was withdrawn since the order was validated. One row per prescription; the token is an opaque bearer string bound to this pharmacy, never shown in any API.
 model KiorexRxToken {
   id             String    @id @default(cuid())
@@ -2207,7 +2207,7 @@ model ConsentRecord {
   orgId        String
   /// Local customer (PatientRef) when known.
   patientId    String?
-  /// Pseudonymous patient reference (Kiorex/Kiorly patient ref or local customer id). Never a name.
+  /// Pseudonymous patient reference (Kiorly patient ref or local customer id). Never a name.
   subjectRef   String
   /// DATA_PROCESSING | MARKETING | DATA_SHARING | CONTROLLED_DRUG | ERX_DISPENSE
   purpose      String
@@ -2261,7 +2261,7 @@ model RateLimitBucket {
 }
 
 // ------------------------------------------------- growth: provider links ---
-// GRW-P4-B1 (migration 20261203110000_growth_provider_links). Partner-side half of provider links: a pharmacy creates a link or counter QR, Kiorex learns the
+// GRW-P4-B1 (migration 20261203110000_growth_provider_links). Partner-side half of provider links: a pharmacy creates a link or counter QR, Kiorly learns the
 // code through ReferralLinkCreated (outbox, product PHARMACY) and decides origin on its own order intake (P4-B2). Counters only: no visitor, patient or device identifier.
 
 enum ReferralLinkOwnerScope {
@@ -2312,7 +2312,7 @@ model ProviderReferralLink {
   @@index([updatedAt, id])
 }
 
-/// Daily counters of one link (UTC day). `orders` and `completed` stay 0 until Kiorex sends the acquisition block (P4-B2).
+/// Daily counters of one link (UTC day). `orders` and `completed` stay 0 until Kiorly sends the acquisition block (P4-B2).
 model ProviderReferralLinkDaily {
   linkId    String
   orgId     String
@@ -2417,7 +2417,7 @@ model SubscriptionInvoice {
 }
 
 /// Platform plan prices per market: append-only, effective-dated, versioned per (edition, market, interval). EMPTY until someone publishes a price through the Kiorly admin
-/// (maker-checker in the Kiorex platform, signed route /marketplace/v1/plans; LG-SUB-1). The UI then says "price to be confirmed" and renewals do not charge.
+/// (maker-checker in the Kiorly platform, signed route /marketplace/v1/plans; LG-SUB-1). The UI then says "price to be confirmed" and renewals do not charge.
 /// A row never changes except `validTo` (set once when a newer version starts); the database trigger `PlanPrice_append_only` enforces it.
 model PlanPrice {
   id         String    @id @default(cuid())
@@ -2429,7 +2429,7 @@ model PlanPrice {
   validFrom  DateTime  @default(now())
   validTo    DateTime?
   priceVersion Int      @default(1)
-  /// Kiorex proposal that was approved to publish this version (idempotency key of the signed publish) and the two people behind it.
+  /// Kiorly proposal that was approved to publish this version (idempotency key of the signed publish) and the two people behind it.
   proposalId String?   @unique
   proposedBy String?
   publishedBy String?
@@ -2452,7 +2452,7 @@ model DemoMarker {
   @@index([dataClass, tableName])
 }
 
-// ───────────── National reference list (ADR-063): read-only mirror of the Kiorex platform feed. Tenant-agnostic: no orgId, no tenant data in or out. ─────────────
+// ───────────── National reference list (ADR-063): read-only mirror of the Kiorly platform feed. Tenant-agnostic: no orgId, no tenant data in or out. ─────────────
 
 /// One row per catalogue kind this product mirrors (DRUG_EG). Sync status shown to every pharmacy.
 model ReferenceCatalogueState {
@@ -2697,7 +2697,7 @@ model ConfigEntry {
   @@index([orgId, key])
 }
 
-/// ADR-101: durable product-side outbox of requests to the Kiorex MessagingHub (@kiorly/engines commsClient CommsOutboxStore). Unused while pharmacy.comms_via_hub is OFF.
+/// ADR-101: durable product-side outbox of requests to the Kiorly MessagingHub (@kiorly/engines commsClient CommsOutboxStore). Unused while pharmacy.comms_via_hub is OFF.
 model CommsOutbox {
   id              String   @id
   orgId           String
@@ -3354,7 +3354,7 @@ model FeedbackResponse {
   surveyId      String
   surveyVersion Int
   invitationId  String   @unique
-  /// Kiorex's response id (shared survey page, contracts 1.63.0): the same id replays, another one is ALREADY_ANSWERED.
+  /// Kiorly's response id (shared survey page, contracts 1.63.0): the same id replays, another one is ALREADY_ANSWERED.
   responseRef   String?
   patientId     String
   answers       Json
@@ -3409,7 +3409,7 @@ model StorefrontOrder {
   @@index([orgId, status])
 }
 
-/// S08: the provider's public rating on Kiorex (ProviderRatingUpdated, contracts 1.67.0): ids and numbers only, latest per ratingId.
+/// S08: the provider's public rating on Kiorly (ProviderRatingUpdated, contracts 1.67.0): ids and numbers only, latest per ratingId.
 model ProviderRating {
   id           String   @id @default(cuid())
   orgId        String

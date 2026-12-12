@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { IsBoolean, IsOptional, IsString, MaxLength } from "class-validator";
 import type { AuthUser } from "../../auth/auth-user";
 import { CurrentUser, Perm } from "../../auth/decorators";
-import { MarketplaceFrontDoorService } from "./kiorex-front-door.service";
+import { MarketplaceFrontDoorService } from "./kiorly-front-door.service";
 
 class TalkDto {
   @IsString() @MaxLength(120) contactName!: string; @IsOptional() @IsString() @MaxLength(80) contactRole?: string; @IsOptional() @IsString() @MaxLength(24) phone?: string; @IsOptional() @IsString() @MaxLength(160) email?: string;
@@ -12,11 +12,11 @@ class TalkDto {
 
 class PauseDto { @IsOptional() @IsString() @MaxLength(200) reason?: string }
 
-/** State-aware front door of the Connect to Kiorex nav item (ADR-040). Owner / admin only (settings.write, like the wizard). */
+/** State-aware front door of the Connect to Kiorly nav item (ADR-040). Owner / admin only (settings.write, like the wizard). */
 @ApiTags("kiorex-connect")
 @ApiBearerAuth()
 @Controller("kiorex-connect/front-door")
-export class KiorexFrontDoorController {
+export class KiorlyFrontDoorController {
   constructor(@Inject(MarketplaceFrontDoorService) private readonly svc: MarketplaceFrontDoorService) {}
   @Get() @Perm("settings.write") get(@CurrentUser() u: AuthUser) { return this.svc.get(u.orgId); }
   @Post("interest") @HttpCode(200) @Perm("settings.write") interest(@CurrentUser() u: AuthUser) { return this.svc.interest(u.orgId); }

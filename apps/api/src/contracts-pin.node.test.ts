@@ -20,8 +20,8 @@ describe("G-P1-01 contracts pin", () => {
   const installed = (require("@kiorly/contracts/package.json") as { version: string }).version;
   it("installed, vendored and pinned versions agree", () => {
     const pkg = JSON.parse(readFileSync(join(root, "apps/api/package.json"), "utf8")) as { dependencies: Record<string, string> };
-    assert.equal(pkg.dependencies["@kiorly/contracts"], `file:../../vendor/kiorex-contracts-${installed}.tgz`);
-    assert.deepEqual(readdirSync(join(root, "vendor")).filter((f) => f.startsWith("kiorex-contracts-")), [`kiorex-contracts-${installed}.tgz`], "exactly one contracts tarball is vendored");
+    assert.equal(pkg.dependencies["@kiorly/contracts"], `file:../../vendor/kiorly-contracts-${installed}.tgz`);
+    assert.deepEqual(readdirSync(join(root, "vendor")).filter((f) => f.startsWith("kiorly-contracts-")), [`kiorly-contracts-${installed}.tgz`], "exactly one contracts tarball is vendored");
   });
   it(`the pin is at least ${CONTRACTS_FLOOR} and in the same minor line`, () => {
     assert.ok(cmp(installed, CONTRACTS_FLOOR) >= 0, `pinned ${installed} < floor ${CONTRACTS_FLOOR}`);

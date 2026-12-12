@@ -239,7 +239,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     };
     const validate = (orderId: string) => machine("POST", "/marketplace/v1/prescriptions/validate", { orderId, prescriptionRef: "kx_rec_1", verificationToken: "kxrx1.abc.def", patientRef: "sub_hassan" });
 
-    it("Kiorex-verified token is PENDING until a pharmacist validates, then VALID; accept is blocked meanwhile", async () => {
+    it("Kiorly-verified token is PENDING until a pharmacist validates, then VALID; accept is blocked meanwhile", async () => {
       verdict = { valid: true, status: "ACTIVE", clinicId: "clinic_9", signedAt: new Date().toISOString() };
       const orderId = await rxOrder();
       const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
@@ -281,9 +281,9 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     const seen: Array<{ url: string; headers: Record<string, string>; body: string }> = [];
     const srv = createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { seen.push({ url: req.url!, headers: req.headers as Record<string, string>, body: b }); res.end("{}"); }); });
     await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
-    const prev = process.env.KIOREX_MODE;
+    const prev = process.env.KIORLY_MODE;
     try {
-      process.env.KIOREX_MODE = "real";
+      process.env.KIORLY_MODE = "real";
       await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: `http://127.0.0.1:${(srv.address() as { port: number }).port}` } });
       await t.prisma.outboxEvent.deleteMany({ where: { orgId: f.orgId } });
       const drug = await seedDrug(t, f, { price: "10.00" });
@@ -299,7 +299,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
       assert.equal(verifyWebhook({ secret: f.client.webhookSecret, body: seen[0]!.body, timestamp: seen[0]!.headers["x-kiorly-timestamp"], signature: seen[0]!.headers["x-kiorly-signature"] }).ok, true);
       assert.equal(JSON.parse(seen[0]!.body).type, "OrderRejected");
     } finally {
-      if (prev === undefined) delete process.env.KIOREX_MODE; else process.env.KIOREX_MODE = prev;
+      if (prev === undefined) delete process.env.KIORLY_MODE; else process.env.KIORLY_MODE = prev;
       await new Promise((r) => srv.close(r));
       await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: null } });
     }

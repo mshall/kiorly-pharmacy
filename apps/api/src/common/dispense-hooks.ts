@@ -7,7 +7,7 @@ export interface DispenseCompletedContext {
 export type DispenseHook = (tx: Prisma.TransactionClient, ctx: DispenseCompletedContext) => Promise<void>;
 
 /**
- * Lets the dispensing safety path notify other bounded contexts (Kiorex order events, settlement) WITHOUT importing them
+ * Lets the dispensing safety path notify other bounded contexts (Kiorly order events, settlement) WITHOUT importing them
  * or consulting any feature flag. Hooks run inside the dispensing transaction, so their outbox rows commit atomically with the dispense.
  */
 @Injectable()

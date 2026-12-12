@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { providerOnboarding } from "@kiorly/engines";
-import { pharmacyProviderAdvice } from "./kiorex-connect.logic";
+import { pharmacyProviderAdvice } from "./kiorly-connect.logic";
 
 /** The removed local adapter (provider-policy-advice.ts before OB-26), kept here only as the parity reference. */
 function legacyAdvice(input: {

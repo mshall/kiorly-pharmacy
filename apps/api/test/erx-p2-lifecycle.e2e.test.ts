@@ -18,7 +18,7 @@ describe("eRx P3-1: cancelled and superseded prescriptions cannot be dispensed",
     const raw = JSON.stringify(body);
     const c = o.client ?? f.client;
     const signed = signWebhook({ secret: o.badSig ? "wrong-secret" : c.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: c.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": o.branchId ?? f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": o.branchId ?? f.branchId }).send(raw);
   };
   const envelope = (type: string, id: string, data: Record<string, unknown>, eventId = `ev_${randomUUID()}`) => ({ eventId, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
   const issued = (rxRef: string, o: Record<string, unknown> = {}) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef.split(":v")[0], clinicId: "clinic_1", patientRef: "pat_lc", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Lifecycle", licenceNo: "EG-MD-1", licenceVerified: true }, items: [{ activeIngredient: "cefixime", strength: "400 mg", quantity: 10, quantitySource: "PRESCRIBER" }], ...o });

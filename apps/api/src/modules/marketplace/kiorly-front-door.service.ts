@@ -4,17 +4,17 @@ import { AuditService } from "../../audit/audit.service";
 import type { AuthUser } from "../../auth/auth-user";
 import { badRequest, conflict } from "../../common/errors";
 import { PrismaService } from "../../prisma/prisma.service";
-import { marketplaceHost } from "./kiorex-connect.core";
-import { MarketplaceConnectService } from "./kiorex-connect.service";
-import { cleanPauseReason, cleanTalkToUs, frontDoorState, LISTING_KEY, listingPause, leadHeaders, leadSigningSecret, LeadInputError, newLeadNonce, type TalkToUsInput } from "./kiorex-front-door.core";
+import { marketplaceHost } from "./kiorly-connect.core";
+import { MarketplaceConnectService } from "./kiorly-connect.service";
+import { cleanPauseReason, cleanTalkToUs, frontDoorState, LISTING_KEY, listingPause, leadHeaders, leadSigningSecret, LeadInputError, newLeadNonce, type TalkToUsInput } from "./kiorly-front-door.core";
 
 interface Flags { startedAt?: string; interestAt?: string; leadAt?: string }
 const KEY = "kiorexFrontDoor";
-/** The delivery fee the pharmacy configured for Kiorex orders (minor units); null when none is set, so the tile stays hidden instead of showing a made-up number. */
+/** The delivery fee the pharmacy configured for Kiorly orders (minor units); null when none is set, so the tile stays hidden instead of showing a made-up number. */
 const deliveryFee = (settings: unknown): number | null => { const n = Number((settings as { kiorexDeliveryFeeMinor?: unknown } | null)?.kiorexDeliveryFeeMinor); return Number.isFinite(n) && n > 0 ? Math.round(n) : null; };
 const monthStart = () => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); };
 
-/** Front door of "Connect to Kiorex" (ADR-040): state, privacy-safe funnel markers, the Talk to us lead and the live dashboard numbers. Flags live in Tenant.settings.kiorexFrontDoor (no schema change). */
+/** Front door of "Connect to Kiorly" (ADR-040): state, privacy-safe funnel markers, the Talk to us lead and the live dashboard numbers. Flags live in Tenant.settings.kiorexFrontDoor (no schema change). */
 @Injectable()
 export class MarketplaceFrontDoorService {
   private readonly log = new Logger("kiorex-front-door");
@@ -45,7 +45,7 @@ export class MarketplaceFrontDoorService {
     return { state, listing: { paused: !!listingPause(t.settings), pausedAt: listingPause(t.settings)?.pausedAt ?? null, reason: listingPause(t.settings)?.reason ?? null }, status: c.status, legacy: c.legacy, started: !!f.startedAt || !!c.terms, interestedAt: f.interestAt ?? null, leadAt: f.leadAt ?? null, currency: ((t.settings as { currency?: string } | null)?.currency) ?? null, deliveryFeeMinor: deliveryFee(t.settings), month, recent, branches, connect: c };
   }
 
-  /** Owner pauses the WHOLE Kiorex listing (every branch) without touching the per-branch settings; resuming restores exactly what was set. Only a live listing can be paused. */
+  /** Owner pauses the WHOLE Kiorly listing (every branch) without touching the per-branch settings; resuming restores exactly what was set. Only a live listing can be paused. */
   async pauseListing(u: AuthUser, reason?: unknown) {
     const st = await this.get(u.orgId);
     if (st.state !== "LIVE") throw conflict("NOT_LIVE", "Only a live Kiorly listing can be paused");

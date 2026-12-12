@@ -1,8 +1,8 @@
 import type { Drug } from "../../generated/prisma/client";
 
 /**
- * Everything that leaves the pharmacy towards Kiorex goes through this projection (KPCAT02 / KPRX05):
- * controlled-schedule drugs are NEVER exposed to Kiorex ordering, and Rx-only items are flagged so Kiorex requires an Rx.
+ * Everything that leaves the pharmacy towards Kiorly goes through this projection (KPCAT02 / KPRX05):
+ * controlled-schedule drugs are NEVER exposed to Kiorly ordering, and Rx-only items are flagged so Kiorly requires an Rx.
  */
 export const isMarketplaceExposable = (d: Pick<Drug, "controlledSchedule" | "active">): boolean => d.active && d.controlledSchedule === "NONE";
 

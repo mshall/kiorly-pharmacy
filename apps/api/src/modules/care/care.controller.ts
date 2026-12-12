@@ -57,7 +57,7 @@ export class RefillRequestsController {
   @Post(":id/move") @HttpCode(200) @Perm("rx.refill") move(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: MoveDto) { return this.svc.move(u, id, d.to); }
 }
 
-/** P04 inbound from Kiorex: patient-app refill requests and WhatsApp replies routed by the hub (kiorex.comms_ingress is OFF on the platform until enabled). */
+/** P04 inbound from Kiorly: patient-app refill requests and WhatsApp replies routed by the hub (kiorex.comms_ingress is OFF on the platform until enabled). */
 @ApiTags("care")
 @Controller("integration/v1/refill-requests")
 export class RefillRequestsIngressController {

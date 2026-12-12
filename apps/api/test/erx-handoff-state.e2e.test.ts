@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { signKiorlyRequest, signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-/** eRx: Kiorex asks (read only, signed machine API) whether anything of a handed-off prescription was dispensed before it lets the patient change pharmacy. */
+/** eRx: Kiorly asks (read only, signed machine API) whether anything of a handed-off prescription was dispensed before it lets the patient change pharmacy. */
 describe("eRx hand-off state for Kiorly", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
@@ -22,7 +22,7 @@ describe("eRx hand-off state for Kiorly", () => {
     const body = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: ref, target: "KIOREX", occurredAt: new Date().toISOString(), data: { aggregateType: "Prescription", aggregateId: ref, prescriptionId: ref, encounterId: ref, clinicId: "clinic_1", patientRef: "pat_hs", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr H", licenceNo: "EG-MD-5", licenceVerified: true }, items: [{ activeIngredient: "cefixime", strength: "400 mg", quantity: 10, quantitySource: "PRESCRIBER" }] } };
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    const r = await t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
+    const r = await t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
     assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.prescriptionId as string;
   };
 

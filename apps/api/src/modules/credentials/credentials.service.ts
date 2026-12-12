@@ -131,7 +131,7 @@ export class CredentialsService {
     if (!alerts.length) return 0;
     const staff = new Map((await this.prisma.staffUser.findMany({ where: { id: { in: alerts.map((a) => a.staffRef) } }, select: { id: true, displayName: true } })).map((s) => [s.id, s.displayName]));
     const r = await this.prisma.alert.createMany({ data: alerts.map((a) => ({ orgId, kind: "CREDENTIAL_EXPIRY", severity: a.level === "NOTICE" ? "INFO" : a.level === "WARNING" ? "WARN" : "CRITICAL", title: `${staff.get(a.staffRef) ?? "Staff"}: ${a.kind.replace(/_/g, " ").toLowerCase()} ${a.daysLeft < 0 ? "expired" : `expires in ${a.daysLeft} days`}`, body: `Expiry date ${a.expiresOn}`, link: "/credentials", refType: "StaffCredential", refId: a.credentialId, dedupeKey: a.dedupeKey })), skipDuplicates: true });
-    // OB-26: verified credentials report EXPIRING (once per expiry date) and EXPIRED (once) to Kiorex while pharmacy.credential_events is ON
+    // OB-26: verified credentials report EXPIRING (once per expiry date) and EXPIRED (once) to Kiorly while pharmacy.credential_events is ON
     const byId = new Map(rows.map((x) => [x.id, x]));
     for (const a of alerts) {
       const c = byId.get(a.credentialId);

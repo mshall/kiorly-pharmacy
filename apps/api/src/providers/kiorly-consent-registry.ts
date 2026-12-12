@@ -5,12 +5,12 @@ import type { CanonicalEvent, ConsentGrantRequest, ConsentGrantResult, ConsentIn
 import type { ConsentRegistry } from "./consent-provider";
 
 /**
- * Real-mode consent registry that is Kiorex itself (item 9, 30 Nov 2026). The consent token on a PrescriptionIssued (`rsc_...`) is derived by the Clinic from the patient's record-share grant, so no
- * generic third-party registry can recognise it; the party that relayed it and holds the patient's vault consent is Kiorex. `introspect` asks Kiorex (`POST /api/v1/partner/erx/consent/introspect`,
+ * Real-mode consent registry that is Kiorly itself (item 9, 30 Nov 2026). The consent token on a PrescriptionIssued (`rsc_...`) is derived by the Clinic from the patient's record-share grant, so no
+ * generic third-party registry can recognise it; the party that relayed it and holds the patient's vault consent is Kiorly. `introspect` asks Kiorly (`POST /api/v1/partner/erx/consent/introspect`,
  * signed with this organisation's own integration client, the same credentials that sign the outbox). Everything else (grant, query, revoke) stays local: the local `ConsentRecord` is the truth the
- * pharmacy enforces and Kiorex has no grant API for it.
+ * pharmacy enforces and Kiorly has no grant API for it.
  *
- * Select with `CONSENT_MODE=real` and `CONSENT_REGISTRY=kiorex`. Fail closed: no integration client, an unreachable Kiorex, a 4xx/5xx or a malformed answer all throw a ProviderError, which the
+ * Select with `CONSENT_MODE=real` and `CONSENT_REGISTRY=kiorex`. Fail closed: no integration client, an unreachable Kiorly, a 4xx/5xx or a malformed answer all throw a ProviderError, which the
  * ConsentVerifier maps to REGISTRY_UNAVAILABLE (503, nothing stored, the Clinic's relay retries).
  */
 export interface MarketplaceConn { baseUrl: string; clientKey: string; clientSecret: string }
@@ -20,7 +20,7 @@ const h = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 1
 export class MarketplaceConsentRegistry implements ConsentRegistry {
   readonly mode = "real" as const;
   readonly name = "kiorex";
-  /** Test seam (the test double is a real HTTP server standing in for Kiorex, or this fetch). */
+  /** Test seam (the test double is a real HTTP server standing in for Kiorly, or this fetch). */
   static fetchImpl: typeof fetch | undefined;
   constructor(private readonly connFor: (orgId: string | undefined) => Promise<MarketplaceConn | null>, private readonly timeoutMs = 5000) {}
 

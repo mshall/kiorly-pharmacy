@@ -7,7 +7,7 @@ export interface ProtectReasons { stock: boolean; orders: boolean; purchaseOrder
 export const PROTECT_KEYS = ["stock", "orders", "purchaseOrders", "prescriptions"] as const;
 
 /**
- * Items of THIS pharmacy that open work still points at: stock on hand or reserved (any branch), a Kiorex order not yet closed, a purchase order not yet received or cancelled,
+ * Items of THIS pharmacy that open work still points at: stock on hand or reserved (any branch), a Kiorly order not yet closed, a purchase order not yet received or cancelled,
  * a prescription still being worked. A reset never archives them (it would strand a sale, a pick or a receipt); they stay in the catalogue and are listed to the admin.
  * Scope is `orgId` only: shared seed rows (orgId null) and the national list are never part of this.
  */

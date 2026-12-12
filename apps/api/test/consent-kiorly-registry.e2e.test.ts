@@ -4,12 +4,12 @@ import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
 import { signWebhook, verifyKiorlyRequest } from "@kiorly/contracts";
 import { bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
-import { MarketplaceConsentRegistry } from "../src/providers/kiorex-consent-registry";
+import { MarketplaceConsentRegistry } from "../src/providers/kiorly-consent-registry";
 import { consentRegistry } from "../src/providers/consent-provider";
 
 /**
- * Real-mode consent registry that is Kiorex (CONSENT_MODE=real, CONSENT_REGISTRY=kiorex). The test double is a real HTTP server standing in for Kiorex: it verifies the request signature with the
- * organisation's integration client secret and answers like the Kiorex endpoint (active, or a closed refusal reason). Fail closed on every other outcome.
+ * Real-mode consent registry that is Kiorly (CONSENT_MODE=real, CONSENT_REGISTRY=kiorex). The test double is a real HTTP server standing in for Kiorly: it verifies the request signature with the
+ * organisation's integration client secret and answers like the Kiorly endpoint (active, or a closed refusal reason). Fail closed on every other outcome.
  */
 describe("consent registry adapter: Kiorly answers for the tokens it relayed", () => {
   let t: TestApp, f: Fixture, kiorex: Server, base = "";
@@ -46,7 +46,7 @@ describe("consent registry adapter: Kiorly answers for the tokens it relayed", (
     const body = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: "enc_c", target: "KIOREX", occurredAt: new Date().toISOString(), data: { prescriptionId: `enc_${randomUUID().slice(0, 6)}`, clinicId: "clinic_c", patientRef: "pat_c", prescriberId: "clin_1", consentToken, issuedAt: new Date().toISOString(), items: [{ activeIngredient: "cefixime", quantity: 2 }], aggregateType: "Prescription", aggregateId: "enc_c" } };
     const raw = JSON.stringify(body);
     const s = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
 
   it("default (mock): the Clinic's rsc_ token is accepted by shape and Kiorly is never asked", async () => {

@@ -5,13 +5,14 @@ import { DomainError } from "../../common/errors";
 import { open, seal } from "../../common/secret-box";
 import { ErxSignatureService } from "../prescriptions/erx-signature.service";
 import { decideLifecycle } from "../prescriptions/erx-lifecycle.core";
-import { decideRecheck, needsRecheck, type MarketplaceVerdict, type RecheckStage, type TrustCheck } from "./kiorex-rx-recheck.core";
+import { decideRecheck, needsRecheck, type MarketplaceVerdict, type RecheckStage, type TrustCheck } from "./kiorly-rx-recheck.core";
+import { kiorlyEnv } from "../../common/env-compat";
 
 /**
- * eRx P3-2: claim-before-dispense for marketplace orders, first half. The Kiorex verification token that arrived with the order is kept (sealed) and presented to Kiorex again at
+ * eRx P3-2: claim-before-dispense for marketplace orders, first half. The Kiorly verification token that arrived with the order is kept (sealed) and presented to Kiorly again at
  * pharmacist sign-off and again right before completion, so a prescription the clinic cancelled or replaced (or the patient un-shared) after the order was validated can no longer
  * be signed off or dispensed. Fail closed. A withdrawn answer is recorded on the Rx exactly like a signed PrescriptionCancelled (same `erxState`, same guards, same needs-review flag
- * when something was already dispensed), so every later step refuses without asking Kiorex again.
+ * when something was already dispensed), so every later step refuses without asking Kiorly again.
  */
 @Injectable()
 export class MarketplaceRxRecheck {
@@ -24,7 +25,7 @@ export class MarketplaceRxRecheck {
     await db.kiorexRxToken.upsert({ where: { prescriptionId }, create: { orgId, prescriptionId, tokenEnc }, update: { tokenEnc } });
   }
 
-  /** Throws a DomainError when the step must not proceed. Resolves silently when the Rx is not a marketplace one, has no stored token, or Kiorex says ACTIVE. */
+  /** Throws a DomainError when the step must not proceed. Resolves silently when the Rx is not a marketplace one, has no stored token, or Kiorly says ACTIVE. */
   async check(orgId: string, prescriptionId: string, stage: RecheckStage): Promise<void> {
     const rx = await this.prisma.prescription.findFirst({ where: { id: prescriptionId, orgId }, select: { id: true, source: true, erxState: true } });
     if (!rx) return;
@@ -70,7 +71,7 @@ export class MarketplaceRxRecheck {
     try {
       const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
       const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
-      const base = (client?.kiorexBaseUrl ?? process.env.KIOREX_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+      const base = (client?.kiorexBaseUrl ?? kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000").replace(/\/+$/, "");
       const res = await fetch(`${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(tenant.externalOrgId ?? tenant.id)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as MarketplaceVerdict) : null;
     } catch {

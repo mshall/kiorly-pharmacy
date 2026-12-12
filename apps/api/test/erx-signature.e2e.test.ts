@@ -35,7 +35,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const s = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
   /** A hand-off exactly as the Clinic builds it, signed with the "managed" key over the content digest. */
   async function handoff(o: { tamper?: (d: Record<string, any>) => void; sign?: boolean; signer?: RxSigner; jwksUrl?: string | null; controlled?: boolean; version?: number; expectRefused?: boolean } = {}): Promise<any> {

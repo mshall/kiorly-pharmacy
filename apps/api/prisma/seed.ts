@@ -27,6 +27,7 @@ import { PARTNER_DEV_DEFAULTS } from "@kiorly/contracts";
 import { marketToday } from "../src/common/dates";
 import { tagDemoRows } from "../src/common/demo-data-tag";
 import type { AuthUser } from "../src/auth/auth-user";
+import { kiorlyEnv } from "../src/common/env-compat";
 
 export const DEMO_PASSWORD = "Demo@12345";
 
@@ -107,7 +108,7 @@ export async function seed(): Promise<{ tenantId: string }> {
     const cashier = await mkStaff("cashier", "CASHIER", "Omar Cashier", { branchId: b1.id });
     await mkStaff("manager", "BRANCH_MANAGER", "Mona Manager", { branchId: b1.id });
     await mkStaff("chain", "CHAIN_OPS", "Chain Ops");
-    // DEV: Kiorex Passport demo personas (kiorex-account/config/seed-users.json) are linked to their staff rows, so "Sign in with Kiorex Passport"
+    // DEV: Kiorly Passport demo personas (kiorex-account/config/seed-users.json) are linked to their staff rows, so "Sign in with Kiorly Passport"
     // (OTP 000000) works locally for the web and the Kiorly staff app. subject = the dev IdP sub (AWS staging: DEMO_SUB_MAP_JSON by phone).
     if (process.env.NODE_ENV !== "production") {
       const subMap: Record<string, string> = (() => { try { return JSON.parse(process.env.DEMO_SUB_MAP_JSON || "{}"); } catch { return {}; } })();
@@ -117,15 +118,15 @@ export async function seed(): Promise<{ tenantId: string }> {
       }
     }
 
-    // DEV registration of Kiorex as a machine client of this tenant (kiorex-contracts PARTNER_DEV_DEFAULTS; local only, never in production).
+    // DEV registration of Kiorly as a machine client of this tenant (kiorex-contracts PARTNER_DEV_DEFAULTS; local only, never in production).
     if (process.env.NODE_ENV !== "production") {
       const d = PARTNER_DEV_DEFAULTS.pharmacy;
       await prisma.integrationClient.upsert({
         where: { key: d.clientKey },
-        create: { orgId: org, key: d.clientKey, secretEnc: seal(d.clientSecret), webhookSecretEnc: seal(d.webhookSecret), kiorexBaseUrl: process.env.KIOREX_BASE_URL ?? "http://localhost:4000" },
+        create: { orgId: org, key: d.clientKey, secretEnc: seal(d.clientSecret), webhookSecretEnc: seal(d.webhookSecret), kiorexBaseUrl: kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000" },
         update: { orgId: org, secretEnc: seal(d.clientSecret), webhookSecretEnc: seal(d.webhookSecret), active: true },
       });
-      console.log(`seed: dev Kiorex client ${d.clientKey} registered (secrets in INTEGRATION.md)`);
+      console.log(`seed: dev Kiorly client ${d.clientKey} registered (secrets in INTEGRATION.md)`);
     }
     await prisma.branchMarketplaceSetting.upsert({ where: { branchId: b1.id }, create: { orgId: org, branchId: b1.id, optedIn: true, prepMinutes: 25, slaMinutes: 10 }, update: { optedIn: true } });
     if ((await prisma.stockLot.count({ where: { orgId: org } })) > 0) {
@@ -164,7 +165,7 @@ export async function seed(): Promise<{ tenantId: string }> {
     // reorder policies
     for (const d of drugs.slice(0, 14)) await inv.setReorderPolicy(org, b1.id, { drugId: d.id, minQty: 15, maxQty: 60, supplierId: sA.id });
 
-    // 4) POS history, a customer with credit, an Rx waiting, a Kiorex order inbox item
+    // 4) POS history, a customer with credit, an Rx waiting, a Kiorly order inbox item
     const shifts = app.get(ShiftsService);
     const sales = app.get(SalesService);
     const shift = await shifts.open(cashierU, b1.id, "500.00");

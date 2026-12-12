@@ -1,7 +1,7 @@
-// Pharmacy E2E: standalone operation and Kiorex offline (2 Dec 2026 closure). The Pharmacy is a system of record that works without Kiorex:
-//  - STANDALONE tenant: walk-in sale, paper prescription dispense and supplier PO to goods receipt all work; Kiorex events and machine calls are refused; no outbox row;
-//  - INTEGRATED tenant with Kiorex unreachable (KIOREX_MODE=real against a closed port): a Kiorex order still completes at the counter, its events wait in
-//    the outbox with backoff, dead-letter after the maximum attempts, and when Kiorex is back an audited replay delivers each event exactly once.
+// Pharmacy E2E: standalone operation and Kiorly offline (2 Dec 2026 closure). The Pharmacy is a system of record that works without Kiorly:
+//  - STANDALONE tenant: walk-in sale, paper prescription dispense and supplier PO to goods receipt all work; Kiorly events and machine calls are refused; no outbox row;
+//  - INTEGRATED tenant with Kiorly unreachable (KIORLY_MODE=real against a closed port): a Kiorly order still completes at the counter, its events wait in
+//    the outbox with backoff, dead-letter after the maximum attempts, and when Kiorly is back an audited replay delivers each event exactly once.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -18,7 +18,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     await openShift(t, solo); await openShift(t, f);
     await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
   });
-  after(async () => { delete process.env.KIOREX_MODE; await t.close(); });
+  after(async () => { delete process.env.KIORLY_MODE; await t.close(); });
 
   it("STANDALONE: walk-in sale, paper Rx dispense and PO to goods receipt work; Kiorly events and machine calls are refused; nothing is queued for Kiorly", async () => {
     const otc = await seedDrug(t, solo, { price: "15.00" });
@@ -43,7 +43,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     const gr = await t.http.post("/api/v1/inventory/receipts").set(auth(solo.users.owner.token)).send({ branchId: solo.branchId, purchaseOrderId: po.body.id, supplierId: sup.id, lines: [{ drugId: otc.id, lotNumber: `GR-${randomUUID().slice(0, 4)}`, expiryDate: isoDate(300), quantity: 10, unitCost: "9.00" }] });
     assert.equal(gr.status, 201, JSON.stringify(gr.body));
     assert.equal((await t.prisma.purchaseOrder.findUniqueOrThrow({ where: { id: po.body.id } })).status, "RECEIVED");
-    // Kiorex is refused
+    // Kiorly is refused
     const ev = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", data: {} }; const raw = JSON.stringify(ev);
     const s = signWebhook({ secret: solo.client.webhookSecret, body: raw, eventType: ev.type, eventId: ev.eventId, clientKey: solo.client.key });
     const w = await t.http.post("/api/v1/webhooks/kiorex").set(s.headers).send(raw);
@@ -54,9 +54,9 @@ describe("E2E: standalone and Kiorly offline", () => {
   });
 
   it("INTEGRATED, Kiorly offline: the order completes at the counter, events back off, dead-letter, and an audited replay delivers each exactly once when Kiorly is back", async () => {
-    // Kiorex is down: a closed port
+    // Kiorly is down: a closed port
     await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: "http://127.0.0.1:9" } });
-    process.env.KIOREX_MODE = "real";
+    process.env.KIORLY_MODE = "real";
     const drug = await seedDrug(t, f, { price: "20.00" });
     await receive(t, f, { drugId: drug.id, quantity: 10 });
     const orderId = `off-${randomUUID()}`;
@@ -78,7 +78,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     const dead = await mine();
     assert.deepEqual(dead.map((e) => [e.type, e.status]), [["OrderReady", "FAILED"], ["DispenseCompleted", "FAILED"]]);
     assert.ok(dead.every((e) => e.attempts === 8 && !!e.lastError));
-    // Kiorex is back: a local receiver that counts deliveries per event id
+    // Kiorly is back: a local receiver that counts deliveries per event id
     const got = new Map<string, number>();
     const srv: Server = createServer((req, res) => { const id = String(req.headers["x-kiorly-event-id"] ?? ""); got.set(id, (got.get(id) ?? 0) + 1); req.resume(); req.on("end", () => { res.writeHead(200); res.end("{}"); }); });
     await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r()));
@@ -90,6 +90,6 @@ describe("E2E: standalone and Kiorly offline", () => {
       await Promise.all([t.outbox.deliverDue(200), t.outbox.deliverDue(200), t.outbox.deliverDue(200)]);
       assert.deepEqual((await mine()).map((e) => e.status), ["SENT", "SENT"]);
       for (const e of dead) assert.equal(got.get(e.id), 1, `event ${e.type} delivered once`);
-    } finally { srv.close(); delete process.env.KIOREX_MODE; }
+    } finally { srv.close(); delete process.env.KIORLY_MODE; }
   });
 });

@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { KernelEntitlements, PlanCatalog, orderFee, toDecimal, toMinor, type CreditWalletPort, type EntitlementSubject, type SettlementPort, type WalletEntry } from "@kiorly/commerce-kernel";
 import { PrismaService } from "../../prisma/prisma.service";
 import type { Capability, MarketPack, MarketPackPort } from "../ports";
+import { kiorlyEnv } from "../../common/env-compat";
 
 /**
  * KX-06 §02 capability matrix as a kernel catalogue: Lite / Pro / Chain / Enterprise (ranks 0-3). Safety controls are in EVERY edition and are not
@@ -68,17 +69,17 @@ export class PrismaCreditWallet implements CreditWalletPort {
   }
 }
 
-/** NEEDS_HUMAN default: 4% (400 bps) of the fulfilled order value (KX-06 §05 test point). KIOREX_ORDER_FEE_RATE keeps its decimal form ("0.04"). */
+/** NEEDS_HUMAN default: 4% (400 bps) of the fulfilled order value (KX-06 §05 test point). KIORLY_ORDER_FEE_RATE keeps its decimal form ("0.04"). */
 export const DEFAULT_ORDER_FEE_BPS = 400;
 export function orderFeeBps(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = env.KIOREX_ORDER_FEE_RATE?.trim();
+  const raw = kiorlyEnv(env, "ORDER_FEE_RATE")?.trim();
   if (!raw) return DEFAULT_ORDER_FEE_BPS;
   const m = /^0(?:\.(\d{1,4}))?$|^1(?:\.0{1,4})?$/.exec(raw);
-  if (!m) throw new Error("KIOREX_ORDER_FEE_RATE must be a decimal between 0 and 1 with at most 4 places (for example 0.04)");
+  if (!m) throw new Error("KIORLY_ORDER_FEE_RATE must be a decimal between 0 and 1 with at most 4 places (for example 0.04)");
   return raw.startsWith("1") ? 10_000 : Number((m[1] ?? "").padEnd(4, "0"));
 }
 
-/** Kernel SettlementPort over SettlementEntry: one entry per fulfilled Kiorex order (idempotent on orderRef); the fee is the kernel's orderFee (bps, half up). */
+/** Kernel SettlementPort over SettlementEntry: one entry per fulfilled Kiorly order (idempotent on orderRef); the fee is the kernel's orderFee (bps, half up). */
 @Injectable()
 export class PrismaSettlement implements SettlementPort {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}

@@ -5,25 +5,25 @@
 
 ## 1. What this demo is for
 
-A multi-branch chain pharmacy with every stock state (valid, near-expiry, expired, quarantined, recalled), prescriptions in every state, point-of-sale history, purchasing in every state, Kiorex marketplace orders, and a controlled-drug discrepancy that needs a witness. Two more tenants show the editions: a **Solo** (standalone, PRO, no Kiorex) and a **Corner (Lite / BASIC)** pharmacy that shows plan gates.
+A multi-branch chain pharmacy with every stock state (valid, near-expiry, expired, quarantined, recalled), prescriptions in every state, point-of-sale history, purchasing in every state, Kiorly marketplace orders, and a controlled-drug discrepancy that needs a witness. Two more tenants show the editions: a **Solo** (standalone, PRO, no Kiorly) and a **Corner (Lite / BASIC)** pharmacy that shows plan gates.
 
 ## 2. Start and seed
 
 ```bash
-e2e/scripts/up.sh [--build] [--seed]          # workspace root: starts the Pharmacy API :3100 (AUTH_MODE=local, KIOREX_MODE=real) with the other services
+e2e/scripts/up.sh [--build] [--seed]          # workspace root: starts the Pharmacy API :3100 (AUTH_MODE=local, KIORLY_MODE=real) with the other services
 cd kiorly-pharmacy && npm run dev -w web       # web on http://localhost:5192 (proxies /api to :3100; port from PHARMACY_WEB_PORT, default 5192)
 cd kiorly-pharmacy/apps/api
-npm run seed                # base tenant "Kiorly Demo Pharmacy" (org_demo_kiorly, the tenant Kiorex's dev client is bound to)
+npm run seed                # base tenant "Kiorly Demo Pharmacy" (org_demo_kiorly, the tenant Kiorly's dev client is bound to)
 npm run seed:demo           # idempotent, NEW records only on top of the base tenant
 npm run seed:suite          # ~500 drugs, ~150 customers, Rx in every state, ~360 sales, solo tenant (re-runnable)
 npm run seed:mobile         # Kiorly tenants per plan (Solo PRO, Corner BASIC) + alerts
 npm run seed:all            # all four (scripts/seed-all.sh at the workspace root runs seed:demo and seed:mobile in the right order)
-npm run seed:demo -- --reset   # best-effort removal of demo sales/Rx/POs/Kiorex orders
+npm run seed:demo -- --reset   # best-effort removal of demo sales/Rx/POs/Kiorly orders
 ```
 
 * **Ports:** the web dev port is configurable and defaults to **5192** (`PHARMACY_WEB_PORT=<port> npm run dev -w web`; API origin override: `PHARMACY_API_ORIGIN`). It used to be 5190, which is the Kiorly Clinic *main* checkout's web port (and 5191 its docs port), so the Pharmacy and Lab webs now default to 5192 / 5193.
 * **No true reset:** global drugs, price history, stock lots and stock movements are append-only (DB rules); `--reset` cannot remove them (the "append-only delete" log lines are expected). For a full wipe recreate the `kiorly_pharmacy` database and run `seed` + `seed:all`.
-* Run beside Kiorex with `KIOREX_MODE=real` (see [Docs/OPERATIONS.md](Docs/OPERATIONS.md)); `up.sh` already does.
+* Run beside Kiorly with `KIORLY_MODE=real` (see [Docs/OPERATIONS.md](Docs/OPERATIONS.md)); `up.sh` already does.
 
 ## 3. Personas (web `/login`: e-mail + password; API `POST :3100/api/v1/auth/login`)
 
@@ -38,7 +38,7 @@ Password for all: **`Demo@12345`** (DEV ONLY). All nine base-tenant logins and t
 | `cashier@demo.kiorly.local` | Omar Cashier | CASHIER | same | Maadi | 12 (POS, shift, cash drawer, customer credit, dispense create/complete, read Rx) |
 | `assistant@demo.kiorly.local` | Asma Assistant | ASSISTANT | same | Maadi | 14 (POS, receiving, count, Rx intake; no validate, no controlled) |
 | `chain@demo.kiorly.local` | Chain Ops | CHAIN_OPS | same | both | 18 (catalogue, price, transfers, suppliers, PO, reports, forecast, audit; no Rx, no POS, no stock receiving) |
-| `solo.owner@`, `solo.pharmacist@`, `solo.manager@`, `solo.cashier@`, `solo.assistant@demo.kiorly.local` | Dr. Solo Owner etc. | OWNER / PHARMACIST / BRANCH_MANAGER / CASHIER / ASSISTANT | **Kiorly Solo Pharmacy (DEMO)** (PRO, STANDALONE, Zamalek branch `SOLO`) | Zamalek | as above per role; no Kiorex orders |
+| `solo.owner@`, `solo.pharmacist@`, `solo.manager@`, `solo.cashier@`, `solo.assistant@demo.kiorly.local` | Dr. Solo Owner etc. | OWNER / PHARMACIST / BRANCH_MANAGER / CASHIER / ASSISTANT | **Kiorly Solo Pharmacy (DEMO)** (PRO, STANDALONE, Zamalek branch `SOLO`) | Zamalek | as above per role; no Kiorly orders |
 | `owner.basic@`, `pharmacist.basic@`, `cashier.basic@demo.kiorly.local` | Dr. Basic Owner etc. | OWNER / PHARMACIST / CASHIER | **Kiorly Corner Pharmacy (DEMO, Lite)** (LITE = BASIC, STANDALONE, Corner branch `CORNER`) | Corner | web works; Kiorly shows the upgrade screen (`PLAN_BELOW_PRO`) |
 
 ## 4. What data exists (snapshot 21 Nov 2026) and where to click
@@ -52,7 +52,7 @@ Password for all: **`Demo@12345`** (DEV ONLY). All nine base-tenant logins and t
 | POS | 384 sales in the Demo tenant (~45 in the last 30 days, 8 today in the base demo), split payments, returns, exchanges, coupons, shifts and cash movements | Point of sale (`/pos`), Reports, Finance |
 | Purchasing | POs DRAFT 2, SENT 1, PARTIALLY_RECEIVED 1, RECEIVED 2, CANCELLED 1; **5 seeded suppliers** (3 marked "(DEMO)" + Delta Medical Supplies + Nile Pharma Distribution; the Demo tenant shows 32 because of 27 `E2E Supplier ...` leftovers) | Purchasing, Receiving |
 | Customers | ~150 (families, allergies, loyalty tiers, credit accounts, duplicate pairs to merge) | Customers |
-| Kiorex orders | mirrors of Kiorex orders `kx_ph_demo_3..7`: `3` Karim EXPIRED here (the "new" order aged past its SLA; Kiorex shows it REJECTED), `4` Nourhan READY, `5` Mahmoud and `6` Mariam DISPENSED, `7` Omar REJECTED. `kx_ph_demo_1` (Hoda, PENDING_PAYMENT), `2` (Samir, PAID) and `8` (Dalia, CANCELLED) exist only in Kiorex. Many more `kx-e2e-*` / `kx_ph_mwo*` rows are e2e leftovers | Orders (`/orders`) |
+| Kiorly orders | mirrors of Kiorly orders `kx_ph_demo_3..7`: `3` Karim EXPIRED here (the "new" order aged past its SLA; Kiorly shows it REJECTED), `4` Nourhan READY, `5` Mahmoud and `6` Mariam DISPENSED, `7` Omar REJECTED. `kx_ph_demo_1` (Hoda, PENDING_PAYMENT), `2` (Samir, PAID) and `8` (Dalia, CANCELLED) exist only in Kiorly. Many more `kx-e2e-*` / `kx_ph_mwo*` rows are e2e leftovers | Orders (`/orders`) |
 | **Controlled drug discrepancy** | "Morphicure 10 mg (DEMO)": register expected **40**, counted **38** (difference -2), CRITICAL, awaiting a witness (8 OPEN across the three tenants, one per tenant plus test rows) | Controlled (`/controlled`), Safety; Kiorly Controlled -> countersign |
 | Insurer claims | 8 (one overdue: CLAIMS_OVERDUE alert) | Finance / claims |
 | Alerts | NEAR_EXPIRY, LOW_STOCK, EXPIRED_STOCK (CRITICAL), RX_WAITING, REFILLS_DUE, CLAIMS_OVERDUE, CONTROLLED_DISCREPANCY | Dashboard, Notifications |
@@ -69,13 +69,13 @@ Password for all: **`Demo@12345`** (DEV ONLY). All nine base-tenant logins and t
 
 **PH4. Purchasing and receiving.** 1) `manager@` -> Purchasing: list shows DRAFT / SENT / PARTIALLY_RECEIVED / RECEIVED / CANCELLED. 2) Send the draft PO. 3) Receiving: receive the SENT PO with a lot number and expiry. *Expected:* PO becomes RECEIVED (or PARTIALLY_RECEIVED), new lot visible in Inventory. 4) `chain@` can create a PO but not receive.
 
-**PH5. Kiorex orders.** 1) Kiorex patient web as Nourhan (`+201000001004`, order `kx_ph_demo_4` is READY) or place a new order (see ../kiorex-platform/DEMO_DATA.md K6). 2) `pharmacist@` -> Orders: accept, mark READY, then dispense (DISPENSED) or reject with a reason. *Expected:* the patient sees each state; `kx_ph_demo_4` is READY, `5`/`6` DISPENSED, `7` REJECTED, `3` EXPIRED.
+**PH5. Kiorly orders.** 1) Kiorly patient web as Nourhan (`+201000001004`, order `kx_ph_demo_4` is READY) or place a new order (see ../kiorex-platform/DEMO_DATA.md K6). 2) `pharmacist@` -> Orders: accept, mark READY, then dispense (DISPENSED) or reject with a reason. *Expected:* the patient sees each state; `kx_ph_demo_4` is READY, `5`/`6` DISPENSED, `7` REJECTED, `3` EXPIRED.
 
 **PH6. Controlled discrepancy with a witness.** 1) `pharmacist@` -> Controlled: the Morphicure discrepancy (expected 40 counted 38) is OPEN. 2) The reporter cannot countersign their own report. 3) Log in as `manager@` (or `pharmacist2@`) and countersign. *Expected:* discrepancy closes with a witness and an audit entry. (Mobile route: Kiorly -> Controlled -> countersign.)
 
-**PH7. Edition walkthroughs.** 1) `solo.owner@`: STANDALONE tenant, no Kiorex client (the mobile bootstrap also reports the orders module OFF); Rx, POS, inventory and purchasing all work without Kiorex. 2) `owner.basic@`: the web app works but Kiorly shows the upgrade screen and only the safety-alert inbox (see [../kiorly/DEMO_DATA.md](../kiorly/DEMO_DATA.md)). 3) `chain@`: switch between Maadi and Nasr City, transfers between branches.
+**PH7. Edition walkthroughs.** 1) `solo.owner@`: STANDALONE tenant, no Kiorly client (the mobile bootstrap also reports the orders module OFF); Rx, POS, inventory and purchasing all work without Kiorly. 2) `owner.basic@`: the web app works but Kiorly shows the upgrade screen and only the safety-alert inbox (see [../kiorly/DEMO_DATA.md](../kiorly/DEMO_DATA.md)). 3) `chain@`: switch between Maadi and Nasr City, transfers between branches.
 
-**PH8. Outage / flag.** In the Kiorex ops console switch `pharmacy.kiorex_orders` OFF (super admin) -> the Orders list shows 403 FEATURE_DISABLED within about 2 s (fast flag polling in the demo stack); safety alerts keep working.
+**PH8. Outage / flag.** In the Kiorly ops console switch `pharmacy.kiorex_orders` OFF (super admin) -> the Orders list shows 403 FEATURE_DISABLED within about 2 s (fast flag polling in the demo stack); safety alerts keep working.
 
 ## 6. What each role should and should not see
 
@@ -91,15 +91,15 @@ Password for all: **`Demo@12345`** (DEV ONLY). All nine base-tenant logins and t
 
 ## 7. Known limitations and inconsistencies found
 
-* Mock providers: WhatsApp / SMS / email / push / PSP are mocked by default (real mode is config-only, see section 8); the Kiorex link uses the dev HMAC client (`kx_dev_pharmacy_client`, DEV ONLY).
+* Mock providers: WhatsApp / SMS / email / push / PSP are mocked by default (real mode is config-only, see section 8); the Kiorly link uses the dev HMAC client (`kx_dev_pharmacy_client`, DEV ONLY).
 * Fixed 21 Nov 2026: `RecallNotice` was empty while lot `DM00013` was RECALLED (a test cleanup / `--reset` removed the notice, the append-only lot stayed). `seed:demo` now re-creates the `DEMO-RECALL-001` notice idempotently; re-run it after any wipe.
-* Fixed 21 Nov 2026: the older docs said "343 drugs / 5 suppliers". The seed gives 259 shared catalogue rows and 5 suppliers (the live 32 suppliers and 524 tenant drugs include e2e leftovers). `kx_ph_demo_3` is not a "new" order any more: the SLA job expired it, so it is EXPIRED here (`SLA_EXPIRED`) and REJECTED in Kiorex (reason `SLA_EXPIRED`); both docs say so.
-* The Demo tenant carries test leftovers (`E2E Till Branch (test)`, hundreds of `kx-e2e-*`/`kx_ph_mwo*` Kiorex orders), so Orders counts are far above the 5 demo orders.
+* Fixed 21 Nov 2026: the older docs said "343 drugs / 5 suppliers". The seed gives 259 shared catalogue rows and 5 suppliers (the live 32 suppliers and 524 tenant drugs include e2e leftovers). `kx_ph_demo_3` is not a "new" order any more: the SLA job expired it, so it is EXPIRED here (`SLA_EXPIRED`) and REJECTED in Kiorly (reason `SLA_EXPIRED`); both docs say so.
+* The Demo tenant carries test leftovers (`E2E Till Branch (test)`, hundreds of `kx-e2e-*`/`kx_ph_mwo*` Kiorly orders), so Orders counts are far above the 5 demo orders.
 * No tax-authority integration exists; VAT is a plain configurable line on receipts.
 
 ## 8. Provider flows in mock mode, and the Provider go-live checklist
 
-**Try every provider flow (mock, DEV ONLY).** As `owner@...` (settings.write): `POST /api/v1/dev/providers/demo/run` sends an order-ready and a refill-reminder WhatsApp, a receipt email and a receipt SMS to dummy recipients (`+201000000001..3`, `customer.demo@example.test`), delivers each receipt through the signed webhook path, then runs pay-by-link success -> refund and a failing link on a credit customer, then a consent grant -> signed revoke on `Demo Consent Customer (DEMO)`, an AI sample (the redacted prompt is returned) and a storage put/get round trip (each skippable: `{"consent":false,"ai":false,"storage":false}`; single ones at `/dev/providers/consent/demo`, `/ai/sample`, `/storage/roundtrip`) (a `Demo Credit Customer (DEMO)` with a 120 balance is created when no account has a balance; paid 1.00 then refunded 1.00, so the balance is unchanged). `GET /api/v1/dev/providers/messages` is the view of everything "sent" (rendered body, QUEUED -> SENT -> DELIVERED); `POST /api/v1/dev/providers/simulate/webhook {"kind":"payment","type":"payment.failed","providerRef":"mocklink_..."}` replays any single callback. All of it is 404 in production. Manual paths: Kiorex order -> accept -> sign-off -> **Ready** (WhatsApp `order.ready` to the order's customer phone); Refills -> run reminders; a sale -> `POST /pos/sales/:id/receipt/send {"channel":"EMAIL","to":"you@example.test"}`; a credit customer -> `POST /pos/customers/:id/pay-link {"sendVia":{"channel":"SMS"}}` -> simulate `payment.succeeded` -> `POST /pos/pay-links/:id/refund`. Recipients ending `-fail` are rejected by the mock (a FAILED message with `REJECTED: ...`); `message.failed` can also be simulated. Details: [Docs/PROVIDERS.md](Docs/PROVIDERS.md).
+**Try every provider flow (mock, DEV ONLY).** As `owner@...` (settings.write): `POST /api/v1/dev/providers/demo/run` sends an order-ready and a refill-reminder WhatsApp, a receipt email and a receipt SMS to dummy recipients (`+201000000001..3`, `customer.demo@example.test`), delivers each receipt through the signed webhook path, then runs pay-by-link success -> refund and a failing link on a credit customer, then a consent grant -> signed revoke on `Demo Consent Customer (DEMO)`, an AI sample (the redacted prompt is returned) and a storage put/get round trip (each skippable: `{"consent":false,"ai":false,"storage":false}`; single ones at `/dev/providers/consent/demo`, `/ai/sample`, `/storage/roundtrip`) (a `Demo Credit Customer (DEMO)` with a 120 balance is created when no account has a balance; paid 1.00 then refunded 1.00, so the balance is unchanged). `GET /api/v1/dev/providers/messages` is the view of everything "sent" (rendered body, QUEUED -> SENT -> DELIVERED); `POST /api/v1/dev/providers/simulate/webhook {"kind":"payment","type":"payment.failed","providerRef":"mocklink_..."}` replays any single callback. All of it is 404 in production. Manual paths: Kiorly order -> accept -> sign-off -> **Ready** (WhatsApp `order.ready` to the order's customer phone); Refills -> run reminders; a sale -> `POST /pos/sales/:id/receipt/send {"channel":"EMAIL","to":"you@example.test"}`; a credit customer -> `POST /pos/customers/:id/pay-link {"sendVia":{"channel":"SMS"}}` -> simulate `payment.succeeded` -> `POST /pos/pay-links/:id/refund`. Recipients ending `-fail` are rejected by the mock (a FAILED message with `REJECTED: ...`); `message.failed` can also be simulated. Details: [Docs/PROVIDERS.md](Docs/PROVIDERS.md).
 
 ### Provider go-live checklist (no code change: env/secrets only; staging first)
 

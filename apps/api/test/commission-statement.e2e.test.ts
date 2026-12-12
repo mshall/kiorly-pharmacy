@@ -5,7 +5,7 @@ import { createHash, createHmac } from "node:crypto";
 import { signKiorlyRequest } from "@kiorly/contracts";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-/** COM-3 (pharmacy): disclosure and counsel status with the rate view, and the settlement statement through the signed Kiorex statement API (an in-process fake). Every text and figure is a TEST placeholder. */
+/** COM-3 (pharmacy): disclosure and counsel status with the rate view, and the settlement statement through the signed Kiorly statement API (an in-process fake). Every text and figure is a TEST placeholder. */
 describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () => {
   let t: TestApp, f: Fixture, other: Fixture, fake: Server; const seen: { url: string; headers: Record<string, string | string[] | undefined> }[] = [];
   let fees: number | null = 100;
@@ -16,7 +16,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     await new Promise<void>((r) => fake.listen(0, "127.0.0.1", r));
     await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: `http://127.0.0.1:${(fake.address() as { port: number }).port}` } });
   });
-  after(async () => { delete process.env.KIOREX_MODE; await new Promise((r) => fake.close(r)); await t.close(); });
+  after(async () => { delete process.env.KIORLY_MODE; await new Promise((r) => fake.close(r)); await t.close(); });
   const push = (fx: Fixture, body: object) => { const path = "/marketplace/v1/commission-rates"; const s = signKiorlyRequest({ clientKey: fx.client.key, clientSecret: fx.client.secret, method: "POST", path, body: JSON.stringify(body) }); return t.http.post(path).set({ ...s.headers, "content-type": "application/json" }).send(JSON.stringify(body)); };
   const view = (ref: string, version: string, extra: object = {}) => ({ orgRef: ref, product: "PHARMACY", version, history: [{ version: 1, scope: "DEFAULT", kind: "RATE", effectiveFrom: "2020-01-01T00:00:00Z", reason: null, spec: { feeType: "PERCENT", percentBps: 800, flatMinor: null, minMinor: null, maxMinor: null, mode: null, graceDays: 4, invoiceDueDays: 9 } }], ...extra });
   const rate = (token: string) => t.http.get("/api/v1/growth/commission-rate").set(auth(token));
@@ -38,7 +38,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
   });
 
   it("mock mode invents nothing: 503 STATEMENT_NOT_CONNECTED", async () => {
-    delete process.env.KIOREX_MODE;
+    delete process.env.KIORLY_MODE;
     const r = await t.http.get("/api/v1/growth/commission-statement?period=2026-12").set(auth(f.users.owner.token));
     assert.equal(r.status, 503); assert.equal(r.body.code ?? r.body.message?.code, "STATEMENT_NOT_CONNECTED");
     // the staff app route answers 200 with a clean "not connected" state (a normal screen, not a server error); the role gate still applies first
@@ -48,7 +48,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
   });
 
   it("feesMinor: Kiorly figure wins; without one it is the pharmacy's own settlement ledger of the period (nothing invented); printable statement", async () => {
-    process.env.KIOREX_MODE = "real";
+    process.env.KIORLY_MODE = "real";
     const get = (q = "2026-12") => t.http.get(`/api/v1/growth/commission-statement?period=${q}`).set(auth(f.users.owner.token));
     let r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [100, "KIOREX"]);
     fees = null;
@@ -77,7 +77,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
   });
 
   it("real mode: the statement comes from the Kiorly statement API with the partner HMAC; roles, isolation, CSV, bad period", async () => {
-    process.env.KIOREX_MODE = "real";
+    process.env.KIORLY_MODE = "real";
     const ok = await t.http.get("/api/v1/growth/commission-statement?period=2026-12").set(auth(f.users.owner.token));
     assert.equal(ok.status, 200);
     assert.deepEqual([ok.body.source, ok.body.orgRef, ok.body.netPayableMinor, ok.body.deductions.feesMinor, ok.body.reconciliation, ok.body.payouts[0].bankReference, ok.body.period.key], ["KIOREX", "pr_ref_1", 8000, 100, "MATCHED", "po1", "2026-12"]);

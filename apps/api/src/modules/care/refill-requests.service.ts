@@ -8,7 +8,7 @@ export const REFILL_WORDS = /\b(refill|renew|repeat|again)\b|جدد|تجديد|�
 export const isRefillText = (s: string | undefined) => !!s && (REFILL_WORDS.test(s) || /^\s*(1|١)\s*$/.test(s));
 const NEXT: Record<string, string[]> = { NEW: ["PREPARING", "CANCELLED"], PREPARING: ["READY", "CANCELLED"], READY: ["COLLECTED", "CANCELLED"], COLLECTED: [], CANCELLED: [] };
 
-/** P04: refill requests queued for the pharmacist, from staff (phone, counter) or from Kiorex (patient app, WhatsApp reply through the hub ingress). */
+/** P04: refill requests queued for the pharmacist, from staff (phone, counter) or from Kiorly (patient app, WhatsApp reply through the hub ingress). */
 @Injectable()
 export class RefillRequestsService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -22,7 +22,7 @@ export class RefillRequestsService {
   }
 
   /**
-   * Inbound from Kiorex (signed by the organisation's integration client): the patient app names the patient by Passport reference; a WhatsApp reply by phone and
+   * Inbound from Kiorly (signed by the organisation's integration client): the patient app names the patient by Passport reference; a WhatsApp reply by phone and
    * only when the words ask for a refill. Idempotent on the event id. Unknown patients are accepted and ignored (nothing about the pharmacy's customers leaks).
    */
   async inbound(orgId: string, d: { eventId: string; source: "PATIENT_APP" | "WHATSAPP_REPLY"; passportRef?: string; phone?: string; text?: string }) {

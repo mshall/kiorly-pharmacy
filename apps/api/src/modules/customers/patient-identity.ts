@@ -40,7 +40,7 @@ export interface IdentityQuery {
   externalId?: string | null; passportRef?: string | null; nameAr?: string | null; nameEn?: string | null; nationalId?: string | null; phone?: string | null; name?: string | null; dateOfBirth?: string | null; birthYear?: number | null; gender?: string | null; customerNo?: string | null;
 }
 
-/** External id system of the per-provider Kiorex Passport pseudonym (stored in PatientRef.kiorexPassportRef). */
+/** External id system of the per-provider Kiorly Passport pseudonym (stored in PatientRef.kiorexPassportRef). */
 export const PASSPORT_SYSTEM = "kiorex-passport";
 const SENTINEL_NID = "99999999999999"; // century digit 9 can never equal a validated Egyptian National ID: forces a "disagree" for a stored hash that differs
 
@@ -257,7 +257,7 @@ export class PatientIdentityService {
   }
 }
 
-/** Written by Kiorex order intake when the order carries no name. It stands for "unknown", so it never counts as a name. */
+/** Written by Kiorly order intake when the order carries no name. It stands for "unknown", so it never counts as a name. */
 export const UNNAMED_ORDER_PATIENT = "Kiorly marketplace patient";
 /** Rows already stored carry the earlier placeholder, so it stays recognised. */
 const UNNAMED = [UNNAMED_ORDER_PATIENT.toLowerCase(), "kiorex patient"];

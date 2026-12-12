@@ -32,7 +32,7 @@ uploads = { versioning = true, kms = true } # S3 for documents; offline POS sync
 env_vars = {
   NODE_ENV        = "production"
   SWAGGER_ENABLED = "false"
-  # Kiorex Passport staff sign-in (INTEGRATION.md "Staff sign-in with Kiorex Passport"). Config only: the client is registered from
+  # Kiorly Passport staff sign-in (INTEGRATION.md "Staff sign-in with Kiorly Passport"). Config only: the client is registered from
   # kiorex-account/config/idp.json (clients kiorly-pharmacy-web, kiorly); nothing secret here. The session HS256 key comes from the JWT_SECRET runtime secret.
   AUTH_MODE                    = "oidc"
   OIDC_ISSUER                  = "https://account.kiorex.com"

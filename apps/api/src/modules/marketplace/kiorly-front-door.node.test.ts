@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
 import { describe, it } from "node:test";
-import { cleanTalkToUs, frontDoorState, leadHeaders, leadSigningSecret, LeadInputError } from "./kiorex-front-door.core";
+import { cleanTalkToUs, frontDoorState, leadHeaders, leadSigningSecret, LeadInputError } from "./kiorly-front-door.core";
 
 describe("Kiorly tab front door (ADR-040)", () => {
   it("maps every connect status to one of the five states", () => {
@@ -34,11 +34,11 @@ describe("Kiorly tab front door (ADR-040)", () => {
     assert.equal(h["X-Kiorly-Timestamp"], "1700000000");
     assert.ok(leadSigningSecret({ NODE_ENV: "development" }));
     assert.equal(leadSigningSecret({ NODE_ENV: "production" }), null);
-    assert.equal(leadSigningSecret({ NODE_ENV: "production", KIOREX_LEAD_SIGNING_SECRET: "x" }), "x");
+    assert.equal(leadSigningSecret({ NODE_ENV: "production", KIORLY_LEAD_SIGNING_SECRET: "x" }), "x");
   });
 });
 
-import { cleanPauseReason, listingPause } from "./kiorex-front-door.core";
+import { cleanPauseReason, listingPause } from "./kiorly-front-door.core";
 describe("listing pause helpers", () => {
   it("reads the pause from tenant settings and cleans the reason", () => {
     assert.equal(listingPause({}), null); assert.equal(listingPause(null), null);

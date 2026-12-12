@@ -11,8 +11,8 @@ const signedIn = async (page: Page, email: string, lang: "en" | "ar") => {
 };
 void apiLogin;
 
-/** The "Connect to Kiorex" nav item is a state-aware front door (ADR-040). NOT_CONNECTED (solo.owner), LIVE (owner, legacy-connected demo pharmacy), pause/resume and the non-dismissible home card run against the REAL dev stack; IN_PROGRESS, WAITING and ATTENTION are mocked on a real session because producing them would mutate shared demo data and need Kiorex ops decisions; backend flows: e2e/test/24-kiorex-front-door.e2e.ts in the workspace repo. */
-const SHOTS = process.env.KIOREX_TAB_SHOTS_DIR;
+/** The "Connect to Kiorly" nav item is a state-aware front door (ADR-040). NOT_CONNECTED (solo.owner), LIVE (owner, legacy-connected demo pharmacy), pause/resume and the non-dismissible home card run against the REAL dev stack; IN_PROGRESS, WAITING and ATTENTION are mocked on a real session because producing them would mutate shared demo data and need Kiorly ops decisions; backend flows: e2e/test/24-kiorex-front-door.e2e.ts in the workspace repo. */
+const SHOTS = process.env.KIORLY_TAB_SHOTS_DIR;
 const shot = async (page: Page, name: string) => { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: join(SHOTS, `pharmacy-${name}.png`), fullPage: true }); };
 const KEYS = ["subscription", "branch_optin", "catalogue", "hours_delivery", "licence", "payout", "terms", "request", "live"];
 const steps = (done: number, extra: Record<string, string> = {}) => KEYS.map((key, i) => ({ key, status: extra[key] ?? (i < done ? "done" : i === done ? "action_needed" : "blocked") }));

@@ -2,7 +2,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-/** Staff management: phone (E.164) for Kiorex Passport linking, unique inside the tenant, audited without the number, permission-guarded. */
+/** Staff management: phone (E.164) for Kiorly Passport linking, unique inside the tenant, audited without the number, permission-guarded. */
 describe("staff phone (Passport linking input)", () => {
   let t: TestApp, a: Fixture, b: Fixture;
   before(async () => { t = await bootApp(); a = await seedTenant(t, { edition: "ENTERPRISE" }); b = await seedTenant(t, { edition: "ENTERPRISE" }); });

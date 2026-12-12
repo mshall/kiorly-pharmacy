@@ -20,7 +20,7 @@ describe("provider go-live wiring: messaging + pay-by-link (mock end to end, rea
   after(async () => { await t.close(); });
   const owner = () => auth(f.users.owner.token);
   const hook = (kind: string, body: string, secret: string | null = MOCK_WEBHOOK_SECRET, sig?: string) =>
-    t.http.post(`/api/v1/webhooks/providers/${kind}`).set({ "content-type": "application/json", ...(secret || sig ? { "x-kiorex-signature": sig ?? signWebhook(secret!, body) } : {}) }).send(body);
+    t.http.post(`/api/v1/webhooks/providers/${kind}`).set({ "content-type": "application/json", ...(secret || sig ? { "x-kiorly-provider-signature": sig ?? signWebhook(secret!, body) } : {}) }).send(body);
 
   /** A credit customer with an outstanding balance (a customer with email + phone). */
   async function creditCustomer(balance = 120) {

@@ -5,7 +5,7 @@
  *  - ALLOW (default; unchanged behaviour): any quantity up to the remaining balance;
  *  - REASON_REQUIRED: a dispensing that leaves a balance on any line needs `partialReason`;
  *  - DENY: a dispensing must cover the whole remaining balance of every line.
- * Paper and Kiorex upload prescriptions are not affected (their partial fills are a pharmacist decision recorded as before).
+ * Paper and Kiorly upload prescriptions are not affected (their partial fills are a pharmacist decision recorded as before).
  */
 export const ERX_PARTIAL_FILL = ["ALLOW", "REASON_REQUIRED", "DENY"] as const;
 export type ErxPartialFill = (typeof ERX_PARTIAL_FILL)[number];

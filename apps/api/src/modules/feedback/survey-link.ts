@@ -5,8 +5,8 @@ import { signSurveyToken } from "@kiorly/contracts";
 export const shortSurveyRef = () => randomBytes(9).toString("base64url").replace(/[-_]/g, "x");
 
 /**
- * Signs the Kiorex survey token (contracts 1.68.0: up to 512 characters; orgName optional). The full name and the Kiorex listing id (providerRef, the listed
- * branch) are sent; if a very long name still does not fit, the name is left out (Kiorex shows the listing or registration name) rather than cut. Never throws:
+ * Signs the Kiorly survey token (contracts 1.68.0: up to 512 characters; orgName optional). The full name and the Kiorly listing id (providerRef, the listed
+ * branch) are sent; if a very long name still does not fit, the name is left out (Kiorly shows the listing or registration name) rather than cut. Never throws:
  * null means no token could be made, and the caller skips that sale.
  */
 export function signSurveyLink(secret: string, c: { clientKey: string; orgRef: string; orgName: string; surveyRef: string; expiresAt: Date; locale?: "ar" | "en"; providerRef?: string }): { token: string; providerRef: boolean; orgName: string | null } | null {

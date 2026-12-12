@@ -5,7 +5,7 @@ import { ErxSignatureModule } from "../prescriptions/erx-signature.module";
 import { ErxWorkstationController } from "./erx-workstation.controller";
 import { ErxWorkstationService } from "./erx-workstation.service";
 import { EntitlementGate } from "./entitlement/entitlement.gate";
-import { MarketplaceRxRecheck } from "./kiorex-rx-recheck.service";
+import { MarketplaceRxRecheck } from "./kiorly-rx-recheck.service";
 import { InventoryModule } from "../inventory/inventory.module";
 import { CatalogueModule } from "../catalogue/catalogue.module";
 import { PosModule } from "../pos/pos.module";

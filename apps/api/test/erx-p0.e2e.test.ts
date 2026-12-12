@@ -92,7 +92,7 @@ describe("eRx P0-5: intake keeps the issuer's identity, quantity and validity", 
   const post = (body: { eventId: string }) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: "PrescriptionIssued", eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
 
   it("stores the real prescriber, facility, validUntil and the prescriber's quantity (no placeholders)", async () => {
