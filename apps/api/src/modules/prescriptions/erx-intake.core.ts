@@ -105,3 +105,17 @@ export function skuCoveredBySignedLines(drug: { activeIngredient: string; streng
   const str = (x: string) => x.trim().toLowerCase().replace(/\s+/g, "").replace(/milligrams?|mgs?$/, "mg").replace(/micrograms?|mcg|µg/g, "mcg");
   return named.some((l) => l.activeIngredient!.trim().toLowerCase().replace(/\s+/g, " ") === ing && (!clean(l.strength) || !clean(drug.strength) || str(l.strength!) === str(drug.strength)));
 }
+
+const SUBSTITUTION = ["ALLOWED", "NOT_ALLOWED"];
+const MED_CLASSES = ["ORDINARY", "PRESCRIPTION_ONLY", "RESTRICTED", "CONTROLLED", "NARCOTIC", "PSYCHOTROPIC", "SPECIAL_FORM", "ADDITIONAL_APPROVAL"];
+/**
+ * WP5: what the issued line tells the pharmacy about entitlement, substitution and class. Only what the issuer actually sent is stored; an absent or unrecognised value is
+ * null (= unknown), never a default. Today's events (contracts 1.84.0) carry `refills` and `controlled` only; `substitutionAllowed` (boolean) and `medicationClass`
+ * are read when a newer issuer adds them (rx.v2 signed content has both). A controlled line is CONTROLLED whatever else is sent.
+ */
+export function wp5LineFacts(it: { refills?: number; controlled?: boolean }, index: number): { lineNo: number; refills: number | null; substitutionPermission: string | null; medicationClass: string | null } {
+  const raw = it as { substitutionAllowed?: unknown; substitutionPermission?: unknown; medicationClass?: unknown };
+  const perm = typeof raw.substitutionAllowed === "boolean" ? (raw.substitutionAllowed ? "ALLOWED" : "NOT_ALLOWED") : typeof raw.substitutionPermission === "string" && SUBSTITUTION.includes(raw.substitutionPermission) ? raw.substitutionPermission : null;
+  const cls = it.controlled ? "CONTROLLED" : typeof raw.medicationClass === "string" && MED_CLASSES.includes(raw.medicationClass) ? raw.medicationClass : null;
+  return { lineNo: index + 1, refills: typeof it.refills === "number" && Number.isSafeInteger(it.refills) && it.refills >= 0 ? it.refills : null, substitutionPermission: perm, medicationClass: cls };
+}

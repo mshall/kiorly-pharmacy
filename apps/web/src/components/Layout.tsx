@@ -49,6 +49,7 @@ export function Layout() {
     { to: "/storefront", label: t("nav.storefront"), perm: "pos.sell", flag: "pharmacy.storefront", icon: Store, group: "counter" },
     { to: "/delivery", label: t("nav.delivery"), perm: "delivery.drive", flag: "pharmacy.delivery", icon: Bike, group: "counter" },
     { to: "/rx", label: t("nav.rx"), perm: "rx.read", icon: Pill, group: "clinical" },
+    { to: "/rx/workstation", label: t("nav.erxWorkstation"), perm: "rx.read", icon: Pill, group: "clinical" },
     { to: "/care", label: t("nav.care"), perm: "customer.read", icon: HeartPulse, group: "clinical" },
     { to: "/feedback", label: t("nav.feedback"), perm: "customer.read", flag: "pharmacy.feedback", icon: MessageSquareHeart, group: "counter" },
     { to: "/controlled", label: t("nav.controlled"), perm: "controlled.read", icon: BookLock, group: "clinical" },

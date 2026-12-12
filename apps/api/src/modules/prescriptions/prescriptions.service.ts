@@ -20,7 +20,7 @@ import { nextCustomerNo, normPhone } from "../customers/customer-registry.servic
 
 import { decideLifecycle, lifecycleBlock, type LifecycleKind } from "./erx-lifecycle.core";
 import { ErxSignatureService } from "./erx-signature.service";
-import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, type ErxPrescriberIn } from "./erx-intake.core";
+import { DEFAULT_RX_VALIDITY_DAYS, directionsOf, mapPrescriber, wp5LineFacts, mapQuantity, mapValidity, rxValidityDaysFor, type ErxPrescriberIn } from "./erx-intake.core";
 import { assertRegistrationName } from "../customers/patient-identity.contract";
 /** NEEDS_HUMAN default: an Rx is valid for 30 days from issue only when the prescription states no validity (kept exported for the callers that import it from here). */
 export { DEFAULT_RX_VALIDITY_DAYS };
@@ -178,12 +178,12 @@ export class PrescriptionsService {
             ...ErxSignatureService.columns(sigData, sigOutcome),
           },
         });
-        for (const it of ev.data.items) {
+        for (const [idx, it] of ev.data.items.entries()) {
           // Fail-safe: an EMPTY ingredient means the issuer had no catalogue ingredient (free-text drug). Never guess one: the line keeps the text (drugName) and needs a pharmacist to identify the medicine.
           const unidentified = !it.activeIngredient?.trim();
           const match = unidentified ? null : await tx.drug.findFirst({ where: { OR: [{ orgId: null }, { orgId }], activeIngredient: { equals: it.activeIngredient, mode: "insensitive" }, ...(it.strength ? { strength: { equals: it.strength, mode: "insensitive" } } : {}), active: true }, orderBy: { brandName: "asc" } });
           const q = mapQuantity(it.quantity, it.quantitySource);
-          await tx.prescriptionLine.create({ data: { prescriptionId: created.id, drugId: null, activeIngredient: unidentified ? null : it.activeIngredient, needsIdentification: unidentified, strength: it.strength ?? match?.strength, dosageForm: it.form ?? match?.dosageForm, drugName: it.drugName, ...q, directions: directionsOf(it), controlled: it.controlled ?? false } });
+          await tx.prescriptionLine.create({ data: { prescriptionId: created.id, drugId: null, activeIngredient: unidentified ? null : it.activeIngredient, needsIdentification: unidentified, strength: it.strength ?? match?.strength, dosageForm: it.form ?? match?.dosageForm, drugName: it.drugName, ...q, directions: directionsOf(it), controlled: it.controlled ?? false, ...wp5LineFacts(it, idx) } });
         }
         await tx.auditLog.create({ data: { orgId, action: "rx.intake", entityType: "Prescription", entityId: created.id, meta: { source: "KIORLY_E_RX", eventId: ev.eventId, items: ev.data.items.length } } });
         // P3-1: its cancellation or replacement may have arrived first (events are at-least-once and unordered): it is born withdrawn, never validatable.

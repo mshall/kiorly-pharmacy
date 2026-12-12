@@ -6380,6 +6380,138 @@
         ]
       }
     },
+    "/api/v1/erx-workstation/lookup": {
+      "get": {
+        "operationId": "ErxWorkstationController_lookup",
+        "parameters": [
+          {
+            "name": "scan",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "erx-workstation"
+        ]
+      }
+    },
+    "/api/v1/erx-workstation/{id}": {
+      "get": {
+        "operationId": "ErxWorkstationController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "erx-workstation"
+        ]
+      }
+    },
+    "/api/v1/erx-workstation/{id}/clarifications": {
+      "post": {
+        "operationId": "ErxWorkstationController_request",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClarifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "erx-workstation"
+        ]
+      }
+    },
+    "/api/v1/erx-workstation/clarifications/{cid}/resolve": {
+      "post": {
+        "operationId": "ErxWorkstationController_resolve",
+        "parameters": [
+          {
+            "name": "cid",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "erx-workstation"
+        ]
+      }
+    },
     "/api/v1/clinical/kb": {
       "get": {
         "operationId": "ClinicalController_list",
@@ -16618,6 +16750,10 @@
         "properties": {}
       },
       "CompleteDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ClarifyDto": {
         "type": "object",
         "properties": {}
       },

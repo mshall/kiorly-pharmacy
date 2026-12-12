@@ -1,5 +1,13 @@
 {
-  "shell": {"railExpand": "توسيع القائمة", "railCollapse": "طي القائمة", "palette": "الانتقال إلى شاشة", "paletteHint": "اكتب اسم الشاشة", "paletteEmpty": "لا توجد شاشة مطابقة", "densityCompact": "استخدام صفوف مضغوطة", "densityComfortable": "استخدام صفوف مريحة"},
+  "shell": {
+    "railExpand": "توسيع القائمة",
+    "railCollapse": "طي القائمة",
+    "palette": "الانتقال إلى شاشة",
+    "paletteHint": "اكتب اسم الشاشة",
+    "paletteEmpty": "لا توجد شاشة مطابقة",
+    "densityCompact": "استخدام صفوف مضغوطة",
+    "densityComfortable": "استخدام صفوف مريحة"
+  },
   "deploy": {
     "title": "يتوفر إصدار جديد",
     "message": "أعد تحميل الصفحة للحصول على أحدث التحسينات والإصلاحات.",
@@ -87,7 +95,8 @@
     "feedback": "آراء العملاء",
     "storefront": "الطلبات الإلكترونية",
     "reconciliation": "مطابقة البنك",
-    "commandCenter": "مركز القيادة"
+    "commandCenter": "مركز القيادة",
+    "erxWorkstation": "محطة الوصفة الإلكترونية"
   },
   "auth": {
     "email": "البريد الإلكتروني",
@@ -359,7 +368,15 @@
       "PATIENT_NAME_REQUIRED": "اكتب اسم الشخص."
     }
   },
-  "dash": { "layoutCustomize": "تخصيص", "layoutDone": "تم", "layoutUp": "تحريك لأعلى", "layoutDown": "تحريك لأسفل", "layoutAlways": "ظاهر دائمًا", "layoutShow": "إظهار", "layoutHide": "إخفاء", "layoutRestore": "استعادة الافتراضي", 
+  "dash": {
+    "layoutCustomize": "تخصيص",
+    "layoutDone": "تم",
+    "layoutUp": "تحريك لأعلى",
+    "layoutDown": "تحريك لأسفل",
+    "layoutAlways": "ظاهر دائمًا",
+    "layoutShow": "إظهار",
+    "layoutHide": "إخفاء",
+    "layoutRestore": "استعادة الافتراضي",
     "title": "لوحة التحكم",
     "todaySales": "مبيعات اليوم",
     "salesCount": "عدد العمليات اليوم",
@@ -382,7 +399,23 @@
     "grpDispensing": "الصرف",
     "grpStock": "المخزون والصلاحية",
     "grpOps": "التشغيل الآن",
-    "ops": {"controlled_discrepancy": "فروق الأدوية المراقبة", "stock_expired": "مخزون منتهي الصلاحية على الرف", "stock_out": "أصناف نفدت", "stock_low": "مخزون منخفض", "stock_expiring_30d": "تنتهي خلال ٣٠ يومًا", "rx_queue": "قائمة الروشتات", "dispensing_pending": "في انتظار الصرف", "marketplace_to_prepare": "طلبات السوق للتجهيز", "marketplace_delivery_pickup": "التوصيل والاستلام", "purchasing_incoming": "أوامر شراء في الطريق", "purchasing_late": "أوامر شراء تأخرت عن موعدها", "transfers_open": "تحويلات معلقة", "returns_today": "مرتجعات اليوم", "register_open_shifts": "خزائن مفتوحة", "sync_conflicts": "تعارضات المزامنة"},
+    "ops": {
+      "controlled_discrepancy": "فروق الأدوية المراقبة",
+      "stock_expired": "مخزون منتهي الصلاحية على الرف",
+      "stock_out": "أصناف نفدت",
+      "stock_low": "مخزون منخفض",
+      "stock_expiring_30d": "تنتهي خلال ٣٠ يومًا",
+      "rx_queue": "قائمة الروشتات",
+      "dispensing_pending": "في انتظار الصرف",
+      "marketplace_to_prepare": "طلبات السوق للتجهيز",
+      "marketplace_delivery_pickup": "التوصيل والاستلام",
+      "purchasing_incoming": "أوامر شراء في الطريق",
+      "purchasing_late": "أوامر شراء تأخرت عن موعدها",
+      "transfers_open": "تحويلات معلقة",
+      "returns_today": "مرتجعات اليوم",
+      "register_open_shifts": "خزائن مفتوحة",
+      "sync_conflicts": "تعارضات المزامنة"
+    },
     "newSale": "بيع جديد",
     "trend7": "المبيعات آخر 7 أيام",
     "trend7Hint": "هذا الفرع",
@@ -1800,7 +1833,26 @@
     "system": "النظام"
   },
   "cus": {
-    "reg": {"type": "نوع التسجيل", "routine": "عادي", "E_AUTHORIZED_REPRESENTATIVE": "تابع (مع ولي أمر)", "F_INTERNATIONAL": "مريض أجنبي", "D_TEMPORARY_UNKNOWN": "سجل مؤقت", "guardian": "اسم ولي الأمر", "relation": "صلة القرابة", "passport": "رقم جواز السفر (تُحفظ آخر 4 أرقام فقط)", "country": "رمز بلد الإصدار", "age": "العمر التقريبي", "rel": {"PARENT": "والد/والدة", "LEGAL_GUARDIAN": "ولي أمر قانوني", "CAREGIVER": "مقدم رعاية", "SPOUSE": "زوج/زوجة", "CHILD": "ابن/ابنة", "REPRESENTATIVE": "ممثل"}},
+    "reg": {
+      "type": "نوع التسجيل",
+      "routine": "عادي",
+      "E_AUTHORIZED_REPRESENTATIVE": "تابع (مع ولي أمر)",
+      "F_INTERNATIONAL": "مريض أجنبي",
+      "D_TEMPORARY_UNKNOWN": "سجل مؤقت",
+      "guardian": "اسم ولي الأمر",
+      "relation": "صلة القرابة",
+      "passport": "رقم جواز السفر (تُحفظ آخر 4 أرقام فقط)",
+      "country": "رمز بلد الإصدار",
+      "age": "العمر التقريبي",
+      "rel": {
+        "PARENT": "والد/والدة",
+        "LEGAL_GUARDIAN": "ولي أمر قانوني",
+        "CAREGIVER": "مقدم رعاية",
+        "SPOUSE": "زوج/زوجة",
+        "CHILD": "ابن/ابنة",
+        "REPRESENTATIVE": "ممثل"
+      }
+    },
     "title": "العملاء",
     "subtitle": "سجل واحد للعملاء والعائلات. يعمل بدون كيورلي أو مع الربط.",
     "new": "عميل جديد",
@@ -3160,8 +3212,28 @@
       "subtitle": "شركات التأمين وإدارات المطالبات والخطط والقوائم والأسعار التعاقدية ودفعات المطالبات والرفض.",
       "tabPayers": "شركات التأمين والخطط",
       "tabClaims": "المطالبات والدفعات",
-      "appeals": "التظلمات", "appealReason": "سبب الاعتراض على القرار", "fileAppeal": "تقديم تظلم", "appeal": {"OPEN": "مفتوح", "UPHELD": "أبقت جهة الدفع قرارها", "OVERTURNED": "غيرت جهة الدفع قرارها", "WITHDRAWN": "مسحوب"},
-      "tabQueues": "قوائم العمل", "queuesEmpty": "لا يوجد ما يحتاج إلى إجراء", "ageDays": "منذ {{n}} يوم", "q": {"appealsOpen": "تظلمات مفتوحة", "toSubmit": "بانتظار الإرسال", "awaitingPayer": "بانتظار رد جهة التأمين", "approvalsPending": "موافقات معلقة", "denied": "مرفوضة", "settlementExceptions": "سُددت جزئياً", "overdue": "غير مسددة منذ أكثر من 30 يوماً"}, "tabDenials": "الرفض",
+      "appeals": "التظلمات",
+      "appealReason": "سبب الاعتراض على القرار",
+      "fileAppeal": "تقديم تظلم",
+      "appeal": {
+        "OPEN": "مفتوح",
+        "UPHELD": "أبقت جهة الدفع قرارها",
+        "OVERTURNED": "غيرت جهة الدفع قرارها",
+        "WITHDRAWN": "مسحوب"
+      },
+      "tabQueues": "قوائم العمل",
+      "queuesEmpty": "لا يوجد ما يحتاج إلى إجراء",
+      "ageDays": "منذ {{n}} يوم",
+      "q": {
+        "appealsOpen": "تظلمات مفتوحة",
+        "toSubmit": "بانتظار الإرسال",
+        "awaitingPayer": "بانتظار رد جهة التأمين",
+        "approvalsPending": "موافقات معلقة",
+        "denied": "مرفوضة",
+        "settlementExceptions": "سُددت جزئياً",
+        "overdue": "غير مسددة منذ أكثر من 30 يوماً"
+      },
+      "tabDenials": "الرفض",
       "newPayer": "إضافة شركة تأمين أو إدارة مطالبات",
       "noPayers": "لا توجد شركات تأمين بعد",
       "noPayersHint": "أضف شركات التأمين وإدارات المطالبات التي تتعامل معها.",
@@ -3692,8 +3764,39 @@
       }
     }
   },
-  "cc": { "plan": {
-      "months": "عدد الأشهر القادمة", "units": "المباع: {{n}}", "season": {"LAST_YEAR": "يتبع نمط الأشهر نفسها من العام الماضي.", "NOT_ENOUGH_HISTORY": "لا يوجد نمط موسمي: أقل من اثني عشر شهراً كاملاً."}, "backtest": "التحقق من الماضي: متوسط الخطأ {{pct}}٪ على مدى {{n}} أشهر.", "noBacktest": "لا يوجد سجل كافٍ للتحقق من الدقة.", "briefing": "ملخص الأعمال", "cadence": "الفترة", "daily": "أمس", "weekly": "آخر سبعة أيام", "notSent": "معاينة فقط. لا يتم إرسال شيء.", "whatIf": "ماذا لو (تقدير، دون أي تغيير)", "type": "التغيير", "t": {"PRICE": "سعر جديد", "STAFFING": "الموظفون", "HOURS": "ساعات العمل", "EQUIPMENT": "المعدات"}, "price": "متوسط السعر الجديد", "capacityDelta": "التغير في السعة (وحدات)", "costDelta": "التغير في التكلفة", "capacity": "السعة الحالية (وحدات) إن وُجدت", "fixed": "التكلفة الثابتة للفترة إن وُجدت", "noShow": "نسبة عدم الحضور % إن وُجدت", "run": "قدّر", "margin": "الهامش", "missing": "البيانات غير كافية. ينقص"},
+  "cc": {
+    "plan": {
+      "months": "عدد الأشهر القادمة",
+      "units": "المباع: {{n}}",
+      "season": {
+        "LAST_YEAR": "يتبع نمط الأشهر نفسها من العام الماضي.",
+        "NOT_ENOUGH_HISTORY": "لا يوجد نمط موسمي: أقل من اثني عشر شهراً كاملاً."
+      },
+      "backtest": "التحقق من الماضي: متوسط الخطأ {{pct}}٪ على مدى {{n}} أشهر.",
+      "noBacktest": "لا يوجد سجل كافٍ للتحقق من الدقة.",
+      "briefing": "ملخص الأعمال",
+      "cadence": "الفترة",
+      "daily": "أمس",
+      "weekly": "آخر سبعة أيام",
+      "notSent": "معاينة فقط. لا يتم إرسال شيء.",
+      "whatIf": "ماذا لو (تقدير، دون أي تغيير)",
+      "type": "التغيير",
+      "t": {
+        "PRICE": "سعر جديد",
+        "STAFFING": "الموظفون",
+        "HOURS": "ساعات العمل",
+        "EQUIPMENT": "المعدات"
+      },
+      "price": "متوسط السعر الجديد",
+      "capacityDelta": "التغير في السعة (وحدات)",
+      "costDelta": "التغير في التكلفة",
+      "capacity": "السعة الحالية (وحدات) إن وُجدت",
+      "fixed": "التكلفة الثابتة للفترة إن وُجدت",
+      "noShow": "نسبة عدم الحضور % إن وُجدت",
+      "run": "قدّر",
+      "margin": "الهامش",
+      "missing": "البيانات غير كافية. ينقص"
+    },
     "title": "مركز القيادة",
     "subtitle": "المال والمخزون والمطلوب عمله، وكل رقم بسجلاته المصدرية",
     "tab": {
@@ -3807,5 +3910,80 @@
       "verify": "تحقق",
       "dismiss": "استبعاد"
     }
+  },
+  "erx": {
+    "title": "محطة الوصفة الإلكترونية",
+    "scanLabel": "امسح رمز الوصفة أو الصق المرجع",
+    "scanBtn": "فتح",
+    "scanCamera": "المسح بالكاميرا",
+    "notFound": "لا توجد وصفة لهذا الرمز.",
+    "overall": {
+      "GREEN": "اجتازت الفحوصات الثمانية",
+      "AMBER": "لم يتم التحقق الكامل: مطلوب مراجعة الصيدلي",
+      "RED": "فشل أحد الفحوصات: لا تصرف"
+    },
+    "verdictTitle": "التحقق (ثمانية فحوصات)",
+    "verdictState": {
+      "PASS": "ناجح",
+      "FAIL": "فاشل",
+      "UNKNOWN": "لم يتم التحقق"
+    },
+    "verdict": {
+      "documentAuthenticity": "صحة المستند",
+      "cryptographicIntegrity": "سلامة التوقيع الرقمي",
+      "certificateValidityAtSigning": "صلاحية الشهادة وقت التوقيع",
+      "timestampEvidence": "دليل الختم الزمني",
+      "lifecycleStatus": "حالة الوصفة",
+      "dispensingEligibility": "أهلية الصرف",
+      "regulatoryEligibility": "الأهلية التنظيمية",
+      "remainingQuantity": "الكمية المتبقية"
+    },
+    "prescriber": "الطبيب والترخيص",
+    "licence": "رقم الترخيص",
+    "licenceVerified": "الترخيص موثّق",
+    "licenceUnknown": "الترخيص غير موثّق",
+    "facility": "المنشأة",
+    "lines": "الأدوية",
+    "authorised": "المصرّح",
+    "dispensed": "المصروف",
+    "reserved": "المحجوز",
+    "remaining": "المتبقي",
+    "basisLedger": "سجل الشبكة",
+    "basisLocal": "هذه الصيدلية فقط",
+    "substitution": "البديل",
+    "subAllowed": "مسموح من الطبيب",
+    "subNotAllowed": "غير مسموح",
+    "subUnknown": "غير مذكور: غير مسموح",
+    "controlled": "خاضع للرقابة",
+    "alerts": "التنبيهات",
+    "noAlerts": "لا توجد تنبيهات",
+    "duplicate": "فحص الصرف المكرر",
+    "duplicateUnavailable": "غير متاح: لم يتأكد خلوه من التكرار",
+    "entitlement": {
+      "OFF": "السجل متوقف",
+      "NOT_REGISTERED": "غير مسجّل",
+      "UNAVAILABLE": "السجل غير متاح: محظور",
+      "OK": "السجل متصل"
+    },
+    "clarify": "طلب توضيح من الطبيب",
+    "clarifyReason": "السبب",
+    "clarifyNote": "ملاحظة",
+    "clarifySend": "تسجيل الطلب",
+    "clarifyOpen": "الطلبات المفتوحة",
+    "clarifyNone": "لا توجد طلبات",
+    "reason": {
+      "UNCLEAR_DOSE": "الجرعة غير واضحة",
+      "UNCLEAR_QUANTITY": "الكمية غير واضحة",
+      "INTERACTION_CONCERN": "تخوف من تداخل دوائي",
+      "ALLERGY_CONCERN": "تخوف من حساسية",
+      "SUBSTITUTION_REQUEST": "طلب بديل",
+      "LEGIBILITY": "غير مقروءة",
+      "OTHER": "أخرى"
+    },
+    "actions": "الصرف والصرف الجزئي والبديل والإرشاد",
+    "openDispense": "فتح مساحة الصرف",
+    "pharmacistOnly": "لا يعتمد الصرف إلا صيدلي مرخّص.",
+    "history": "سجل الصرف",
+    "saved": "تم تسجيل الطلب"
   }
 }

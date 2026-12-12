@@ -10,7 +10,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { pageArgs } from "../../common/pagination";
 import { InsuranceTenderDto } from "../insurance";
 
-class SubstitutionDto { @IsString() fromDrugId!: string; @IsBoolean() consent!: boolean; }
+class SubstitutionDto { @IsString() fromDrugId!: string; @IsBoolean() consent!: boolean; @IsOptional() @IsString() @MinLength(3) reason?: string; @IsOptional() @IsBoolean() prescriberApproved?: boolean; }
 class ItemDto {
   @IsOptional() @IsString() prescriptionLineId?: string;
   @IsString() drugId!: string;
