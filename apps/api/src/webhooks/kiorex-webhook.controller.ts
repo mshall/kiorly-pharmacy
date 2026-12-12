@@ -6,11 +6,13 @@ import { Public } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";
 import { PrescriptionsService } from "../modules/prescriptions/prescriptions.service";
 import { PrescriptionsModule } from "../modules/prescriptions/prescriptions.module";
+import { DispensingModule } from "../modules/dispensing/dispensing.module";
 import { RequiresFlag, RequiresFlagGuard } from "../feature-flags/requires-flag.guard";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { DomainError } from "../common/errors";
 import { TenantModeService } from "../tenancy/tenant-mode.service";
 import { InboxService } from "../outbox/inbox.service";
+import { ErxWorkstationService } from "../modules/dispensing/erx-workstation.service";
 
 /** The inbox consumer name for inbound eRx events (one consumer: the three event types share the eventId space of the issuing clinic). */
 export const ERX_CONSUMER = "kiorex.erx";
@@ -34,6 +36,7 @@ export class KiorexWebhookController implements OnModuleInit {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService, @Inject(PrescriptionsService) private readonly rx: PrescriptionsService, @Inject(TenantModeService) private readonly mode: TenantModeService,
     @Inject(InboxService) private readonly inbox: InboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService,
+    @Inject(ErxWorkstationService) private readonly workstation: ErxWorkstationService,
   ) {}
 
   onModuleInit() {
@@ -77,6 +80,11 @@ export class KiorexWebhookController implements OnModuleInit {
     const type = String(req.body.type ?? "");
     const eventId = String(req.body.eventId ?? "");
     if (!eventId) throw new BadRequestException({ statusCode: 400, code: "EVENT_ID_REQUIRED", message: "eventId required" });
+    if (type === "PrescriptionClarificationAnswered") { // Depth Master 06.06: the Clinic's closed answer to a request this pharmacy made; OFF (pharmacy.rx_clarification) => acknowledged and ignored
+      const t = await this.prisma.tenant.findUnique({ where: { id: client.orgId }, select: { id: true, marketCode: true } });
+      if (!t || !this.flags.evaluate("pharmacy.rx_clarification", { orgId: t.id, market: t.marketCode }).enabled) return { accepted: true, ignored: true, type };
+      return this.workstation.onClarificationAnswered(t.id, req.body);
+    }
     if (type !== "PrescriptionIssued" && type !== "PrescriptionCancelled" && type !== "PrescriptionSuperseded") return { accepted: true, ignored: true, type };
     const tenant = await this.prisma.tenant.findUnique({ where: { id: client.orgId }, select: { id: true, marketCode: true } });
     if (!tenant) throw new DomainError("UNKNOWN_ORG", "client key is not bound to a pharmacy tenant", 404);
@@ -96,5 +104,5 @@ export class KiorexWebhookController implements OnModuleInit {
   }
 }
 
-@Module({ imports: [PrescriptionsModule], controllers: [KiorexWebhookController] })
+@Module({ imports: [PrescriptionsModule, DispensingModule], controllers: [KiorexWebhookController] })
 export class WebhooksModule {}
