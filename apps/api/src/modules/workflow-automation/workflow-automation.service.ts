@@ -57,7 +57,7 @@ export class WorkflowAutomationService implements OnModuleInit, OnModuleDestroy 
 
   start(u: AuthUser, b: { eventId: string; branchId: string; supplierId: string; drugId: string; qty: number; unitCost: string; dryRun?: boolean }) {
     return this.exclusive(async () => {
-      const dup = await this.prisma.workflowExecution.findFirst({ where: { tenantId: u.orgId, workflowId: RESTOCK_WORKFLOW.id, triggerKey: b.eventId } });
+      const dup = await this.prisma.workflowExecution.findFirst({ where: { orgId: u.orgId, workflowId: RESTOCK_WORKFLOW.id, triggerKey: b.eventId } });
       if (dup) return { ok: false as const, code: "DUPLICATE_TRIGGER", detail: b.eventId };
       const s = this.rt.start(RESTOCK_WORKFLOW.id, { eventId: b.eventId, tenant: u.orgId, actorId: u.userId, input: { branchId: b.branchId, supplierId: b.supplierId, drugId: b.drugId, qty: b.qty, unitCost: b.unitCost }, dryRun: !!b.dryRun });
       if (!s.ok) return s;
