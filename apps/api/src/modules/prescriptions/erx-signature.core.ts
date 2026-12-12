@@ -1,4 +1,4 @@
-import { evaluateTrust, handoffContentDigest, verifyRxSignature, type JsonWebKeyEs256, type TrustLevel } from "@kiorex/erx-core";
+import { evaluateTrust, handoffContentDigest, verifyRxSignature, type JsonWebKeyEs256, type TrustLevel } from "@kiorly/erx-core";
 
 /**
  * eRx signature verification (ADR-066, pure rules, unit tested). What the pharmacy concludes from a `PrescriptionIssued` event:

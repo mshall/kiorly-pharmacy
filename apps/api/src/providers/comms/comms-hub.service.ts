@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
-import { commsClient } from "@kiorex/engines";
-import { COMMS_PURPOSES, checkTemplateVariables, templateKeyFor, validateCommunicationRequest } from "@kiorex/contracts";
+import { commsClient } from "@kiorly/engines";
+import { COMMS_PURPOSES, checkTemplateVariables, templateKeyFor, validateCommunicationRequest } from "@kiorly/contracts";
 
 /** The purpose's channel chain from the contracts catalogue (the only channels the hub accepts for it). */
 export const purposeChain = (purpose: string): string[] => [...((COMMS_PURPOSES as ReadonlyArray<{ code: string; chain: readonly string[] }>).find((p) => p.code === purpose)?.chain ?? [])];
@@ -14,7 +14,7 @@ import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
  *   - shadow (default per organisation, settings.commsHub.mode): the legacy sender sends as today and the same message is ALSO queued to the hub with dryRun=true
  *     (the hub decides what it would do; nothing is delivered twice);
  *   - primary: the hub is the sender; the Notification row stays QUEUED until the hub accepts, then follows the hub's status callbacks.
- * Requests go through the shared @kiorex/engines CommsClient (signed product-key HMAC, bounded retry, circuit breaker) from a durable CommsOutbox
+ * Requests go through the shared @kiorly/engines CommsClient (signed product-key HMAC, bounded retry, circuit breaker) from a durable CommsOutbox
  * (transactional, claim lease, backoff, expiry), so the pharmacy keeps working and keeps every message while Kiorex is unreachable, and each message is sent once.
  * No rendered text is sent; variables are exactly the contracts 1.33.0 catalogue variables (organisation name, money, date, document reference), checked with
  * checkTemplateVariables before enqueue; internal ids travel only in deepLink.ref; supplier messages carry the supplier id as recipient ref, never patient data.

@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 /** E25 (Commerce Order): the order-creating entry points are idempotent under concurrent duplicate delivery. Local Postgres, one process: NOT a real-environment load test. */

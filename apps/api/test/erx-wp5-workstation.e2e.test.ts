@@ -3,7 +3,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signWebhook } from "@kiorex/contracts";
+import { signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 describe("WP5 e-Prescription pharmacy workstation, entitlement, substitution, delivery", () => {

@@ -5,7 +5,7 @@ import {
   matchRecords, normalizeArabicName, normalizePhone, tokenizeName, transliterationKeys, rankCandidates,
   isAnonymousRetailEligible, resolveRegistrationPolicy, deriveEligibleRegistrationModes,
   type MatchOutcome, type MatchReason, type PatientRecord, type RequirementField,
-} from "@kiorex/patient-identity";
+} from "@kiorly/patient-identity";
 import type { Prisma, PatientRef } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { OutboxService } from "../../outbox/outbox.service";
@@ -14,7 +14,7 @@ import type { AuthUser } from "../../auth/auth-user";
 import { badRequest, DomainError } from "../../common/errors";
 
 /**
- * Patient identity (ADR: @kiorex/patient-identity 0.1.0). PatientRef is the per-tenant registry; this file is the only place that decides
+ * Patient identity (ADR: @kiorly/patient-identity 0.1.0). PatientRef is the per-tenant registry; this file is the only place that decides
  * whether an inbound person may be attached to an EXISTING PatientRef.
  *
  * Reuse rule (never weaker):

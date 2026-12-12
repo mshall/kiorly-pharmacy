@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { makerChecker, reconcile } from "@kiorex/engines";
+import { makerChecker, reconcile } from "@kiorly/engines";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import type { AuthUser } from "../../auth/auth-user";

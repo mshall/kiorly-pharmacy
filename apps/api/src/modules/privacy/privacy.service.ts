@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { dataProtection, xlsxWriter } from "@kiorex/engines";
+import { dataProtection, xlsxWriter } from "@kiorly/engines";
 const dataProtectionZip = xlsxWriter.zipStore;
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";

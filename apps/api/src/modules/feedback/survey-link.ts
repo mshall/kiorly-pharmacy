@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { signSurveyToken } from "@kiorex/contracts";
+import { signSurveyToken } from "@kiorly/contracts";
 
 /** Opaque survey reference at the Pharmacy (one per invitation). */
 export const shortSurveyRef = () => randomBytes(9).toString("base64url").replace(/[-_]/g, "x");

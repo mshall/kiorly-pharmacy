@@ -1,6 +1,6 @@
-import { signControlPlaneRequest, type FlagSnapshotShape, type SnapshotFlag } from "@kiorex/contracts";
+import { signControlPlaneRequest, type FlagSnapshotShape, type SnapshotFlag } from "@kiorly/contracts";
 
-/** Snapshot shapes come from @kiorex/contracts (the contract wins over INTEGRATION.md). */
+/** Snapshot shapes come from @kiorly/contracts (the contract wins over INTEGRATION.md). */
 export type FlagSnapshot = FlagSnapshotShape;
 export type { SnapshotFlag };
 

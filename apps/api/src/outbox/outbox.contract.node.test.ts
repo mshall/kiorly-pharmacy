@@ -1,10 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { EVENT_EXAMPLES, signWebhook, validateEvent, verifyWebhook } from "@kiorex/contracts";
+import { EVENT_EXAMPLES, signWebhook, validateEvent, verifyWebhook } from "@kiorly/contracts";
 import { OutboxService } from "./outbox.service";
 import { DomainError } from "../common/errors";
 
-/** Contract tests vs @kiorex/contracts event schemas (PH-F11): inbound PrescriptionIssued; outbound DispenseCompleted / OrderReady / OrderRejected. */
+/** Contract tests vs @kiorly/contracts event schemas (PH-F11): inbound PrescriptionIssued; outbound DispenseCompleted / OrderReady / OrderRejected. */
 function fakeDb() {
   const rows: Array<Record<string, unknown>> = [];
   return {
@@ -18,7 +18,7 @@ function fakeDb() {
 const svc = () => new OutboxService({} as never);
 const signoff = { userId: "usr_1", signedAt: "2027-03-05T12:29:00.000Z" };
 
-describe("event contracts (@kiorex/contracts)", () => {
+describe("event contracts (@kiorly/contracts)", () => {
   it("inbound PrescriptionIssued example validates; missing consentToken is rejected", () => {
     const ex = (EVENT_EXAMPLES as Record<string, unknown>)["PrescriptionIssued"];
     assert.equal(validateEvent("PrescriptionIssued", ex).valid, true);

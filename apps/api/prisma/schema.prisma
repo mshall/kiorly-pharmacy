@@ -2679,7 +2679,7 @@ model PriceChangeRequest {
   @@index([orgId, state])
 }
 
-/// E07 layered configuration (org and branch levels; global defaults and locks live in code). Resolution: @kiorex/engines configResolver.
+/// E07 layered configuration (org and branch levels; global defaults and locks live in code). Resolution: @kiorly/engines configResolver.
 model ConfigEntry {
   id        String   @id @default(cuid())
   orgId     String
@@ -2697,7 +2697,7 @@ model ConfigEntry {
   @@index([orgId, key])
 }
 
-/// ADR-101: durable product-side outbox of requests to the Kiorex MessagingHub (@kiorex/engines commsClient CommsOutboxStore). Unused while pharmacy.comms_via_hub is OFF.
+/// ADR-101: durable product-side outbox of requests to the Kiorex MessagingHub (@kiorly/engines commsClient CommsOutboxStore). Unused while pharmacy.comms_via_hub is OFF.
 model CommsOutbox {
   id              String   @id
   orgId           String

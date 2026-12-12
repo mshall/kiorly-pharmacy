@@ -4,8 +4,8 @@ import { Inject, Injectable, Optional } from "@nestjs/common";
 import { PushService } from "../mobile/push.service";
 import { createHash } from "node:crypto";
 import { Prisma, type RxStatus } from "../../generated/prisma/client";
-import { validateEvent } from "@kiorex/contracts";
-import { assessControlled } from "@kiorex/erx-core";
+import { validateEvent } from "@kiorly/contracts";
+import { assessControlled } from "@kiorly/erx-core";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
@@ -143,7 +143,7 @@ export class PrescriptionsService {
    */
   async intakeEvent(orgId: string, branchId: string, envelope: unknown): Promise<{ status: "created" | "duplicate"; prescriptionId: string }> {
     const v = validateEvent("PrescriptionIssued", envelope);
-    if (!v.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", "PrescriptionIssued does not match @kiorex/contracts", 422, v.errors);
+    if (!v.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", "PrescriptionIssued does not match @kiorly/contracts", 422, v.errors);
     const ev = v.event as { eventId: string; data: { prescriptionId: string; clinicId: string; patientRef: string; prescriberId: string; consentToken: string; issuedAt: string; validUntil?: string; validityDays?: number; prescriber?: ErxPrescriberIn; items: Array<{ activeIngredient: string; drugName?: string; strength?: string; dose?: string; quantity: number; controlled?: boolean; form?: string; route?: string; frequency?: string; durationDays?: number; quantitySource?: string }> } };
 
     const dup = await this.prisma.prescription.findUnique({ where: { orgId_sourceEventId: { orgId, sourceEventId: ev.eventId } } });
@@ -219,7 +219,7 @@ export class PrescriptionsService {
    */
   async applyLifecycleEvent(orgId: string, type: "PrescriptionCancelled" | "PrescriptionSuperseded", envelope: unknown): Promise<{ status: "applied" | "duplicate" | "stored"; matched: number; changed: number }> {
     const v = validateEvent(type, envelope);
-    if (!v.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", `${type} does not match @kiorex/contracts`, 422, v.errors);
+    if (!v.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", `${type} does not match @kiorly/contracts`, 422, v.errors);
     const ev = v.event as { eventId: string; data: { prescriptionId: string; supersededBy?: string; reasonCode?: string; cancelledAt?: string; supersededAt?: string } };
     const kind: LifecycleKind = type === "PrescriptionCancelled" ? "CANCELLED" : "SUPERSEDED";
     const occurredAt = new Date((kind === "CANCELLED" ? ev.data.cancelledAt : ev.data.supersededAt) ?? Date.now());

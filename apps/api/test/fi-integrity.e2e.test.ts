@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 // Money and calendar integrity of Pharmacy's Financial Intelligence source: record currency, market business days (including daylight saving) and no row limit. Synthetic data.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { fiDetectors } from "@kiorex/engines";
+import { fiDetectors } from "@kiorly/engines";
 import { PharmacyFiAdapter } from "../src/modules/intelligence/fi.adapter";
 import { ActionsService } from "../src/modules/intelligence/actions.service";
 import { auth, bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";

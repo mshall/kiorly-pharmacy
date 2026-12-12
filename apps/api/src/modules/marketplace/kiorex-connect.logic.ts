@@ -1,4 +1,4 @@
-import { providerOnboarding, providerPolicyPacks } from "@kiorex/engines";
+import { providerOnboarding, providerPolicyPacks } from "@kiorly/engines";
 import type { ConnectStatus, ConnectStep, StepStatus } from "./kiorex-connect.core";
 
 type ProviderPolicyAdvice = providerOnboarding.ProviderPolicyAdvice;
@@ -87,7 +87,7 @@ export function computePharmacySteps(f: PharmacyConnectFacts, advice: ProviderPo
 }
 
 /**
- * E09 provider-policy advice for Pharmacy Connect through @kiorex/engines providerOnboarding.adviceFor (ADR-109, OB-26). Advice only: it never approves
+ * E09 provider-policy advice for Pharmacy Connect through @kiorly/engines providerOnboarding.adviceFor (ADR-109, OB-26). Advice only: it never approves
  * a credential or turns anything LIVE, verification stays FIXTURE (never straight-through), and a market without a policy pack gives no advice (the
  * engine fails closed) instead of borrowing Egypt's.
  */

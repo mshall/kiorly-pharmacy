@@ -1,4 +1,4 @@
-import { evaluateTrust } from "@kiorex/erx-core";
+import { evaluateTrust } from "@kiorly/erx-core";
 /**
  * eRx P3-2 pure rules (no I/O, unit tested): what the pharmacy does with Kiorex's answer when it re-checks the verification token of a marketplace order's
  * prescription at sign-off and at completion (not only at validation). Fail closed: anything but a clean ACTIVE answer stops the step.

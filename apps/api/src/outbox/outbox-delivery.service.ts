@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
-import { PARTNER_WEBHOOK_PATH, signWebhook, verifyWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
+import { PARTNER_WEBHOOK_PATH, signWebhook, verifyWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 import { open } from "../common/secret-box";
-import { outboxRunner } from "@kiorex/engines";
+import { outboxRunner } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 import { PrismaOutboxStore } from "./prisma-outbox.store";
 
@@ -52,7 +52,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
     return { secret, url, clientKey: c?.key };
   }
 
-  /** Claim lease, backoff, FAILED after MAX_ATTEMPTS: the shared engine (@kiorex/engines outboxRunner, G-P1-04). This service only signs and sends. */
+  /** Claim lease, backoff, FAILED after MAX_ATTEMPTS: the shared engine (@kiorly/engines outboxRunner, G-P1-04). This service only signs and sends. */
   async deliverDue(limit = 50): Promise<{ sent: number; failed: number }> {
     const claim = (process.env.OUTBOX_CLAIM_LEASE ?? "").trim().toLowerCase() !== "off"; // E39-G1: OUTBOX_CLAIM_LEASE=off restores the old behaviour
     const r = await outboxRunner.deliverDue(this.store, (ev) => this.send(ev), { limit, policy: { maxAttempts: MAX_ATTEMPTS, claim } });

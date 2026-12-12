@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { credentialExpiry } from "@kiorex/engines";
+import { credentialExpiry } from "@kiorly/engines";
 import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, conflict, notFound } from "../../common/errors";

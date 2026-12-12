@@ -1,6 +1,6 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { createHash, randomUUID } from "node:crypto";
-import { PARTNER_DEV_DEFAULTS, signKiorlyRequest, signWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
+import { PARTNER_DEV_DEFAULTS, signKiorlyRequest, signWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 
 /** The seeded dev registration of Kiorex as a machine client of the demo tenant (`prisma/seed.ts`). The client key addresses the tenant; there is no org header. */
 const KX = PARTNER_DEV_DEFAULTS.pharmacy;
@@ -37,7 +37,7 @@ export async function login(page: Page, email: string, lang: "en" | "ar" = "en")
   await expect(page.getByRole("navigation")).toBeVisible();
 }
 
-/** Signed Kiorex -> pharmacy PrescriptionIssued webhook (webhook HMAC scheme from @kiorex/contracts). */
+/** Signed Kiorex -> pharmacy PrescriptionIssued webhook (webhook HMAC scheme from @kiorly/contracts). */
 export async function sendERx(request: APIRequestContext, ingredient: string, strength: string, quantity = 1) {
   const eventId = `ev_e2e_${randomUUID()}`;
   const body = JSON.stringify({ eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIOREX", occurredAt: new Date().toISOString(),

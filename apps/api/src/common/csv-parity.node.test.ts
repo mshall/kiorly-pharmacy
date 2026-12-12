@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { toCsvText } from "./csv";
 
-/** The local writer before the move to @kiorex/engines csvWriter, kept here only as the parity reference. */
+/** The local writer before the move to @kiorly/engines csvWriter, kept here only as the parity reference. */
 const legacyCell = (v: unknown): string => { const s = v == null ? "" : String(v); const danger = /^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s); const t = danger ? `'${s}` : s; return /[",\n\r;]/.test(t) || danger ? `"${t.replace(/"/g, '""')}"` : t; };
 const legacy = (headers: string[], rows: unknown[][]) => "﻿" + [headers.map(legacyCell).join(","), ...rows.map((r) => r.map(legacyCell).join(","))].join("\r\n") + "\r\n";
 
@@ -28,7 +28,7 @@ const rows: unknown[][] = [
   ["  padded  ", "\t=1+1", "", "-", "", "3"],
 ];
 
-describe("audit and admin CSV on @kiorex/engines csvWriter: same cells as the local writer", () => {
+describe("audit and admin CSV on @kiorly/engines csvWriter: same cells as the local writer", () => {
   it("UTF-8 BOM, CRLF, header first", () => {
     const csv = toCsvText(headers, rows);
     assert.ok(csv.startsWith("﻿at,"));

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { JwksCache, type JsonWebKeyEs256 } from "@kiorex/erx-core";
+import { JwksCache, type JsonWebKeyEs256 } from "@kiorly/erx-core";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
 import { chooseKeySet, gateTrust, judgeSignature, pinnedJwks, sigEnvEnabled, type EventSignature, type SigOutcome } from "./erx-signature.core";

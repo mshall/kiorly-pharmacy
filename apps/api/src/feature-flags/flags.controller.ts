@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Req, UnauthorizedException } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { verifyWebhook } from "@kiorex/contracts";
+import { verifyWebhook } from "@kiorly/contracts";
 import { Public, CurrentUser } from "../auth/decorators";
 import type { AuthUser } from "../auth/auth-user";
 import { FeatureFlagsService } from "./feature-flags.service";

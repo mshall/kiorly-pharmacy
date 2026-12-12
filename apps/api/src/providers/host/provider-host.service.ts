@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 
 /** `providers.ProviderHost` (the shared host contract) over this product's Prisma connection. No second host: only the SQL runner, the environment and the family switch are Pharmacy's. */

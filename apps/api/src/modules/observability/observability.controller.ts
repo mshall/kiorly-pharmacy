@@ -1,10 +1,10 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
-import { requestStats } from "@kiorex/engines";
+import { requestStats } from "@kiorly/engines";
 import { Perm } from "../../auth/decorators";
 import { apiStats } from "./api-stats";
 
-/** E50 (ADR-085): process-local availability SLO with multi-window burn-rate alerting, from @kiorex/engines requestStats. Aggregate counts only, no tenant or patient data. */
+/** E50 (ADR-085): process-local availability SLO with multi-window burn-rate alerting, from @kiorly/engines requestStats. Aggregate counts only, no tenant or patient data. */
 @ApiTags("observability")
 @ApiBearerAuth()
 @Controller("ops")

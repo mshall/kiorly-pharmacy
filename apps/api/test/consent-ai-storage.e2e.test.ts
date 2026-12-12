@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { signWebhook as signKiorex } from "@kiorex/contracts";
+import { signWebhook as signKiorex } from "@kiorly/contracts";
 import { randomUUID } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";

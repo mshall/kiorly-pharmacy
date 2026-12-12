@@ -1,5 +1,5 @@
 // V4.2 Financial Intelligence, forecast evaluation and Business Action Center on a real database:
-// every figure equals the sum of its source rows, access is permission-, branch- and organisation-bound, money statement figures and the action state machine are the shared @kiorex/engines ones.
+// every figure equals the sum of its source rows, access is permission-, branch- and organisation-bound, money statement figures and the action state machine are the shared @kiorly/engines ones.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";

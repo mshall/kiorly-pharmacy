@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { followupReminders } from "@kiorex/engines";
+import { followupReminders } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { DomainError, conflict, notFound } from "../../common/errors";

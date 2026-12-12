@@ -1,4 +1,4 @@
-import { isValidGtin, normaliseSearchText } from "@kiorex/contracts";
+import { isValidGtin, normaliseSearchText } from "@kiorly/contracts";
 import type { DrugInput } from "../catalogue.service";
 
 /**

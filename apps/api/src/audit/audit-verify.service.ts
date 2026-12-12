@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { auditChain } from "@kiorex/engines";
+import { auditChain } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainError } from "../common/errors";
 import type { AuthUser } from "../auth/auth-user";
@@ -7,7 +7,7 @@ import type { AuthUser } from "../auth/auth-user";
 export type VerifyFailure = auditChain.VerifyFailure;
 const BATCH = 2000;
 
-/** Prisma adapter for the E48 `AuditStore` port (@kiorex/engines auditChain). Storage only: the chain, seal and verify logic live in the engine. */
+/** Prisma adapter for the E48 `AuditStore` port (@kiorly/engines auditChain). Storage only: the chain, seal and verify logic live in the engine. */
 export class PrismaAuditStore implements auditChain.AuditStore {
   constructor(private readonly prisma: PrismaService, private readonly createdBy?: string) {}
   checkpoints(orgId: string) { return this.prisma.auditChainCheckpoint.findMany({ where: { orgId }, orderBy: { seq: "asc" } }); }

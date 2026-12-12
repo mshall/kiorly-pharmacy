@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { flagsOff } from "./wc-helpers";
 import { FeedbackService } from "../src/modules/feedback/feedback.service";
-import { signKiorlyRequest, verifySurveyToken } from "@kiorex/contracts";
+import { signKiorlyRequest, verifySurveyToken } from "@kiorly/contracts";
 
 describe("S08 feedback and S18 accountant export", () => {
   let t: TestApp, f: Fixture, other: Fixture, patientId: string, saleId: string, lineId: string;

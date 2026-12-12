@@ -23,7 +23,7 @@ import { PrescriptionsService } from "../src/modules/prescriptions/prescriptions
 import { MarketplaceService } from "../src/modules/marketplace/marketplace.service";
 import { demoPasswordHash } from "../src/common/demo-password";
 import { seal } from "../src/common/secret-box";
-import { PARTNER_DEV_DEFAULTS } from "@kiorex/contracts";
+import { PARTNER_DEV_DEFAULTS } from "@kiorly/contracts";
 import { marketToday } from "../src/common/dates";
 import { tagDemoRows } from "../src/common/demo-data-tag";
 import type { AuthUser } from "../src/auth/auth-user";

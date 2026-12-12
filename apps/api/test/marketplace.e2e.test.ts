@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { signKiorlyRequest, validateEvent, verifyWebhook, signWebhook } from "@kiorex/contracts";
+import { signKiorlyRequest, validateEvent, verifyWebhook, signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, ledgerOnHand, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";

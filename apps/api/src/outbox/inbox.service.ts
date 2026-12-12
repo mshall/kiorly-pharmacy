@@ -1,9 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { eventInbox, inboxRunner } from "@kiorex/engines";
+import { eventInbox, inboxRunner } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 
 /**
- * E46 idempotent consumer with retry and dead-letter. The state machine, backoff and replay are @kiorex/engines inboxRunner (ADR-096 G-02, ADR-100); this file is the
+ * E46 idempotent consumer with retry and dead-letter. The state machine, backoff and replay are @kiorly/engines inboxRunner (ADR-096 G-02, ADR-100); this file is the
  * Prisma adapter for its `InboxStore` port plus the operator list query. Business effect and inbox row are written in ONE transaction (`deliver`), so a duplicate or a
  * crash never applies an effect twice. Nothing calls `deliver` until a flow opts in; the Kiorex order intake uses `run` (its effect is idempotent by its own key).
  */

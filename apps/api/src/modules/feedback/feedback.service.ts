@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { feedback } from "@kiorex/engines";
+import { feedback } from "@kiorly/engines";
 import { open } from "../../common/secret-box";
 import { shortSurveyRef, signSurveyLink } from "./survey-link";
 import { PrismaService } from "../../prisma/prisma.service";

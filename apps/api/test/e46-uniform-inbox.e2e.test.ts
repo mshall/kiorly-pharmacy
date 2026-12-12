@@ -4,7 +4,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signWebhook } from "@kiorex/contracts";
+import { signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { PrescriptionsService } from "../src/modules/prescriptions/prescriptions.service";
 import { DomainError } from "../src/common/errors";

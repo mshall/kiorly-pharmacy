@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { reconcile } from "@kiorex/engines";
+import { reconcile } from "@kiorly/engines";
 
 /**
- * E32 bank reconciliation, pure part. Money is integer minor units; matching is @kiorex/engines reconcile.reconcile
+ * E32 bank reconciliation, pure part. Money is integer minor units; matching is @kiorly/engines reconcile.reconcile
  * (exact, then reference, then amount and date within the tolerance; anything ambiguous on either side is left to a person).
  */
 export interface Entry { id: string; amountMinor: number; reference: string; date: string }

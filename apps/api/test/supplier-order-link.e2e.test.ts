@@ -5,7 +5,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { parseSupplierLink, validateSupplierOrderView } from "@kiorex/contracts";
+import { parseSupplierLink, validateSupplierOrderView } from "@kiorly/contracts";
 import { auth, bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { SupplierLinkService } from "../src/modules/suppliers/supplier-link.service";
 import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
@@ -33,7 +33,7 @@ describe("Supplier order link: signed, expiring, single-use, read-only, business
   const tokenFor = async (poId: string) => {
     const link = await t.prisma.supplierOrderLink.findFirstOrThrow({ where: { purchaseOrderId: poId, status: "ACTIVE" }, orderBy: { createdAt: "desc" } });
     // the token is never stored: rebuild it the way the service signed it (same secret, same claims) to act as the supplier
-    const { signSupplierLink } = await import("@kiorex/contracts");
+    const { signSupplierLink } = await import("@kiorly/contracts");
     const tok = signSupplierLink({ secret: t.app.get(SupplierLinkService).secrets()[0]!, linkId: link.id, orgId: link.orgId, documentRef: poId, expiresAt: link.expiresAt });
     tokens.set(poId, tok); return tok;
   };
@@ -105,7 +105,7 @@ describe("Supplier order link: signed, expiring, single-use, read-only, business
     }
     // a link signed for this order but naming another organisation fails the signature
     const link = await t.prisma.supplierOrderLink.findFirstOrThrow({ where: { purchaseOrderId: poId } });
-    const { signSupplierLink } = await import("@kiorex/contracts");
+    const { signSupplierLink } = await import("@kiorly/contracts");
     const forged = signSupplierLink({ secret: "guessed-secret", linkId: link.id, orgId: link.orgId, documentRef: poId, expiresAt: link.expiresAt });
     assert.equal((await view(forged)).body.code, "LINK_INVALID");
     assert.equal(await t.prisma.supplierOrderResponse.count({ where: { purchaseOrderId: poId } }), 0);

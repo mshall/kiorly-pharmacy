@@ -15,7 +15,7 @@ export type AcquisitionEligibilityScaffold = {
  *
  * Mirrors Clinic `MarketplaceAcquisitionService.evaluateQuietly`: flag OFF (default)
  * → null; never blocks care; never sends WhatsApp/SMS / never calls MessagingHub.
- * Full `@kiorex/engines` patientMarketplaceAcquisition parity lands when Pharmacy
+ * Full `@kiorly/engines` patientMarketplaceAcquisition parity lands when Pharmacy
  * pins engines ≥ 0.15; until then ON + eligible path stays a fail-closed scaffold.
  */
 @Injectable()
@@ -48,7 +48,7 @@ export class MarketplaceAcquisitionEvaluateService {
         return null;
       }
       // Prefer engines PMA when the vertical pin includes it (0.15+).
-      const engines = await import("@kiorex/engines").catch(() => null);
+      const engines = await import("@kiorly/engines").catch(() => null);
       const pma = (engines as { patientMarketplaceAcquisition?: {
         mergeAcquisitionConfig: (p?: object) => { enabled: boolean; operatingMode: string };
         evaluateAcquisitionEligibility: (i: Record<string, unknown>) => AcquisitionEligibilityScaffold;

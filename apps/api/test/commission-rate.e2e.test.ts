@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 /** COM-2 commission rate (pharmacy): Kiorex reports it over the HMAC machine API; owner / branch manager / chain operations read it, read only. Every rate is a TEST placeholder. */

@@ -1,10 +1,10 @@
-// ADR-101 brief C: Pharmacy messages through the Kiorex MessagingHub (@kiorex/engines 0.9.0 commsClient, contracts 1.28+), behind pharmacy.comms_via_hub (OFF).
+// ADR-101 brief C: Pharmacy messages through the Kiorex MessagingHub (@kiorly/engines 0.9.0 commsClient, contracts 1.28+), behind pharmacy.comms_via_hub (OFF).
 // A local fake hub verifies the product-key HMAC and answers like the contract. Simulated only: nothing reaches a real provider.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
-import { commsClient } from "@kiorex/engines";
+import { commsClient } from "@kiorly/engines";
 import { bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { NotificationsService } from "../src/platform/adapters/notifications.service";
 import { CommsHubService } from "../src/providers/comms/comms-hub.service";

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
-import { evaluateFlag, verifySnapshot, type FlagReason } from "@kiorex/contracts";
+import { evaluateFlag, verifySnapshot, type FlagReason } from "@kiorly/contracts";
 import { PrismaService } from "../prisma/prisma.service";
 import { FLAG_DEFINITIONS, isKnownFlagKey } from "./feature-flag-keys";
 import { type FlagSnapshot, signSnapshotRequest } from "./flag-snapshot";
@@ -22,7 +22,7 @@ export interface FlagDecision {
 const CODE_DEFAULTS = Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, { launchLocked: f.launchLocked, dependsOn: f.dependsOn }]));
 
 /**
- * Flag evaluator over the Kiorex snapshot (PH-F03/PH-F10). Evaluation is local (@kiorex/contracts evaluateFlag):
+ * Flag evaluator over the Kiorex snapshot (PH-F03/PH-F10). Evaluation is local (@kiorly/contracts evaluateFlag):
  * global AND market AND org AND entitlement AND gate AND dependencies. Missing snapshot => code defaults (ON, launch-locked OFF).
  * The last good snapshot is persisted in FlagSnapshotCache and restored on boot. Safety controls are NEVER evaluable (ADR-025).
  */

@@ -1,8 +1,8 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest } from "@kiorex/contracts";
-import { tenantSweep as ts } from "@kiorex/engines/testkit";
+import { signKiorlyRequest } from "@kiorly/contracts";
+import { tenantSweep as ts } from "@kiorly/engines/testkit";
 import { buildOpenApi } from "../src/app.setup";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
@@ -11,7 +11,7 @@ import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixt
  * then calls EVERY route in the live OpenAPI document (read, write, list, export, print, id-addressed, machine API), and the suite
  * fails if any response carries a row id or marker of A, or if any row of A changed. A detector-sensitivity check proves the sweep
  * can actually see A's data (tenant A's own owner must "leak" to itself), so a green run is not vacuous.
- * The sweep itself (route expansion, leak detector, sweeps, coverage guard) is @kiorex/engines/testkit tenantSweep; this file supplies only the fixtures.
+ * The sweep itself (route expansion, leak detector, sweeps, coverage guard) is @kiorly/engines/testkit tenantSweep; this file supplies only the fixtures.
  */
 describe("E03 cross-tenant isolation sweep (every route class)", () => {
   let t: TestApp, a: Fixture, b: Fixture;

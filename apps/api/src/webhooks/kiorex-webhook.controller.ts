@@ -1,6 +1,6 @@
 import { Controller, Headers, HttpCode, HttpException, Inject, Module, OnModuleInit, Post, Req, UnauthorizedException, UseGuards, BadRequestException } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { verifyWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
+import { verifyWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 import { open } from "../common/secret-box";
 import { Public } from "../auth/decorators";
 import { PrismaService } from "../prisma/prisma.service";

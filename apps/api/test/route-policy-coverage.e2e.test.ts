@@ -2,14 +2,14 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DiscoveryService, MetadataScanner, Reflector, ModulesContainer } from "@nestjs/core";
 import { METHOD_METADATA, PATH_METADATA } from "@nestjs/common/constants";
-import { routePolicy } from "@kiorex/engines/testkit";
+import { routePolicy } from "@kiorly/engines/testkit";
 import { IS_PUBLIC, REQUIRES_PERM } from "../src/auth/decorators";
 import { bootApp, type TestApp } from "./helpers";
 
 /**
  * E02 default-deny at the route level: every HTTP handler is either explicitly @Public (own authentication) or demands @Perm(...). Handlers that
  * only need a signed-in user must be on the reviewed list below, so a new route can never silently become "any logged-in user may call it".
- * The audit is @kiorex/engines/testkit routePolicy (with its Nest adapter, framework symbols injected); this file keeps only the reviewed list.
+ * The audit is @kiorly/engines/testkit routePolicy (with its Nest adapter, framework symbols injected); this file keeps only the reviewed list.
  */
 const AUTH_ONLY = new Set<string>([
   // PINNED snapshot of the handlers that today need only a signed-in user (self-service, mobile device and inbox, setup wizard, growth links, flag view).

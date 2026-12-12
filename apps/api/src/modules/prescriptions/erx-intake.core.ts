@@ -1,4 +1,4 @@
-import { FAILSAFE_DEFAULTS, resolveValidityDays } from "@kiorex/erx-core";
+import { FAILSAFE_DEFAULTS, resolveValidityDays } from "@kiorly/erx-core";
 /**
  * eRx P0-5 / P0-6 pure mapping (no I/O, unit tested): what a PrescriptionIssued event (contracts 1.15.0) or a Kiorex order intent
  * `prescription` block says becomes the Rx header and lines the pharmacist validates. Legacy events (no prescriber, no validity,

@@ -2,7 +2,7 @@ import { after, afterEach, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
-import { signWebhook, verifyKiorlyRequest } from "@kiorex/contracts";
+import { signWebhook, verifyKiorlyRequest } from "@kiorly/contracts";
 import { bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { MarketplaceConsentRegistry } from "../src/providers/kiorex-consent-registry";
 import { consentRegistry } from "../src/providers/consent-provider";

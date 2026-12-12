@@ -1,10 +1,10 @@
 import { CanActivate, ExecutionContext, HttpException, Inject, Injectable } from "@nestjs/common";
-import { verifyKiorlyRequest, KIORLY_HEADERS } from "@kiorex/contracts";
+import { verifyKiorlyRequest, KIORLY_HEADERS } from "@kiorly/contracts";
 import { PrismaService } from "../../prisma/prisma.service";
 import { open } from "../../common/secret-box";
 
 /**
- * Kiorex -> Kiorly Pharmacy machine auth (KX-09 §02 request scheme, via @kiorex/contracts verifyKiorlyRequest):
+ * Kiorex -> Kiorly Pharmacy machine auth (KX-09 §02 request scheme, via @kiorly/contracts verifyKiorlyRequest):
  * X-Kiorly-Client-Key / Timestamp (ms) / Nonce / Signature = HMAC over `ts \n nonce \n METHOD \n path \n sha256(body)`.
  * ADDRESSING (NH-PH-024 resolved, kiorex-contracts 1.4.0): the client key is bound to exactly ONE pharmacy tenant
  * (IntegrationClient.orgId), so the credentials address the organisation; there is no X-Kiorex-Org-Id header. The branch is

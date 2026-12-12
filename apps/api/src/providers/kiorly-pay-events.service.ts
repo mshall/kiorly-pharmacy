@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, ServiceUnavailableException, UnauthorizedException, UnprocessableEntityException } from "@nestjs/common";
-import { validateEvent, verifyWebhook } from "@kiorex/contracts";
+import { validateEvent, verifyWebhook } from "@kiorly/contracts";
 import { Prisma } from "../generated/prisma/client";
 import { PayLinksService } from "../modules/pos/paylinks.service";
 import { PspAdapter } from "../platform/adapters/psp.adapter";
@@ -13,7 +13,7 @@ type Envelope = { eventId: string; type: string; data: Record<string, any> };
 type Outcome = "APPLIED" | "IGNORED" | "STALE";
 
 /**
- * Signed Kiorly Pay product callbacks (Kiorly Pay WS5; contract events of @kiorex/contracts 1.46+, delivered by kiorex-platform WS2 with signWebhook and
+ * Signed Kiorly Pay product callbacks (Kiorly Pay WS5; contract events of @kiorly/contracts 1.46+, delivered by kiorex-platform WS2 with signWebhook and
  * the Pharmacy's callback secret). The ONLY source of payment and refund status for payments made through Kiorly Pay: verify the raw body -> validate the
  * contract event -> check product and organisation -> record it (KiorlyPayEvent: history and dedupe on eventId) -> apply. Ids, states and integer minor
  * amounts only. An event with a sequence older than the last applied one for its payment is recorded but never moves the state back.

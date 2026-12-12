@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { KIORLY_HEADERS, signKiorlyRequest } from "@kiorex/contracts";
+import { KIORLY_HEADERS, signKiorlyRequest } from "@kiorly/contracts";
 import { ProviderError } from "./http";
 import type { CanonicalEvent, ConsentGrantRequest, ConsentGrantResult, ConsentIntrospection, ConsentPurpose, ConsentQueryResult, ConsentRevokeRequest, ConsentRevokeResult } from "./provider-types";
 import type { ConsentRegistry } from "./consent-provider";

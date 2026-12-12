@@ -2,8 +2,8 @@ import { after, afterEach, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import { generateKeyPairSync, randomUUID, sign as nodeSign } from "node:crypto";
-import { signWebhook } from "@kiorex/contracts";
-import { HuaweiKmsSigner, detachJws, handoffContentDigest, signRxStatement, type KmsLikeClient, type RxSigner } from "@kiorex/erx-core";
+import { signWebhook } from "@kiorly/contracts";
+import { HuaweiKmsSigner, detachJws, handoffContentDigest, signRxStatement, type KmsLikeClient, type RxSigner } from "@kiorly/erx-core";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { ErxSignatureService } from "../src/modules/prescriptions/erx-signature.service";
 
@@ -109,7 +109,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
   });
 
   it("a dev key is refused unless the stack explicitly allows it (never in production)", async () => {
-    const { LocalDevSigner } = await import("@kiorex/erx-core");
+    const { LocalDevSigner } = await import("@kiorly/erx-core");
     const dev = new LocalDevSigner();
     served = { keys: [await signer.publicJwk(), await dev.publicJwk()] };
     t.app.get(ErxSignatureService).clearCache();

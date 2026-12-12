@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { makerChecker } from "@kiorex/engines";
+import { makerChecker } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
@@ -13,7 +13,7 @@ export const threeWayMatchPolicyOf = (settings: unknown): ThreeWayMatchPolicy =>
  * E27 three-way match (ordered vs received vs invoiced), completed:
  *  - ADVISORY (default): exactly as before, a read-only report;
  *  - ENFORCE: a supplier payment is refused (409 THREE_WAY_MATCH_UNRESOLVED) while any received purchase order of that supplier does not match and has not been
- *    accepted. Acceptance is maker-checker (@kiorex/engines makerChecker): a person with po.approve who neither created the PO nor received any of its goods,
+ *    accepted. Acceptance is maker-checker (@kiorly/engines makerChecker): a person with po.approve who neither created the PO nor received any of its goods,
  *    with a written reason; it is audited and kept on the PO. Payments never move money outside this ledger (no PSP call here).
  */
 @Injectable()

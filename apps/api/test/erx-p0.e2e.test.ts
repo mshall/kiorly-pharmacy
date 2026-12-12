@@ -2,7 +2,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
-import { signKiorlyRequest, signWebhook } from "@kiorex/contracts";
+import { signKiorlyRequest, signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 describe("eRx P0-3: dispensing line balance is race-free", () => {

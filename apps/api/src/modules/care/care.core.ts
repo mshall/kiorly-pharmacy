@@ -1,4 +1,4 @@
-import type { followupReminders } from "@kiorex/engines";
+import type { followupReminders } from "@kiorly/engines";
 
 const DAY = 86_400_000;
 const d = (s: string) => new Date(`${s}T00:00:00Z`).getTime();

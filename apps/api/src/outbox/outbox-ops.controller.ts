@@ -3,7 +3,7 @@ import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsString } from "class-validator";
 import { CurrentUser, Perm } from "../auth/decorators";
 import type { AuthUser } from "../auth/auth-user";
-import { outboxRunner } from "@kiorex/engines";
+import { outboxRunner } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 import { PrismaOutboxStore } from "./prisma-outbox.store";
 

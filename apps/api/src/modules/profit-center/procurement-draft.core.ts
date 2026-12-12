@@ -1,4 +1,4 @@
-import { procurementAuto as pa } from "@kiorex/engines";
+import { procurementAuto as pa } from "@kiorly/engines";
 
 /**
  * Draft-only procurement recommendation (V5.1). Wraps the shared procurementAuto engine; it never submits anything.

@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { verifySurveyToken } from "@kiorex/contracts";
+import { verifySurveyToken } from "@kiorly/contracts";
 import { shortSurveyRef, signSurveyLink } from "./survey-link";
 
 const secret = "s".repeat(40);

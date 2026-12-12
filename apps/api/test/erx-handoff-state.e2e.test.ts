@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest, signWebhook } from "@kiorex/contracts";
+import { signKiorlyRequest, signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 /** eRx: Kiorex asks (read only, signed machine API) whether anything of a handed-off prescription was dispensed before it lets the patient change pharmacy. */

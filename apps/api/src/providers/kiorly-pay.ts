@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { payRedirectAllowed } from "../common/pay-redirect-allowlist";
-import { signControlPlaneRequest } from "@kiorex/contracts";
-import { createPayClient, currencyExponent, IDEMPOTENCY_KEY_PATTERN, KIORLY_PAY_API_BASE_PATH, PayApiError, type ClientFetch, type PayClient, type PaymentIntentView, type ServedMethodFamily } from "@kiorex/pay-contract/client";
+import { signControlPlaneRequest } from "@kiorly/contracts";
+import { createPayClient, currencyExponent, IDEMPOTENCY_KEY_PATTERN, KIORLY_PAY_API_BASE_PATH, PayApiError, type ClientFetch, type PayClient, type PaymentIntentView, type ServedMethodFamily } from "@kiorly/pay-contract/client";
 import { ProviderError } from "./http";
 import type { ChargeRequest, ChargeResult, PayLinkRequest, PayLinkResult, RefundRequest, RefundResult } from "./provider-types";
 import type { PaymentProvider } from "./payment-provider";
 
 /**
- * Kiorly Pay WS5 (mandate sections 7, 18, 21, 32): the Pharmacy is a thin client of the Kiorex product payment API (`@kiorex/pay-contract/client`,
+ * Kiorly Pay WS5 (mandate sections 7, 18, 21, 32): the Pharmacy is a thin client of the Kiorex product payment API (`@kiorly/pay-contract/client`,
  * base /api/v1/kiorly-pay/v1, product-key HMAC, Idempotency-Key on every POST). The Pharmacy holds NO provider code, provider credential or card data:
  * it sends a merchant reference, an opaque subject id, an integer amount and a method family; Kiorly Pay routes. Nothing clinical goes to the gateway:
  * no prescription, dispensing, product or patient value, no description and no metadata.

@@ -88,7 +88,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 | PH-F08 (safety) | Code | Audit log + transactional outbox + HMAC REST client/server (Kiorex) | PH-F07 |
 | PH-F09 | Code + human input | Consume @kiorly/commerce-kernel (plans, billing, ledger, settlement) | PH-F07 |
 | PH-F10 | Code | Flag snapshot cache + flag.changed webhook receiver + per-flag OFF contract-test harness | PH-F08 |
-| PH-F11 | Code | Pin @kiorex/contracts SDK; implement consumed/produced event schemas | PH-F08 |
+| PH-F11 | Code | Pin @kiorly/contracts SDK; implement consumed/produced event schemas | PH-F08 |
 | KPCAT01 | Code + human input | Drug master seeded from Kiorly's Egyptian drug database (brand ↔ active ingredient, strength, form, pack,... | PH-D02, PH-F07 |
 | KPCAT02 | Code | Regulatory flags: Rx-only, controlled schedule, cold-chain, OTC; market-specific codes. | PH-D02, PH-F07, KPCAT01 |
 | KPCAT03 | Code + human input | Bulk price updates with effective dates; history retained; shelf label printing. | PH-D02, PH-F07, KPCAT01 |
@@ -149,8 +149,8 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - [x] **PH-F07** — Kiorex Account OIDC auth, tenant + staff + RBAC, tenant isolation guard (5d1fa17 — local JWT + OIDC verification, permission RBAC, tenant isolation by token org (tenancy.e2e, auth.guard tests))
 - [x] **PH-F08** — Audit log + transactional outbox + HMAC REST client/server (Kiorex) (5d1fa17 — audit log + transactional outbox, HMAC webhook delivery (mock receiver), contract tests)
 - [x] **PH-F09** — Consume @kiorly/commerce-kernel (plans, billing, ledger, settlement) (5d1fa17 — `src/kernel-adapter/*` ports + local implementations (plans, entitlements, wallet, settlement, market pack). Kernel package not published yet: seam only (NH-PH-021))
-- [x] **PH-F10** — Flag snapshot cache + flag.changed webhook receiver + per-flag OFF contract-test harness (5d1fa17 — evaluator via @kiorex/contracts, persisted snapshot, flag.changed receiver; OFF harness in flags-off.e2e)
-- [x] **PH-F11** — Pin @kiorex/contracts SDK; implement consumed/produced event schemas (5d1fa17 — @kiorex/contracts 1.2.0 pinned; PrescriptionIssued inbound + DispenseCompleted/OrderReady/OrderRejected outbound validated (outbox.contract test))
+- [x] **PH-F10** — Flag snapshot cache + flag.changed webhook receiver + per-flag OFF contract-test harness (5d1fa17 — evaluator via @kiorly/contracts, persisted snapshot, flag.changed receiver; OFF harness in flags-off.e2e)
+- [x] **PH-F11** — Pin @kiorly/contracts SDK; implement consumed/produced event schemas (5d1fa17 — @kiorly/contracts 1.2.0 pinned; PrescriptionIssued inbound + DispenseCompleted/OrderReady/OrderRejected outbound validated (outbox.contract test))
 - [x] **KPCAT01** — Drug master seeded from Kiorly's Egyptian drug database (brand ↔ active ingredient, strength, form, pack,... (7666cc1 — idempotent import by sourceKey, trigram search < 300 ms @ 50k rows. Seed data is SYNTHETIC (NH-PH-010 licence pending))
 - [x] **KPCAT02** — Regulatory flags: Rx-only, controlled schedule, cold-chain, OTC; market-specific codes. (7666cc1 — flags + Kiorex projection excludes controlled)
 - [x] **KPCAT03** — Bulk price updates with effective dates; history retained; shelf label printing. (7666cc1 — append/close-only price book (DB trigger), price at any date, AR/EN shelf labels)
@@ -292,7 +292,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
   - Snapshot persisted in FlagSnapshotCache and survives restart; 30 s poll with If-None-Match; webhook HMAC verified and refreshes immediately.
   - OFF => 403 FEATURE_DISABLED {key,scope}; never hides data.
 
-### Step PH-F11 — Pin @kiorex/contracts SDK; implement consumed/produced event schemas
+### Step PH-F11 — Pin @kiorly/contracts SDK; implement consumed/produced event schemas
 
 - **Type:** Code
 - **Depends on:** PH-F08

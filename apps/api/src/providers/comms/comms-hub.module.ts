@@ -1,7 +1,7 @@
 import { Controller, Global, HttpCode, Inject, Module, Post, Req, UnauthorizedException } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { commsClient } from "@kiorex/engines";
-import { validateEvent } from "@kiorex/contracts";
+import { commsClient } from "@kiorly/engines";
+import { validateEvent } from "@kiorly/contracts";
 import { Public } from "../../auth/decorators";
 import { DomainError } from "../../common/errors";
 import { InboxService } from "../../outbox/inbox.service";
@@ -27,7 +27,7 @@ export class CommsCallbackController {
     const e = commsClient.parseCommsStatusEvent(raw);
     if (!e) return { accepted: true, ignored: true };
     const check = validateEvent(e.type, JSON.parse(raw));
-    if (!check.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", `${e.type} does not match @kiorex/contracts`, 422, check.errors);
+    if (!check.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", `${e.type} does not match @kiorly/contracts`, 422, check.errors);
     const orgId = String((e.data as { orgId?: string }).orgId ?? "unknown");
     const r = await this.inbox.run({ orgId, consumer: "kiorex.comms", eventId: `${orgId}:${e.eventId}`, eventType: e.type, payload: { type: e.type } }, () => this.hub.applyStatus(e), { permanent: (x) => x instanceof DomainError && x.getStatus() < 500 });
     if (r.outcome === "APPLIED") return { accepted: true, ...r.value };

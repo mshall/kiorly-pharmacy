@@ -5,7 +5,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest, validateEvent } from "@kiorex/contracts";
+import { signKiorlyRequest, validateEvent } from "@kiorly/contracts";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
