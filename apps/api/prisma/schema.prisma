@@ -3570,6 +3570,8 @@ model DispensingEntitlementLine {
 model EntitlementReservation {
   id            String    @id @default(cuid())
   entitlementId String
+  /// Acting pharmacy tenant (the org part of pharmacyRef). The entitlement itself is shared across pharmacies by design; who acted on it is not.
+  tenantId      String?
   pharmacyRef   String
   pharmacistRef String?
   /// OPEN | COMMITTED | RELEASED | EXPIRED
@@ -3584,6 +3586,7 @@ model EntitlementReservation {
   entitlement DispensingEntitlement @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
   @@index([entitlementId, status])
   @@index([status, expiresAt])
+  @@index([tenantId])
 }
 
 /// Append-only (trigger): one row per accepted or rejected operation; unique (entitlement, kind, idempotency key) = idempotency.
@@ -3595,6 +3598,8 @@ model EntitlementJournal {
   idempotencyKey String
   payloadHash    String
   reservationId  String?
+  /// Acting pharmacy tenant for pharmacy-initiated operations (null for system operations such as register and expiry).
+  tenantId       String?
   pharmacyRef    String?
   actorRef       String?
   outcome        String
@@ -3608,6 +3613,7 @@ model EntitlementJournal {
   entitlement DispensingEntitlement @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
   @@unique([entitlementId, kind, idempotencyKey])
   @@index([entitlementId, createdAt])
+  @@index([tenantId])
 }
 
 /// WP5 (spec 20): a pharmacist's request for clarification from the prescribing doctor. Stored here; delivery to the doctor waits for the PharmacistClarificationRequested event (contracts 1.85+). No clinical free text beyond a short note.

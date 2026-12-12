@@ -78,3 +78,4 @@
 20270601140000_claim_appeals
 20270601150000_patient_registration
 20270620090000_etrust_wp5_entitlement
+20270620100000_etrust_wp5_entitlement_tenant

@@ -170,4 +170,14 @@ describe("WP5 entitlement ledger (real database)", () => {
     const c = await ledger.commit({ reservationId: "nope", idempotencyKey: key("com"), dispensingRef: "d", lines: [{ lineNo: 1, quantity: 1 }] }); assert.equal(c.outcome === "REJECTED" && c.code, "RESERVATION_NOT_FOUND");
     const ref = await reg(); const l = await reserve(ref, 1, "ph", { lineNo: 9 }); assert.equal(l.outcome === "REJECTED" && l.code, "LINE_UNKNOWN");
   });
+  it("reservations and journal rows carry the acting pharmacy tenant (the entitlement itself stays shared)", async () => {
+    const ref = await reg();
+    const r = await reserve(ref, 2, "org-A:branch-1"); assert.ok(r.outcome === "RESERVED");
+    const row = await t.prisma.entitlementReservation.findFirstOrThrow({ where: { id: r.reservationId } });
+    assert.equal(row.tenantId, "org-A");
+    const j = await t.prisma.entitlementJournal.findFirstOrThrow({ where: { reservationId: r.reservationId, kind: "RESERVE" } });
+    assert.equal(j.tenantId, "org-A");
+    const sys = await t.prisma.entitlementJournal.findFirstOrThrow({ where: { kind: "REGISTER", entitlement: { ref } } });
+    assert.equal(sys.tenantId, null);
+  });
 });
