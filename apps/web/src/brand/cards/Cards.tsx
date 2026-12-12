@@ -1,4 +1,4 @@
-// Kiorly card kit for React. Styles: cards.css (import once, `layer(components)` under Tailwind v4). Vendored: edit _brand/cards, not the copy.
+// Kiorly/Kiorex card kit for React. Styles: cards.css (import once, `layer(components)` under Tailwind v4). Vendored: edit _brand/cards, not the copy.
 // No built-in copy: every word comes from the caller, so EN and AR stay in the product's locale files. A value of null means "not known" and is never shown as 0.
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 
