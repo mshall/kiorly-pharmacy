@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { skuProfitability, type SkuInput } from "./profit-center.core";
+import { draftLine, type DraftLine } from "./procurement-draft.core";
 
 const minor = (v: unknown) => Math.round(Number(v ?? 0) * 100);
 
@@ -45,5 +46,34 @@ export class ProfitCenterService {
       rows: skuProfitability(inputs).map((p) => ({ ...p, name: names.get(p.skuId) ?? p.skuId })),
       note: "Gross margin only. Expiry loss and carrying cost are not allocated here; a SKU with an unknown lot cost shows no margin.",
     };
+  }
+
+  /** Draft-only reorder recommendations for one branch from the reorder policies. Writes nothing. */
+  async procurementDraft(orgId: string, branchId: string, approvalsRequiredByTier: number) {
+    const today = new Date().toISOString().slice(0, 10);
+    const [policies, stock, onOrderRows, demand, shortDated, costs, suppliers, openPo] = await Promise.all([
+      this.prisma.reorderPolicy.findMany({ where: { orgId, branchId }, include: { drug: { select: { brandName: true } } } }),
+      this.prisma.$queryRaw<Array<{ drugId: string; q: bigint }>>`SELECT "drugId", COALESCE(SUM("qtyOnHand" - "qtyReserved"),0) AS q FROM "StockLot" WHERE "orgId" = ${orgId} AND "branchId" = ${branchId} AND status IN ('AVAILABLE','RESERVED') AND "expiryDate" >= kx_today() GROUP BY "drugId"`,
+      this.prisma.purchaseOrderLine.findMany({ where: { purchaseOrder: { orgId, branchId, status: { in: ["SENT", "PARTIALLY_RECEIVED", "DRAFT"] } } }, select: { drugId: true, qtyOrdered: true, qtyReceived: true, purchaseOrder: { select: { status: true } } } }),
+      this.prisma.$queryRaw<Array<{ drugId: string; u: bigint }>>`SELECT sl."drugId", SUM(sl.quantity) AS u FROM "SaleLine" sl JOIN "Sale" s ON s.id = sl."saleId" WHERE s."orgId" = ${orgId} AND s."branchId" = ${branchId} AND s.status <> 'VOIDED' AND s."soldAt" >= now() - interval '28 days' GROUP BY sl."drugId"`,
+      this.prisma.$queryRaw<Array<{ drugId: string; q: bigint }>>`SELECT "drugId", COALESCE(SUM("qtyOnHand" - "qtyReserved"),0) AS q FROM "StockLot" WHERE "orgId" = ${orgId} AND "branchId" = ${branchId} AND status IN ('AVAILABLE','RESERVED') AND "expiryDate" >= kx_today() AND "expiryDate" < kx_today() + 60 GROUP BY "drugId"`,
+      this.prisma.$queryRaw<Array<{ drugId: string; supplierId: string; unitCost: unknown }>>`SELECT DISTINCT ON ("drugId","supplierId") "drugId", "supplierId", "unitCost" FROM "StockLot" WHERE "orgId" = ${orgId} AND "supplierId" IS NOT NULL ORDER BY "drugId","supplierId","receivedAt" DESC`,
+      this.prisma.supplier.findMany({ where: { orgId }, select: { id: true, active: true, leadTimeDays: true } }),
+      this.prisma.purchaseOrderLine.findMany({ where: { purchaseOrder: { orgId, branchId, status: { in: ["DRAFT", "SENT"] } } }, select: { drugId: true } }),
+    ]);
+    const num = (rows: Array<{ drugId: string }>, k: "q" | "u") => new Map(rows.map((r) => [r.drugId, Number((r as unknown as Record<string, bigint>)[k])]));
+    const on = num(stock, "q"), dem = num(demand, "u"), sd = num(shortDated, "q");
+    const onOrder = new Map<string, number>();
+    for (const l of onOrderRows) onOrder.set(l.drugId, (onOrder.get(l.drugId) ?? 0) + Math.max(l.qtyOrdered - l.qtyReceived, 0));
+    const sup = new Map(suppliers.map((x) => [x.id, x]));
+    const dup = new Set(openPo.map((x) => x.drugId));
+    const lines: DraftLine[] = policies.map((p) => draftLine({
+      drugId: p.drugId, name: p.drug.brandName, onHand: on.get(p.drugId) ?? 0, onOrder: onOrder.get(p.drugId) ?? 0,
+      avgDailyDemand: (dem.get(p.drugId) ?? 0) / 28, leadDays: p.leadTimeDays, minQty: p.minQty, maxQty: p.maxQty, shortDatedQty: sd.get(p.drugId) ?? 0,
+      currency: "EGP", today,
+      supplierCosts: costs.filter((c) => c.drugId === p.drugId && sup.has(c.supplierId)).map((c) => ({ supplierId: c.supplierId, unitMinor: minor(c.unitCost), active: sup.get(c.supplierId)!.active, leadDays: sup.get(c.supplierId)!.leadTimeDays })),
+      duplicateOfOpenOrder: dup.has(p.drugId), approvalsRequiredByTier,
+    }));
+    return { mode: "DRAFT_ONLY" as const, note: "Recommendations only. Nothing is ordered. Prices are the last received lot cost; there is no supplier quotation.", branchId, lines: lines.filter((l) => l.qty > 0 || l.status === "BLOCKED") };
   }
 }
