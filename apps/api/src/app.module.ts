@@ -28,6 +28,7 @@ import { ReportsModule } from "./modules/reports/reports.module";
 import { DashboardModule } from "./modules/dashboard/dashboard.module";
 import { WebhooksModule } from "./webhooks/kiorex-webhook.controller";
 import { JobsModule } from "./jobs/jobs.module";
+import { WorkflowAutomationModule } from "./modules/workflow-automation/workflow-automation.module";
 import { CustomersModule } from "./modules/customers/customers.module";
 import { PatientIdentityModule } from "./modules/customers/patient-identity.module";
 import { ClinicalModule } from "./modules/clinical/clinical.module";
@@ -60,7 +61,7 @@ import { StorefrontModule } from "./modules/storefront/storefront.module";
 @Module({
   imports: [
     PrismaModule, HooksModule, AuditModule, OutboxModule, CommsHubModule, ObservabilityModule, LayeredConfigModule, KernelAdapterModule, PlatformModule, FeatureFlagsModule, AuthModule, MobileModule, ApprovalModule, HealthModule, TenancyModule,
-    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule, FormsModule, AnalyticsModule, WcJobsModule, CredentialsModule, DocumentsModule, PrivacyModule, CareModule, FeedbackModule, AccountingModule, StorefrontModule, ReconciliationModule, IntelligenceModule, ProfitCenterModule,
+    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, WorkflowAutomationModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule, FormsModule, AnalyticsModule, WcJobsModule, CredentialsModule, DocumentsModule, PrivacyModule, CareModule, FeedbackModule, AccountingModule, StorefrontModule, ReconciliationModule, IntelligenceModule, ProfitCenterModule,
   ],
 })
 export class AppModule {}
