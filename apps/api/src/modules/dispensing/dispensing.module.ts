@@ -13,5 +13,5 @@ import { ClinicalModule } from "../clinical/clinical.module";
 import { CredentialsModule } from "../credentials/credentials.module";
 
 /** SAFETY PATH (ADR-025): pharmacist sign-off, Rx safety checks, controlled-substance log. No feature-flag references allowed here. */
-@Module({ imports: [ErxSignatureModule, InventoryModule, CatalogueModule, PosModule, ClinicalModule, CredentialsModule], controllers: [DispensingController, ErxWorkstationController], providers: [DispensingService, MarketplaceRxRecheck, EntitlementGate, ErxWorkstationService], exports: [DispensingService, MarketplaceRxRecheck, EntitlementGate] })
+@Module({ imports: [ErxSignatureModule, InventoryModule, CatalogueModule, PosModule, ClinicalModule, CredentialsModule], controllers: [DispensingController, ErxWorkstationController], providers: [DispensingService, MarketplaceRxRecheck, EntitlementGate, ErxWorkstationService], exports: [DispensingService, MarketplaceRxRecheck, EntitlementGate, ErxWorkstationService] })
 export class DispensingModule {}

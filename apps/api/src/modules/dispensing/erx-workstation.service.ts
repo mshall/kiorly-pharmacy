@@ -7,6 +7,9 @@ import { EntitlementGate } from "./entitlement/entitlement.gate";
 import type { EntitlementView } from "./entitlement/entitlement-ledger.port";
 import { DUPLICATE_DISPENSING_DISCLOSURE } from "./entitlement/entitlement.core";
 import { buildVerdictPanel, referenceFromScan } from "./rx-verdict-panel.core";
+import { OutboxService } from "../../outbox/outbox.service";
+import { RxClarificationGate } from "../../feature-flags/rx-clarification-gate";
+import { canSend, isOutcome, requestedData } from "./rx-clarification.core";
 
 export const CLARIFICATION_REASONS = ["UNCLEAR_DOSE", "UNCLEAR_QUANTITY", "INTERACTION_CONCERN", "ALLERGY_CONCERN", "SUBSTITUTION_REQUEST", "LEGIBILITY", "OTHER"] as const;
 
@@ -16,7 +19,7 @@ export const CLARIFICATION_REASONS = ["UNCLEAR_DOSE", "UNCLEAR_QUANTITY", "INTER
  */
 @Injectable()
 export class ErxWorkstationService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(EntitlementGate) private readonly gate: EntitlementGate) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(EntitlementGate) private readonly gate: EntitlementGate, @Inject(OutboxService) private readonly outbox: OutboxService, @Inject(RxClarificationGate) private readonly clarificationGate: RxClarificationGate) {}
 
   /** A QR scan or typed reference to a prescription this organisation holds. Never searches other organisations. */
   async lookup(orgId: string, scan: string) {
@@ -68,12 +71,17 @@ export class ErxWorkstationService {
   }
 
   async requestClarification(user: AuthUser, id: string, d: { reasonCode: (typeof CLARIFICATION_REASONS)[number]; prescriptionLineId?: string; note?: string }) {
-    const rx = await this.prisma.prescription.findFirst({ where: { id, orgId: user.orgId }, select: { id: true, branchId: true, lines: { select: { id: true } } } });
+    const rx = await this.prisma.prescription.findFirst({ where: { id, orgId: user.orgId }, select: { id: true, branchId: true, status: true, erxState: true, clinicRef: true, sourceRxRef: true, lines: { select: { id: true } } } });
     if (!rx) throw notFound("Prescription", id);
     if (d.prescriptionLineId && !rx.lines.some((l) => l.id === d.prescriptionLineId)) throw new DomainError("LINE_NOT_IN_RX", "Prescription line not found on this prescription", 409);
     return this.prisma.$transaction(async (tx) => {
       const row = await tx.rxClarification.create({ data: { orgId: user.orgId, branchId: user.branchId ?? rx.branchId, prescriptionId: id, prescriptionLineId: d.prescriptionLineId, reasonCode: d.reasonCode, note: d.note?.trim() || null, requestedBy: user.userId } });
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "rx.clarification_requested", entityType: "Prescription", entityId: id, meta: { clarificationId: row.id, reasonCode: d.reasonCode } } });
+      // Depth Master 06.06: with pharmacy.rx_clarification ON (launch-locked, default OFF) a Clinic-issued prescription's request reaches the prescriber as a closed event (ids and a closed
+      // reason; the note never leaves). OFF: the request is stored exactly as before and nothing is sent.
+      if (this.clarificationGate.open(user.orgId, user.market) && canSend(rx)) {
+        await this.outbox.enqueue({ orgId: user.orgId, type: "PrescriptionClarificationRequested", aggregateType: "Prescription", aggregateId: rx.sourceRxRef!, dedupeKey: `rxclr:${row.id}`, data: requestedData({ clarificationId: row.id, prescriptionId: rx.sourceRxRef!, clinicId: rx.clinicRef!, pharmacyRef: user.orgId, reasonCode: d.reasonCode, requestedAt: row.requestedAt }) }, tx);
+      }
       return row;
     });
   }
@@ -85,5 +93,22 @@ export class ErxWorkstationService {
     if (n.count !== 1) throw new DomainError("CLARIFICATION_NOT_OPEN", "This clarification was already closed", 409);
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "rx.clarification_resolved", entityType: "Prescription", entityId: c.prescriptionId, meta: { clarificationId, outcome: d.outcome } } });
     return this.prisma.rxClarification.findUniqueOrThrow({ where: { id: clarificationId } });
+  }
+
+  /**
+   * Inbound PrescriptionClarificationAnswered from the issuing Clinic (relayed by the Platform). OFF (pharmacy.rx_clarification) is handled by the caller. Idempotent: the first answer stands;
+   * an unknown, foreign or already closed clarification is acknowledged and ignored. The outcome is recorded; nothing is changed, substituted or dispensed by it.
+   */
+  async onClarificationAnswered(orgId: string, body: Record<string, unknown>): Promise<{ accepted: true; applied: boolean; duplicate?: boolean }> {
+    const d = (body.data ?? {}) as Record<string, unknown>;
+    const id = typeof d.clarificationId === "string" ? d.clarificationId : "";
+    if (!id || !isOutcome(d.outcome)) return { accepted: true, applied: false };
+    const row = await this.prisma.rxClarification.findFirst({ where: { id, orgId } });
+    if (!row) return { accepted: true, applied: false };
+    if (row.status !== "OPEN") return { accepted: true, applied: false, duplicate: true };
+    const r = await this.prisma.rxClarification.updateMany({ where: { id, orgId, status: "OPEN" }, data: { status: "ANSWERED", resolvedBy: "prescriber", resolvedAt: new Date(), resolutionNote: d.outcome } });
+    if (r.count !== 1) return { accepted: true, applied: false, duplicate: true };
+    await this.prisma.auditLog.create({ data: { orgId, actorId: "kiorly", action: "rx.clarification_answered", entityType: "Prescription", entityId: row.prescriptionId, meta: { clarificationId: id, outcome: d.outcome } } });
+    return { accepted: true, applied: true };
   }
 }
