@@ -33,7 +33,7 @@ describe("Kiorly Pay product client (model A pay links and refunds)", () => {
     const c = t.calls[0]!;
     assert.equal(c.url, "https://api.kiorex.example/api/v1/kiorly-pay/v1/payment-links");
     assert.equal(c.headers["Idempotency-Key"], "paylink:acc_1:3f0e");
-    assert.equal(c.headers["X-Kiorly-Product-Key"] ?? c.headers["X-Kiorex-Product-Key"] ?? c.headers["x-kiorex-product-key"], "kiorly-pharmacy");
+    assert.equal(c.headers["X-Kiorly-Product-Key"] ?? c.headers["X-Kiorly-Product-Key"] ?? c.headers["x-kiorex-product-key"], "kiorly-pharmacy");
     assert.ok(Object.keys(c.headers).some((h) => /signature/i.test(h)), "product-key HMAC signature");
     const { expiresInSec, ...rest } = c.body;
     assert.deepEqual(rest, { merchantRef: { orgId: "org_ph_1" }, subject: { type: "pharmacy_paylink", id: "pl_1" }, amount: { amountMinor: 15000, currency: "EGP" }, method: "card" });

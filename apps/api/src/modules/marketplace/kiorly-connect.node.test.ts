@@ -53,8 +53,8 @@ describe("pharmacy Connect to Kiorly (ADR-040)", () => {
     assert.equal(deriveIntakeSigningKey(code), "a0ce8b1dc66e4970ef3b844867fabe228c276e5bfffaccfe2ace5e67232adac3"); // contracts test vector
     const h = intakeHeaders(code, 1700000000, '{"a":1}', code);
     assert.equal(h["X-Kiorly-Signature"], "sha256=0f75288125b5933d50f18d797e51ff3160081300fb82c2b8753a22711baf3e14"); // contracts test vector
-    assert.equal(h["X-Kiorly-Enrolment"] ?? h["X-Kiorex-Enrolment"], "kxe_AAAAAAAA"); // contracts 1.88.0 still emits the legacy header name
-    assert.equal(intakeHeaders("kxi_secret", 1, "{}")["X-Kiorly-Enrolment"] ?? intakeHeaders("kxi_secret", 1, "{}")["X-Kiorex-Enrolment"], undefined);
+    assert.equal(h["X-Kiorly-Enrolment"] ?? h["X-Kiorly-Enrolment"], "kxe_AAAAAAAA"); // contracts 1.88.0 still emits the legacy header name
+    assert.equal(intakeHeaders("kxi_secret", 1, "{}")["X-Kiorly-Enrolment"] ?? intakeHeaders("kxi_secret", 1, "{}")["X-Kiorly-Enrolment"], undefined);
     assert.equal(isEnrolmentCode(code), true); assert.equal(isEnrolmentCode("kxe_short"), false); assert.equal(isEnrolmentCode(undefined), false);
     assert.match(newIntakeNonce(), /^[A-Za-z0-9_-]{16,64}$/);
     assert.equal(enrolmentIdOf(code), "kxe_AAAAAAAA");

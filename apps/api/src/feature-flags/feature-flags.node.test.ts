@@ -64,7 +64,7 @@ describe("feature flag evaluator (stub)", () => {
 
   it("control-plane request is signed with the product key header and never carries the secret", () => {
     const h = signSnapshotRequest("ff_k", "s3cret", "/api/v1/control/v1/flags/snapshot", 1_700_000_000_000, "n1");
-    assert.equal((h["X-Kiorly-Product-Key"] ?? h["X-Kiorex-Product-Key"]), "ff_k");
+    assert.equal((h["X-Kiorly-Product-Key"] ?? h["X-Kiorly-Product-Key"]), "ff_k");
     assert.match(h["X-Kiorly-Signature"]!, /^[A-Za-z0-9_-]+$/);
     assert.ok(!JSON.stringify(h).includes("s3cret"));
     assert.deepEqual(h, signSnapshotRequest("ff_k", "s3cret", "/api/v1/control/v1/flags/snapshot", 1_700_000_000_000, "n1"));
