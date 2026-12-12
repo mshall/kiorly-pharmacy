@@ -100,7 +100,7 @@ describe("no payment provider code or credential is left in the Pharmacy (mandat
     const files: string[] = [];
     const walk = (d: string) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) { if (n !== "generated") walk(p); } else if (/\.ts$/.test(n) && !/\.test\.ts$/.test(n)) files.push(p); } };
     walk(join(__dirname, ".."));
-    const bad = files.filter((f) => /@kiorex\/pay-contract\/psp-vendors|accept\.paymob\.com|atfawry\.com|api\.stripe\.com|paymobIntentionBody|fawryCheckoutUrl/.test(readFileSync(f, "utf8")));
+    const bad = files.filter((f) => /@kiorly\/pay-contract\/psp-vendors|accept\.paymob\.com|atfawry\.com|api\.stripe\.com|paymobIntentionBody|fawryCheckoutUrl/.test(readFileSync(f, "utf8")));
     assert.deepEqual(bad, []);
   });
 });
