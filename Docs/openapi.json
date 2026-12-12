@@ -16251,6 +16251,25 @@
           "profit-center"
         ]
       }
+    },
+    "/api/v1/profit-center/procurement-draft": {
+      "get": {
+        "operationId": "ProfitCenterController_procurementDraft",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profit-center"
+        ]
+      }
     }
   },
   "info": {
