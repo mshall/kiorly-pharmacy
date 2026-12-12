@@ -362,6 +362,9 @@ export class DispensingService {
 
   async cancel(user: AuthUser, id: string, reason: string) {
     await this.prisma.$transaction(async (tx) => {
+      // K2: serialise cancels of one dispensing. Two parallel cancels (a marketplace retry) both read RESERVED and both released the same lots; the second hit the
+      // reservation-underflow guard and surfaced as a 500. The loser now waits, sees CANCELLED and gets the normal BAD_STATE.
+      await tx.$queryRaw`SELECT id FROM "Dispensing" WHERE id = ${id} AND "orgId" = ${user.orgId} FOR UPDATE`;
       const d = await tx.dispensing.findFirst({ where: { id, orgId: user.orgId }, include: { lines: true } });
       if (!d) throw notFound("Dispensing", id);
       if (!["VALIDATED", "RESERVED", "SIGNED_OFF", "DRAFT"].includes(d.status)) throw new DomainError("BAD_STATE", `Dispensing is ${d.status}`, 409);
