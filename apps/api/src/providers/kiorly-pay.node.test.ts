@@ -8,6 +8,7 @@ import { paymentProvider } from "./payment-provider";
 import { KiorlyPayBillingCharge } from "@kiorly/commerce-kernel";
 import { isRenewalConfigError, kiorlyPayRenewalCall, renewalCharge } from "../subscription/renewal-charge";
 import { ProviderError } from "./http";
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
 
 /** Kiorly Pay WS5: the Pharmacy as a thin client of the product payment API, against a recorded fake of the API (no network, no provider). */
 const ENV = { PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorex.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: "kp_cb", KIORLY_PAY_SAAS_ORG_ID: "kiorly-saas", PUBLIC_BASE_URL: "https://pharmacy.example" };
@@ -33,7 +34,7 @@ describe("Kiorly Pay product client (model A pay links and refunds)", () => {
     const c = t.calls[0]!;
     assert.equal(c.url, "https://api.kiorex.example/api/v1/kiorly-pay/v1/payment-links");
     assert.equal(c.headers["Idempotency-Key"], "paylink:acc_1:3f0e");
-    assert.equal(c.headers["X-Kiorly-Product-Key"] ?? c.headers["X-Kiorly-Product-Key"] ?? c.headers["x-kiorex-product-key"], "kiorly-pharmacy");
+    assert.equal(c.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER] ?? c.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER.toLowerCase()], "kiorly-pharmacy");
     assert.ok(Object.keys(c.headers).some((h) => /signature/i.test(h)), "product-key HMAC signature");
     const { expiresInSec, ...rest } = c.body;
     assert.deepEqual(rest, { merchantRef: { orgId: "org_ph_1" }, subject: { type: "pharmacy_paylink", id: "pl_1" }, amount: { amountMinor: 15000, currency: "EGP" }, method: "card" });
