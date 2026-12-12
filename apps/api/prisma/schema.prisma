@@ -892,6 +892,14 @@ model PrescriptionLine {
   controlled       Boolean @default(false)
   /// Free-text sig as written (dose, frequency, duration).
   directions       String?
+  /// WP5: the signed line's substitution permission (ALLOWED | NOT_ALLOWED). null = the prescription does not say (v1) = substitution refused when ERX_SUBSTITUTION_POLICY is on.
+  substitutionPermission String?
+  /// WP5: 1-based position on the issued prescription (stable across pharmacies; the entitlement ledger's line number). null = legacy line = entitlement unavailable.
+  lineNo           Int?
+  /// WP5: refills the issuer authorised on this line (entitlement authorised = quantity x (1 + refills)).
+  refills          Int?
+  /// WP5: medication class from the signed content (ORDINARY, RESTRICTED, CONTROLLED, ...). null = unknown = deny.
+  medicationClass  String?
 
   prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
   drug         Drug?        @relation(fields: [drugId], references: [id])
@@ -906,6 +914,8 @@ model PrescriptionLine {
 model Dispensing {
   id                   String           @id @default(cuid())
   orgId                String
+  /// WP5: the entitlement reservation held for this dispensing (ERX_ENTITLEMENT_LEDGER on). null when the ledger is off.
+  entitlementReservationId String?
   branchId             String
   prescriptionId       String?
   /// Set for OTC counter dispensing without an Rx (still recorded).
@@ -954,6 +964,9 @@ model DispensingLine {
   substitutedFromDrugId String?
   substitutionConsent   Boolean @default(false)
   substitutionDecidedBy String?
+  /// WP5: why, under which authority (signed line, country policy, pharmacist, patient), kept next to the prescribed (`prescriptionLineId` -> drug) and dispensed (`drugId`) products.
+  substitutionReason    String?
+  substitutionAuthority String[]
   unitPrice             Decimal @default(0) @db.Decimal(14, 2)
   vatRate               Decimal @default(0) @db.Decimal(5, 4)
 
@@ -2896,6 +2909,13 @@ model DeliveryOrder {
   otpHash       String?
   podKind       String?
   podName       String?
+  /// WP5 (ERX_DELIVERY_POLICY on): a prescription-medicine delivery uses a 6-digit OTP (salted digest only), with expiry and an attempt limit.
+  rxDelivery    Boolean        @default(false)
+  otpSalt       String?
+  otpExpiresAt  DateTime?
+  otpAttempts   Int            @default(0)
+  /// WP5: chain of custody entries (who, what step, when); no clinical content.
+  custody       Json?
   deliveredAt   DateTime?
   failedReason  String?
   createdBy     String
@@ -3504,4 +3524,110 @@ model ClaimAppeal {
   decidedAt   DateTime?
 
   @@index([orgId, claimId])
+}
+
+
+// ---------------------------------------------------------------- WP5: dispensing entitlement ledger (additive) ---
+// Strongly consistent record of how much of an e-prescription may still be dispensed. Shared across pharmacies in the closed network (no orgId by design:
+// the ledger is the cross-pharmacy truth; `pharmacyRef` says who holds a reservation). The Platform verification gateway hosts the issuer-of-record version (contracts 1.86.0).
+
+model DispensingEntitlement {
+  id                String   @id @default(cuid())
+  ref               String   @unique
+  issuerRef         String
+  country           String
+  /// ACTIVE | SUSPENDED | REVOKED | EXPIRED | EXHAUSTED (EXPIRED and EXHAUSTED are derived at read time; stored values are ACTIVE, SUSPENDED, REVOKED)
+  status            String   @default("ACTIVE")
+  version           Int      @default(1)
+  validFrom         DateTime
+  validUntil        DateTime
+  refillsAuthorised Int      @default(0)
+  refillIntervalDays Int?
+  registerHash      String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  lines        DispensingEntitlementLine[]
+  reservations EntitlementReservation[]
+  journal      EntitlementJournal[]
+}
+
+/// DB CHECKs (migration): all quantities >= 0 and dispensedQty + reservedQty <= authorisedQty.
+model DispensingEntitlementLine {
+  id                  String    @id @default(cuid())
+  entitlementId       String
+  lineNo              Int
+  authorisedQty       Int
+  fillSize            Int
+  dispensedQty        Int       @default(0)
+  reservedQty         Int       @default(0)
+  lastFillCompletedAt DateTime?
+
+  entitlement DispensingEntitlement @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+  @@unique([entitlementId, lineNo])
+}
+
+model EntitlementReservation {
+  id            String    @id @default(cuid())
+  entitlementId String
+  pharmacyRef   String
+  pharmacistRef String?
+  /// OPEN | COMMITTED | RELEASED | EXPIRED
+  status        String    @default("OPEN")
+  expiresAt     DateTime
+  /// [{ lineNo, quantity, committedQty? }]
+  lines         Json
+  dispensingRef String?
+  createdAt     DateTime  @default(now())
+  settledAt     DateTime?
+
+  entitlement DispensingEntitlement @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+  @@index([entitlementId, status])
+  @@index([status, expiresAt])
+}
+
+/// Append-only (trigger): one row per accepted or rejected operation; unique (entitlement, kind, idempotency key) = idempotency.
+model EntitlementJournal {
+  id             String   @id @default(cuid())
+  entitlementId  String
+  /// REGISTER | RESERVE | COMMIT | RELEASE | EXPIRE | CORRECT | SET_STATUS
+  kind           String
+  idempotencyKey String
+  payloadHash    String
+  reservationId  String?
+  pharmacyRef    String?
+  actorRef       String?
+  outcome        String
+  code           String?
+  /// What changed (quantities per line); never patient or clinical content.
+  delta          Json
+  /// The response the caller received; replayed verbatim on an idempotent repeat.
+  result         Json
+  createdAt      DateTime @default(now())
+
+  entitlement DispensingEntitlement @relation(fields: [entitlementId], references: [id], onDelete: Cascade)
+  @@unique([entitlementId, kind, idempotencyKey])
+  @@index([entitlementId, createdAt])
+}
+
+/// WP5 (spec 20): a pharmacist's request for clarification from the prescribing doctor. Stored here; delivery to the doctor waits for the PharmacistClarificationRequested event (contracts 1.85+). No clinical free text beyond a short note.
+model RxClarification {
+  id             String    @id @default(cuid())
+  orgId          String
+  branchId       String
+  prescriptionId String
+  prescriptionLineId String?
+  /// UNCLEAR_DOSE | UNCLEAR_QUANTITY | INTERACTION_CONCERN | ALLERGY_CONCERN | SUBSTITUTION_REQUEST | LEGIBILITY | OTHER
+  reasonCode     String
+  note           String?
+  /// OPEN | ANSWERED | WITHDRAWN
+  status         String    @default("OPEN")
+  requestedBy    String
+  requestedAt    DateTime  @default(now())
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  resolutionNote String?
+
+  @@index([orgId, prescriptionId, status])
+  @@index([orgId, branchId, status])
 }

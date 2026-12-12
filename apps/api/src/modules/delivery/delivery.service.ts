@@ -10,10 +10,13 @@ import type { AuthUser } from "../../auth/auth-user";
 import { CashService } from "../pos/cash.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import { DELIVERY_OPEN, DELIVERY_TERMINAL, codeDigest, codeMatches, localMinutes, newHandoverCode, sequenceRun } from "./delivery.core";
+import { OTP_MAX_ATTEMPTS, OTP_TTL_MS, checkOtp, courierView, decideDelivery, newOtp, otpDigest } from "./delivery-gate.core";
+import { policyFromEnv, wp5Flags } from "../../common/erx-policy.core";
+import { randomBytes } from "node:crypto";
 
 export interface NewDelivery { branchId?: string; patientId?: string; recipientName: string; phone: string; address: string; area?: string; lat?: number; lng?: number; notes?: string; saleId?: string; codAmount?: string; windowFrom?: number; windowTo?: number; priority?: number; requireCode?: boolean }
 
-const out = <T extends { codAmount: unknown; codCollected: unknown; otpHash?: string | null }>(o: T) => { const { otpHash, ...rest } = o; return { ...rest, codAmount: money(o.codAmount as never), codCollected: o.codCollected == null ? null : money(o.codCollected as never), requiresCode: !!otpHash }; };
+const out = <T extends { codAmount: unknown; codCollected: unknown; otpHash?: string | null }>(o: T) => { const { otpHash, otpSalt: _s, ...rest } = o as T & { otpSalt?: unknown }; return { ...rest, codAmount: money(o.codAmount as never), codCollected: o.codCollected == null ? null : money(o.codCollected as never), requiresCode: !!otpHash }; };
 
 /**
  * P02 home delivery: orders, driver runs (S25 sequencing when pharmacy.route_planning is ON), proof of delivery (recipient name and, when asked,
@@ -32,11 +35,18 @@ export class DeliveryService {
     if ((d.windowFrom == null) !== (d.windowTo == null) || (d.windowFrom != null && d.windowFrom >= d.windowTo!)) throw new DomainError("DELIVERY_WINDOW_INVALID", "Give both window times, the start before the end", 422);
     if (d.saleId && !(await this.prisma.sale.findFirst({ where: { id: d.saleId, orgId: user.orgId }, select: { id: true } }))) throw notFound("Sale", d.saleId);
     if (d.patientId && !(await this.prisma.patientRef.findFirst({ where: { id: d.patientId, orgId: user.orgId }, select: { id: true } }))) throw notFound("Customer", d.patientId);
-    const code = d.requireCode ? newHandoverCode() : null;
+    // WP5 (ERX_DELIVERY_POLICY on): a delivery that carries prescription medicine needs the country policy to list its class, and always hands over by OTP (scenario 29)
+    const rx = wp5Flags().deliveryPolicy && d.saleId ? await this.rxContext(user.orgId, d.saleId) : null;
+    if (rx) {
+      const dec = decideDelivery(policyFromEnv(user.market), rx.classes);
+      if (!dec.allow) throw new DomainError(dec.code, "Home delivery of this prescription medicine is not permitted here; offer pickup at the pharmacy", 409);
+    }
+    const code = rx ? newOtp() : d.requireCode ? newHandoverCode() : null;
+    const salt = rx ? randomBytes(12).toString("hex") : null;
     const order = await this.prisma.$transaction(async (tx) => {
       const b = await tx.branch.findUniqueOrThrow({ where: { id: branchId }, select: { code: true } });
       const o = await tx.deliveryOrder.create({ data: { orgId: user.orgId, branchId, number: deliveryNumber(b.code), patientId: d.patientId, recipientName: d.recipientName.trim(), phone: d.phone.trim(), address: d.address.trim(), area: d.area, lat: d.lat, lng: d.lng, notes: d.notes, saleId: d.saleId, codAmount: d.codAmount ?? "0", windowFrom: d.windowFrom, windowTo: d.windowTo, priority: d.priority ?? 0, createdBy: user.userId } });
-      const withCode = code ? await tx.deliveryOrder.update({ where: { id: o.id }, data: { otpHash: codeDigest(o.id, code) } }) : o;
+      const withCode = code ? await tx.deliveryOrder.update({ where: { id: o.id }, data: rx ? { otpHash: otpDigest(o.id, code, salt!), otpSalt: salt, otpExpiresAt: new Date(Date.now() + OTP_TTL_MS), rxDelivery: true, custody: [custodyEntry("CREATED", user.userId)] } : { otpHash: codeDigest(o.id, code) } }) : o;
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "delivery.created", entityType: "DeliveryOrder", entityId: o.id, meta: { cod: money(o.codAmount), code: !!code } } });
       return withCode;
     });
@@ -108,6 +118,7 @@ export class DeliveryService {
     const n = await this.prisma.deliveryRun.updateMany({ where: { id: runId, status: "OPEN" }, data: { status: "OUT", startedAt: new Date() } });
     if (n.count !== 1) throw conflict("RUN_NOT_OPEN", "This run already left");
     await this.prisma.deliveryOrder.updateMany({ where: { runId, status: "ASSIGNED" }, data: { status: "OUT_FOR_DELIVERY" } });
+    for (const o of await this.prisma.deliveryOrder.findMany({ where: { runId, rxDelivery: true }, select: { id: true, custody: true } })) await this.prisma.deliveryOrder.update({ where: { id: o.id }, data: { custody: custodyAppend(o.custody, "OUT_FOR_DELIVERY", user.userId) } });
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "delivery.run_started", entityType: "DeliveryRun", entityId: runId } });
     return this.runView(user, runId);
   }
@@ -118,11 +129,17 @@ export class DeliveryService {
     const run = o.runId ? await this.prisma.deliveryRun.findUnique({ where: { id: o.runId } }) : null;
     if (run && run.driverId !== user.userId && !hasManage(user)) throw new DomainError("NOT_YOUR_RUN", "Only the driver of this run or a manager can record the handover", 403);
     if (o.status !== "OUT_FOR_DELIVERY") throw conflict("DELIVERY_NOT_OUT", `This order is ${o.status}; it must be out for delivery`);
-    if (o.otpHash && !(d.code && /^\d{4}$/.test(d.code) && codeMatches(o.id, d.code, o.otpHash))) throw new DomainError("HANDOVER_CODE_INVALID", "The handover code does not match. Ask the customer for the code sent to them", 422);
+    if (o.rxDelivery) {
+      // WP5: 6-digit OTP, expiry, at most OTP_MAX_ATTEMPTS wrong tries (counted atomically, so parallel guessing cannot exceed it)
+      if (!o.otpHash || !o.otpSalt || !o.otpExpiresAt) throw new DomainError("HANDOVER_CODE_INVALID", "This delivery has no valid handover code; do not hand over", 422);
+      const bump = await this.prisma.deliveryOrder.updateMany({ where: { id, otpAttempts: { lt: OTP_MAX_ATTEMPTS } }, data: { otpAttempts: { increment: 1 } } });
+      const verdict = bump.count === 1 ? checkOtp({ orderId: o.id, otp: d.code ?? "", salt: o.otpSalt, digest: o.otpHash, expiresAt: o.otpExpiresAt, attempts: 0, now: new Date() }) : "LOCKED";
+      if (verdict !== "OK") throw new DomainError(verdict === "LOCKED" ? "HANDOVER_CODE_LOCKED" : verdict === "EXPIRED" ? "HANDOVER_CODE_EXPIRED" : "HANDOVER_CODE_INVALID", verdict === "LOCKED" ? "Too many wrong codes: bring the medicine back to the pharmacy" : "The handover code does not match. Ask the patient for the code sent to them", 422);
+    } else if (o.otpHash && !(d.code && /^\d{4}$/.test(d.code) && codeMatches(o.id, d.code, o.otpHash))) throw new DomainError("HANDOVER_CODE_INVALID", "The handover code does not match. Ask the customer for the code sent to them", 422);
     const collected = D(d.codCollected ?? "0");
     if (collected.lt(0)) throw new DomainError("VALIDATION_FAILED", "Cash collected cannot be negative", 400);
     if (D(o.codAmount).gt(0) && !collected.eq(o.codAmount)) throw new DomainError("COD_AMOUNT_MISMATCH", `Collect exactly ${money(o.codAmount)} or mark the delivery as failed`, 422, { expected: money(o.codAmount) });
-    const n = await this.prisma.deliveryOrder.updateMany({ where: { id, status: "OUT_FOR_DELIVERY" }, data: { status: "DELIVERED", deliveredAt: new Date(), podKind: o.otpHash ? "CODE" : "NAME", podName: d.receivedBy.trim(), codCollected: collected } });
+    const n = await this.prisma.deliveryOrder.updateMany({ where: { id, status: "OUT_FOR_DELIVERY" }, data: { status: "DELIVERED", deliveredAt: new Date(), podKind: o.otpHash ? "CODE" : "NAME", podName: d.receivedBy.trim(), codCollected: collected, ...(o.rxDelivery ? { custody: custodyAppend(o.custody, "HANDED_OVER_WITH_OTP", user.userId) } : {}) } });
     if (n.count !== 1) throw conflict("DELIVERY_NOT_OUT", "This order changed meanwhile");
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "delivery.delivered", entityType: "DeliveryOrder", entityId: id, meta: { cod: money(collected), pod: o.otpHash ? "CODE" : "NAME" } } });
     return out(await this.prisma.deliveryOrder.findUniqueOrThrow({ where: { id } }));
@@ -133,7 +150,7 @@ export class DeliveryService {
     const run = o.runId ? await this.prisma.deliveryRun.findUnique({ where: { id: o.runId } }) : null;
     if (run && run.driverId !== user.userId && !hasManage(user)) throw new DomainError("NOT_YOUR_RUN", "Only the driver of this run or a manager can record a failed delivery", 403);
     if (o.status !== "OUT_FOR_DELIVERY") throw conflict("DELIVERY_NOT_OUT", `This order is ${o.status}; it must be out for delivery`);
-    await this.prisma.deliveryOrder.update({ where: { id }, data: { status: "FAILED", failedReason: reason } });
+    await this.prisma.deliveryOrder.update({ where: { id }, data: { status: "FAILED", failedReason: reason, ...(o.rxDelivery ? { custody: custodyAppend(o.custody, "FAILED_RETURN_TO_PHARMACY", user.userId) } : {}) } });
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "delivery.failed", entityType: "DeliveryOrder", entityId: id, meta: { reason } } });
     return out(await this.prisma.deliveryOrder.findUniqueOrThrow({ where: { id } }));
   }
@@ -190,7 +207,8 @@ export class DeliveryService {
   async runView(user: AuthUser, runId: string) {
     const run = await this.run(user, runId);
     const orders = await this.prisma.deliveryOrder.findMany({ where: { runId }, orderBy: { sequence: "asc" } });
-    return { run: { ...run, codExpected: run.codExpected == null ? null : money(run.codExpected) }, orders: orders.map(out) };
+    // WP5: a driver who is not a manager sees prescription deliveries as the minimal courier view only (no clinical content, no patient link)
+    return { run: { ...run, codExpected: run.codExpected == null ? null : money(run.codExpected) }, orders: orders.map((o) => (o.rxDelivery && !hasManage(user) ? { id: o.id, status: o.status, sequence: o.sequence, codAmount: money(o.codAmount), ...courierView(o, 1, false) } : out(o))) };
   }
 
   /** The signed-in driver's current run (OPEN or OUT), for the phone screen. */
@@ -201,6 +219,15 @@ export class DeliveryService {
 
   async drivers(user: AuthUser, branchId?: string) {
     return this.prisma.staffUser.findMany({ where: { orgId: user.orgId, active: true, role: { not: "CHAIN_OPS" }, ...(user.branchId ? { OR: [{ branchId: user.branchId }, { branchId: null }] } : branchId ? { OR: [{ branchId }, { branchId: null }] } : {}) }, select: { id: true, displayName: true, role: true, branchId: true }, orderBy: { displayName: "asc" } });
+  }
+
+  /** Medication classes behind a sale: the signed lines of the prescription its dispensing came from. Unknown class = null (the gate denies). No dispensing from a prescription = not a prescription delivery. */
+  private async rxContext(orgId: string, saleId: string): Promise<{ classes: Array<string | null> } | null> {
+    const d = await this.prisma.dispensing.findFirst({ where: { orgId, saleId, prescriptionId: { not: null } }, select: { lines: { select: { prescriptionLineId: true } } } });
+    if (!d) return null;
+    const ids = d.lines.map((l) => l.prescriptionLineId).filter((x): x is string => !!x);
+    const lines = ids.length ? await this.prisma.prescriptionLine.findMany({ where: { id: { in: ids } }, select: { medicationClass: true, controlled: true } }) : [];
+    return { classes: lines.length ? lines.map((l) => (l.controlled ? "CONTROLLED" : l.medicationClass)) : [null] };
   }
 
   async setBranchLocation(user: AuthUser, branchId: string, d: { lat: number; lng: number }) {
@@ -215,3 +242,7 @@ const hasManage = (u: AuthUser) => roleHas(u.role, "delivery.manage");
 /** DLV-<branch code>-<6 base-36 time><3 random>: readable on the phone, unique without a counter row lock. */
 const deliveryNumber = (code: string | null) => `DLV-${code ?? "B"}-${Date.now().toString(36).slice(-6).toUpperCase()}${randomInt(0, 46_656).toString(36).padStart(3, "0").toUpperCase()}`;
 export { DELIVERY_TERMINAL };
+
+/** Chain of custody: who did what, when. No clinical content. */
+const custodyEntry = (step: string, by: string) => ({ step, by, at: new Date().toISOString() });
+const custodyAppend = (current: unknown, step: string, by: string) => [...(Array.isArray(current) ? current : []), custodyEntry(step, by)];

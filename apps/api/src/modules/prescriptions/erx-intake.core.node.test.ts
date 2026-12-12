@@ -80,3 +80,17 @@ describe("configurable validity (default 14, founder 30 Nov 2026)", () => {
     } finally { if (prev === undefined) delete process.env.ERX_VALIDITY_DAYS_DEFAULT; else process.env.ERX_VALIDITY_DAYS_DEFAULT = prev; }
   });
 });
+
+import { wp5LineFacts } from "./erx-intake.core";
+describe("WP5 line facts", () => {
+  it("stores only what the issuer sent; unknown stays null (never a default)", () => {
+    assert.deepEqual(wp5LineFacts({}, 0), { lineNo: 1, refills: null, substitutionPermission: null, medicationClass: null });
+    assert.deepEqual(wp5LineFacts({ refills: 2 }, 2), { lineNo: 3, refills: 2, substitutionPermission: null, medicationClass: null });
+    assert.equal(wp5LineFacts({ substitutionAllowed: true } as never, 0).substitutionPermission, "ALLOWED");
+    assert.equal(wp5LineFacts({ substitutionAllowed: false } as never, 0).substitutionPermission, "NOT_ALLOWED");
+    assert.equal(wp5LineFacts({ substitutionPermission: "MAYBE" } as never, 0).substitutionPermission, null);
+    assert.equal(wp5LineFacts({ medicationClass: "BOGUS" } as never, 0).medicationClass, null);
+    assert.equal(wp5LineFacts({ refills: -1 }, 0).refills, null);
+  });
+  it("a controlled line is CONTROLLED whatever else is sent", () => { assert.equal(wp5LineFacts({ controlled: true, medicationClass: "ORDINARY" } as never, 0).medicationClass, "CONTROLLED"); });
+});

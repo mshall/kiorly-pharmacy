@@ -25,7 +25,7 @@ class CreateDto {
   @IsOptional() @IsBoolean() requireCode?: boolean;
 }
 class RunDto { @IsString() driverId!: string; @IsArray() @ArrayMinSize(1) @ArrayMaxSize(40) @IsString({ each: true }) orderIds!: string[]; @IsOptional() @IsString() branchId?: string }
-class DeliverDto { @IsString() @MinLength(2) @MaxLength(120) receivedBy!: string; @IsOptional() @Matches(/^\d{4}$/) code?: string; @IsOptional() @Matches(MONEY) codCollected?: string }
+class DeliverDto { @IsString() @MinLength(2) @MaxLength(120) receivedBy!: string; @IsOptional() @Matches(/^(\d{4}|\d{6})$/) code?: string; @IsOptional() @Matches(MONEY) codCollected?: string }
 class ReasonDto { @IsString() @MinLength(3) @MaxLength(300) reason!: string }
 class ReconcileDto { @Matches(MONEY) countedCash!: string; @IsOptional() @IsString() @MaxLength(300) note?: string }
 class LocationDto { @IsLatitude() lat!: number; @IsLongitude() lng!: number }

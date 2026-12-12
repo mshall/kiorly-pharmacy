@@ -38,6 +38,7 @@ const PAGES = {
   Inventory: () => import("@/pages/Inventory").then((x) => ({ default: x.Inventory })),
   Receiving: () => import("@/pages/Receiving").then((x) => ({ default: x.Receiving })),
   RxQueue: () => import("@/pages/RxQueue").then((x) => ({ default: x.RxQueue })),
+  ErxWorkstation: () => import("@/pages/ErxWorkstation").then((x) => ({ default: x.ErxWorkstation })),
   RxDetail: () => import("@/pages/RxDetail").then((x) => ({ default: x.RxDetail })),
   DispensingPage: () => import("@/pages/RxDetail").then((x) => ({ default: x.DispensingPage })),
   Purchasing: () => import("@/pages/Purchasing").then((x) => ({ default: x.Purchasing })),
@@ -62,6 +63,7 @@ const Catalogue = lazy(PAGES.Catalogue);
 const Inventory = lazy(PAGES.Inventory);
 const Receiving = lazy(PAGES.Receiving);
 const RxQueue = lazy(PAGES.RxQueue);
+const ErxWorkstation = lazy(PAGES.ErxWorkstation);
 const RxDetail = lazy(PAGES.RxDetail);
 const DispensingPage = lazy(PAGES.DispensingPage);
 const Purchasing = lazy(PAGES.Purchasing);
@@ -124,6 +126,8 @@ export function App() {
                 <Route index element={<Dashboard />} />
                 <Route path="pos" element={<Pos />} />
                 <Route path="rx" element={<RxQueue />} />
+                <Route path="rx/workstation" element={<ErxWorkstation />} />
+                <Route path="rx/workstation/:id" element={<ErxWorkstation />} />
                 <Route path="rx/:id" element={<RxDetail />} />
                 <Route path="dispensing/:id" element={<DispensingPage />} />
                 <Route path="customers" element={<Customers />} />

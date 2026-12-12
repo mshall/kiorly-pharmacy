@@ -1,5 +1,13 @@
 {
-  "shell": {"railExpand": "Expand menu", "railCollapse": "Collapse menu", "palette": "Go to a screen", "paletteHint": "Type a screen name", "paletteEmpty": "No matching screen", "densityCompact": "Use compact rows", "densityComfortable": "Use comfortable rows"},
+  "shell": {
+    "railExpand": "Expand menu",
+    "railCollapse": "Collapse menu",
+    "palette": "Go to a screen",
+    "paletteHint": "Type a screen name",
+    "paletteEmpty": "No matching screen",
+    "densityCompact": "Use compact rows",
+    "densityComfortable": "Use comfortable rows"
+  },
   "deploy": {
     "title": "A new version is available",
     "message": "Reload to get the latest improvements and fixes.",
@@ -87,7 +95,8 @@
     "feedback": "Feedback",
     "storefront": "Online orders",
     "reconciliation": "Bank reconciliation",
-    "commandCenter": "Command center"
+    "commandCenter": "Command center",
+    "erxWorkstation": "e-Prescription workstation"
   },
   "auth": {
     "email": "Email",
@@ -359,7 +368,15 @@
       "PATIENT_NAME_REQUIRED": "Enter the person's name."
     }
   },
-  "dash": { "layoutCustomize": "Customize", "layoutDone": "Done", "layoutUp": "Move up", "layoutDown": "Move down", "layoutAlways": "Always shown", "layoutShow": "Show", "layoutHide": "Hide", "layoutRestore": "Restore default", 
+  "dash": {
+    "layoutCustomize": "Customize",
+    "layoutDone": "Done",
+    "layoutUp": "Move up",
+    "layoutDown": "Move down",
+    "layoutAlways": "Always shown",
+    "layoutShow": "Show",
+    "layoutHide": "Hide",
+    "layoutRestore": "Restore default",
     "title": "Dashboard",
     "todaySales": "Today's sales",
     "salesCount": "Sales today",
@@ -382,7 +399,23 @@
     "grpDispensing": "Dispensing",
     "grpStock": "Stock and expiry",
     "grpOps": "Operations now",
-    "ops": {"controlled_discrepancy": "Controlled stock discrepancies", "stock_expired": "Expired stock on shelf", "stock_out": "Out of stock", "stock_low": "Low stock", "stock_expiring_30d": "Expiring within 30 days", "rx_queue": "Prescription queue", "dispensing_pending": "Waiting to be dispensed", "marketplace_to_prepare": "Marketplace orders to prepare", "marketplace_delivery_pickup": "Delivery and pickup", "purchasing_incoming": "Purchase orders on the way", "purchasing_late": "Purchase orders past their expected date", "transfers_open": "Transfers waiting", "returns_today": "Returns today", "register_open_shifts": "Open cash registers", "sync_conflicts": "Sync conflicts"},
+    "ops": {
+      "controlled_discrepancy": "Controlled stock discrepancies",
+      "stock_expired": "Expired stock on shelf",
+      "stock_out": "Out of stock",
+      "stock_low": "Low stock",
+      "stock_expiring_30d": "Expiring within 30 days",
+      "rx_queue": "Prescription queue",
+      "dispensing_pending": "Waiting to be dispensed",
+      "marketplace_to_prepare": "Marketplace orders to prepare",
+      "marketplace_delivery_pickup": "Delivery and pickup",
+      "purchasing_incoming": "Purchase orders on the way",
+      "purchasing_late": "Purchase orders past their expected date",
+      "transfers_open": "Transfers waiting",
+      "returns_today": "Returns today",
+      "register_open_shifts": "Open cash registers",
+      "sync_conflicts": "Sync conflicts"
+    },
     "newSale": "New sale",
     "trend7": "Sales, last 7 days",
     "trend7Hint": "This branch",
@@ -1800,7 +1833,26 @@
     "system": "System"
   },
   "cus": {
-    "reg": {"type": "Registration type", "routine": "Routine", "E_AUTHORIZED_REPRESENTATIVE": "Dependent (with guardian)", "F_INTERNATIONAL": "International patient", "D_TEMPORARY_UNKNOWN": "Temporary record", "guardian": "Guardian name", "relation": "Relationship", "passport": "Passport number (only the last 4 are kept)", "country": "Issuing country code", "age": "Approximate age", "rel": {"PARENT": "Parent", "LEGAL_GUARDIAN": "Legal guardian", "CAREGIVER": "Caregiver", "SPOUSE": "Spouse", "CHILD": "Child", "REPRESENTATIVE": "Representative"}},
+    "reg": {
+      "type": "Registration type",
+      "routine": "Routine",
+      "E_AUTHORIZED_REPRESENTATIVE": "Dependent (with guardian)",
+      "F_INTERNATIONAL": "International patient",
+      "D_TEMPORARY_UNKNOWN": "Temporary record",
+      "guardian": "Guardian name",
+      "relation": "Relationship",
+      "passport": "Passport number (only the last 4 are kept)",
+      "country": "Issuing country code",
+      "age": "Approximate age",
+      "rel": {
+        "PARENT": "Parent",
+        "LEGAL_GUARDIAN": "Legal guardian",
+        "CAREGIVER": "Caregiver",
+        "SPOUSE": "Spouse",
+        "CHILD": "Child",
+        "REPRESENTATIVE": "Representative"
+      }
+    },
     "title": "Customers",
     "subtitle": "One registry for walk-ins, regulars and families. Works with or without Kiorly.",
     "new": "New customer",
@@ -3160,8 +3212,28 @@
       "subtitle": "Insurers and TPAs, plans, formulary and contracted prices, claim batches and denials.",
       "tabPayers": "Insurers and plans",
       "tabClaims": "Claims and batches",
-      "appeals": "Appeals", "appealReason": "Why the answer is disputed", "fileAppeal": "File an appeal", "appeal": {"OPEN": "Open", "UPHELD": "Payer kept its answer", "OVERTURNED": "Payer changed its answer", "WITHDRAWN": "Withdrawn"},
-      "tabQueues": "Work queues", "queuesEmpty": "Nothing needs action", "ageDays": "{{n}} days", "q": {"appealsOpen": "Appeals open", "toSubmit": "To submit", "awaitingPayer": "Waiting for the payer", "approvalsPending": "Approvals waiting", "denied": "Denied", "settlementExceptions": "Short paid", "overdue": "Unpaid for over 30 days"}, "tabDenials": "Denials",
+      "appeals": "Appeals",
+      "appealReason": "Why the answer is disputed",
+      "fileAppeal": "File an appeal",
+      "appeal": {
+        "OPEN": "Open",
+        "UPHELD": "Payer kept its answer",
+        "OVERTURNED": "Payer changed its answer",
+        "WITHDRAWN": "Withdrawn"
+      },
+      "tabQueues": "Work queues",
+      "queuesEmpty": "Nothing needs action",
+      "ageDays": "{{n}} days",
+      "q": {
+        "appealsOpen": "Appeals open",
+        "toSubmit": "To submit",
+        "awaitingPayer": "Waiting for the payer",
+        "approvalsPending": "Approvals waiting",
+        "denied": "Denied",
+        "settlementExceptions": "Short paid",
+        "overdue": "Unpaid for over 30 days"
+      },
+      "tabDenials": "Denials",
       "newPayer": "Add insurer or TPA",
       "noPayers": "No insurers yet",
       "noPayersHint": "Add the insurers and TPAs you bill.",
@@ -3692,8 +3764,39 @@
       }
     }
   },
-  "cc": { "plan": {
-      "months": "Months ahead", "units": "{{n}} sold", "season": {"LAST_YEAR": "Follows the same months last year.", "NOT_ENOUGH_HISTORY": "No seasonal shape: fewer than twelve complete months."}, "backtest": "Past check: off by {{pct}}% on average over {{n}} months.", "noBacktest": "Not enough history to check past accuracy.", "briefing": "Business briefing", "cadence": "Period", "daily": "Yesterday", "weekly": "Last seven days", "notSent": "Preview only. Nothing is sent.", "whatIf": "What if (an estimate; nothing changes)", "type": "Change", "t": {"PRICE": "New price", "STAFFING": "Staff", "HOURS": "Working hours", "EQUIPMENT": "Equipment"}, "price": "New average price", "capacityDelta": "Change in capacity (units)", "costDelta": "Change in cost", "capacity": "Current capacity (units), if known", "fixed": "Fixed cost for the period, if known", "noShow": "No-show %, if known", "run": "Estimate", "margin": "Margin", "missing": "Not enough data. Missing"},
+  "cc": {
+    "plan": {
+      "months": "Months ahead",
+      "units": "{{n}} sold",
+      "season": {
+        "LAST_YEAR": "Follows the same months last year.",
+        "NOT_ENOUGH_HISTORY": "No seasonal shape: fewer than twelve complete months."
+      },
+      "backtest": "Past check: off by {{pct}}% on average over {{n}} months.",
+      "noBacktest": "Not enough history to check past accuracy.",
+      "briefing": "Business briefing",
+      "cadence": "Period",
+      "daily": "Yesterday",
+      "weekly": "Last seven days",
+      "notSent": "Preview only. Nothing is sent.",
+      "whatIf": "What if (an estimate; nothing changes)",
+      "type": "Change",
+      "t": {
+        "PRICE": "New price",
+        "STAFFING": "Staff",
+        "HOURS": "Working hours",
+        "EQUIPMENT": "Equipment"
+      },
+      "price": "New average price",
+      "capacityDelta": "Change in capacity (units)",
+      "costDelta": "Change in cost",
+      "capacity": "Current capacity (units), if known",
+      "fixed": "Fixed cost for the period, if known",
+      "noShow": "No-show %, if known",
+      "run": "Estimate",
+      "margin": "Margin",
+      "missing": "Not enough data. Missing"
+    },
     "title": "Command center",
     "subtitle": "Money, stock and work to do, each figure with its source records",
     "tab": {
@@ -3807,5 +3910,80 @@
       "verify": "Verify",
       "dismiss": "Dismiss"
     }
+  },
+  "erx": {
+    "title": "e-Prescription workstation",
+    "scanLabel": "Scan or paste the prescription QR / reference",
+    "scanBtn": "Open",
+    "scanCamera": "Scan with camera",
+    "notFound": "No prescription found for this scan.",
+    "overall": {
+      "GREEN": "All eight checks passed",
+      "AMBER": "Not fully verified: pharmacist review required",
+      "RED": "A check failed: do not dispense"
+    },
+    "verdictTitle": "Verification (eight checks)",
+    "verdictState": {
+      "PASS": "Pass",
+      "FAIL": "Fail",
+      "UNKNOWN": "Not verified"
+    },
+    "verdict": {
+      "documentAuthenticity": "Document authenticity",
+      "cryptographicIntegrity": "Cryptographic integrity",
+      "certificateValidityAtSigning": "Certificate valid at signing",
+      "timestampEvidence": "Timestamp evidence",
+      "lifecycleStatus": "Lifecycle status",
+      "dispensingEligibility": "Dispensing eligibility",
+      "regulatoryEligibility": "Regulatory eligibility",
+      "remainingQuantity": "Remaining quantity"
+    },
+    "prescriber": "Prescriber and licence",
+    "licence": "Licence no.",
+    "licenceVerified": "Licence verified",
+    "licenceUnknown": "Licence not verified",
+    "facility": "Facility",
+    "lines": "Medicines",
+    "authorised": "Authorised",
+    "dispensed": "Dispensed",
+    "reserved": "Reserved",
+    "remaining": "Remaining",
+    "basisLedger": "Network ledger",
+    "basisLocal": "This pharmacy only",
+    "substitution": "Substitution",
+    "subAllowed": "Allowed by prescriber",
+    "subNotAllowed": "Not allowed",
+    "subUnknown": "Not stated: not allowed",
+    "controlled": "Controlled",
+    "alerts": "Alerts",
+    "noAlerts": "No open alerts",
+    "duplicate": "Duplicate-dispensing check",
+    "duplicateUnavailable": "Unavailable: not confirmed clear",
+    "entitlement": {
+      "OFF": "Ledger off",
+      "NOT_REGISTERED": "Not registered",
+      "UNAVAILABLE": "Ledger unavailable: blocked",
+      "OK": "Ledger connected"
+    },
+    "clarify": "Ask the prescriber to clarify",
+    "clarifyReason": "Reason",
+    "clarifyNote": "Note",
+    "clarifySend": "Record request",
+    "clarifyOpen": "Open requests",
+    "clarifyNone": "No requests",
+    "reason": {
+      "UNCLEAR_DOSE": "Unclear dose",
+      "UNCLEAR_QUANTITY": "Unclear quantity",
+      "INTERACTION_CONCERN": "Interaction concern",
+      "ALLERGY_CONCERN": "Allergy concern",
+      "SUBSTITUTION_REQUEST": "Substitution request",
+      "LEGIBILITY": "Not legible",
+      "OTHER": "Other"
+    },
+    "actions": "Dispense, partial dispense, substitution and counselling",
+    "openDispense": "Open dispensing workspace",
+    "pharmacistOnly": "Only a licensed pharmacist can approve dispensing.",
+    "history": "Dispensing history",
+    "saved": "Request recorded"
   }
 }

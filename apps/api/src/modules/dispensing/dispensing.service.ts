@@ -22,6 +22,10 @@ import { lifecycleBlock } from "../prescriptions/erx-lifecycle.core";
 import { MarketplaceRxRecheck } from "./kiorex-rx-recheck.service";
 import { RECIPIENT_KINDS, collectorViolation, passportLast4, type RecipientKind } from "./collector.core";
 import { erxPartialFillOf, partialFillViolation, rxExpired } from "./erx-dispense-policy.core";
+import { EntitlementGate, type Committed } from "./entitlement/entitlement.gate";
+import { canApproveDispensing } from "./dispense-authority.core";
+import { decideSubstitution } from "./substitution.core";
+import { policyFromEnv, wp5Flags } from "../../common/erx-policy.core";
 
 /**
  * SAFETY PATH (KPRX03-06, ADR-025: NEVER behind a feature flag and not switchable).
@@ -35,7 +39,7 @@ export interface DispenseItemInput {
   drugId: string;
   quantity: number;
   /** KPRX04: substituting for the prescribed product. Needs pharmacist decision + patient consent. */
-  substitution?: { fromDrugId: string; consent: boolean };
+  substitution?: { fromDrugId: string; consent: boolean; /** WP5: why (required when ERX_SUBSTITUTION_POLICY is on). */ reason?: string; prescriberApproved?: boolean };
 }
 export interface CreateDispensingInput {
   branchId: string;
@@ -47,7 +51,7 @@ export interface CreateDispensingInput {
   items: DispenseItemInput[];
 }
 
-const isPharmacist = (u: AuthUser) => roleHas(u.role, "dispense.signoff") && !!u.pharmacistLicenceNo;
+const isPharmacist = (u: AuthUser) => canApproveDispensing({ kind: "STAFF", role: u.role, pharmacistLicenceNo: u.pharmacistLicenceNo });
 
 @Injectable()
 export class DispensingService {
@@ -62,6 +66,7 @@ export class DispensingService {
     @Inject(ClinicalKnowledge) private readonly kb: ClinicalKnowledge,
     @Inject(CredentialsService) private readonly credentials: CredentialsService,
     @Inject(MarketplaceRxRecheck) private readonly recheck: MarketplaceRxRecheck,
+    @Inject(EntitlementGate) private readonly entitlement: EntitlementGate,
   ) {}
 
   // ----------------------------------------------------------------------------------------------- create (validate, check, reserve)
@@ -107,7 +112,7 @@ export class DispensingService {
           ?? rx.lines.find((l) => !l.drugId && l.activeIngredient && groupKey({ activeIngredient: l.activeIngredient, strength: drug.strength, dosageForm: drug.dosageForm }).activeIngredient === groupKey(drug).activeIngredient);
       }
       if (rx && !line) throw new DomainError("DRUG_NOT_PRESCRIBED", `${drug.brandName} does not match any prescription line`, 409, { drugId: drug.id });
-      let substitution: { fromDrugId: string; consent: boolean; decidedBy: string } | null = null;
+      let substitution = null as { fromDrugId: string; consent: boolean; decidedBy: string; reason?: string; authority?: string[] } | null;
       if (line) {
         if (line.needsIdentification && !line.drugId) throw new DomainError("MEDICINE_NOT_IDENTIFIED", "The prescriber sent a free-text medicine with no ingredient: a pharmacist must identify the medicine on this line first", 409, { lineId: line.id });
         if (line.quantitySource === "UNSPECIFIED" && !line.quantityConfirmedAt) throw new DomainError("QUANTITY_UNCONFIRMED", "The prescriber stated no quantity on this line; a pharmacist must confirm it first", 409, { lineId: line.id });
@@ -122,7 +127,20 @@ export class DispensingService {
         if (!sameGroup) throw new DomainError("SUBSTITUTION_NOT_EQUIVALENT", "Substitute must have the same active ingredient, strength and form", 409);
         if (!isPharmacist(user)) throw new DomainError("SUBSTITUTION_REQUIRES_PHARMACIST", "Only a pharmacist can decide a substitution", 403);
         if (!it.substitution?.consent) throw new DomainError("SUBSTITUTION_CONSENT_REQUIRED", "Patient consent for the substitution is required", 422);
-        substitution = { fromDrugId: prescribedDrugId, consent: true, decidedBy: user.userId };
+        let authority: string[] | undefined;
+        if (wp5Flags().substitutionPolicy) {
+          // WP5 (scenario 23): the signed line's permission AND the country policy AND equivalence AND class AND a pharmacist AND consent AND a reason. Unknown anywhere = refused.
+          const ln = line as typeof line & { substitutionPermission?: string | null; medicationClass?: string | null };
+          const g = (a: string | null | undefined, b: string | null | undefined) => (a && b ? a.trim().toLowerCase() === b.trim().toLowerCase() : null);
+          const dec = decideSubstitution({
+            actor: isPharmacist(user) ? "PHARMACIST" : "OTHER_STAFF", pharmacistId: user.userId, linePermission: ln?.substitutionPermission, policy: policyFromEnv(user.market),
+            equivalence: { ingredient: g(drug.activeIngredient, prescribed?.activeIngredient), strength: g(drug.strength, prescribed?.strength), form: g(drug.dosageForm, prescribed?.dosageForm), route: g((drug as { route?: string | null }).route ?? null, (prescribed as { route?: string | null } | undefined)?.route ?? null) ?? (drug.dosageForm && prescribed?.dosageForm && drug.dosageForm.toLowerCase() === prescribed.dosageForm.toLowerCase() ? true : null) },
+            medicationClass: ln?.medicationClass, patientConsent: !!it.substitution?.consent, prescriberApproved: it.substitution?.prescriberApproved, reason: it.substitution?.reason,
+          });
+          if (!dec.allow) throw new DomainError(dec.code, "This substitution is not permitted by the prescription, the country policy or the product's class; nothing was stored", 409, { drugId: drug.id });
+          authority = dec.authority;
+        }
+        substitution = { fromDrugId: prescribedDrugId, consent: true, decidedBy: user.userId, ...(authority ? { reason: it.substitution?.reason?.trim(), authority } : {}) };
       }
       return { it, drug, line, substitution };
     });
@@ -139,6 +157,11 @@ export class DispensingService {
       if (v) throw new DomainError(v, v === "PARTIAL_NOT_PERMITTED" ? "This pharmacy dispenses electronic prescriptions in full only" : "Record why less than the prescribed quantity is dispensed", 409);
     }
 
+    // WP5 (ERX_ENTITLEMENT_LEDGER on, e-prescriptions): reserve the prescription's remaining quantity BEFORE anything else is stored or held. A no or an unreachable ledger stops here.
+    const ent = rx && this.entitlement.appliesTo(rx)
+      ? await this.entitlement.reserve(rx, tenant.marketCode, { pharmacyRef: `${orgId}:${input.branchId}`, pharmacistRef: user.userId }, bound.filter((b) => b.line).map((b) => ({ lineId: b.line!.id, quantity: b.it.quantity })))
+      : null;
+    try {
     const patientId = rx?.patientId ?? input.patientId ?? undefined;
     const patient = patientId ? await this.prisma.patientRef.findFirst({ where: { id: patientId, orgId } }) : null;
     if (patientId && !patient) throw notFound("Patient", patientId);
@@ -164,7 +187,7 @@ export class DispensingService {
     return this.prisma.$transaction(async (tx) => {
       // P0-3: re-check the remaining balance under a row lock on the Rx lines, summed per line (two items bound to one line count together)
       await this.assertBalanceLocked(tx, bound.filter((b) => b.line).map((b) => ({ lineId: b.line!.id, quantity: b.it.quantity })));
-      const disp = await tx.dispensing.create({ data: { orgId, branchId: input.branchId, prescriptionId: rx?.id, patientId: patient?.id, status: "VALIDATED", createdBy: user.userId, kiorexOrderRef: input.kiorexOrderId, safetyChecksRunAt: at, partialReason: input.partialReason } });
+      const disp = await tx.dispensing.create({ data: { orgId, branchId: input.branchId, entitlementReservationId: ent?.reservationId, prescriptionId: rx?.id, patientId: patient?.id, status: "VALIDATED", createdBy: user.userId, kiorexOrderRef: input.kiorexOrderId, safetyChecksRunAt: at, partialReason: input.partialReason } });
       await tx.safetyCheckResult.createMany({ data: results.map((r) => ({ dispensingId: disp.id, kind: r.kind, outcome: r.outcome, detail: r.detail, overridable: r.overridable })) });
       // KPINV02 FEFO reservation across lots (all-or-nothing)
       const takenByLot = new Map<string, number>();
@@ -180,7 +203,7 @@ export class DispensingService {
           await tx.dispensingLine.create({
             data: {
               dispensingId: disp.id, drugId: b.drug.id, lotId: p.lotId, quantity: p.quantity, prescriptionLineId: b.line?.id, unitPrice: price, vatRate,
-              substitutedFromDrugId: b.substitution?.fromDrugId, substitutionConsent: !!b.substitution, substitutionDecidedBy: b.substitution?.decidedBy,
+              substitutedFromDrugId: b.substitution?.fromDrugId, substitutionConsent: !!b.substitution, substitutionDecidedBy: b.substitution?.decidedBy, substitutionReason: b.substitution?.reason, substitutionAuthority: b.substitution?.authority ?? [],
             },
           });
         }
@@ -189,6 +212,7 @@ export class DispensingService {
       await tx.auditLog.create({ data: { orgId, actorId: user.userId, action: "dispense.create", entityType: "Dispensing", entityId: disp.id, meta: { prescriptionId: rx?.id ?? null, items: bound.length, blocks: results.filter((r) => r.outcome === "BLOCK").length, substitutions: bound.filter((b) => b.substitution).length } } });
       return disp.id;
     }, { timeout: 30_000 }).then((id) => this.get(orgId, id));
+    } catch (e) { if (ent) await this.entitlement.release(ent.reservationId, "OTHER"); throw e; }
   }
 
   async get(orgId: string, id: string) {
@@ -345,11 +369,25 @@ export class DispensingService {
       await tx.dispensing.update({ where: { id }, data: { status: "CANCELLED", counsellingNotes: d.counsellingNotes } });
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "dispense.cancel", entityType: "Dispensing", entityId: id, meta: { reason } } });
     });
+    // WP5: the held entitlement goes back to remaining at once (otherwise it would only return when the reservation expires)
+    const held = await this.prisma.dispensing.findFirst({ where: { id, orgId: user.orgId }, select: { entitlementReservationId: true } });
+    if (held?.entitlementReservationId) await this.entitlement.release(held.entitlementReservationId, "PHARMACIST_CANCELLED");
     return this.get(user.orgId, id);
   }
 
   // ----------------------------------------------------------------------------------------------- dispense & pay
   async complete(user: AuthUser, id: string, input: { idempotencyKey: string; payments?: PaymentInput[]; customerAccountId?: string; prepaid?: boolean }) {
+    // WP5: the entitlement is committed after every check and BEFORE any payment is captured (payment never authorises dispensing). If anything fails afterwards the quantity is put back.
+    let committed: Committed | null = null;
+    try {
+      return await this.completeCore(user, id, input, async (d) => { committed = await this.entitlement.commit(d as never); });
+    } catch (e) {
+      if (committed) await this.entitlement.compensate(committed, user.userId).catch(() => undefined);
+      throw e;
+    }
+  }
+
+  private async completeCore(user: AuthUser, id: string, input: { idempotencyKey: string; payments?: PaymentInput[]; customerAccountId?: string; prepaid?: boolean }, beforeMoney: (d: Awaited<ReturnType<DispensingService["get"]>>) => Promise<void>) {
     const d = await this.get(user.orgId, id);
     if (d.status === "DISPENSED") {
       const sale = d.saleId ? await this.sales.getSale(user.orgId, d.saleId) : null;
@@ -362,6 +400,7 @@ export class DispensingService {
     if (controlledLines.length && !d.controlledIdCaptured) throw new DomainError("CONTROLLED_ID_REQUIRED", "Controlled medicine: patient ID capture required", 409);
     this.assertCollector(d, controlledLines.length > 0);
 
+    await beforeMoney(d);
     const priced: PricedLine[] = d.lines.map((l) => ({ drugId: l.drugId, lotId: l.lotId, quantity: l.quantity, unitPrice: l.unitPrice, discount: D(0), vatRate: l.vatRate, vatAmount: this.vat(l.unitPrice.mul(l.quantity), l.vatRate), negative: false }));
     const totals = this.sales.totals(priced);
     const prepaid = !!input.prepaid || !!d.kiorexOrderRef;
