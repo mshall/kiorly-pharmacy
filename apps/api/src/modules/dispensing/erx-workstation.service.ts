@@ -8,7 +8,7 @@ import type { EntitlementView } from "./entitlement/entitlement-ledger.port";
 import { DUPLICATE_DISPENSING_DISCLOSURE } from "./entitlement/entitlement.core";
 import { buildVerdictPanel, referenceFromScan } from "./rx-verdict-panel.core";
 import { OutboxService } from "../../outbox/outbox.service";
-import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
+import { RxClarificationGate } from "../../feature-flags/rx-clarification-gate";
 import { canSend, isOutcome, requestedData } from "./rx-clarification.core";
 
 export const CLARIFICATION_REASONS = ["UNCLEAR_DOSE", "UNCLEAR_QUANTITY", "INTERACTION_CONCERN", "ALLERGY_CONCERN", "SUBSTITUTION_REQUEST", "LEGIBILITY", "OTHER"] as const;
@@ -19,7 +19,7 @@ export const CLARIFICATION_REASONS = ["UNCLEAR_DOSE", "UNCLEAR_QUANTITY", "INTER
  */
 @Injectable()
 export class ErxWorkstationService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(EntitlementGate) private readonly gate: EntitlementGate, @Inject(OutboxService) private readonly outbox: OutboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(EntitlementGate) private readonly gate: EntitlementGate, @Inject(OutboxService) private readonly outbox: OutboxService, @Inject(RxClarificationGate) private readonly clarificationGate: RxClarificationGate) {}
 
   /** A QR scan or typed reference to a prescription this organisation holds. Never searches other organisations. */
   async lookup(orgId: string, scan: string) {
@@ -79,7 +79,7 @@ export class ErxWorkstationService {
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "rx.clarification_requested", entityType: "Prescription", entityId: id, meta: { clarificationId: row.id, reasonCode: d.reasonCode } } });
       // Depth Master 06.06: with pharmacy.rx_clarification ON (launch-locked, default OFF) a Clinic-issued prescription's request reaches the prescriber as a closed event (ids and a closed
       // reason; the note never leaves). OFF: the request is stored exactly as before and nothing is sent.
-      if (this.flags.isEnabled("pharmacy.rx_clarification", { orgId: user.orgId, market: user.market }) && canSend(rx)) {
+      if (this.clarificationGate.open(user.orgId, user.market) && canSend(rx)) {
         await this.outbox.enqueue({ orgId: user.orgId, type: "PrescriptionClarificationRequested", aggregateType: "Prescription", aggregateId: rx.sourceRxRef!, dedupeKey: `rxclr:${row.id}`, data: requestedData({ clarificationId: row.id, prescriptionId: rx.sourceRxRef!, clinicId: rx.clinicRef!, pharmacyRef: user.orgId, reasonCode: d.reasonCode, requestedAt: row.requestedAt }) }, tx);
       }
       return row;
