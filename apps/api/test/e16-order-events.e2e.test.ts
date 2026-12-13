@@ -1,11 +1,11 @@
-// E16/E46 Kiorex order events (2 Dec 2026 closure): DispenseCompleted, OrderReady, OrderRejected and OrderOutForDelivery are written through the
+// E16/E46 Kiorly order events (2 Dec 2026 closure): DispenseCompleted, OrderReady, OrderRejected and OrderOutForDelivery are written through the
 // transactional outbox only when their state change commits, once each, with no PHI; and the races around them never leave two truths:
-//  - Kiorex cancels while the pharmacist marks the order ready: CANCELLED stays CANCELLED and no OrderReady follows a cancel;
+//  - Kiorly cancels while the pharmacist marks the order ready: CANCELLED stays CANCELLED and no OrderReady follows a cancel;
 //  - the counter cancels a dispensing while another till completes it: exactly one wins, reservations never go negative, stock moves once at most.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest, validateEvent } from "@kiorex/contracts";
+import { signKiorlyRequest, validateEvent } from "@kiorly/contracts";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
@@ -129,7 +129,7 @@ describe("E16 deterministic race windows (paused between read and write)", () =>
     const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({});
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(pharm()).send({});
-    // pause markReady right after it has read the signed-off dispensing, and let Kiorex cancel in that window
+    // pause markReady right after it has read the signed-off dispensing, and let Kiorly cancel in that window
     const delegate = t.prisma.dispensing as unknown as { findUniqueOrThrow: (...a: unknown[]) => Promise<unknown> };
     const orig = delegate.findUniqueOrThrow.bind(delegate);
     let fired = false;

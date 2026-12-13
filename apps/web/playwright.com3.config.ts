@@ -1,8 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 /**
- * COM-3 provider side (pharmacy) against a PRIVATE stack the caller started: API on a private port and database, web on a private port, KIOREX_MODE=real with KIOREX_BASE_URL / KIOREX_WEBHOOK_URL pointing at the in-spec fake
- * Kiorex (127.0.0.1:5753), so nothing reaches a real Kiorex. The spec writes and removes its own rate-view row in that database (DATABASE_URL must be gap_*, e2e_* or test_*).
+ * COM-3 provider side (pharmacy) against a PRIVATE stack the caller started: API on a private port and database, web on a private port, KIORLY_MODE=real with KIORLY_BASE_URL / KIORLY_WEBHOOK_URL pointing at the in-spec fake
+ * Kiorly (127.0.0.1:5753), so nothing reaches a real Kiorly. The spec writes and removes its own rate-view row in that database (DATABASE_URL must be gap_*, e2e_* or test_*).
  *   DATABASE_URL=postgresql://…/gap_w9fin_pharmacy PHARMACY_E2E_API=http://127.0.0.1:5751 PRIVATE_BASE_URL=http://127.0.0.1:5750 npx playwright test -c playwright.com3.config.ts
  */
 export default defineConfig({

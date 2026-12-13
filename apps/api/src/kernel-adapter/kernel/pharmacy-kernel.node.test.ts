@@ -24,10 +24,10 @@ describe("Pharmacy on @kiorly/commerce-kernel", () => {
   });
   it("order fee rate: 4% (400 bps) default NEEDS_HUMAN, decimal env form kept, bad values refused", () => {
     assert.equal(orderFeeBps({}), DEFAULT_ORDER_FEE_BPS);
-    assert.equal(orderFeeBps({ KIOREX_ORDER_FEE_RATE: "0.04" }), 400);
-    assert.equal(orderFeeBps({ KIOREX_ORDER_FEE_RATE: "0.1234" }), 1234);
-    assert.equal(orderFeeBps({ KIOREX_ORDER_FEE_RATE: "1" }), 10_000);
-    for (const bad of ["4%", "0.12345", "1.5", "-0.04"]) assert.throws(() => orderFeeBps({ KIOREX_ORDER_FEE_RATE: bad }), /KIOREX_ORDER_FEE_RATE/);
+    assert.equal(orderFeeBps({ KIORLY_ORDER_FEE_RATE: "0.04" }), 400);
+    assert.equal(orderFeeBps({ KIORLY_ORDER_FEE_RATE: "0.1234" }), 1234);
+    assert.equal(orderFeeBps({ KIORLY_ORDER_FEE_RATE: "1" }), 10_000);
+    for (const bad of ["4%", "0.12345", "1.5", "-0.04"]) assert.throws(() => orderFeeBps({ KIORLY_ORDER_FEE_RATE: bad }), /KIORLY_ORDER_FEE_RATE/);
     assert.equal(orderFee(30_000, 400), 1_200, "4% of 300.00 EGP is 12.00");
   });
 });

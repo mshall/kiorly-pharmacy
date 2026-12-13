@@ -23,7 +23,7 @@ describe("MFA policy coverage (pharmacy type)", () => {
     assert.equal(roleCovered(cov([]), "OWNER", false, "lab"), true); // another type's rules are not this type's
   });
   it("without a Passport issuer, or when it cannot be read, the answer is mandatory (the behaviour before the policy existed)", async () => {
-    delete process.env.OIDC_ISSUER; delete process.env.KIOREX_OIDC_ISSUER; delete process.env.MFA_POLICY_URL; resetMfaPolicyCache();
+    delete process.env.OIDC_ISSUER; delete process.env.KIORLY_OIDC_ISSUER; delete process.env.MFA_POLICY_URL; resetMfaPolicyCache();
     assert.equal(await mfaMandatoryForRole("OWNER"), true);
     process.env.OIDC_ISSUER = "http://passport.invalid"; setCoverageFetcher(async () => { throw new Error("down"); });
     assert.equal(await mfaMandatoryForRole("OWNER"), true);

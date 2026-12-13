@@ -44,7 +44,7 @@ export async function bootApp(): Promise<TestApp> {
 
 export interface Fixture {
   orgId: string; externalOrgId: string; branchId: string; branch2Id: string;
-  /** Kiorex integration client of this tenant (key binds the tenant; webhookSecret signs Kiorex -> pharmacy events). */
+  /** Kiorly integration client of this tenant (key binds the tenant; webhookSecret signs Kiorly -> pharmacy events). */
   client: { key: string; secret: string; webhookSecret: string };
   users: Record<"owner" | "pharmacist" | "cashier" | "manager" | "chainOps", { id: string; email: string; token: string }>;
 }

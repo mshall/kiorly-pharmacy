@@ -2,7 +2,7 @@
 # Build from the repository root; every VITE_* value is baked in at BUILD time (Vite), so pass them as build args:
 #   docker build -f apps/web/Dockerfile -t kiorly-pharmacy-web \
 #     --build-arg VITE_KIORLY_HOME_URL=https://home.example.com --build-arg VITE_SESSION_IDLE_MINUTES=30 .
-# Run (API_UPSTREAM = where the API is reachable from this container; the Kiorex machine API /marketplace/v1 is proxied too):
+# Run (API_UPSTREAM = where the API is reachable from this container; the Kiorly machine API /marketplace/v1 is proxied too):
 #   docker run -p 8080:8080 -e API_UPSTREAM=http://api:3100 kiorly-pharmacy-web
 # Without Docker: `VITE_KIORLY_HOME_URL=... npm run build -w web` writes apps/web/dist (serve it behind any proxy that forwards /api/ to the API).
 FROM node:26-bookworm-slim AS build

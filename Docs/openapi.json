@@ -7587,7 +7587,7 @@
     },
     "/api/v1/kiorex-orders": {
       "get": {
-        "operationId": "KiorexOrdersController_inbox",
+        "operationId": "KiorlyOrdersController_inbox",
         "parameters": [],
         "responses": {
           "200": {
@@ -7606,7 +7606,7 @@
     },
     "/api/v1/kiorex-orders/settings": {
       "get": {
-        "operationId": "KiorexOrdersController_settings",
+        "operationId": "KiorlyOrdersController_settings",
         "parameters": [],
         "responses": {
           "200": {
@@ -7625,7 +7625,7 @@
     },
     "/api/v1/kiorex-orders/settings/{branchId}": {
       "put": {
-        "operationId": "KiorexOrdersController_put",
+        "operationId": "KiorlyOrdersController_put",
         "parameters": [
           {
             "name": "branchId",
@@ -7663,7 +7663,7 @@
     },
     "/api/v1/kiorex-orders/integration/clients": {
       "get": {
-        "operationId": "KiorexOrdersController_clients",
+        "operationId": "KiorlyOrdersController_clients",
         "parameters": [],
         "responses": {
           "200": {
@@ -7680,7 +7680,7 @@
         ]
       },
       "post": {
-        "operationId": "KiorexOrdersController_createClient",
+        "operationId": "KiorlyOrdersController_createClient",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -7709,7 +7709,7 @@
     },
     "/api/v1/kiorex-orders/{id}": {
       "get": {
-        "operationId": "KiorexOrdersController_get",
+        "operationId": "KiorlyOrdersController_get",
         "parameters": [
           {
             "name": "id",
@@ -7737,7 +7737,7 @@
     },
     "/api/v1/kiorex-orders/{id}/accept": {
       "post": {
-        "operationId": "KiorexOrdersController_accept",
+        "operationId": "KiorlyOrdersController_accept",
         "parameters": [
           {
             "name": "id",
@@ -7775,7 +7775,7 @@
     },
     "/api/v1/kiorex-orders/{id}/reject": {
       "post": {
-        "operationId": "KiorexOrdersController_reject",
+        "operationId": "KiorlyOrdersController_reject",
         "parameters": [
           {
             "name": "id",
@@ -7813,7 +7813,7 @@
     },
     "/api/v1/kiorex-orders/{id}/ready": {
       "post": {
-        "operationId": "KiorexOrdersController_ready",
+        "operationId": "KiorlyOrdersController_ready",
         "parameters": [
           {
             "name": "id",
@@ -7841,7 +7841,7 @@
     },
     "/api/v1/kiorex-orders/{id}/out-for-delivery": {
       "post": {
-        "operationId": "KiorexOrdersController_outForDelivery",
+        "operationId": "KiorlyOrdersController_outForDelivery",
         "parameters": [
           {
             "name": "id",
@@ -7879,7 +7879,7 @@
     },
     "/api/v1/kiorex-orders/jobs/expire-overdue": {
       "post": {
-        "operationId": "KiorexOrdersController_expire",
+        "operationId": "KiorlyOrdersController_expire",
         "parameters": [],
         "responses": {
           "201": {
@@ -8083,7 +8083,7 @@
     },
     "/api/v1/kiorex-connect": {
       "get": {
-        "operationId": "KiorexConnectController_get",
+        "operationId": "KiorlyConnectController_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -8102,7 +8102,7 @@
     },
     "/api/v1/kiorex-connect/branches": {
       "get": {
-        "operationId": "KiorexConnectController_branches",
+        "operationId": "KiorlyConnectController_branches",
         "parameters": [],
         "responses": {
           "200": {
@@ -8121,7 +8121,7 @@
     },
     "/api/v1/kiorex-connect/branches/{id}": {
       "put": {
-        "operationId": "KiorexConnectController_branch",
+        "operationId": "KiorlyConnectController_branch",
         "parameters": [
           {
             "name": "id",
@@ -8159,7 +8159,7 @@
     },
     "/api/v1/kiorex-connect/terms": {
       "put": {
-        "operationId": "KiorexConnectController_terms",
+        "operationId": "KiorlyConnectController_terms",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8188,7 +8188,7 @@
     },
     "/api/v1/kiorex-connect/payout": {
       "put": {
-        "operationId": "KiorexConnectController_payout",
+        "operationId": "KiorlyConnectController_payout",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8217,7 +8217,7 @@
     },
     "/api/v1/kiorex-connect/licence": {
       "post": {
-        "operationId": "KiorexConnectController_licence",
+        "operationId": "KiorlyConnectController_licence",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8246,7 +8246,7 @@
     },
     "/api/v1/kiorex-connect/request": {
       "post": {
-        "operationId": "KiorexConnectController_request",
+        "operationId": "KiorlyConnectController_request",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8275,7 +8275,7 @@
     },
     "/api/v1/kiorex-connect/refresh": {
       "post": {
-        "operationId": "KiorexConnectController_refresh",
+        "operationId": "KiorlyConnectController_refresh",
         "parameters": [],
         "responses": {
           "200": {
@@ -8294,7 +8294,7 @@
     },
     "/api/v1/kiorex-connect/front-door": {
       "get": {
-        "operationId": "KiorexFrontDoorController_get",
+        "operationId": "KiorlyFrontDoorController_get",
         "parameters": [],
         "responses": {
           "200": {
@@ -8313,7 +8313,7 @@
     },
     "/api/v1/kiorex-connect/front-door/interest": {
       "post": {
-        "operationId": "KiorexFrontDoorController_interest",
+        "operationId": "KiorlyFrontDoorController_interest",
         "parameters": [],
         "responses": {
           "200": {
@@ -8332,7 +8332,7 @@
     },
     "/api/v1/kiorex-connect/front-door/start": {
       "post": {
-        "operationId": "KiorexFrontDoorController_start",
+        "operationId": "KiorlyFrontDoorController_start",
         "parameters": [],
         "responses": {
           "200": {
@@ -8351,7 +8351,7 @@
     },
     "/api/v1/kiorex-connect/front-door/listing/pause": {
       "post": {
-        "operationId": "KiorexFrontDoorController_pause",
+        "operationId": "KiorlyFrontDoorController_pause",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -8380,7 +8380,7 @@
     },
     "/api/v1/kiorex-connect/front-door/listing/resume": {
       "post": {
-        "operationId": "KiorexFrontDoorController_resume",
+        "operationId": "KiorlyFrontDoorController_resume",
         "parameters": [],
         "responses": {
           "200": {
@@ -8399,7 +8399,7 @@
     },
     "/api/v1/kiorex-connect/front-door/talk": {
       "post": {
-        "operationId": "KiorexFrontDoorController_talk",
+        "operationId": "KiorlyFrontDoorController_talk",
         "parameters": [],
         "requestBody": {
           "required": true,
@@ -11408,7 +11408,7 @@
     },
     "/api/v1/webhooks/kiorex": {
       "post": {
-        "operationId": "KiorexWebhookController_receive",
+        "operationId": "KiorlyWebhookController_receive",
         "parameters": [],
         "responses": {
           "200": {
@@ -11892,6 +11892,14 @@
             "name": "kind",
             "required": true,
             "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-kiorly-provider-signature",
+            "required": true,
+            "in": "header",
             "schema": {
               "type": "string"
             }
@@ -14823,7 +14831,7 @@
     },
     "/vertical/v1/surveys/{surveyRef}/responses": {
       "post": {
-        "operationId": "KiorexSurveyResponsesController_respond",
+        "operationId": "KiorlySurveyResponsesController_respond",
         "parameters": [
           {
             "name": "surveyRef",
@@ -14854,7 +14862,7 @@
     },
     "/vertical/v1/ratings": {
       "post": {
-        "operationId": "KiorexRatingsController_receive",
+        "operationId": "KiorlyRatingsController_receive",
         "parameters": [
           {
             "name": "x-kiorly-org-ref",

@@ -12,7 +12,7 @@ import { verifyPassword } from "./password";
 import { PermissionsService } from "./permissions.service";
 import { TenantModeService } from "../tenancy/tenant-mode.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
-import { FLAG_DEFINITIONS } from "../feature-flags/feature-flag-keys";
+import { FLAG_DEFINITIONS, withFlagAliases } from "../feature-flags/feature-flag-keys";
 import { AuditService } from "../audit/audit.service";
 import { DomainError } from "../common/errors";
 import { PassportService } from "./passport.service";
@@ -65,7 +65,7 @@ async function throttle(prisma: PrismaService, key: string, perMinute = Number(p
 /**
  * AUTH_MODE=both in production: a privileged role (owner, pharmacist, branch manager, chain ops) may sign in with e-mail + password ONLY while the Passport MFA policy is OFF
  * for the pharmacy type (and the server allows `both`, which is the only way a password route is reachable). With the policy ON (or unknown: fail closed, or only some
- * organisations covered) it signs in with Kiorex Passport, where the factor is enforced. A password session never carries the MFA claim, so say so up front
+ * organisations covered) it signs in with Kiorly Passport, where the factor is enforced. A password session never carries the MFA claim, so say so up front
  * (after the password was verified: no oracle). Other roles are never refused.
  */
 export async function passwordRoleRefusal(role: string): Promise<DomainError | null> {
@@ -92,7 +92,7 @@ export class AuthController {
   ) {}
   private handoffCodes() { return new HandoffCodes(this.handoffStore, "pharmacy"); }
 
-  /** Login page configuration: is the password form offered, and is Kiorex Passport (OIDC + PKCE) available. Nothing secret. */
+  /** Login page configuration: is the password form offered, and is Kiorly Passport (OIDC + PKCE) available. Nothing secret. */
   @Get("config")
   @Public()
   async config(@Query("org") org: string | undefined, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
@@ -126,7 +126,7 @@ export class AuthController {
     return {};
   }
 
-  /** AUTH_MODE=local only (dev/demo/E2E). In AUTH_MODE=oidc sign-in happens at Kiorex Passport and this route is 404-equivalent. */
+  /** AUTH_MODE=local only (dev/demo/E2E). In AUTH_MODE=oidc sign-in happens at Kiorly Passport and this route is 404-equivalent. */
   @Post("login")
   @Public()
   @HttpCode(200)
@@ -197,7 +197,7 @@ export class AuthController {
       tenant: { id: tenant.id, name: tenant.name, edition: tenant.edition, market: tenant.marketCode, onboarded: !!tenant.onboardedAt, mode, currency: ((tenant.settings ?? {}) as { currency?: string }).currency ?? "EGP" },
       branches: branches.map((b) => ({ id: b.id, name: b.name, code: b.code })),
       permissions: [...perms],
-      flags: Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, this.flags.isEnabled(f.key, { orgId: u.orgId, market: u.market }) && !(mode === "STANDALONE" && f.key === "pharmacy.kiorex_orders")])),
+      flags: withFlagAliases(Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, this.flags.isEnabled(f.key, { orgId: u.orgId, market: u.market }) && !(mode === "STANDALONE" && f.key === "pharmacy.kiorex_orders")]))),
     };
   }
 }

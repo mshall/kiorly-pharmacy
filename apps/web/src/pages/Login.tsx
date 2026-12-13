@@ -55,7 +55,7 @@ export function Login() {
   const [err, setErr] = useState<unknown>(null);
   const { search } = useLocation();
   const passport = cfg.data?.passport ?? null;
-  // Kiorly Home sends `?sso=passport`: start "Sign in with Kiorex Passport" by itself (once per page load; the Passport SSO session makes it silent).
+  // Kiorly Home sends `?sso=passport`: start "Sign in with Kiorly Passport" by itself (once per page load; the Passport SSO session makes it silent).
   const autostarted = useRef(false);
   // Kiorly Home password handoff: redeem the single-use code once, strip it from the address bar first, then adopt the normal session.
   const [handoff] = useState(() => readHandoff(window.location.search));
@@ -104,7 +104,7 @@ export function Signup() {
     e.preventDefault(); setBusy(true); setErr(null);
     try {
       const r = await api<{ ownerClaim?: string }>("/onboarding/signup", { body: { ...f, pharmacistLicenceNo: f.pharmacistLicenceNo || undefined } });
-      // Passport available: the owner continues with Kiorex Passport and the sign-up claim binds the owner to the verified phone (no manual linking step).
+      // Passport available: the owner continues with Kiorly Passport and the sign-up claim binds the owner to the verified phone (no manual linking step).
       const cfg = await fetchAuthConfig(null);
       if (cfg.passport && r.ownerClaim) { stashOwnerClaim(r.ownerClaim); await startPassportSignIn(cfg.passport, i18n.language); return; }
       await login(f.email, f.password); nav("/onboarding");

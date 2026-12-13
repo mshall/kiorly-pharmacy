@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Camera, QrCode } from "lucide-react";
 import { ApiError, api } from "@/lib/api";
 import { Badge, Button, ErrorNote, Field, Input } from "@/components/ui";
-import { FIELD_LABEL_KEYS, extractToken, pollDelayMs, type PassportDraft, type PassportGranted, type PassportResponse } from "@/lib/kiorex-passport-scan";
+import { FIELD_LABEL_KEYS, extractToken, pollDelayMs, type PassportDraft, type PassportGranted, type PassportResponse } from "@/lib/kiorly-passport-scan";
 
 type Detector = { detect(src: CanvasImageSource): Promise<Array<{ rawValue: string }>> };
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
@@ -12,7 +12,7 @@ const detectorCtor = (): DetectorCtor | null => (typeof window !== "undefined" ?
 const TONE = { VERIFIED_EXISTING: "good", POSSIBLE_MATCH: "warn", CONFLICT: "bad", NO_MATCH: "neutral", INSUFFICIENT_INFO: "neutral" } as const;
 
 /**
- * Provider-side Kiorex Passport scan: paste or camera-scan the patient's code, wait for the patient's approval, review candidates, then LINK or CREATE (staff decision, never automatic).
+ * Provider-side Kiorly Passport scan: paste or camera-scan the patient's code, wait for the patient's approval, review candidates, then LINK or CREATE (staff decision, never automatic).
  * The code text is kept only in this component's state while the request is made; it is cleared as soon as the server has it.
  */
 export function PassportScanPanel({ onCreate, onLinked }: { onCreate: (draft: PassportDraft, ref: string) => void; onLinked: (customerId: string) => void }) {

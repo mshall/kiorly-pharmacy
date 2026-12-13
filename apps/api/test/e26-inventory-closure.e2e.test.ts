@@ -1,10 +1,10 @@
 // E26 Inventory closure (2 Dec 2026): batches, expiry and reservations under concurrency. The lot projection (qtyOnHand, qtyReserved) must always
 // equal the ledger; reservations never exceed sellable stock; an expired or recalled lot is never reserved; parallel receipts of one lot number
-// merge into one row; a transfer racing a sale never drives a lot negative; parallel accepts of one Kiorex order reserve once.
+// merge into one row; a transfer racing a sale never drives a lot negative; parallel accepts of one Kiorly order reserve once.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signKiorlyRequest } from "@kiorex/contracts";
+import { signKiorlyRequest } from "@kiorly/contracts";
 import type { PrismaClient } from "../src/generated/prisma/client";
 import { auth, bootApp, isoDate, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 

@@ -17,7 +17,7 @@ server {
     proxy_set_header X-Forwarded-Proto $scheme;
   }
 
-  # Kiorex machine API (HMAC signed, outside the API prefix); the signed path must reach the API unchanged.
+  # Kiorly machine API (HMAC signed, outside the API prefix); the signed path must reach the API unchanged.
   location /marketplace/ {
     proxy_pass $api_upstream;
     proxy_set_header Host $host;

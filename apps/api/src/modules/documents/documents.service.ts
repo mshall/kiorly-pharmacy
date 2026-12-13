@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { existsSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { pdfDocument } from "@kiorex/engines";
+import { pdfDocument } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { money } from "../../common/money";

@@ -1,5 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { routePlanner } from "@kiorex/engines";
+import { routePlanner } from "@kiorly/engines";
 
 export const DELIVERY_TERMINAL = ["DELIVERED", "FAILED", "CANCELLED"] as const;
 export const DELIVERY_OPEN = ["NEW", "ASSIGNED", "OUT_FOR_DELIVERY"] as const;

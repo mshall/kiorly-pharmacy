@@ -4,7 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { DomainError, notFound } from "../../common/errors";
 import { marketToday } from "../../common/dates";
-import { xlsxWriter } from "@kiorex/engines";
+import { xlsxWriter } from "@kiorly/engines";
 import type { AuthUser } from "../../auth/auth-user";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import { PHARMACY_KPIS, nextRun, pharmacyKpis, previousPeriod, type BranchFacts } from "./analytics.core";

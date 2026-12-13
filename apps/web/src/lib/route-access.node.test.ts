@@ -5,7 +5,7 @@ import { routeDeniedReason } from "./route-access";
 const items = [
   { to: "/pos", perm: "pos.sell" },
   { to: "/rx", perm: "rx.read" },
-  { to: "/orders", perm: "orders.read", flag: "pharmacy.kiorex_orders" },
+  { to: "/orders", perm: "orders.read", flag: "pharmacy.kiorly_orders" },
   { to: "/finance", perm: "finance.read" },
 ];
 const cashier = (p: string) => ["pos.sell", "orders.read"].includes(p);
@@ -22,5 +22,5 @@ test("allowed routes, the dashboard and unknown paths pass", () => {
   assert.equal(routeDeniedReason("/something-else", items, cashier, on), null);
 });
 test("a switched-off feature flag reads as 'flag', not 'perm'", () => {
-  assert.equal(routeDeniedReason("/orders", items, cashier, (k) => k !== "pharmacy.kiorex_orders"), "flag");
+  assert.equal(routeDeniedReason("/orders", items, cashier, (k) => k !== "pharmacy.kiorly_orders"), "flag");
 });

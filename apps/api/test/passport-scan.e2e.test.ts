@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
-/** Provider-side Kiorex Passport scan (mock mode) and the collector rule at hand-over. Synthetic people only. */
+/** Provider-side Kiorly Passport scan (mock mode) and the collector rule at hand-over. Synthetic people only. */
 describe("Passport scan (mock) and collector at dispensing", () => {
   let t: TestApp, f: Fixture, g: Fixture;
   before(async () => { t = await bootApp(); f = await seedTenant(t); g = await seedTenant(t); await openShift(t, f, "100.00"); });
@@ -39,7 +39,7 @@ describe("Passport scan (mock) and collector at dispensing", () => {
       assert.equal(again.status, "GRANTED"); assert.equal(again.linkedCustomerId, c.body.customerId);
       assert.equal(again.match.candidates[0].id, c.body.customerId); assert.equal(again.match.candidates[0].outcome, "VERIFIED_EXISTING");
       assert.ok(again.match.candidates[0].reasons.some((x: { attribute: string; result: string }) => x.attribute === "externalId" && x.result === "agree"));
-      // creating a second record for the same Kiorex person is refused
+      // creating a second record for the same Kiorly person is refused
       const dup = await confirm({ action: "CREATE", kiorexPatientRef: r.kiorexPatientRef, draft: { displayName: "Someone Else" } });
       assert.equal(dup.status, 409); assert.equal(dup.body.code, "PASSPORT_REF_ALREADY_LINKED");
     });

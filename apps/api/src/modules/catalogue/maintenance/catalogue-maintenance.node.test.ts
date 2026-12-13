@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readTable } from "../reference/table-reader";
 import { buildSupplierRows, mapSupplierHeaders } from "../reference/supplier-import";
 import { CatalogueIndex, planRows, summarisePlan, type ExistingDrug } from "./import-plan";
-import { csvWriter, xlsxWriter } from "@kiorex/engines";
+import { csvWriter, xlsxWriter } from "@kiorly/engines";
 import { confirmMatches } from "./catalogue-guard";
 import { TEMPLATE_HEADERS, CatalogueImportService } from "./catalogue-import.service";
 

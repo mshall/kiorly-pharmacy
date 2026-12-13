@@ -1,9 +1,9 @@
-// E34 insurer claims and E47 upload malware scanning through the shared provider host (@kiorex/engines 0.8.0), FIXTURE_TESTED: only the engine's simulated
+// E34 insurer claims and E47 upload malware scanning through the shared provider host (@kiorly/engines 0.8.0), FIXTURE_TESTED: only the engine's simulated
 // adapters are exercised. Everything is OFF by default (caller switch + family switch + organisation setting). E47 is fail-closed when on; E34 never turns a
 // payer answer into an approval, payment or rejection.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { providerMalware } from "@kiorex/engines";
+import { providerMalware } from "@kiorly/engines";
 import { auth, bootApp, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");

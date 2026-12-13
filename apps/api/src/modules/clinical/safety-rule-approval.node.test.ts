@@ -1,9 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { safetyRules } from "@kiorex/engines";
+import { safetyRules } from "@kiorly/engines";
 import { decideApproval } from "./safety-rule-approval";
 
-describe("E22 rule approval decision == the @kiorex/engines RuleBook contract", () => {
+describe("E22 rule approval decision == the @kiorly/engines RuleBook contract", () => {
   const cases = [
     { name: "different clinical approver", author: "u1", approver: "u2", clinical: true, state: "DRAFT" },
     { name: "author approving own rule", author: "u1", approver: "u1", clinical: true, state: "DRAFT" },

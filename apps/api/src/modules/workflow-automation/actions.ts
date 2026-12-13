@@ -1,4 +1,4 @@
-import type { automationPolicy } from "@kiorex/engines";
+import type { automationPolicy } from "@kiorly/engines";
 type DomainAction = automationPolicy.DomainAction;
 
 /** First executable pharmacy action: a purchase-order DRAFT for one drug. It never sends the order (no supplier adapter is qualified): R2, approval required, retry-safe by key, reconcilable, undo = cancel the draft. No patient data. */

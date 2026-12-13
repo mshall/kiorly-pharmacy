@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { signWebhook } from "@kiorex/contracts";
+import { signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, isoDate, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { flagsOff } from "./wc-helpers";
 

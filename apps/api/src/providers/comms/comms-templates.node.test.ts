@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { checkTemplateVariables, templateKeyFor } from "@kiorex/contracts";
+import { checkTemplateVariables, templateKeyFor } from "@kiorly/contracts";
 import { TEMPLATE_PURPOSE } from "./comms-hub.service";
 
 /** contracts 1.33.0: every Pharmacy hub message maps to a catalogue key and produces exactly its declared variables (TEMPLATE_UNKNOWN / NOT_ALLOWED caught here, not at the hub). */

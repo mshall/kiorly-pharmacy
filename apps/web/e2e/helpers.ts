@@ -1,8 +1,8 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { createHash, randomUUID } from "node:crypto";
-import { PARTNER_DEV_DEFAULTS, signKiorlyRequest, signWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
+import { PARTNER_DEV_DEFAULTS, signKiorlyRequest, signWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 
-/** The seeded dev registration of Kiorex as a machine client of the demo tenant (`prisma/seed.ts`). The client key addresses the tenant; there is no org header. */
+/** The seeded dev registration of Kiorly as a machine client of the demo tenant (`prisma/seed.ts`). The client key addresses the tenant; there is no org header. */
 const KX = PARTNER_DEV_DEFAULTS.pharmacy;
 
 export const API = process.env.PHARMACY_API_ORIGIN ?? "http://127.0.0.1:3100";
@@ -16,7 +16,7 @@ export async function apiLogin(request: APIRequestContext, email: string): Promi
 }
 
 /**
- * The login offers two methods (Kiorex Passport is the default, Password is behind the toggle). Open the password form when the toggle is there
+ * The login offers two methods (Kiorly Passport is the default, Password is behind the toggle). Open the password form when the toggle is there
  * (when the API does not offer Passport the form is already showing).
  */
 export async function showPasswordForm(page: Page): Promise<void> {
@@ -37,7 +37,7 @@ export async function login(page: Page, email: string, lang: "en" | "ar" = "en")
   await expect(page.getByRole("navigation")).toBeVisible();
 }
 
-/** Signed Kiorex -> pharmacy PrescriptionIssued webhook (webhook HMAC scheme from @kiorex/contracts). */
+/** Signed Kiorly -> pharmacy PrescriptionIssued webhook (webhook HMAC scheme from @kiorly/contracts). */
 export async function sendERx(request: APIRequestContext, ingredient: string, strength: string, quantity = 1) {
   const eventId = `ev_e2e_${randomUUID()}`;
   const body = JSON.stringify({ eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIOREX", occurredAt: new Date().toISOString(),
@@ -48,8 +48,8 @@ export async function sendERx(request: APIRequestContext, ingredient: string, st
   return (await r.json()) as { prescriptionId: string };
 }
 
-/** Signed Kiorex -> pharmacy order (marketplace machine API, request HMAC scheme). */
-export async function sendKiorexOrder(request: APIRequestContext, branchId: string, sku: string, quantity: number, unitPrice: string) {
+/** Signed Kiorly -> pharmacy order (marketplace machine API, request HMAC scheme). */
+export async function sendKiorlyOrder(request: APIRequestContext, branchId: string, sku: string, quantity: number, unitPrice: string) {
   const orderId = `kx-e2e-${randomUUID()}`;
   const body = JSON.stringify({ orderId, branchId, customer: { name: "E2E Customer", phone: "+201000000123", address: "Cairo" }, prepaid: true, lines: [{ sku, quantity, unitPrice }] });
   const s = signKiorlyRequest({ clientKey: KX.clientKey, clientSecret: KX.clientSecret, method: "POST", path: "/marketplace/v1/orders", body });

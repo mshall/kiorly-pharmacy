@@ -8,7 +8,7 @@ import { discover, hasMfa, normalizePhone, passportConfig, verifyPassportAccessT
 
 export interface ExchangeInput { code: string; codeVerifier: string; redirectUri: string; nonce: string; claim?: string }
 
-/** Maps Kiorex Passport identities to Pharmacy staff rows (identity only: role, tenant and branch always come from our own row). */
+/** Maps Kiorly Passport identities to Pharmacy staff rows (identity only: role, tenant and branch always come from our own row). */
 @Injectable()
 export class PassportService {
   private readonly log = new Logger(PassportService.name);

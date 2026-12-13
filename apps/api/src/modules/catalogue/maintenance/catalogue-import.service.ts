@@ -10,7 +10,7 @@ import { buildSupplierRows, IMPORT_FIELDS, IMPORT_MODES, type ColumnMapping, typ
 import { CatalogueResetService } from "./catalogue-reset.service";
 import { protectedDrugs } from "./catalogue-guard";
 import { CatalogueIndex, planRows, summarisePlan, type ExistingDrug, type PlanItem } from "./import-plan";
-import { csvWriter, xlsxWriter } from "@kiorex/engines";
+import { csvWriter, xlsxWriter } from "@kiorly/engines";
 /** First row = header; every cell is text (the template is filled in by hand). */
 const textSheet = (name: string, rows: string[][]): xlsxWriter.XlsxSheet => ({ name, columns: rows[0]!.map((header) => ({ header, kind: "text" as const })), rows: rows.slice(1), freezeHeader: true });
 

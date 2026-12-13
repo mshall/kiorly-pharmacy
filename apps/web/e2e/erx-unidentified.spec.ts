@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { PARTNER_DEV_DEFAULTS, signWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
+import { PARTNER_DEV_DEFAULTS, signWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 import { API, demo, login } from "./helpers";
 
 /** eRx follow-up: a free-text medicine with no ingredient shows "needs a pharmacist to identify the medicine"; the pharmacist identifies it from the catalogue (EN and AR/RTL). */

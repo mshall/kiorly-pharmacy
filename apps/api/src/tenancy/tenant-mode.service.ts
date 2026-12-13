@@ -25,9 +25,9 @@ export interface TenantSettings {
 }
 
 /**
- * STANDALONE is a first-class operating mode (default for new tenants): the pharmacy runs with no Kiorex / Kiorly service at all.
- * INTEGRATED turns on the optional Kiorex marketplace orders, e-Rx intake and outbox delivery. Existing tenants that already have a
- * Kiorex integration client are treated as INTEGRATED unless they explicitly chose STANDALONE.
+ * STANDALONE is a first-class operating mode (default for new tenants): the pharmacy runs with no Kiorly / Kiorly service at all.
+ * INTEGRATED turns on the optional Kiorly marketplace orders, e-Rx intake and outbox delivery. Existing tenants that already have a
+ * Kiorly integration client are treated as INTEGRATED unless they explicitly chose STANDALONE.
  */
 @Injectable()
 export class TenantModeService {

@@ -1,4 +1,4 @@
-import { insuranceCore } from "@kiorex/engines";
+import { insuranceCore } from "@kiorly/engines";
 
 export type Minor = number;
 export const toMinor = (v: string | number | { toString(): string }): Minor => Math.round(Number(v.toString()) * 100);

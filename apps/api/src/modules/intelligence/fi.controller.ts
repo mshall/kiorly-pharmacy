@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Put, Inject, Param, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { IsIn, IsInt, IsObject, IsOptional, Min, Max } from "class-validator";
-import { fiCommandCenter, type fiActionCenter } from "@kiorex/engines";
+import { fiCommandCenter, type fiActionCenter } from "@kiorly/engines";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { Gated } from "../../feature-flags/requires-flag.guard";

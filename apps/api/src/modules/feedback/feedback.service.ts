@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { feedback } from "@kiorex/engines";
+import { feedback } from "@kiorly/engines";
 import { open } from "../../common/secret-box";
 import { shortSurveyRef, signSurveyLink } from "./survey-link";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -7,6 +7,7 @@ import { NotificationsService } from "../../platform/adapters/notifications.serv
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
+import { kiorlyEnv } from "../../common/env-compat";
 
 const SLA: feedback.TicketSla = { ackHours: 24, resolveHours: 72 };
 const H = 3_600_000;
@@ -19,8 +20,8 @@ export const DEFAULT_QUESTIONS: feedback.SurveyQuestion[] = [
 const NEXT: Record<string, string[]> = { OPEN: ["ACKNOWLEDGED", "RESOLVED"], ACKNOWLEDGED: ["RESOLVED"], RESOLVED: ["CLOSED", "OPEN"], CLOSED: [] };
 
 /**
- * S08 patient feedback on the shared engine: one invitation per visit (sale) with consent, answered on the ONE Kiorex review/survey page (contracts 1.63.0:
- * a signed sv1 survey token in REVIEW_INVITATION; Kiorex sends the 0-10 answer back, signed, to POST /vertical/v1/surveys/:surveyRef/responses). The Pharmacy
+ * S08 patient feedback on the shared engine: one invitation per visit (sale) with consent, answered on the ONE Kiorly review/survey page (contracts 1.63.0:
+ * a signed sv1 survey token in REVIEW_INVITATION; Kiorly sends the 0-10 answer back, signed, to POST /vertical/v1/surveys/:surveyRef/responses). The Pharmacy
  * keeps NPS, satisfaction and the complaint desk internal (a low score opens one ticket per visit; acknowledgement 24 h, resolution 72 h; overdue list).
  */
 @Injectable()
@@ -34,12 +35,12 @@ export class FeedbackService {
     catch { return this.prisma.feedbackSurvey.findFirstOrThrow({ where: { orgId, active: true }, orderBy: { version: "desc" } }); }
   }
   private engineSurvey(s: { id: string; version: number; orgId: string; questions: unknown; lowNps: number; lowRating: number }): feedback.Survey { return { surveyId: s.id, version: s.version, orgRef: s.orgId, questions: s.questions as feedback.SurveyQuestion[], lowScore: { nps: s.lowNps, rating: s.lowRating } }; }
-  /** Kiorex's survey page base (e.g. https://<kiorex marketplace>/survey/); without it the Pharmacy sender has no link to give, so nothing is sent. */
-  private base() { const b = process.env.KIOREX_SURVEY_BASE_URL?.trim(); return b ? (b.endsWith("/") ? b : `${b}/`) : null; }
+  /** Kiorly's survey page base (e.g. https://<kiorex marketplace>/survey/); without it the Pharmacy sender has no link to give, so nothing is sent. */
+  private base() { const b = kiorlyEnv(process.env, "SURVEY_BASE_URL")?.trim(); return b ? (b.endsWith("/") ? b : `${b}/`) : null; }
 
   /**
    * Invites the customers of recent sales (2 to 48 hours ago) who consented and have a phone: one invitation per sale, never twice. The link is a signed
-   * survey token for the shared Kiorex page; an organisation not connected to Kiorex (no integration client) is not invited.
+   * survey token for the shared Kiorly page; an organisation not connected to Kiorly (no integration client) is not invited.
    */
   async inviteRecent(orgId: string, now = new Date()) {
     const base = this.base();
@@ -67,10 +68,10 @@ export class FeedbackService {
   }
 
   /**
-   * The answer from the shared Kiorex survey page (verticals 0.3.0, contracts 1.63.0), already signed and tied to the organisation by the guard. Idempotent on
-   * responseId; another response for the same survey is ALREADY_ANSWERED. Extra fields Kiorex may add later (star dimensions) are kept with the answer.
+   * The answer from the shared Kiorly survey page (verticals 0.3.0, contracts 1.63.0), already signed and tied to the organisation by the guard. Idempotent on
+   * responseId; another response for the same survey is ALREADY_ANSWERED. Extra fields Kiorly may add later (star dimensions) are kept with the answer.
    */
-  async receiveKiorexResponse(orgId: string, surveyRef: string, b: Record<string, unknown>) {
+  async receiveKiorlyResponse(orgId: string, surveyRef: string, b: Record<string, unknown>) {
     const responseId = typeof b.responseId === "string" ? b.responseId : "";
     const nps = b.nps;
     if (responseId.length < 8 || responseId.length > 64 || typeof nps !== "number" || !Number.isInteger(nps) || nps < 0 || nps > 10 || typeof b.answeredAt !== "string" || Number.isNaN(Date.parse(b.answeredAt)) || (b.comment !== undefined && (typeof b.comment !== "string" || b.comment.length > 1000))) throw new DomainError("VALIDATION_FAILED", "responseId, nps 0-10, answeredAt and an optional comment of at most 1000 characters are required", 400);
@@ -102,7 +103,7 @@ export class FeedbackService {
   }
 
   /**
-   * ProviderRatingUpdated from Kiorex (contracts 1.67.0, POST /vertical/v1/ratings): the provider's public rating, ids and numbers only. Idempotent on eventId;
+   * ProviderRatingUpdated from Kiorly (contracts 1.67.0, POST /vertical/v1/ratings): the provider's public rating, ids and numbers only. Idempotent on eventId;
    * an older updatedAt than the stored one is acknowledged and ignored. A new 1-2 star review (lowScoreReviewRef) raises one internal alert.
    */
   async receiveRating(orgId: string, b: Record<string, unknown>) {
@@ -123,7 +124,7 @@ export class FeedbackService {
           const data = { providerRef: b.providerRef as string, average: (b.average as number).toFixed(2), count: b.count as number, distribution: dist as never, dimensions: b.dimensions as never, updatedAt, lastEventId: eventId };
           await tx.providerRating.upsert({ where: { orgId_ratingId: { orgId, ratingId } }, create: { orgId, ratingId, ...data }, update: data });
         }
-        if (typeof b.lowScoreReviewRef === "string") await tx.alert.createMany({ data: [{ orgId, kind: "PUBLIC_LOW_RATING", severity: "WARN", title: "New 1 or 2 star review on Kiorly", link: "/feedback", refType: "KiorexReview", refId: b.lowScoreReviewRef, dedupeKey: `kiorex-review:${b.lowScoreReviewRef}` }], skipDuplicates: true });
+        if (typeof b.lowScoreReviewRef === "string") await tx.alert.createMany({ data: [{ orgId, kind: "PUBLIC_LOW_RATING", severity: "WARN", title: "New 1 or 2 star review on Kiorly", link: "/feedback", refType: "KiorlyReview", refId: b.lowScoreReviewRef, dedupeKey: `kiorex-review:${b.lowScoreReviewRef}` }], skipDuplicates: true });
       });
     } catch (e) { if ((e as { code?: string }).code === "P2002") return { recorded: true, replayed: true }; throw e; }
     return { recorded: true, replayed: false, stale };

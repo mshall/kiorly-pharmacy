@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { generateKeyPairSync, sign as nodeSign } from "node:crypto";
 import { describe, it } from "node:test";
-import { HuaweiKmsSigner, detachJws, handoffContentDigest, signRxStatement } from "@kiorex/erx-core";
+import { HuaweiKmsSigner, detachJws, handoffContentDigest, signRxStatement } from "@kiorly/erx-core";
 import { chooseKeySet, devKeysAllowed, gateTrust, judgeSignature, pinnedJwks, sigEnvEnabled, trustedJwksUrls } from "./erx-signature.core";
 
 const kp = generateKeyPairSync("ec", { namedCurve: "P-256" });

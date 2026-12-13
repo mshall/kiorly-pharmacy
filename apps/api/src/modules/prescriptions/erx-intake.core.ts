@@ -1,6 +1,6 @@
-import { FAILSAFE_DEFAULTS, resolveValidityDays } from "@kiorex/erx-core";
+import { FAILSAFE_DEFAULTS, resolveValidityDays } from "@kiorly/erx-core";
 /**
- * eRx P0-5 / P0-6 pure mapping (no I/O, unit tested): what a PrescriptionIssued event (contracts 1.15.0) or a Kiorex order intent
+ * eRx P0-5 / P0-6 pure mapping (no I/O, unit tested): what a PrescriptionIssued event (contracts 1.15.0) or a Kiorly order intent
  * `prescription` block says becomes the Rx header and lines the pharmacist validates. Legacy events (no prescriber, no validity,
  * no quantitySource) keep their old behaviour; nothing here invents data that the issuer did not send.
  */
@@ -88,7 +88,7 @@ export function directionsOf(it: { dose?: string; frequency?: string; durationDa
   return parts.length ? parts.join(" · ") : undefined;
 }
 
-/** One line of the signed prescription as the Kiorex order intent carries it (OpenAPI OrderIntent.prescription.lines). */
+/** One line of the signed prescription as the Kiorly order intent carries it (OpenAPI OrderIntent.prescription.lines). */
 export interface SignedRxLine {
   name: string; activeIngredient?: string; strength?: string; form?: string; route?: string; dose?: string; frequency?: string;
   durationDays?: number; quantity?: number; quantityUnit?: string; refills?: number; quantitySource?: string;

@@ -1,11 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
-import { providerMalware } from "@kiorex/engines";
+import { providerMalware } from "@kiorly/engines";
 import { DomainError } from "../../common/errors";
 import { ProviderHostService } from "./provider-host.service";
 
 /**
- * E47 upload malware scanning through the shared provider host (@kiorex/engines malware_scan family). OFF by default: it runs only when
+ * E47 upload malware scanning through the shared provider host (@kiorly/engines malware_scan family). OFF by default: it runs only when
  * KX_PROVIDER_HOST_MALWARE=true AND PROVIDERS_MALWARE_SCAN_ENABLED is on AND the organisation chose a mode on /providers/host/settings/malware_scan.
  * When it runs it is FAIL-CLOSED: only CLEAN is stored; INFECTED, UNKNOWN, ERROR, a transport failure or an oversize file are refused (422 UPLOAD_QUARANTINED)
  * and nothing is written. File contents go only to the adapter the organisation configured (simulated = the engine fixture, no network). The audit row

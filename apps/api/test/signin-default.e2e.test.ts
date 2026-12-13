@@ -19,7 +19,7 @@ describe("default sign-in method per organisation", () => {
     process.env.AUTH_MODE = "local"; process.env.AUTH_ACCEPT_PASSPORT = "true"; process.env.OIDC_ISSUER = issuer;
     delete process.env.SIGNIN_DEFAULT_METHOD;
     t = await bootApp(); f = await seedTenant(t);
-    // a standalone pharmacy: no Kiorex org id, no integration client, no Passport-linked staff
+    // a standalone pharmacy: no Kiorly org id, no integration client, no Passport-linked staff
     await t.prisma.tenant.update({ where: { id: f.orgId }, data: { externalOrgId: null } });
     await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { active: false } });
     await t.prisma.staffUser.updateMany({ where: { orgId: f.orgId }, data: { subject: null } });
@@ -45,7 +45,7 @@ describe("default sign-in method per organisation", () => {
   it("an org linked to Kiorly is PASSPORT automatically; the owner can override it, with an audit entry", async () => {
     const s0 = await t.http.get("/api/v1/settings").set(owner());
     assert.equal(s0.body.defaultSignInMethod, null);
-    assert.equal(s0.body.linkedToKiorex, false);
+    assert.equal(s0.body.linkedToKiorly, false);
     await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { active: true } });
     assert.equal((await cfg(`?org=${f.orgId}`)).defaultMethod, "PASSPORT");
     assert.equal((await t.http.get("/api/v1/settings").set(owner())).body.effectiveSignInMethod, "PASSPORT");

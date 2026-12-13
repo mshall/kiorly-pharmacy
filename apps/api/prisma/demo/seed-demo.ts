@@ -1,9 +1,9 @@
 /**
  * Kiorly Pharmacy DEMO / QA dataset (synthetic, DEV ONLY — see /TEST_DATA.md). Extends the base demo tenant "Kiorly Demo Pharmacy"
- * (org_demo_kiorly, created by `npm run seed -w api`, the tenant Kiorex's dev client is bound to) with NEW records only:
+ * (org_demo_kiorly, created by `npm run seed -w api`, the tenant Kiorly's dev client is bound to) with NEW records only:
  *   ~200 extra catalogue drugs (total ~300), priced lots with a full expiry spread (valid / near-expiry / expired / quarantined / recalled),
  *   3 more suppliers, purchase orders in every state, an Rx queue (received/validating/validated/rejected), dispensed history, ~45 POS sales
- *   spread over 30 days, and Kiorex marketplace orders that mirror kx_ph_demo_* in the Kiorex demo seed.
+ *   spread over 30 days, and Kiorly marketplace orders that mirror kx_ph_demo_* in the Kiorly demo seed.
  *
  *   npm run seed:demo -w api              idempotent
  *   npm run seed:demo -w api -- --reset   first deletes the demo-marked rows only (never the base demo data the e2e suite uses)
@@ -184,7 +184,7 @@ async function main() {
       }
     }
 
-    // 6) Kiorex marketplace orders (mirror the Kiorex demo seed ids kx_ph_demo_N) ----------------------------------------------
+    // 6) Kiorly marketplace orders (mirror the Kiorly demo seed ids kx_ph_demo_N) ----------------------------------------------
     const market = app.get(MarketplaceService);
     const cat = (await market.catalogue(org, {})) as any; const items: any[] = ((cat.items ?? cat) as any[]).filter((i) => !String(i.name).startsWith("E2E") && !i.rxRequired).slice(0, 12);
     const plan: [number, string][] = [[3, "RECEIVED"], [4, "READY"], [5, "DISPENSED"], [6, "DISPENSED"], [7, "REJECTED"]];
@@ -192,7 +192,7 @@ async function main() {
       const x = [items[(i - 1) % items.length], items[(i + 2) % items.length]]; if (!x[0]) continue;
       try {
         const lines = await Promise.all(x.map(async (it, k) => ({ sku: it.sku ?? it.drugId, quantity: 1 + ((i - 1) % 2), unitPrice: ((it.priceMinor ?? 0) / 100).toFixed(2) })));
-        const r = await market.ingest(org, { orderId: `kx_ph_demo_${i}`, branchId: b1.id, patientRef: SUB_MAP[`+20100000${String(1000 + i)}`] ?? `01HZKXD${String(1000 + i).padStart(19, "0")}`, customer: { name: `Kiorex patient ${1000 + i}`, phone: `+20100000${1000 + i}`, address: "12 Demo Street, Cairo" }, prepaid: true, delivery: { method: i % 2 ? "DELIVERY" : "PICKUP" }, prescription: { patientRef: `01HZKXD${String(1000 + i).padStart(19, "0")}`, prescriberName: "Dr Tamer Shawky (DEMO)", prescriberLicenceNo: "SYN-MD-100", issuedAt: new Date().toISOString(), scanRef: `demo-scan-${i}` }, lines } as any);
+        const r = await market.ingest(org, { orderId: `kx_ph_demo_${i}`, branchId: b1.id, patientRef: SUB_MAP[`+20100000${String(1000 + i)}`] ?? `01HZKXD${String(1000 + i).padStart(19, "0")}`, customer: { name: `Kiorly patient ${1000 + i}`, phone: `+20100000${1000 + i}`, address: "12 Demo Street, Cairo" }, prepaid: true, delivery: { method: i % 2 ? "DELIVERY" : "PICKUP" }, prescription: { patientRef: `01HZKXD${String(1000 + i).padStart(19, "0")}`, prescriberName: "Dr Tamer Shawky (DEMO)", prescriberLicenceNo: "SYN-MD-100", issuedAt: new Date().toISOString(), scanRef: `demo-scan-${i}` }, lines } as any);
         const cur = async () => (await prisma.kiorexOrder.findUniqueOrThrow({ where: { id: r.order.id } })).status as string;
         if (st === "RECEIVED" || (await cur()) === "DISPENSED" || (st === "REJECTED" && (await cur()) !== "RECEIVED")) continue;
         const rxId = (r.order as any).prescriptionId; if (rxId && st !== "REJECTED") await rxSvc.validate(pharmU, rxId).catch((e: any) => console.warn("order rx validate:", e.message));
@@ -205,7 +205,7 @@ async function main() {
       } catch (e: any) { console.warn(`kiorex order ${i}:`, e.message); }
     }
 
-    // never let a running pharmacy API push these demo events to Kiorex (the Kiorex demo seed already holds the matching state)
+    // never let a running pharmacy API push these demo events to Kiorly (the Kiorly demo seed already holds the matching state)
     const q = await prisma.$executeRawUnsafe(`UPDATE "OutboxEvent" SET status='SENT', "sentAt"=now() WHERE "orgId"='${org}' AND status<>'SENT' AND "occurredAt" >= $1`, started).catch(() => 0);
     const counts = { drugs: await prisma.drug.count(), lots: await prisma.stockLot.count({ where: { orgId: org } }), suppliers: await prisma.supplier.count({ where: { orgId: org } }), pos: await prisma.purchaseOrder.count({ where: { orgId: org } }), sales: await prisma.sale.count({ where: { orgId: org } }), rx: await prisma.prescription.count({ where: { orgId: org } }), kiorexOrders: await prisma.kiorexOrder.count({ where: { orgId: org } }) };
     console.log(`Pharmacy demo seed OK — imported ${imp.created} new drugs; totals ${JSON.stringify(counts)} (muted ${q} outbox events). Logins: *@demo.kiorly.local / Demo@12345 (DEV ONLY)`);

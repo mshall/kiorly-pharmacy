@@ -1,7 +1,7 @@
 /**
- * Operator tool: create a Pharmacy organisation with its first owner (the public sign-up needs the owner's own browser and Kiorex Passport; this is for operator-created and test organisations).
+ * Operator tool: create a Pharmacy organisation with its first owner (the public sign-up needs the owner's own browser and Kiorly Passport; this is for operator-created and test organisations).
  * Every value comes from the environment (never from a file in git, never printed):
- *   ORG_NAME, OWNER_NAME, OWNER_EMAIL, OWNER_PHONE (E.164, confirmed by the operator: the first Kiorex Passport sign-in by that OTP-verified phone binds the owner when OIDC_PHONE_LINK=true),
+ *   ORG_NAME, OWNER_NAME, OWNER_EMAIL, OWNER_PHONE (E.164, confirmed by the operator: the first Kiorly Passport sign-in by that OTP-verified phone binds the owner when OIDC_PHONE_LINK=true),
  *   optional OWNER_PASSWORD, MARKET_CODE (default EG; fixed for life), TAG_BATCH (registers the organisation in "DemoMarker" so `npm run demo-data:remove` can delete a throwaway one),
  *   optional first staff member: EXTRA_EMAIL, EXTRA_NAME, EXTRA_ROLE (default CASHIER), EXTRA_PASSWORD.
  * Idempotent per owner e-mail: an existing owner is left as it is.

@@ -1,4 +1,4 @@
-import { MarketplaceHomeCard } from "@/pages/KiorexFrontDoor";
+import { MarketplaceHomeCard } from "@/pages/KiorlyFrontDoor";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ChevronRight, PackagePlus, ShoppingCart } from "lucide-react";

@@ -49,7 +49,7 @@ Prices/fees/VAT/refund policy; legal, clinical or consent wording; marking a lau
 | Discovery | Q3 2027 (pharmacy product lead + clinical pharmacist advisor by M8) | 15 owner-pharmacists, 3 chains; schema freeze (PH-D02) |
 | Build MVP | M9 → M12 (Q4 2027), on @kiorly/commerce-kernel | Requirement steps in order; stop-ship suite |
 | Pilot | **M13** (Q5, Jan–Mar 2028) | 20 pharmacies, 2 clusters |
-| GA | **M16** (Q6) | Kiorex pharmacy orders follow (KPMKT; launch-locked flag kiorex.pharmacy_orders) |
+| GA | **M16** (Q6) | Kiorly pharmacy orders follow (KPMKT; launch-locked flag kiorex.pharmacy_orders) |
 
 Dates are derived from KX-18 and must be confirmed by the founder; this plan never commits dates externally.
 
@@ -64,7 +64,7 @@ A switch that can disable these is itself a hazard. CI rejects flag keys on safe
 | `safety.pharmacy.lot_quarantine_block` | Sale of a quarantined lot is impossible (cold-chain excursion, recall hold) | KPINV03, KPINV06 |
 | `safety.pharmacy.pharmacist_signoff` | Every Rx dispense carries pharmacist user + timestamp | KPRX06 |
 | `safety.pharmacy.rx_safety_checks` | Interaction / allergy / duplicate checks run on every Rx | KPRX03 |
-| `safety.pharmacy.controlled_substance_log` | Controlled-medicine dispensing log with ID capture; never exposed to Kiorex ordering | KPRX05 |
+| `safety.pharmacy.controlled_substance_log` | Controlled-medicine dispensing log with ID capture; never exposed to Kiorly ordering | KPRX05 |
 | `safety.pharmacy.audit_logging` | State changes affecting stock, money, access are audited | KX-08 §09 |
 | `safety.pharmacy.consent_enforcement` | e-Rx intake requires a valid patient consent token | KPRX01 |
 | `safety.pharmacy.tenant_isolation` | Tenant isolation and authorization | KX-08 §09 |
@@ -78,17 +78,17 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 |---|---|---|---|
 | PH-F01 | Code | npm workspaces root, CI, CODEOWNERS, .gitignore, README | none |
 | PH-F02 | Code | API skeleton: NestJS 10 + Prisma 6, health live/ready | PH-F01 |
-| PH-F03 | Code | Feature-flag evaluator stub reading the Kiorex snapshot (never-flag guard) | PH-F02 |
+| PH-F03 | Code | Feature-flag evaluator stub reading the Kiorly snapshot (never-flag guard) | PH-F02 |
 | PH-F04 | Code | DRAFT Prisma schema + initial migration 0001_draft_init (DB-level safety invariants) | PH-F02 |
 | PH-F05 | Code | Web shell: AR/EN, RTL, Kiorly styling, coming-soon page | PH-F01 |
 | PH-F06 | Docs | Docs hub: build sequence, NEEDS_HUMAN, design notes, ADR reference | PH-F01 |
 | PH-D01 | Human task | Discovery interviews (15 owner-pharmacists, 3 chains) | PH-F06 |
 | PH-D02 | Code + human input | Schema freeze review: reconcile the DRAFT schema with discovery findings | PH-D01 |
-| PH-F07 (safety) | Code | Kiorex Account OIDC auth, tenant + staff + RBAC, tenant isolation guard | PH-D02 |
-| PH-F08 (safety) | Code | Audit log + transactional outbox + HMAC REST client/server (Kiorex) | PH-F07 |
+| PH-F07 (safety) | Code | Kiorly Account OIDC auth, tenant + staff + RBAC, tenant isolation guard | PH-D02 |
+| PH-F08 (safety) | Code | Audit log + transactional outbox + HMAC REST client/server (Kiorly) | PH-F07 |
 | PH-F09 | Code + human input | Consume @kiorly/commerce-kernel (plans, billing, ledger, settlement) | PH-F07 |
 | PH-F10 | Code | Flag snapshot cache + flag.changed webhook receiver + per-flag OFF contract-test harness | PH-F08 |
-| PH-F11 | Code | Pin @kiorex/contracts SDK; implement consumed/produced event schemas | PH-F08 |
+| PH-F11 | Code | Pin @kiorly/contracts SDK; implement consumed/produced event schemas | PH-F08 |
 | KPCAT01 | Code + human input | Drug master seeded from Kiorly's Egyptian drug database (brand ↔ active ingredient, strength, form, pack,... | PH-D02, PH-F07 |
 | KPCAT02 | Code | Regulatory flags: Rx-only, controlled schedule, cold-chain, OTC; market-specific codes. | PH-D02, PH-F07, KPCAT01 |
 | KPCAT03 | Code + human input | Bulk price updates with effective dates; history retained; shelf label printing. | PH-D02, PH-F07, KPCAT01 |
@@ -99,11 +99,11 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 | KPINV04 | Code + human input | Near-expiry alerts (90/60/30 days) with return-to-supplier workflow. | PH-D02, PH-F07, KPINV01 |
 | KPINV05 | Code | Stock counts (cycle and full) with variance approval. | PH-D02, PH-F07, KPINV01 |
 | KPINV06 | Code + human input | Cold-chain items: temperature log entry; excursion → quarantine. | PH-D02, PH-F07, KPINV03 |
-| KPRX01 (safety) | Code + human input | Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorex upload. | PH-D02, PH-F07, KPCAT01, PH-F08, PH-F11 |
+| KPRX01 (safety) | Code + human input | Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorly upload. | PH-D02, PH-F07, KPCAT01, PH-F08, PH-F11 |
 | KPRX02 | Code | Validate prescriber (Kiorly-verified doctor badge where available), patient, dose, quantity. | PH-D02, PH-F07, KPRX01 |
 | KPRX03 (safety) | Code + human input | Interaction / allergy / duplicate checks by active ingredient (shared engine with CL02). | PH-D02, PH-F07, KPRX02 |
 | KPRX04 | Code + human input | Substitution requires pharmacist decision and patient consent; recorded. | PH-D02, PH-F07, KPRX03, KPCAT04 |
-| KPRX05 (safety) | Code + human input | Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorex... | PH-D02, PH-F07, KPRX03 |
+| KPRX05 (safety) | Code + human input | Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorly... | PH-D02, PH-F07, KPRX03 |
 | KPRX06 (safety) | Code | Pharmacist sign-off (user + timestamp) on every Rx dispense; counselling notes optional. | PH-D02, PH-F07, KPRX03, KPINV02, KPINV03 |
 | KPPOS01 | Code | Barcode sale ≤ 3 s per line; offline mode with queued sync. | PH-D02, PH-F07, KPINV02, KPINV03 |
 | KPPOS02 | Code + human input | Payments: cash, card, InstaPay, Fawry, wallet; split tender. | PH-D02, PH-F07, KPPOS01, PH-F09 |
@@ -122,12 +122,12 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 | PH-SS02 (safety) | Code | Stop-ship: Rx-only item cannot be dispensed without pharmacist sign-off | KPRX06 |
 | PH-SS03 (safety) | Code | Stop-ship: offline POS reconciles | KPPOS01, KPPOS02 |
 | PH-SS04 (safety) | Code | Never-flag CI: Rx safety checks, lot blocks and sign-off cannot be switched off | KPRX03, KPINV03, KPRX06, PH-F10 |
-| KPINV07 | Code | Available-to-promise per SKU and branch exposed to Kiorex (phase 2). | PH-D02, PH-F07, KPINV02 |
+| KPINV07 | Code | Available-to-promise per SKU and branch exposed to Kiorly (phase 2). | PH-D02, PH-F07, KPINV02 |
 | KPMKT01 | Code + human input | Opt-in per branch; delivery radius, hours, prep time. | PH-D02, PH-F07, KPINV07, PH-F11 |
 | KPMKT02 | Code | Order inbox with SLA timer; accept / partial / reject with reason. | PH-D02, PH-F07, KPMKT01 |
 | KPMKT03 | Code | Reservation of lots on accept; release on cancel. | PH-D02, PH-F07, KPMKT02, KPINV02 |
 | KPMKT04 (safety) | Code | Rx orders require pharmacist validation before acceptance. | PH-D02, PH-F07, KPMKT02, KPRX06 |
-| KPMKT05 | Code | DispenseCompleted / OrderReady / OrderRejected events to Kiorex. | PH-D02, PH-F07, KPMKT02, PH-F08 |
+| KPMKT05 | Code | DispenseCompleted / OrderReady / OrderRejected events to Kiorly. | PH-D02, PH-F07, KPMKT02, PH-F08 |
 | PH-H01 | Human task | Regulatory review: counsel memo | PH-D01 |
 | PH-H02 | Human task | Clinical pharmacist sign-off: dispensing and substitution hazard log (KX-16) | PH-D01 |
 | PH-H03 | Human task | Stop-ship suite green on the pilot build (evidence archived) | PH-SS01, PH-SS02, PH-SS03, PH-SS04 |
@@ -140,19 +140,19 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 
 - [x] **PH-F01** — npm workspaces root, CI, CODEOWNERS, .gitignore, README (scaffold commit)
 - [x] **PH-F02** — API skeleton: NestJS 10 + Prisma 6, health live/ready (scaffold commit)
-- [x] **PH-F03** — Feature-flag evaluator stub reading the Kiorex snapshot (never-flag guard) (scaffold commit)
+- [x] **PH-F03** — Feature-flag evaluator stub reading the Kiorly snapshot (never-flag guard) (scaffold commit)
 - [x] **PH-F04** — DRAFT Prisma schema + initial migration 0001_draft_init (DB-level safety invariants) (scaffold commit)
 - [x] **PH-F05** — Web shell: AR/EN, RTL, Kiorly styling, coming-soon page (scaffold commit)
 - [x] **PH-F06** — Docs hub: build sequence, NEEDS_HUMAN, design notes, ADR reference (scaffold commit)
 - [ ] **PH-D01** — Discovery interviews (15 owner-pharmacists, 3 chains)
 - [x] **PH-D02** — Schema freeze review: reconcile the DRAFT schema with discovery findings (5d1fa17 — FROZEN-v1 schema (migrations 0002-0005); discovery-dependent choices are DEFAULTS marked NEEDS_HUMAN (NH-PH-022 approval pending))
-- [x] **PH-F07** — Kiorex Account OIDC auth, tenant + staff + RBAC, tenant isolation guard (5d1fa17 — local JWT + OIDC verification, permission RBAC, tenant isolation by token org (tenancy.e2e, auth.guard tests))
-- [x] **PH-F08** — Audit log + transactional outbox + HMAC REST client/server (Kiorex) (5d1fa17 — audit log + transactional outbox, HMAC webhook delivery (mock receiver), contract tests)
+- [x] **PH-F07** — Kiorly Account OIDC auth, tenant + staff + RBAC, tenant isolation guard (5d1fa17 — local JWT + OIDC verification, permission RBAC, tenant isolation by token org (tenancy.e2e, auth.guard tests))
+- [x] **PH-F08** — Audit log + transactional outbox + HMAC REST client/server (Kiorly) (5d1fa17 — audit log + transactional outbox, HMAC webhook delivery (mock receiver), contract tests)
 - [x] **PH-F09** — Consume @kiorly/commerce-kernel (plans, billing, ledger, settlement) (5d1fa17 — `src/kernel-adapter/*` ports + local implementations (plans, entitlements, wallet, settlement, market pack). Kernel package not published yet: seam only (NH-PH-021))
-- [x] **PH-F10** — Flag snapshot cache + flag.changed webhook receiver + per-flag OFF contract-test harness (5d1fa17 — evaluator via @kiorex/contracts, persisted snapshot, flag.changed receiver; OFF harness in flags-off.e2e)
-- [x] **PH-F11** — Pin @kiorex/contracts SDK; implement consumed/produced event schemas (5d1fa17 — @kiorex/contracts 1.2.0 pinned; PrescriptionIssued inbound + DispenseCompleted/OrderReady/OrderRejected outbound validated (outbox.contract test))
+- [x] **PH-F10** — Flag snapshot cache + flag.changed webhook receiver + per-flag OFF contract-test harness (5d1fa17 — evaluator via @kiorly/contracts, persisted snapshot, flag.changed receiver; OFF harness in flags-off.e2e)
+- [x] **PH-F11** — Pin @kiorly/contracts SDK; implement consumed/produced event schemas (5d1fa17 — @kiorly/contracts 1.2.0 pinned; PrescriptionIssued inbound + DispenseCompleted/OrderReady/OrderRejected outbound validated (outbox.contract test))
 - [x] **KPCAT01** — Drug master seeded from Kiorly's Egyptian drug database (brand ↔ active ingredient, strength, form, pack,... (7666cc1 — idempotent import by sourceKey, trigram search < 300 ms @ 50k rows. Seed data is SYNTHETIC (NH-PH-010 licence pending))
-- [x] **KPCAT02** — Regulatory flags: Rx-only, controlled schedule, cold-chain, OTC; market-specific codes. (7666cc1 — flags + Kiorex projection excludes controlled)
+- [x] **KPCAT02** — Regulatory flags: Rx-only, controlled schedule, cold-chain, OTC; market-specific codes. (7666cc1 — flags + Kiorly projection excludes controlled)
 - [x] **KPCAT03** — Bulk price updates with effective dates; history retained; shelf label printing. (7666cc1 — append/close-only price book (DB trigger), price at any date, AR/EN shelf labels)
 - [x] **KPCAT04** — Generic substitution groups by active ingredient + strength + form. (7666cc1 — normalised ingredient+strength+form groups; POS/dispense substitutes list only in-stock non-blocked lots)
 - [x] **KPINV01** — Receive by PO or direct: lot, expiry, quantity, cost, supplier invoice; barcode/GS1 scan. (7666cc1 — receiving by PO/direct, GS1 parse, duplicate lot adds, supplier invoice ledger, idempotent)
@@ -161,11 +161,11 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - [x] **KPINV04** — Near-expiry alerts (90/60/30 days) with return-to-supplier workflow. (7666cc1 — 90/60/30 alerts once per threshold (mock WhatsApp), return-to-supplier + supplier credit. Templates are placeholders (NH-PH-012))
 - [x] **KPINV05** — Stock counts (cycle and full) with variance approval. (7666cc1 — cycle/full counts, separate approver, COUNT_VARIANCE movements)
 - [x] **KPINV06** — Cold-chain items: temperature log entry; excursion → quarantine. (7666cc1 — temperature log, excursion quarantines lot (2-8 C default, NH-PH-011))
-- [x] **KPRX01** — Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorex upload. (7666cc1 — paper scan, signed PrescriptionIssued webhook with consent check (MOCK consent verifier, NH-PH-013), Kiorex upload via order)
+- [x] **KPRX01** — Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorly upload. (7666cc1 — paper scan, signed PrescriptionIssued webhook with consent check (MOCK consent verifier, NH-PH-013), Kiorly upload via order)
 - [x] **KPRX02** — Validate prescriber (Kiorly-verified doctor badge where available), patient, dose, quantity. (7666cc1 — prescriber/patient/dose/quantity/validity validation)
 - [x] **KPRX03** — Interaction / allergy / duplicate checks by active ingredient (shared engine with CL02). (7666cc1 — six checks on every dispensing; STARTER synthetic interaction dataset (NH-PH-009 clinical review required))
 - [x] **KPRX04** — Substitution requires pharmacist decision and patient consent; recorded. (7666cc1 — pharmacist decision + consent recorded, same-group only (consent wording NH-PH-008))
-- [x] **KPRX05** — Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorex... (7666cc1 — ID capture (hash + last 4), quantity limit hard stop, append-only log, excluded from Kiorex)
+- [x] **KPRX05** — Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorly... (7666cc1 — ID capture (hash + last 4), quantity limit hard stop, append-only log, excluded from Kiorly)
 - [x] **KPRX06** — Pharmacist sign-off (user + timestamp) on every Rx dispense; counselling notes optional. (7666cc1 — licensed pharmacist user + timestamp; service checks + DB CHECK/triggers)
 - [x] **KPPOS01** — Barcode sale ≤ 3 s per line; offline mode with queued sync. (7666cc1 + a9fdb58 — barcode sale, offline sync endpoint, PWA offline queue (IndexedDB + service worker))
 - [x] **KPPOS02** — Payments: cash, card, InstaPay, Fawry, wallet; split tender. (7666cc1 — split tender; cash/card/InstaPay/Fawry/wallet via MOCK PSP (NH-PH-014))
@@ -184,12 +184,12 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - [x] **PH-SS02** — Stop-ship: Rx-only item cannot be dispensed without pharmacist sign-off (d571c0e)
 - [x] **PH-SS03** — Stop-ship: offline POS reconciles (d571c0e + a9fdb58 (Playwright))
 - [x] **PH-SS04** — Never-flag CI: Rx safety checks, lot blocks and sign-off cannot be switched off (51fabda)
-- [x] **KPINV07** — Available-to-promise per SKU and branch exposed to Kiorex (phase 2). (7666cc1 — ATP per branch, sellable only, never controlled/blocked)
+- [x] **KPINV07** — Available-to-promise per SKU and branch exposed to Kiorly (phase 2). (7666cc1 — ATP per branch, sellable only, never controlled/blocked)
 - [x] **KPMKT01** — Opt-in per branch; delivery radius, hours, prep time. (7666cc1 — opt-in per branch, radius, hours, prep, SLA)
 - [x] **KPMKT02** — Order inbox with SLA timer; accept / partial / reject with reason. (7666cc1 — inbox + SLA timer, accept/partial/reject, SLA expiry sweep)
 - [x] **KPMKT03** — Reservation of lots on accept; release on cancel. (7666cc1 — lots reserved through a Dispensing on accept, released on cancel/reject)
 - [x] **KPMKT04** — Rx orders require pharmacist validation before acceptance. (7666cc1 — Rx orders need pharmacist validation before accept)
-- [x] **KPMKT05** — DispenseCompleted / OrderReady / OrderRejected events to Kiorex. (7666cc1 — events via outbox + HMAC, contract-validated, pharmacist sign-off on every event)
+- [x] **KPMKT05** — DispenseCompleted / OrderReady / OrderRejected events to Kiorly. (7666cc1 — events via outbox + HMAC, contract-validated, pharmacist sign-off on every event)
 - [ ] **PH-H01** — Regulatory review: counsel memo
 - [ ] **PH-H02** — Clinical pharmacist sign-off: dispensing and substitution hazard log (KX-16)
 - [ ] **PH-H03** — Stop-ship suite green on the pilot build (evidence archived)
@@ -214,7 +214,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Acceptance criteria (each needs a test):**
   - GET /api/v1/health/live and /ready return 200 (health e2e test).
 
-### Step PH-F03 — Feature-flag evaluator stub reading the Kiorex snapshot (never-flag guard)
+### Step PH-F03 — Feature-flag evaluator stub reading the Kiorly snapshot (never-flag guard)
 
 - **Type:** Code
 - **Depends on:** PH-F02
@@ -258,7 +258,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Acceptance criteria (each needs a test):**
   - Schema reviewed entity by entity; follow-up migration 0002 lands; banner changed from DRAFT to FROZEN-v1; schema smoke test updated.
 
-### Step PH-F07 — Kiorex Account OIDC auth, tenant + staff + RBAC, tenant isolation guard
+### Step PH-F07 — Kiorly Account OIDC auth, tenant + staff + RBAC, tenant isolation guard
 
 - **Type:** Code · **SAFETY PATH (ADR-025, never a flag)**
 - **Depends on:** PH-D02
@@ -267,13 +267,13 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
   - Privileged roles require MFA claim in production.
   - Tenant isolation is not flag-controlled.
 
-### Step PH-F08 — Audit log + transactional outbox + HMAC REST client/server (Kiorex)
+### Step PH-F08 — Audit log + transactional outbox + HMAC REST client/server (Kiorly)
 
 - **Type:** Code · **SAFETY PATH (ADR-025, never a flag)**
 - **Depends on:** PH-F07
 - **Acceptance criteria (each needs a test):**
   - State changes write AuditLog; events written to OutboxEvent in the same transaction.
-  - Outbox sender signs webhooks with HMAC; Kiorex de-duplicates on eventId (contract test).
+  - Outbox sender signs webhooks with HMAC; Kiorly de-duplicates on eventId (contract test).
 
 ### Step PH-F09 — Consume @kiorly/commerce-kernel (plans, billing, ledger, settlement)
 
@@ -292,7 +292,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
   - Snapshot persisted in FlagSnapshotCache and survives restart; 30 s poll with If-None-Match; webhook HMAC verified and refreshes immediately.
   - OFF => 403 FEATURE_DISABLED {key,scope}; never hides data.
 
-### Step PH-F11 — Pin @kiorex/contracts SDK; implement consumed/produced event schemas
+### Step PH-F11 — Pin @kiorly/contracts SDK; implement consumed/produced event schemas
 
 - **Type:** Code
 - **Depends on:** PH-F08
@@ -321,7 +321,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Schema (draft):** Drug
 - **Acceptance criteria (each needs a test):**
   - Rx-only, controlled schedule, cold-chain, OTC flags and market codes are stored and filterable.
-  - Controlled-schedule drugs are excluded from every Kiorex-facing projection (test).
+  - Controlled-schedule drugs are excluded from every Kiorly-facing projection (test).
 
 ### Step KPCAT03 — Bulk price updates with effective dates; history retained; shelf label printing.
 
@@ -417,16 +417,16 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
   - Cold-chain lots require a temperature entry at receipt.
   - An excursion reading moves the lot to QUARANTINE and blocks sale immediately.
 
-### Step KPRX01 — Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorex upload.
+### Step KPRX01 — Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorly upload.
 
 - **Type:** Code + human input · **SAFETY PATH (ADR-025, never a flag)**
 - **Depends on:** PH-D02, PH-F07, KPCAT01, PH-F08, PH-F11
-- **Source:** KX-06 KPRX01 (Prescriptions & dispensing): Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorex upload.
+- **Source:** KX-06 KPRX01 (Prescriptions & dispensing): Capture Rx: scan paper, receive Kiorly e-Rx (PrescriptionIssued with patient consent), or Kiorly upload.
 - **Module:** apps/api/src/modules/prescriptions
 - **Schema (draft):** Prescription, PrescriptionLine, PatientRef
 - **Needs human:** NH-PH-004 (e-Rx acceptance legal), NH-PH-013 (consent token spec)
 - **Acceptance criteria (each needs a test):**
-  - Paper scan, Kiorly e-Rx and Kiorex upload create a Prescription with the right source.
+  - Paper scan, Kiorly e-Rx and Kiorly upload create a Prescription with the right source.
   - PrescriptionIssued without a valid consent token is rejected (consent enforcement, never a flag).
   - Re-delivery of the same event id is a no-op (idempotent on orgId + sourceEventId).
   - Only the SHA-256 of the consent token is stored.
@@ -467,17 +467,17 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
   - A substitution line stores substitutedFromDrugId, pharmacist decision and patient consent.
   - Substitution without recorded consent is rejected.
 
-### Step KPRX05 — Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorex...
+### Step KPRX05 — Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorly...
 
 - **Type:** Code + human input · **SAFETY PATH (ADR-025, never a flag)**
 - **Depends on:** PH-D02, PH-F07, KPRX03
-- **Source:** KX-06 KPRX05 (Prescriptions & dispensing): Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorex ordering.
+- **Source:** KX-06 KPRX05 (Prescriptions & dispensing): Controlled medicines: dispensing log per EDA rules, ID capture, quantity limits; never exposed to Kiorly ordering.
 - **Module:** apps/api/src/modules/dispensing
 - **Schema (draft):** ControlledSubstanceLogEntry, Dispensing
 - **Needs human:** NH-PH-004 (EDA controlled-medicine logging rules)
 - **Acceptance criteria (each needs a test):**
   - Dispensing a controlled drug requires ID capture (hash + last4) and writes a log entry.
-  - Quantity limits enforced per rule set; controlled items never appear in Kiorex ordering projections.
+  - Quantity limits enforced per rule set; controlled items never appear in Kiorly ordering projections.
 
 ### Step KPRX06 — Pharmacist sign-off (user + timestamp) on every Rx dispense; counselling notes optional.
 
@@ -606,7 +606,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Type:** Code
 - **Depends on:** PH-F10
 - **Acceptance criteria (each needs a test):**
-  - With pharmacy.kiorex_orders OFF: Order inbox hidden; stock not exposed to Kiorex. Responses are 403 FEATURE_DISABLED {key,scope}; no data is hidden; export still works.
+  - With pharmacy.kiorex_orders OFF: Order inbox hidden; stock not exposed to Kiorly. Responses are 403 FEATURE_DISABLED {key,scope}; no data is hidden; export still works.
 
 ### Step PH-OFF03 — OFF contract test for pharmacy.forecasting
 
@@ -650,23 +650,23 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Acceptance criteria (each needs a test):**
   - Static test rejects flag usage on safety paths; evaluator throws for safety keys; end-to-end test with every flag OFF still enforces all blocks.
 
-### Step KPINV07 — Available-to-promise per SKU and branch exposed to Kiorex (phase 2).
+### Step KPINV07 — Available-to-promise per SKU and branch exposed to Kiorly (phase 2).
 
 - **Type:** Code · phase 2
 - **Depends on:** PH-D02, PH-F07, KPINV02
-- **Source:** KX-06 KPINV07 (Inventory): Available-to-promise per SKU and branch exposed to Kiorex (phase 2).
+- **Source:** KX-06 KPINV07 (Inventory): Available-to-promise per SKU and branch exposed to Kiorly (phase 2).
 - **Module:** apps/api/src/modules/inventory
 - **Schema (draft):** StockLot
 - **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
 - **Acceptance criteria (each needs a test):**
   - Available-to-promise per SKU and branch = sum(AVAILABLE qty) - reserved, excluding blocked lots and controlled drugs.
-  - OFF behaviour: stock is not exposed to Kiorex (contract test).
+  - OFF behaviour: stock is not exposed to Kiorly (contract test).
 
 ### Step KPMKT01 — Opt-in per branch; delivery radius, hours, prep time.
 
 - **Type:** Code + human input · phase 2
 - **Depends on:** PH-D02, PH-F07, KPINV07, PH-F11
-- **Source:** KX-06 KPMKT01 (Kiorex orders (phase 2)): Opt-in per branch; delivery radius, hours, prep time.
+- **Source:** KX-06 KPMKT01 (Kiorly orders (phase 2)): Opt-in per branch; delivery radius, hours, prep time.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** Branch
 - **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
@@ -679,7 +679,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 
 - **Type:** Code · phase 2
 - **Depends on:** PH-D02, PH-F07, KPMKT01
-- **Source:** KX-06 KPMKT02 (Kiorex orders (phase 2)): Order inbox with SLA timer; accept / partial / reject with reason.
+- **Source:** KX-06 KPMKT02 (Kiorly orders (phase 2)): Order inbox with SLA timer; accept / partial / reject with reason.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** Sale
 - **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
@@ -690,7 +690,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 
 - **Type:** Code · phase 2
 - **Depends on:** PH-D02, PH-F07, KPMKT02, KPINV02
-- **Source:** KX-06 KPMKT03 (Kiorex orders (phase 2)): Reservation of lots on accept; release on cancel.
+- **Source:** KX-06 KPMKT03 (Kiorly orders (phase 2)): Reservation of lots on accept; release on cancel.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** StockLot, StockMovement
 - **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
@@ -701,18 +701,18 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 
 - **Type:** Code · **SAFETY PATH (ADR-025, never a flag)** · phase 2
 - **Depends on:** PH-D02, PH-F07, KPMKT02, KPRX06
-- **Source:** KX-06 KPMKT04 (Kiorex orders (phase 2)): Rx orders require pharmacist validation before acceptance.
+- **Source:** KX-06 KPMKT04 (Kiorly orders (phase 2)): Rx orders require pharmacist validation before acceptance.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** Prescription, Dispensing
 - **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
 - **Acceptance criteria (each needs a test):**
   - An Rx order cannot be accepted before pharmacist validation and sign-off.
 
-### Step KPMKT05 — DispenseCompleted / OrderReady / OrderRejected events to Kiorex.
+### Step KPMKT05 — DispenseCompleted / OrderReady / OrderRejected events to Kiorly.
 
 - **Type:** Code · phase 2
 - **Depends on:** PH-D02, PH-F07, KPMKT02, PH-F08
-- **Source:** KX-06 KPMKT05 (Kiorex orders (phase 2)): DispenseCompleted / OrderReady / OrderRejected events to Kiorex.
+- **Source:** KX-06 KPMKT05 (Kiorly orders (phase 2)): DispenseCompleted / OrderReady / OrderRejected events to Kiorly.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** OutboxEvent
 - **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)

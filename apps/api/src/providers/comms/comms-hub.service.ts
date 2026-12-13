@@ -1,21 +1,22 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
-import { commsClient } from "@kiorex/engines";
-import { COMMS_PURPOSES, checkTemplateVariables, templateKeyFor, validateCommunicationRequest } from "@kiorex/contracts";
+import { commsClient } from "@kiorly/engines";
+import { COMMS_PURPOSES, checkTemplateVariables, templateKeyFor, validateCommunicationRequest } from "@kiorly/contracts";
 
 /** The purpose's channel chain from the contracts catalogue (the only channels the hub accepts for it). */
 export const purposeChain = (purpose: string): string[] => [...((COMMS_PURPOSES as ReadonlyArray<{ code: string; chain: readonly string[] }>).find((p) => p.code === purpose)?.chain ?? [])];
 import { PrismaService } from "../../prisma/prisma.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
+import { kiorlyEnv } from "../../common/env-compat";
 
 /**
- * ADR-101 single communication layer, Pharmacy side (E38/E39). The Kiorex MessagingHub becomes the only sender of SMS, WhatsApp, e-mail and push; Pharmacy keeps
+ * ADR-101 single communication layer, Pharmacy side (E38/E39). The Kiorly MessagingHub becomes the only sender of SMS, WhatsApp, e-mail and push; Pharmacy keeps
  * its Notification rows (the in-app record and dashboard) and the legacy senders until cut-over. Everything here is OFF unless `pharmacy.comms_via_hub` is ON:
  *   - shadow (default per organisation, settings.commsHub.mode): the legacy sender sends as today and the same message is ALSO queued to the hub with dryRun=true
  *     (the hub decides what it would do; nothing is delivered twice);
  *   - primary: the hub is the sender; the Notification row stays QUEUED until the hub accepts, then follows the hub's status callbacks.
- * Requests go through the shared @kiorex/engines CommsClient (signed product-key HMAC, bounded retry, circuit breaker) from a durable CommsOutbox
- * (transactional, claim lease, backoff, expiry), so the pharmacy keeps working and keeps every message while Kiorex is unreachable, and each message is sent once.
+ * Requests go through the shared @kiorly/engines CommsClient (signed product-key HMAC, bounded retry, circuit breaker) from a durable CommsOutbox
+ * (transactional, claim lease, backoff, expiry), so the pharmacy keeps working and keeps every message while Kiorly is unreachable, and each message is sent once.
  * No rendered text is sent; variables are exactly the contracts 1.33.0 catalogue variables (organisation name, money, date, document reference), checked with
  * checkTemplateVariables before enqueue; internal ids travel only in deepLink.ref; supplier messages carry the supplier id as recipient ref, never patient data.
  */
@@ -34,7 +35,7 @@ export const TEMPLATE_PURPOSE: Record<string, { purpose: string; kind: "PATIENT"
   "order.ready": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "order.out_for_delivery": { purpose: "ORDER_UPDATE", kind: "PATIENT", basis: "TRANSACTIONAL", link: "ORDER", vars: () => ({}) },
   "rx.refill_reminder": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
-  // S08: REVIEW_INVITATION (contracts 1.63.0): the signed sv1 survey token travels as variables.link (linkToken, up to 256); the hub renders the Kiorex survey
+  // S08: REVIEW_INVITATION (contracts 1.63.0): the signed sv1 survey token travels as variables.link (linkToken, up to 256); the hub renders the Kiorly survey
   // or review page from COMMS_SURVEY_BASE_URL and never sends a bare token
   "feedback.invite": { purpose: "REVIEW_INVITATION", kind: "PATIENT", basis: "OPTED_IN", link: "NONE", vars: (v) => ({ link: v.token }) as Vars },
   "followup.medsync": { purpose: "RECALL_REMINDER", kind: "PATIENT", basis: "OPTED_IN", link: "PRESCRIPTION", vars: () => ({}) },
@@ -114,10 +115,10 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
 
   /** Hub connection from the environment (secrets by reference in deployment; the dev secret only outside production). Null = not configured (fail closed to legacy). */
   config(env: NodeJS.ProcessEnv = process.env): HubConfig | null {
-    const baseUrl = env.KIOREX_COMMS_BASE_URL?.trim();
-    const secret = env.KIOREX_COMMS_SECRET?.trim() || (env.NODE_ENV === "production" ? "" : DEV_SECRET);
+    const baseUrl = kiorlyEnv(env, "COMMS_BASE_URL")?.trim();
+    const secret = kiorlyEnv(env, "COMMS_SECRET")?.trim() || (env.NODE_ENV === "production" ? "" : DEV_SECRET);
     if (!baseUrl || !secret) return null;
-    return { baseUrl, productKey: env.KIOREX_COMMS_PRODUCT_KEY?.trim() || PRODUCT_KEY_DEFAULT, secret, previousSecret: env.KIOREX_COMMS_SECRET_PREVIOUS?.trim() || undefined };
+    return { baseUrl, productKey: kiorlyEnv(env, "COMMS_PRODUCT_KEY")?.trim() || PRODUCT_KEY_DEFAULT, secret, previousSecret: kiorlyEnv(env, "COMMS_SECRET_PREVIOUS")?.trim() || undefined };
   }
   private ensure() {
     const c = this.config(); if (!c) return null;
@@ -143,7 +144,7 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
   private async modeFor(orgId: string): Promise<HubMode | null> {
     const t = await this.prisma.tenant.findUnique({ where: { id: orgId }, select: { marketCode: true, settings: true } });
     if (!t || !this.flags.evaluate("pharmacy.comms_via_hub", { orgId, market: t.marketCode }).enabled) return null;
-    if (!this.config()) { this.log.warn("pharmacy.comms_via_hub is ON but the hub is not configured (KIOREX_COMMS_BASE_URL): legacy sender used"); return null; }
+    if (!this.config()) { this.log.warn("pharmacy.comms_via_hub is ON but the hub is not configured (KIORLY_COMMS_BASE_URL): legacy sender used"); return null; }
     return ((t.settings as { commsHub?: { mode?: string } } | null)?.commsHub?.mode === "primary") ? "primary" : "shadow";
   }
 

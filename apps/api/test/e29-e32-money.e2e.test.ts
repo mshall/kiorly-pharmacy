@@ -2,7 +2,7 @@
 //  E29 receipt (invoice) numbers stay unique and gapless under parallel sales;
 //  E30 a return can carry an idempotency key: a retried or parallel-retried return refunds and restocks once, and the PSP refund key is deterministic (a retry never
 //      asks the PSP for a second refund); pay-by-link success webhooks delivered in parallel (same and different event ids) book one payment;
-//  E31 every refund keeps payments >= refunds per sale; E32 a fulfilled Kiorex order has exactly one settlement entry that reconciles to its sale.
+//  E31 every refund keeps payments >= refunds per sale; E32 a fulfilled Kiorly order has exactly one settlement entry that reconciles to its sale.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -74,7 +74,7 @@ describe("E29-E32 money paths: numbering, idempotent refunds, webhook duplicates
     assert.equal(link.status, 201, JSON.stringify(link.body));
     const ref = link.body.link.providerRef as string;
     const body = (id: string) => JSON.stringify({ id, type: "payment.succeeded", createdAt: new Date().toISOString(), data: { id: ref, amount: "80.00" } });
-    const hook = (b: string) => t.http.post("/api/v1/webhooks/providers/payment").set({ "content-type": "application/json", "x-kiorex-signature": signWebhook(MOCK_WEBHOOK_SECRET, b) }).send(b);
+    const hook = (b: string) => t.http.post("/api/v1/webhooks/providers/payment").set({ "content-type": "application/json", "x-kiorly-provider-signature": signWebhook(MOCK_WEBHOOK_SECRET, b) }).send(b);
     const same = body(`evt_${randomUUID()}`);
     const res = await Promise.all([hook(same), hook(same), hook(same), hook(body(`evt_${randomUUID()}`)), hook(body(`evt_${randomUUID()}`)), hook(body(`evt_${randomUUID()}`))]);
     assert.ok(res.every((r) => r.status < 500), res.map((r) => r.status).join(","));

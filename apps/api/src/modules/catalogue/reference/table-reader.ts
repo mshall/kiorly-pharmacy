@@ -1,4 +1,4 @@
-/** Copy of the reader the Kiorex platform uses for its catalogue imports (products never import each other's source): CSV, TSV and XLSX into rows of text. Pure. */
+/** Copy of the reader the Kiorly platform uses for its catalogue imports (products never import each other's source): CSV, TSV and XLSX into rows of text. Pure. */
 import { inflateRawSync } from 'node:zlib';
 
 /** Reads an uploaded CSV, TSV or XLSX file into a header row and data rows of text. Pure functions, no I/O. The caller bounds the size of the buffer. */

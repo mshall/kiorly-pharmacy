@@ -5,7 +5,7 @@ import { PlanPricesService } from "./plan-prices.service";
 import { PlatformAdminHmacGuard } from "./platform-admin-hmac.guard";
 
 /**
- * Kiorex platform -> this product: plan prices (Kiorly admin, maker-checker in the platform). Signed machine route outside /api/v1, like the marketplace API.
+ * Kiorly platform -> this product: plan prices (Kiorly admin, maker-checker in the platform). Signed machine route outside /api/v1, like the marketplace API.
  * GET lists every version and the organisations per edition and market; POST previews (`preview: true`) or publishes an approved proposal.
  */
 @ApiTags("platform-plans")

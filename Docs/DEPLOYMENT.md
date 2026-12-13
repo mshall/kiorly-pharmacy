@@ -8,7 +8,7 @@ Host-agnostic: the same two images run on AWS App Runner, ECS, Kubernetes or a s
 docker build -f apps/api/Dockerfile -t kiorly-pharmacy-api .          # from the repo root
 ```
 
-- Copies `vendor/` (the `file:` tarballs the lockfile resolves: `@kiorex/contracts`) before `npm ci`, builds with `prisma generate` + `nest build`, and ships production dependencies only. The Prisma CLI (7.10.1) lives in `/opt/prisma`, outside the app's `node_modules`.
+- Copies `vendor/` (the `file:` tarballs the lockfile resolves: `@kiorly/contracts`) before `npm ci`, builds with `prisma generate` + `nest build`, and ships production dependencies only. The Prisma CLI (7.10.1) lives in `/opt/prisma`, outside the app's `node_modules`.
 - Runs as the non-root `node` user, port `3100` (`PORT`), `LISTEN_HOST=0.0.0.0`.
 - Entrypoint `apps/api/docker-entrypoint.mjs`:
   1. `DATABASE_URL` as given, else built from `DB_SECRET_JSON` (the JSON of a secret injected as one variable: `host`, `port`, `username`, `password`, `dbname`) or `DB_HOST` + `DB_PORT` `DB_USER` `DB_PASSWORD` `DB_NAME` [`DB_SSLMODE`, `DB_SCHEMA`]. Credentials are URL-encoded and never logged.
@@ -47,9 +47,9 @@ All three are public (no token) and live under the API prefix (`API_PREFIX`, sec
 | `KIORLY_HOME_ORIGINS` | local default outside production | Kiorly Home origins allowed for the sign-in handoff (added to CORS). Required in production if Home is used. |
 | `WEB_APP_URL` | local default outside production | Where the browser goes after a handoff login (this product's own web). |
 | `PUBLIC_BASE_URL` | none | Public base used in links the API emits. |
-| `KIOREX_BASE_URL`, `KIOREX_API_BASE_URL`, `KIOREX_WEBHOOK_URL`, `KIOREX_FLAGS_URL` | local defaults | Where the Kiorex platform lives (webhooks, flags, signed statement route). |
+| `KIORLY_BASE_URL`, `KIORLY_API_BASE_URL`, `KIORLY_WEBHOOK_URL`, `KIORLY_FLAGS_URL` | local defaults | Where the Kiorly platform lives (webhooks, flags, signed statement route). |
 
-| Machine API `/marketplace/v1/*` | fixed path | The Kiorex machine API (HMAC signed, partner contract) is **outside** `API_PREFIX` and not configurable, because the signed path is part of the contract. A CDN rule `/api/*` therefore does not reach it: route `/marketplace/*` to the API as well (the web image already does), or let Kiorex call the API host directly (`partner base URL = <api host>`, path `/marketplace/v1` appended). It never needs CORS (server to server). |
+| Machine API `/marketplace/v1/*` | fixed path | The Kiorly machine API (HMAC signed, partner contract) is **outside** `API_PREFIX` and not configurable, because the signed path is part of the contract. A CDN rule `/api/*` therefore does not reach it: route `/marketplace/*` to the API as well (the web image already does), or let Kiorly call the API host directly (`partner base URL = <api host>`, path `/marketplace/v1` appended). It never needs CORS (server to server). |
 
 ## 4. Storage volume (`STORAGE_DIR`)
 
@@ -69,7 +69,7 @@ docker run -d -p 8080:8080 -e API_UPSTREAM=http://kiorly-pharmacy-api:3100 kiorl
 ```
 
 - Vite inlines `VITE_*` at **build** time, so they are build args: `VITE_KIORLY_HOME_URL` (Kiorly Home link; unset hides the switch link outside dev), `VITE_SESSION_IDLE_MINUTES`. Without Docker: `VITE_KIORLY_HOME_URL=... npm run build -w web` writes `apps/web/dist`.
-- The image is nginx serving the SPA with an `index.html` fallback and a proxy of `/api/` to `API_UPSTREAM` and `/marketplace/` (the Kiorex machine API, path unchanged), so the browser is same-origin (no CORS). `API_UPSTREAM` is resolved at request time (the container starts before the API); override the resolver with `NGINX_RESOLVER`, the listen port with `NGINX_PORT` (default 8080).
+- The image is nginx serving the SPA with an `index.html` fallback and a proxy of `/api/` to `API_UPSTREAM` and `/marketplace/` (the Kiorly machine API, path unchanged), so the browser is same-origin (no CORS). `API_UPSTREAM` is resolved at request time (the container starts before the API); override the resolver with `NGINX_RESOLVER`, the listen port with `NGINX_PORT` (default 8080).
 - Behind CloudFront or another CDN you can serve `dist/` from object storage instead and route `/api/*` to the API.
 
 ## 6. What is still the operator's job

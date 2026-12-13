@@ -29,13 +29,13 @@ class AcceptDto { @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type
 class OutForDeliveryDto { @IsOptional() @IsInt() @Min(1) @Max(1440) estimatedMinutes?: number; }
 class RejectDto { @IsString() @MinLength(3) reason!: string; @IsOptional() @IsString() reasonCode?: string; }
 
-/** Staff-facing order inbox (pharmacy.kiorex_orders: OFF => 403 FEATURE_DISABLED; data is never hidden or deleted). */
+/** Staff-facing order inbox (pharmacy.kiorly_orders: OFF => 403 FEATURE_DISABLED; data is never hidden or deleted). */
 @ApiTags("kiorex-orders")
 @ApiBearerAuth()
 @UseGuards(RequiresFlagGuard, RequiresIntegrationGuard)
-@RequiresFlag("pharmacy.kiorex_orders")
+@RequiresFlag("pharmacy.kiorly_orders")
 @Controller("kiorex-orders")
-export class KiorexOrdersController {
+export class KiorlyOrdersController {
   constructor(@Inject(MarketplaceService) private readonly svc: MarketplaceService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   @Get() @Perm("orders.read")
@@ -89,7 +89,7 @@ class PrescriptionDto {
   @IsOptional() @IsString() prescriberLicenceNo?: string;
   @IsOptional() @IsString() issuedAt?: string;
   @IsOptional() @IsString() scanRef?: string;
-  /** P0-6 (contracts 1.15.0): the signed prescription as the Kiorex vault holds it. */
+  /** P0-6 (contracts 1.15.0): the signed prescription as the Kiorly vault holds it. */
   @IsOptional() @IsString() validUntil?: string;
   @IsOptional() @IsString() source?: string;
   @IsOptional() @IsObject() prescriber?: Record<string, unknown>;
@@ -121,16 +121,16 @@ class RxValidateDto { @IsString() orderId!: string; @IsString() prescriptionRef!
 class HandoffStateDto { @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @IsString({ each: true }) prescriptionIds!: string[]; }
 class CancelDto { @IsOptional() @IsString() reason?: string; }
 
-/** Kiorex -> pharmacy machine API at /marketplace/v1 (outside the /api/v1 prefix, like Kiorly's marketplace API). HMAC-authenticated; the client key addresses the tenant. Contract: kiorex-contracts openapi/kiorly-pharmacy.v1.openapi.json. */
+/** Kiorly -> pharmacy machine API at /marketplace/v1 (outside the /api/v1 prefix, like Kiorly's marketplace API). HMAC-authenticated; the client key addresses the tenant. Contract: kiorex-contracts openapi/kiorly-pharmacy.v1.openapi.json. */
 @ApiTags("marketplace-v1")
 @Public()
 @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard, RequiresIntegrationGuard)
-@RequiresFlag("pharmacy.kiorex_orders")
+@RequiresFlag("pharmacy.kiorly_orders")
 @Controller("marketplace/v1")
 export class MarketplaceMachineController {
   constructor(@Inject(MarketplaceService) private readonly svc: MarketplaceService, @Inject(CommissionRateService) private readonly rates: CommissionRateService, @Inject(InboxService) private readonly inbox: InboxService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService) {}
 
-  /** COM-2 (additive, contracts 1.13.0): Kiorex reports this pharmacy's commission rate view; idempotent, newest version wins, a view addressed to another organisation is refused. */
+  /** COM-2 (additive, contracts 1.13.0): Kiorly reports this pharmacy's commission rate view; idempotent, newest version wins, a view addressed to another organisation is refused. */
   @Post("commission-rates") @HttpCode(200)
   commissionRate(@Req() req: { tenant: { id: string } }, @Body() d: Record<string, unknown>) { return this.rates.ingest(req.tenant.id, d); }
 
@@ -160,19 +160,19 @@ export class MarketplaceMachineController {
   @Post("prescriptions/validate") @HttpCode(200)
   validateRx(@Req() req: { tenant: { id: string } }, @Body() d: RxValidateDto) { return this.svc.validatePrescription(req.tenant.id, d); }
 
-  /** eRx (patient changes pharmacy): read-only hand-off state per prescription id; Kiorex refuses the change when anything was dispensed. */
+  /** eRx (patient changes pharmacy): read-only hand-off state per prescription id; Kiorly refuses the change when anything was dispensed. */
   @Post("erx/handoff-state") @HttpCode(200)
   erxHandoffState(@Req() req: { tenant: { id: string } }, @Body() d: HandoffStateDto) { return this.svc.erxHandoffState(req.tenant.id, d.prescriptionIds); }
 
   /**
    * E46 (G-P1-05): with `pharmacy.inbound_inbox` ON the cancel goes through the shared inbox runner like the order itself (consumer `kiorex.order.cancel`,
    * org-qualified key): a duplicate is answered from the inbox, a transient failure is retried and dead-lettered for the org-scoped audited replay,
-   * a business answer (4xx, e.g. ALREADY_DISPENSED) passes through untouched. OFF = exactly as before (cancelByKiorex is idempotent on the order state).
+   * a business answer (4xx, e.g. ALREADY_DISPENSED) passes through untouched. OFF = exactly as before (cancelByKiorly is idempotent on the order state).
    */
   @Post("orders/:orderId/cancel")
   async cancel(@Req() req: { tenant: { id: string; marketCode?: string } }, @Param("orderId") orderId: string, @Body() _d: CancelDto) {
-    if (!this.flags.evaluate("pharmacy.inbound_inbox", { orgId: req.tenant.id, market: req.tenant.marketCode }).enabled) return this.svc.cancelByKiorex(req.tenant.id, orderId);
-    const r = await this.inbox.run({ orgId: req.tenant.id, consumer: ORDER_CANCEL_CONSUMER, eventId: `${req.tenant.id}:${orderId}`, eventType: "OrderCancelled", payload: { orderId } }, () => this.svc.cancelByKiorex(req.tenant.id, orderId), { passThrough: (e) => e instanceof HttpException });
+    if (!this.flags.evaluate("pharmacy.inbound_inbox", { orgId: req.tenant.id, market: req.tenant.marketCode }).enabled) return this.svc.cancelByKiorly(req.tenant.id, orderId);
+    const r = await this.inbox.run({ orgId: req.tenant.id, consumer: ORDER_CANCEL_CONSUMER, eventId: `${req.tenant.id}:${orderId}`, eventType: "OrderCancelled", payload: { orderId } }, () => this.svc.cancelByKiorly(req.tenant.id, orderId), { passThrough: (e) => e instanceof HttpException });
     if (r.outcome === "APPLIED") return r.value;
     if (r.outcome === "DUPLICATE_IGNORED") return { status: "CANCELLED", replayed: true };
     if (r.outcome === "DEAD_LETTERED") throw new HttpException({ statusCode: 409, code: "EVENT_DEAD_LETTERED", message: "This cancel failed repeatedly and waits for an operator replay" }, 409);

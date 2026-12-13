@@ -1,4 +1,4 @@
-// E39/E46 (Phase 0 estimate-engine test pass): Pharmacy outbox delivery run in parallel delivers each event once (mock Kiorex mode: the mock inbox counts deliveries).
+// E39/E46 (Phase 0 estimate-engine test pass): Pharmacy outbox delivery run in parallel delivers each event once (mock Kiorly mode: the mock inbox counts deliveries).
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { OutboxDeliveryService } from "../src/outbox/outbox-delivery.service";
@@ -6,7 +6,7 @@ import { bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 
 describe("E39 Pharmacy outbox: one delivery per event under parallel runs", () => {
   let t: TestApp, f: Fixture;
-  before(async () => { process.env.KIOREX_MODE = "mock"; t = await bootApp(); f = await seedTenant(t); });
+  before(async () => { process.env.KIORLY_MODE = "mock"; t = await bootApp(); f = await seedTenant(t); });
   after(async () => { await t.close(); });
   it("4 parallel delivery runs deliver each of 25 events exactly once", async () => {
     const svc = t.app.get(OutboxDeliveryService);

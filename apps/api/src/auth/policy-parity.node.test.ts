@@ -1,11 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { policy } from "@kiorex/engines";
+import { policy } from "@kiorly/engines";
 import { LOCKED_PERMISSIONS, PERMISSIONS, ROLE_PERMISSIONS, effectivePermissions } from "./permissions";
 import type { StaffRole } from "../generated/prisma/client";
 
 /**
- * E02 parity: the live RBAC (permissions.ts) is NOT replaced. This test builds the equivalent @kiorex/engines policy set from it and proves
+ * E02 parity: the live RBAC (permissions.ts) is NOT replaced. This test builds the equivalent @kiorly/engines policy set from it and proves
  * both give the same decision for every role x permission, that anything unknown is denied by default, that another tenant is always denied,
  * and that per-tenant overrides keep the engine and the live check in agreement (locked permissions and the OWNER cannot be changed).
  */
@@ -14,7 +14,7 @@ const policiesFor = (perms: (r: StaffRole) => ReadonlySet<string>): policy.Polic
 const subject = (role: StaffRole, tenantId = "t1"): policy.Subject => ({ id: `u-${role}`, tenantId, roles: [role], attrs: {} });
 const res = (tenantId = "t1"): policy.Resource => ({ type: "any", tenantId });
 
-describe("E02 live RBAC == @kiorex/engines policy decisions", () => {
+describe("E02 live RBAC == @kiorly/engines policy decisions", () => {
   const live = policiesFor((r) => ROLE_PERMISSIONS[r]);
 
   it("every role x every permission: same decision as the live check (engine parityMismatches also proves cross-tenant denial and default deny)", () => {

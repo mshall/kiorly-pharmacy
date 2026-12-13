@@ -45,7 +45,7 @@ export function Layout() {
     { to: "/pos", label: t("nav.pos"), perm: "pos.sell", icon: ShoppingCart, group: "counter" },
     { to: "/customers", label: t("nav.customers"), perm: "customer.read", icon: Users, group: "counter" },
     { to: "/forms", label: t("nav.forms"), perm: "customer.read", flag: "pharmacy.digital_forms", icon: ClipboardList, group: "counter" },
-    { to: "/orders", label: t("nav.orders"), perm: "orders.read", flag: "pharmacy.kiorex_orders", icon: Inbox, group: "counter" },
+    { to: "/orders", label: t("nav.orders"), perm: "orders.read", flag: "pharmacy.kiorly_orders", icon: Inbox, group: "counter" },
     { to: "/storefront", label: t("nav.storefront"), perm: "pos.sell", flag: "pharmacy.storefront", icon: Store, group: "counter" },
     { to: "/delivery", label: t("nav.delivery"), perm: "delivery.drive", flag: "pharmacy.delivery", icon: Bike, group: "counter" },
     { to: "/rx", label: t("nav.rx"), perm: "rx.read", icon: Pill, group: "clinical" },

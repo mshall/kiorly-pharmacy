@@ -1,6 +1,6 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { eventInbox } from "@kiorex/engines";
+import { eventInbox } from "@kiorly/engines";
 import { InboxService } from "./inbox.service";
 import { PrismaService } from "../prisma/prisma.service";
 

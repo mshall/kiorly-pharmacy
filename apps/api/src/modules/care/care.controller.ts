@@ -2,7 +2,7 @@ import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Query, R
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNumber, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateNested } from "class-validator";
-import { verifyWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
+import { verifyWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 import { CurrentUser, Perm, Public } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { Gated, RequiresFlag, RequiresFlagGuard } from "../../feature-flags/requires-flag.guard";
@@ -57,7 +57,7 @@ export class RefillRequestsController {
   @Post(":id/move") @HttpCode(200) @Perm("rx.refill") move(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: MoveDto) { return this.svc.move(u, id, d.to); }
 }
 
-/** P04 inbound from Kiorex: patient-app refill requests and WhatsApp replies routed by the hub (kiorex.comms_ingress is OFF on the platform until enabled). */
+/** P04 inbound from Kiorly: patient-app refill requests and WhatsApp replies routed by the hub (kiorex.comms_ingress is OFF on the platform until enabled). */
 @ApiTags("care")
 @Controller("integration/v1/refill-requests")
 export class RefillRequestsIngressController {

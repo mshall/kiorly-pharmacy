@@ -8,7 +8,7 @@ import { RequiresFlag, RequiresFlagGuard } from "../../feature-flags/requires-fl
 import { GrowthMobileService } from "./growth-mobile.service";
 import { GROWTH_FLAG, type CreateLinkBody, type UpdateLinkBody } from "./provider-links.service";
 
-/** Kiorly staff app Growth tab API, Pharmacy roles (GRW-P4-B1). Plan gate `mobile_staff_app` first (global MobileClientGuard), then role and Kiorex connection. */
+/** Kiorly staff app Growth tab API, Pharmacy roles (GRW-P4-B1). Plan gate `mobile_staff_app` first (global MobileClientGuard), then role and Kiorly connection. */
 @ApiTags("mobile")
 @ApiBearerAuth()
 @UseGuards(RequiresFlagGuard)

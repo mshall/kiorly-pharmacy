@@ -339,7 +339,7 @@ export function RxDetail() {
   );
 }
 
-/** Standalone dispensing workspace (Kiorex orders without a prescription, OTC counter dispensing): sign-off and completion live here. */
+/** Standalone dispensing workspace (Kiorly orders without a prescription, OTC counter dispensing): sign-off and completion live here. */
 export function DispensingPage() {
   const { id = "" } = useParams();
   const { t } = useTranslation();

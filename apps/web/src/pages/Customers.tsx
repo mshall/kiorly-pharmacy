@@ -8,7 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useAction, useForm } from "@/lib/hooks";
 import { PossibleExistingCustomers } from "@/components/possible-existing-customers";
 import { PassportScanPanel } from "@/components/passport-scan-panel";
-import { draftToForm } from "@/lib/kiorex-passport-scan";
+import { draftToForm } from "@/lib/kiorly-passport-scan";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Input, Modal, PageHeader, SearchInput, Segmented, Select, Table, Tabs, Td, Textarea, parseAmount } from "@/components/ui";
 import { useToast } from "@/lib/toast";
 import { StatCard, TableSkeleton } from "@/brand/ui-kit";

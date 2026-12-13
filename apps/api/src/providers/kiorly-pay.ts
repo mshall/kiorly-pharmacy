@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
 import { payRedirectAllowed } from "../common/pay-redirect-allowlist";
-import { signControlPlaneRequest } from "@kiorex/contracts";
-import { createPayClient, currencyExponent, IDEMPOTENCY_KEY_PATTERN, KIORLY_PAY_API_BASE_PATH, PayApiError, type ClientFetch, type PayClient, type PaymentIntentView, type ServedMethodFamily } from "@kiorex/pay-contract/client";
+import { signControlPlaneRequest } from "@kiorly/contracts";
+import { createPayClient, currencyExponent, IDEMPOTENCY_KEY_PATTERN, KIORLY_PAY_API_BASE_PATH, PayApiError, type ClientFetch, type PayClient, type PaymentIntentView, type ServedMethodFamily } from "@kiorly/pay-contract/client";
 import { ProviderError } from "./http";
 import type { ChargeRequest, ChargeResult, PayLinkRequest, PayLinkResult, RefundRequest, RefundResult } from "./provider-types";
 import type { PaymentProvider } from "./payment-provider";
 
 /**
- * Kiorly Pay WS5 (mandate sections 7, 18, 21, 32): the Pharmacy is a thin client of the Kiorex product payment API (`@kiorex/pay-contract/client`,
+ * Kiorly Pay WS5 (mandate sections 7, 18, 21, 32): the Pharmacy is a thin client of the Kiorly product payment API (`@kiorly/pay-contract/client`,
  * base /api/v1/kiorly-pay/v1, product-key HMAC, Idempotency-Key on every POST). The Pharmacy holds NO provider code, provider credential or card data:
  * it sends a merchant reference, an opaque subject id, an integer amount and a method family; Kiorly Pay routes. Nothing clinical goes to the gateway:
  * no prescription, dispensing, product or patient value, no description and no metadata.
@@ -15,7 +15,7 @@ import type { PaymentProvider } from "./payment-provider";
  * Operating models are kept apart by merchant (the control plane gives each merchant its model and its ledger book):
  *   A, standalone: merchantRef.orgId = the pharmacy's organisation. Till card / wallet payments (subject pharmacy_sale:<digest>) and customer-credit
  *      pay links (subject pharmacy_paylink:<PayLink id>); book into the pharmacy's own records.
- *   B, marketplace: Kiorex orders are paid at Kiorex checkout (platform merchant flows); the Pharmacy never charges them.
+ *   B, marketplace: Kiorly orders are paid at Kiorly checkout (platform merchant flows); the Pharmacy never charges them.
  *   C, SaaS renewal: merchantRef.orgId = KIORLY_PAY_SAAS_ORG_ID (Kiorly's SaaS tenant); subject pharmacy_subscription_invoice:<invoice id>; never the
  *      pharmacy's ledger.
  * Cash, customer credit, loyalty points and POS-terminal recording stay local.

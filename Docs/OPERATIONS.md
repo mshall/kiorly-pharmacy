@@ -6,24 +6,24 @@ Runbook, upgrades and toolchain notes. Deployment: DEPLOYMENT.md.
 
 ## Contents
 
-1. Kiorly Pharmacy - Kiorex integration runbook
+1. Kiorly Pharmacy - Kiorly integration runbook
 2. Upgrade notes: dependencies and toolchain (20 Nov 2026)
 
 ---
 
-## Kiorly Pharmacy - Kiorex integration runbook
+## Kiorly Pharmacy - Kiorly integration runbook
 
 _Former file: `Docs/OPERATIONS.md`_
 
-- **Ports**: API 3100 (`/api/v1`; Kiorex machine API `/marketplace/v1`), web 5190. Dev DB `kiorly_pharmacy` on :5433.
-- **Register Kiorex** for a tenant: owner `POST /api/v1/kiorex-orders/integration/clients {kiorexBaseUrl}` -> `{key, secret, webhookSecret}` (shown once); give key/secret to Kiorex ops (`/admin/partners`) and set the webhook secret on the Kiorex registration. Dev: `npm run seed` registers `kx_dev_pharmacy_client` (INTEGRATION.md).
-- **Run against Kiorex**: `KIOREX_MODE=real KIOREX_BASE_URL=http://localhost:4000 FLAGS_POLL_ENABLED=true KIOREX_PRODUCT_KEY=ff_kiorly-pharmacy_dev KIOREX_PRODUCT_SECRET=ff_dev_secret_change_me`.
-- **Stuck events**: `OutboxEvent.status=FAILED` after 8 attempts -> fix the cause (Kiorex 4xx/5xx in `lastError`) and set `status=PENDING, nextAttemptAt=now`; Kiorex de-duplicates on eventId.
-- **Common failures**: Kiorex 401 INVALID_CLIENT (wrong key/secret or deactivated client), 400 RAW_BODY_REQUIRED (a proxy or duplicate `content-type` header broke body parsing), 403 FEATURE_DISABLED (`pharmacy.kiorex_orders` OFF for the org; org-scope flags use `Tenant.id`).
+- **Ports**: API 3100 (`/api/v1`; Kiorly machine API `/marketplace/v1`), web 5190. Dev DB `kiorly_pharmacy` on :5433.
+- **Register Kiorly** for a tenant: owner `POST /api/v1/kiorex-orders/integration/clients {kiorexBaseUrl}` -> `{key, secret, webhookSecret}` (shown once); give key/secret to Kiorly ops (`/admin/partners`) and set the webhook secret on the Kiorly registration. Dev: `npm run seed` registers `kx_dev_pharmacy_client` (INTEGRATION.md).
+- **Run against Kiorly**: `KIORLY_MODE=real KIORLY_BASE_URL=http://localhost:4000 FLAGS_POLL_ENABLED=true KIORLY_PRODUCT_KEY=ff_kiorly-pharmacy_dev KIORLY_PRODUCT_SECRET=ff_dev_secret_change_me`.
+- **Stuck events**: `OutboxEvent.status=FAILED` after 8 attempts -> fix the cause (Kiorly 4xx/5xx in `lastError`) and set `status=PENDING, nextAttemptAt=now`; Kiorly de-duplicates on eventId.
+- **Common failures**: Kiorly 401 INVALID_CLIENT (wrong key/secret or deactivated client), 400 RAW_BODY_REQUIRED (a proxy or duplicate `content-type` header broke body parsing), 403 FEATURE_DISABLED (`pharmacy.kiorex_orders` OFF for the org; org-scope flags use `Tenant.id`).
 
 ### Standalone operation
 
-- **Mode**: a new pharmacy (`POST /onboarding/signup`) starts STANDALONE. To connect Kiorex later: Settings > General > mode INTEGRATED, then register the client as above. Switching back to STANDALONE stops order ingest and outbox events immediately; existing data is kept.
+- **Mode**: a new pharmacy (`POST /onboarding/signup`) starts STANDALONE. To connect Kiorly later: Settings > General > mode INTEGRATED, then register the client as above. Switching back to STANDALONE stops order ingest and outbox events immediately; existing data is kept.
 - **Local setup**: Postgres :5433, `npm run migrate:deploy -w api`, then `npm run seed:all` (base + demo + suite seeds; guarded: needs `DEMO_SEED_ALLOWED=true` and a non-production env). `seed:suite` is re-runnable and step-wise (markers in `Tenant.settings.suiteSteps`).
 - **Roles matrix**: Settings > Roles shows every permission per role. Owner edits create `RolePermissionOverride` rows (cached 15 s); the OWNER role and locked safety permissions cannot be changed; "reset" removes overrides.
 - **Import**: Settings > Data (or `POST /admin/import/{kind}` with CSV; `GET /admin/import/{kind}/template`). Kinds: drugs, stock (opening stock), customers, suppliers. Body `{csv, dryRun}`: `dryRun` defaults to true (validate only); send `dryRun:false` to commit.
@@ -74,7 +74,7 @@ Tests after the upgrade: 78 unit + 160 e2e, 24 web unit, 8 Playwright; `npm audi
 | TypeScript | 6.0.3 (latest is 7.0.2, the native compiler) | `typescript-eslint` 8.73 peers `typescript <6.1`, `@nestjs/swagger` 12 peers `^5.5 \|\| ^6`, `@nestjs/cli` 12 ships `~6.0`; the Prisma generator and Nest decorator metadata path are not validated on 7 | typescript-eslint, Nest CLI/swagger declare TS 7 support; then bump and re-run typecheck + build |
 | Prisma | 7.10.1 (8.0.0 is only a release candidate) | no stable 8 yet | Prisma 8 GA: bump `prisma`, `@prisma/client`, `@prisma/adapter-pg` together and re-read the migration guide |
 | PostgreSQL in CI | `postgres:16-alpine` | binding stack rule (production RDS parity); the suites also pass on the local PostgreSQL 18 cluster | founder/infra decision to move RDS to 18 |
-| `@kiorex/contracts` | 1.6.0 tarball in `vendor/` | vendored on purpose; owned by `kiorex-contracts` | republish from `kiorex-contracts`, replace the tarball, `npm install` |
+| `@kiorly/contracts` | 1.6.0 tarball in `vendor/` | vendored on purpose; owned by `kiorex-contracts` | republish from `kiorex-contracts`, replace the tarball, `npm install` |
 | ESLint / `@eslint/js` | 9.39.x (latest 10.15 / 10.0.1) | `eslint-plugin-jsx-a11y` 6.10.2 (latest) peers `eslint ^3..^9` | jsx-a11y publishes ESLint 10 support, then bump both |
 
 ### What changed in the code (and why)

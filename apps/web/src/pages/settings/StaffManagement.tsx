@@ -20,7 +20,7 @@ const empty: Form = { displayName: "", email: "", password: "", phone: "", role:
 
 /**
  * Staff management (Settings > Staff and roles): list, add, edit name / role / branch / licence / active, and set the staff member's mobile
- * number (E.164). The number is what links a person's Kiorex Passport to their staff row on first Passport sign-in; role, branch and
+ * number (E.164). The number is what links a person's Kiorly Passport to their staff row on first Passport sign-in; role, branch and
  * permissions always come from this row, never from Passport. The API enforces everything (staff.manage, phone format and uniqueness).
  */
 export function StaffManagement() {

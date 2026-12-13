@@ -11,7 +11,7 @@ export interface MobileEntitlement {
   scope: "org" | "global" | "market" | "dependency" | "launch-locked" | "entitlement";
 }
 
-/** mobile_staff_app = plan >= PRO (entitlement input to the flag evaluator) AND the Kiorex flag layers (global/market/org kill switches). */
+/** mobile_staff_app = plan >= PRO (entitlement input to the flag evaluator) AND the Kiorly flag layers (global/market/org kill switches). */
 @Injectable()
 export class MobileEntitlementService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService) {}

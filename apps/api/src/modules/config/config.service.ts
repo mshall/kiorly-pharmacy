@@ -1,11 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { configStore } from "@kiorex/engines";
+import { configStore } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, badRequest, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
 import { CONFIG_KEYS } from "./config-keys";
 
-/** E07: the registered keys, validation, lock check and audit are @kiorex/engines configStore.ConfigRunner (ADR-100); this is the Prisma store and the error mapping. */
+/** E07: the registered keys, validation, lock check and audit are @kiorly/engines configStore.ConfigRunner (ADR-100); this is the Prisma store and the error mapping. */
 @Injectable()
 export class ConfigService {
   private readonly runner: configStore.ConfigRunner;

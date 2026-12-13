@@ -1,4 +1,4 @@
-import { procurement } from "@kiorex/engines";
+import { procurement } from "@kiorly/engines";
 import { D, money, type DecimalValue } from "../../common/money";
 
 /** E27 approval tiers (contract mirrors platform/engines/procurement.ts): the PO total decides how many different people must approve. Pure, no I/O. */
@@ -18,7 +18,7 @@ export function validateTiers(tiers: unknown): string[] {
   return errs;
 }
 const minor = (v: DecimalValue): number => D(v).mul(100).toDecimalPlaces(0).toNumber();
-/** The tier decision itself is @kiorex/engines procurement.requiredApprovals (integer minor units); this converts Pharmacy's money strings. */
+/** The tier decision itself is @kiorly/engines procurement.requiredApprovals (integer minor units); this converts Pharmacy's money strings. */
 export function requiredApprovals(total: DecimalValue, tiers: Tier[] = DEFAULT_TIERS): number {
   return procurement.requiredApprovals(minor(total), tiers.map((t) => ({ upToMinor: t.upTo === null ? Number.MAX_SAFE_INTEGER : minor(t.upTo), approvers: t.approvers })));
 }

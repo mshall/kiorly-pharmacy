@@ -1,6 +1,6 @@
 import { ProviderError, providerRequest, type FetchLike } from "./http";
 import { providerConfig } from "./provider-env";
-import { providers } from "@kiorex/engines";
+import { providers } from "@kiorly/engines";
 
 const { PushSender, pushConfigFromEnv, pushProblems } = providers.pushSender;
 /** The shared sender only lets a closed list of id-like data keys through (no free text, no health content). These are the extra id keys this product's staff-app pushes carry. */

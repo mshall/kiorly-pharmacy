@@ -1,11 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { providerInsurance } from "@kiorex/engines";
+import { providerInsurance } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { ProviderHostService } from "./provider-host.service";
 
 /**
- * E34 insurer claims through the shared provider host (@kiorex/engines insurance family, FHIR R4 port). OFF by default: only with KX_PROVIDER_HOST_INSURANCE=true,
+ * E34 insurer claims through the shared provider host (@kiorly/engines insurance family, FHIR R4 port). OFF by default: only with KX_PROVIDER_HOST_INSURANCE=true,
  * PROVIDERS_INSURANCE_ENABLED on and an organisation setting for `insurance` (and the pharmacy.insurer_claims flag on the route). Status FIXTURE_TESTED: the only
  * adapter exercised is the engine's simulated fixture.
  * Rules: amounts go as integer minor units; a claim is recorded as sent to the payer only when the payer returned a reference; the payer's decision is stored as a

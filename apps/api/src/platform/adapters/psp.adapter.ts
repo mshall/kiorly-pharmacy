@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { createHash } from "node:crypto";
-import { nextPollDelayMs, type ClientFetch, type PaymentIntentView } from "@kiorex/pay-contract/client";
+import { nextPollDelayMs, type ClientFetch, type PaymentIntentView } from "@kiorly/pay-contract/client";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ProviderError } from "../../providers/http";

@@ -1,6 +1,6 @@
 import { Injectable, type OnModuleDestroy } from "@nestjs/common";
 import { Pool } from "pg";
-import { fiActionStore } from "@kiorex/engines";
+import { fiActionStore } from "@kiorly/engines";
 
 /** The shared action store on its own small pg pool (the store's port is pg-style SQL; Prisma exposes no row counts for raw reads and writes). */
 @Injectable()

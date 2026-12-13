@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import type { fiMetrics, fiDetectors } from "@kiorex/engines";
+import type { fiMetrics, fiDetectors } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { addDays, marketDay, marketDayStart, marketToday } from "../../common/dates";
 import { orgMoney } from "../../common/org-money";

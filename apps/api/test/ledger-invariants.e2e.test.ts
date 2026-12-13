@@ -1,7 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
-import { ledger as lg } from "@kiorex/engines/testkit";
+import { ledger as lg } from "@kiorly/engines/testkit";
 import { Prisma } from "../src/generated/prisma/client";
 import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 
@@ -12,7 +12,7 @@ import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixt
  *  I3 idempotent replays never double post (sequential and concurrent), and a replay returns the original.
  *  I4 limits hold under concurrency (credit limit, no overpayment, refunds never exceed the sale).
  *  I5 cash drawer: expected cash equals float + cash sales - cash refunds (+ collected credit), recomputed independently from rows.
- * The invariants themselves (exact decimal sums, balance == entries, sign rules, limits, replay, cash drawer, payments cover) are @kiorex/engines/testkit ledger; this file supplies the money flows.
+ * The invariants themselves (exact decimal sums, balance == entries, sign rules, limits, replay, cash drawer, payments cover) are @kiorly/engines/testkit ledger; this file supplies the money flows.
  */
 const D = (v: string | number | Prisma.Decimal) => new Prisma.Decimal(v);
 const two = (v: string | number | Prisma.Decimal) => D(v).decimalPlaces() <= 2;

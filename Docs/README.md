@@ -21,13 +21,13 @@ Governing doc: KX-06. Status: **built to the PRD with mock providers**; human ta
 
 ## Standalone vs integrated
 
-Kiorly Pharmacy is a **complete pharmacy management system on its own** (customers, prescriptions, clinical safety, POS and cash, inventory, purchasing, finance, admin, reports). The Kiorex marketplace link is optional.
+Kiorly Pharmacy is a **complete pharmacy management system on its own** (customers, prescriptions, clinical safety, POS and cash, inventory, purchasing, finance, admin, reports). The Kiorly marketplace link is optional.
 
 | | STANDALONE | INTEGRATED |
 |---|---|---|
 | Set by | `Tenant.settings.mode = "STANDALONE"` (signup default) | `mode = "INTEGRATED"`, or unset on a tenant that has an active `IntegrationClient` |
-| Kiorex orders, machine API (`/marketplace/v1`), inbound webhook, outbox events | Off: `403 STANDALONE_MODE` | On (still gated by `pharmacy.kiorex_orders`) |
-| `/auth/me` | `tenant.mode = "STANDALONE"`, the `pharmacy.kiorex_orders` flag is hidden, the UI hides Kiorex orders | `tenant.mode = "INTEGRATED"` |
+| Kiorly orders, machine API (`/marketplace/v1`), inbound webhook, outbox events | Off: `403 STANDALONE_MODE` | On (still gated by `pharmacy.kiorex_orders`) |
+| `/auth/me` | `tenant.mode = "STANDALONE"`, the `pharmacy.kiorex_orders` flag is hidden, the UI hides Kiorly orders | `tenant.mode = "INTEGRATED"` |
 | Everything else (all ten areas, e-Rx optional intake, loyalty, claims, reports) | Works | Works |
 
 Switch the mode in Settings > General (owner only) or `PATCH /api/v1/settings {mode}`; read it at `GET /api/v1/admin/mode`. Safety controls (ADR-025) are identical in both modes. Third-party providers (PSP, messaging, AI, storage) stay mock unless their `*_MODE=real` adapter is configured.

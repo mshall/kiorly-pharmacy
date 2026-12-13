@@ -26,7 +26,7 @@ import { ProfitCenterModule } from "./modules/profit-center/profit-center.module
 import { ClaimsModule } from "./modules/claims/claims.module";
 import { ReportsModule } from "./modules/reports/reports.module";
 import { DashboardModule } from "./modules/dashboard/dashboard.module";
-import { WebhooksModule } from "./webhooks/kiorex-webhook.controller";
+import { WebhooksModule } from "./webhooks/kiorly-webhook.controller";
 import { JobsModule } from "./jobs/jobs.module";
 import { WorkflowAutomationModule } from "./modules/workflow-automation/workflow-automation.module";
 import { CustomersModule } from "./modules/customers/customers.module";

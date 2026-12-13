@@ -1,9 +1,9 @@
-import { procurement } from "@kiorex/engines";
+import { procurement } from "@kiorly/engines";
 import { D, money, type DecimalValue } from "../../common/money";
 
 /**
  * Three-way match (E27): purchase order vs goods received vs the supplier invoice total. Read-only advisory check: it never blocks a receipt or a payment,
- * it tells a pharmacist what does not add up. The decision logic lives in @kiorex/engines (procurement.matchPurchaseOrder, integer minor units);
+ * it tells a pharmacist what does not add up. The decision logic lives in @kiorly/engines (procurement.matchPurchaseOrder, integer minor units);
  * this file only converts Pharmacy's Decimal money to minor units and back.
  */
 export interface MatchPoLine { drugId: string; qtyOrdered: number; unitCost: DecimalValue }

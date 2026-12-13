@@ -1,10 +1,10 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { consent as engine } from "@kiorex/engines";
+import { consent as engine } from "@kiorly/engines";
 import { bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { ConsentService } from "../src/platform/adapters/consent.service";
 
-/** E19 parity: the pharmacy's persisted consent (ConsentRecord, expiry, revoke) and the @kiorex/engines ConsentLedger agree on "is this purpose allowed now" for the same history. */
+/** E19 parity: the pharmacy's persisted consent (ConsentRecord, expiry, revoke) and the @kiorly/engines ConsentLedger agree on "is this purpose allowed now" for the same history. */
 describe("E19 consent: Pharmacy ConsentService == engine ConsentLedger decisions", () => {
   let t: TestApp, f: Fixture, svc: ConsentService;
   before(async () => { t = await bootApp(); f = await seedTenant(t); svc = t.app.get(ConsentService); });

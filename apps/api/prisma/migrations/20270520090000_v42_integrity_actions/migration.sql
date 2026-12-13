@@ -27,7 +27,7 @@ BEGIN
 END $$ LANGUAGE plpgsql;
 CREATE TRIGGER sale_shift_open BEFORE INSERT ON "Sale" FOR EACH ROW EXECUTE FUNCTION kx_sale_shift_open();
 
--- Business Action Center: the shared @kiorex/engines 0.22.0 store (fiActionStore.FI_ACTION_DDL + FI_ACTION_RLS), copied verbatim.
+-- Business Action Center: the shared @kiorly/engines 0.22.0 store (fiActionStore.FI_ACTION_DDL + FI_ACTION_RLS), copied verbatim.
 
 create table if not exists fi_action (
   org_id text not null, id text not null, dedupe_key text not null, status text not null, version int not null check (version > 0),

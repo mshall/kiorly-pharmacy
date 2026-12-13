@@ -2,12 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { ClientFetch } from "@kiorex/pay-contract/client";
+import type { ClientFetch } from "@kiorly/pay-contract/client";
 import { KiorlyPayPaymentProvider, TILL_METHOD_FAMILY, apiKey, fromMinor, kiorlyPayClient, kiorlyPayConfig, kiorlyPayProblems, saleSubjectId, toMinor } from "./kiorly-pay";
 import { paymentProvider } from "./payment-provider";
 import { KiorlyPayBillingCharge } from "@kiorly/commerce-kernel";
 import { isRenewalConfigError, kiorlyPayRenewalCall, renewalCharge } from "../subscription/renewal-charge";
 import { ProviderError } from "./http";
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
 
 /** Kiorly Pay WS5: the Pharmacy as a thin client of the product payment API, against a recorded fake of the API (no network, no provider). */
 const ENV = { PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorex.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: "kp_cb", KIORLY_PAY_SAAS_ORG_ID: "kiorly-saas", PUBLIC_BASE_URL: "https://pharmacy.example" };
@@ -33,7 +34,7 @@ describe("Kiorly Pay product client (model A pay links and refunds)", () => {
     const c = t.calls[0]!;
     assert.equal(c.url, "https://api.kiorex.example/api/v1/kiorly-pay/v1/payment-links");
     assert.equal(c.headers["Idempotency-Key"], "paylink:acc_1:3f0e");
-    assert.equal(c.headers["X-Kiorex-Product-Key"] ?? c.headers["x-kiorex-product-key"], "kiorly-pharmacy");
+    assert.equal(c.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER] ?? c.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER.toLowerCase()], "kiorly-pharmacy");
     assert.ok(Object.keys(c.headers).some((h) => /signature/i.test(h)), "product-key HMAC signature");
     const { expiresInSec, ...rest } = c.body;
     assert.deepEqual(rest, { merchantRef: { orgId: "org_ph_1" }, subject: { type: "pharmacy_paylink", id: "pl_1" }, amount: { amountMinor: 15000, currency: "EGP" }, method: "card" });
@@ -100,7 +101,7 @@ describe("no payment provider code or credential is left in the Pharmacy (mandat
     const files: string[] = [];
     const walk = (d: string) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) { if (n !== "generated") walk(p); } else if (/\.ts$/.test(n) && !/\.test\.ts$/.test(n)) files.push(p); } };
     walk(join(__dirname, ".."));
-    const bad = files.filter((f) => /@kiorex\/pay-contract\/psp-vendors|accept\.paymob\.com|atfawry\.com|api\.stripe\.com|paymobIntentionBody|fawryCheckoutUrl/.test(readFileSync(f, "utf8")));
+    const bad = files.filter((f) => /@kiorly\/pay-contract\/psp-vendors|accept\.paymob\.com|atfawry\.com|api\.stripe\.com|paymobIntentionBody|fawryCheckoutUrl/.test(readFileSync(f, "utf8")));
     assert.deepEqual(bad, []);
   });
 });

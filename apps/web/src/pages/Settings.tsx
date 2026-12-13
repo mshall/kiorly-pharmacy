@@ -77,9 +77,9 @@ function MarketplaceTab() {
   const { t } = useTranslation();
   const { me, flag } = useAuth();
   const toast = useToast(); const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["mkt-settings"], queryFn: () => api<Array<{ branchId: string; optedIn: boolean; deliveryRadiusKm: string; prepMinutes: number; slaMinutes: number }>>("/kiorex-orders/settings"), enabled: flag("pharmacy.kiorex_orders"), retry: false });
+  const q = useQuery({ queryKey: ["mkt-settings"], queryFn: () => api<Array<{ branchId: string; optedIn: boolean; deliveryRadiusKm: string; prepMinutes: number; slaMinutes: number }>>("/kiorex-orders/settings"), enabled: flag("pharmacy.kiorly_orders"), retry: false });
   const save = useMutation({ mutationFn: (v: { branchId: string; optedIn: boolean; deliveryRadiusKm?: string; prepMinutes?: number; slaMinutes?: number }) => api(`/kiorex-orders/settings/${v.branchId}`, { method: "PUT", body: { optedIn: v.optedIn, deliveryRadiusKm: v.deliveryRadiusKm, prepMinutes: v.prepMinutes, slaMinutes: v.slaMinutes } }), onSuccess: () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["mkt-settings"] }); } });
-  if (!flag("pharmacy.kiorex_orders")) return <Empty>{t("errors.featureDisabled", { key: "pharmacy.kiorex_orders" })}</Empty>;
+  if (!flag("pharmacy.kiorly_orders")) return <Empty>{t("errors.featureDisabled", { key: "pharmacy.kiorly_orders" })}</Empty>;
   return (
     <Card title={t("set.marketplace")}>
       <p className="mb-3 text-sm text-muted-foreground">{t("set.marketplaceNote")}</p>
@@ -94,7 +94,7 @@ function MarketplaceTab() {
   );
 }
 
-/** E46: events to Kiorex that failed every delivery attempt; an operator of this organisation sends named ones again (audited on the server). */
+/** E46: events to Kiorly that failed every delivery attempt; an operator of this organisation sends named ones again (audited on the server). */
 function FailedOutboxCard() {
   const { t } = useTranslation(); const qc = useQueryClient(); const toast = useToast();
   const q = useQuery({ queryKey: ["outbox-failed"], queryFn: () => api<Array<{ id: string; type: string; aggregateId: string; attempts: number; lastError: string | null; occurredAt: string }>>("/ops/outbox") });
@@ -117,7 +117,7 @@ function SystemTab() {
   return (
     <div className="space-y-4">
       <Card title={t("set.flags")}>
-        <ul className="grid gap-2 sm:grid-cols-2">{["pharmacy.module", "pharmacy.kiorex_orders", "pharmacy.forecasting", "pharmacy.insurer_claims"].map((k) => <li key={k} className="flex items-center justify-between rounded-lg border border-border/80 p-3 text-sm"><code className="text-xs" dir="ltr">{k}</code><Badge tone={flag(k) ? "good" : "neutral"}>{flag(k) ? t("set.on") : t("set.off")}</Badge></li>)}</ul>
+        <ul className="grid gap-2 sm:grid-cols-2">{["pharmacy.module", "pharmacy.kiorly_orders", "pharmacy.forecasting", "pharmacy.insurer_claims"].map((k) => <li key={k} className="flex items-center justify-between rounded-lg border border-border/80 p-3 text-sm"><code className="text-xs" dir="ltr">{k}</code><Badge tone={flag(k) ? "good" : "neutral"}>{flag(k) ? t("set.on") : t("set.off")}</Badge></li>)}</ul>
         <p className="mt-3 text-xs text-muted-foreground">{t("set.safetyNotFlags")}</p>
       </Card>
       <Card title={t("set.inbox")}>

@@ -1,6 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { signWebhook } from "@kiorex/contracts";
+import { signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { randomUUID } from "node:crypto";
 
@@ -23,7 +23,7 @@ describe("e-Rx intake (KPRX01) and golden flow Rx -> dispense -> stock -> event"
   const post = (body: object, clientKey = f.client.key, secret = f.client.webhookSecret, tamper = false) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret, body: raw, eventType: "PrescriptionIssued", eventId: (body as { eventId: string }).eventId, clientKey });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorex-branch-id": f.branchId }).send(tamper ? raw.replace("amoxicillin", "warfarin") : raw);
+    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(tamper ? raw.replace("amoxicillin", "warfarin") : raw);
   };
 
   it("rejects bad signatures, unknown orgs; ignores unknown event types; requires consent (safety.pharmacy.consent_enforcement)", async () => {
@@ -90,7 +90,7 @@ describe("e-Rx intake (KPRX01) and golden flow Rx -> dispense -> stock -> event"
     const audit = await t.prisma.auditLog.findMany({ where: { orgId: f.orgId, entityId: d.body.id } });
     assert.deepEqual(audit.map((a) => a.action).sort(), ["dispense.complete", "dispense.create", "dispense.signoff"]);
     assert.equal(JSON.stringify(audit).includes("sub_golden"), false, "no patient identifiers in audit meta");
-    // a non-Kiorex dispense does not emit a Kiorex event
+    // a non-Kiorly dispense does not emit a Kiorly event
     assert.equal(await t.prisma.outboxEvent.count({ where: { orgId: f.orgId } }), 0);
   });
 

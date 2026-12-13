@@ -3,7 +3,7 @@ import { providerRequest, type FetchLike } from "./http";
 import { providerConfig, type ProviderConfig } from "./provider-env";
 import type { CanonicalEvent, ConsentGrantRequest, ConsentGrantResult, ConsentIntrospection, ConsentPurpose, ConsentQueryResult, ConsentRevokeRequest, ConsentRevokeResult } from "./provider-types";
 import { consentMapping as M } from "./mapping/consent.mapping";
-import { MarketplaceConsentRegistry, type MarketplaceConn } from "./kiorex-consent-registry";
+import { MarketplaceConsentRegistry, type MarketplaceConn } from "./kiorly-consent-registry";
 
 /** Port: external consent registry. */
 export interface ConsentRegistry {
@@ -32,7 +32,7 @@ export class MockConsentRegistry implements ConsentRegistry {
   async introspect(token: string | undefined | null, _ctx?: { patientRef: string; clinicId?: string }): Promise<ConsentIntrospection> {
     if (!token) return { valid: false, reason: "MISSING" };
     // `ct_` = the registry's own token shape (contract example); `rsc_` = what Kiorly Clinic really puts on PrescriptionIssued (its record-share consent token). The real registry decides in production;
-    // accepting both here lets the real Clinic -> Kiorex relay -> Pharmacy flow run end to end on a mock-provider stack (found by the eRx relay e2e, 30 Nov 2026).
+    // accepting both here lets the real Clinic -> Kiorly relay -> Pharmacy flow run end to end on a mock-provider stack (found by the eRx relay e2e, 30 Nov 2026).
     if (!/^(ct|rsc)_[A-Za-z0-9_-]{4,}$/.test(token)) return { valid: false, reason: "MALFORMED" };
     if (token.startsWith("ct_revoked")) return { valid: false, reason: "REVOKED" };
     if (token.startsWith("ct_expired")) return { valid: false, reason: "EXPIRED" };
@@ -57,8 +57,8 @@ export class HttpConsentRegistry implements ConsentRegistry {
 }
 
 /**
- * CONSENT_MODE=mock (default) | real. In real mode `CONSENT_REGISTRY` picks the adapter: `generic` (default, the gateway shape of mapping/consent.mapping.ts) or `kiorex` (Kiorex itself answers
- * for the tokens it relayed, see kiorex-consent-registry.ts; needs `deps.kiorexConn` to find the organisation's integration client).
+ * CONSENT_MODE=mock (default) | real. In real mode `CONSENT_REGISTRY` picks the adapter: `generic` (default, the gateway shape of mapping/consent.mapping.ts) or `kiorex` (Kiorly itself answers
+ * for the tokens it relayed, see kiorly-consent-registry.ts; needs `deps.kiorexConn` to find the organisation's integration client).
  */
 export function consentRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: FetchLike, deps: { kiorexConn?: (orgId: string | undefined) => Promise<MarketplaceConn | null> } = {}): ConsentRegistry {
   const cfg = providerConfig("CONSENT", env);

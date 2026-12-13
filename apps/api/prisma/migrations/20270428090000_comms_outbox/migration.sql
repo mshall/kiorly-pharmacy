@@ -1,4 +1,4 @@
--- ADR-101 single communication layer, product side (additive): durable outbox of requests to the Kiorex MessagingHub (mirrors @kiorex/engines COMMS_OUTBOX_DDL).
+-- ADR-101 single communication layer, product side (additive): durable outbox of requests to the Kiorex MessagingHub (mirrors @kiorly/engines COMMS_OUTBOX_DDL).
 -- Contact data lives in request.recipient only; it is purged when a row is final + 7 days (retention job). Unused until pharmacy.comms_via_hub is ON for an organisation.
 CREATE TABLE "CommsOutbox" (
   "id" TEXT NOT NULL,

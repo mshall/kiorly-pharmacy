@@ -1,4 +1,4 @@
--- E30/E38/E47 shared provider host (@kiorex/engines providers.ProviderHost): additive new tables only, from the engine's reference DDL (PROVIDER_STORE_DDL).
+-- E30/E38/E47 shared provider host (@kiorly/engines providers.ProviderHost): additive new tables only, from the engine's reference DDL (PROVIDER_STORE_DDL).
 -- Tenant isolation is by org_id in every statement the host issues (this product has no row level security); the audit table is append-only like AuditLog.
 create table if not exists provider_audit (
   id bigserial primary key, org_id text not null, direction text not null, family text not null, adapter_id text not null, mode text not null, provenance text not null,

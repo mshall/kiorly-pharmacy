@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { PARTNER_DEV_DEFAULTS, signWebhook, WEBHOOK_HEADERS } from "@kiorex/contracts";
+import { PARTNER_DEV_DEFAULTS, signWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 import { API, apiLogin, demo, login, sendERx } from "./helpers";
 
 /** eRx: the prescriber cancels after the pharmacy prepared a dispensing; the pharmacist reviews it in the Needs review queue (EN and AR/RTL). */

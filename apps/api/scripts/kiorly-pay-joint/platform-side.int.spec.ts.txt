@@ -32,7 +32,7 @@ const on = !!process.env.JOINT_ORG_FILE;
     globalThis.fetch = (async (u: unknown, init?: RequestInit) => {
       if (!String(u).startsWith('https://pharmacy.joint.invalid/')) return orig(u as never, init);
       const h = Object.fromEntries(new Headers(init?.headers).entries());
-      const { verifyWebhook } = await import('@kiorex/contracts');
+      const { verifyWebhook } = await import('@kiorly/contracts');
       const res = await orig(process.env.JOINT_CALLBACK_URL!, init);
       const txt = await res.clone().text();
       appendFileSync(process.env.JOINT_DONE_FILE! + '.callbacks.log', JSON.stringify({ status: res.status, answer: txt.slice(0, 200), verifiesWithJointSecret: verifyWebhook({ secret: process.env.JOINT_CB_SECRET!, body: String(init?.body), timestamp: h['x-kiorly-timestamp'], signature: h['x-kiorly-signature'] }).ok, headers: Object.keys(h) }) + '\n');

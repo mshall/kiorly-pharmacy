@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { EDA_SEARCH_URL, normaliseSearchText } from "@kiorex/contracts";
+import { EDA_SEARCH_URL, normaliseSearchText } from "@kiorly/contracts";
 import { Prisma } from "../../../generated/prisma/client";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { DomainError, notFound } from "../../../common/errors";

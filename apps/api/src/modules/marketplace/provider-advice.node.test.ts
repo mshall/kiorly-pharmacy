@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pharmacyProviderAdvice } from "./kiorex-connect.logic";
+import { pharmacyProviderAdvice } from "./kiorly-connect.logic";
 
 describe("Pharmacy Connect provider-policy advice (engines providerOnboarding.adviceFor)", () => {
   it("fixture mode never grants marketplace activation or straight-through, and always needs a human decision", () => {

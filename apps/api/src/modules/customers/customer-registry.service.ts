@@ -26,7 +26,7 @@ export async function nextCustomerNo(tx: Prisma.TransactionClient, orgId: string
 const norm = (xs: string[] | undefined) => [...new Set((xs ?? []).map((x) => x.toLowerCase().trim()).filter(Boolean))];
 export const normPhone = (p?: string | null) => (p ? p.replace(/[^\d+]/g, "") : null);
 
-/** Customer registry (works with no Kiorly / Kiorex at all). PatientRef is the single person record shared by Rx, dispensing, POS, loyalty and credit. */
+/** Customer registry (works with no Kiorly / Kiorly at all). PatientRef is the single person record shared by Rx, dispensing, POS, loyalty and credit. */
 @Injectable()
 export class CustomerRegistryService {
   constructor(
