@@ -2,7 +2,7 @@
  * V5 P1 pharmacy fixture (flags OFF, synthetic, no AI substitution):
  * partial fill across FEFO lots, remaining Rx balance, idempotent fill ids, cancel restores stock.
  */
-import { allocateFefo, type PickCandidate, type PickLine } from "../inventory/lot-guard/lot-guard";
+import { allocateFefo, type PickCandidate, type PickLine } from "../inventory";
 import { partialFillViolation, type ErxPartialFill } from "./erx-dispense-policy.core";
 
 export interface LotStock extends PickCandidate {
