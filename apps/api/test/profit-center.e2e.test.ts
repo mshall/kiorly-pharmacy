@@ -6,7 +6,7 @@ import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
 
 const redistSnap = (on: boolean): FlagSnapshot => ({ product: "kiorly-pharmacy", version: Date.now(), generatedAt: new Date().toISOString(), flags: [
   { key: "pharmacy.module", class: "Module", scopes: ["global", "market", "org"], dependsOn: [], launchLocked: false, gateSatisfied: false, values: { global: "ON" } },
-  { key: "pharmacy.redistribution_proposals", class: "Launch-locked", scopes: ["global", "market", "org"], dependsOn: ["pharmacy.module"], launchLocked: true, gateSatisfied: on, values: { global: on ? "ON" : "OFF" } },
+  { key: "pharmacy.redistribution_proposals", class: "Module", scopes: ["global", "market", "org"], dependsOn: ["pharmacy.module"], launchLocked: false, gateSatisfied: true, values: { global: on ? "ON" : "OFF" } },
 ] }) as never;
 
 describe("profit-center (V6 Wave 3)", () => {

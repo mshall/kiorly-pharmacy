@@ -15,9 +15,9 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.kiorex_orders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly" },
   /** V5.1: draft-only reorder and supplier recommendations from the shared procurement engine. Launch-locked, OFF. It never submits an order: no supplier adapter is qualified. */
   { key: "pharmacy.rx_clarification", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "The pharmacy cannot request a clarification; no clarification event is sent or accepted" },
-  { key: "pharmacy.procurement_draft", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No procurement recommendations; min/max suggestions and manual purchase orders work as before" },
-  /** V6: branch transfer proposals from expiry/stockout risk (estimate only; never executes). Launch-locked OFF. */
-  { key: "pharmacy.redistribution_proposals", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No cross-branch transfer proposals; manual transfers work as before" },
+  { key: "pharmacy.procurement_draft", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No procurement recommendations; min/max suggestions and manual purchase orders work as before" },
+  /** V6: branch transfer proposals from expiry/stockout risk (estimate only; never executes). ON by default. */
+  { key: "pharmacy.redistribution_proposals", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No cross-branch transfer proposals; manual transfers work as before" },
   { key: "pharmacy.forecasting", cls: "AI", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Min/max reorder only" },
   /** Kiorly staff app: commercial entitlement (PRO and above). NOT a safety control: safety alerts reach every plan (ADR-025). */
   { key: "mobile_staff_app", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Kiorly shows the upgrade screen; the read-only safety-alert inbox stays available" },
