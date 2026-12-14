@@ -411,6 +411,7 @@
       "marketplace_delivery_pickup": "Delivery and pickup",
       "purchasing_incoming": "Purchase orders on the way",
       "purchasing_late": "Purchase orders past their expected date",
+      "purchasing_match_discrepancy": "Three-way match variances to resolve",
       "transfers_open": "Transfers waiting",
       "returns_today": "Returns today",
       "register_open_shifts": "Open cash registers",
