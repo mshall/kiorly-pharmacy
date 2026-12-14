@@ -57,6 +57,10 @@ export class PurchasingController {
   poApprovals(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.poApproval.status(u.orgId, id); }
   @Post("purchase-orders/:id/approve") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("po.approve")
   poApprove(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.poApproval.approve(u, id); }
+  @Get("match-discrepancies") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("supplier.read")
+  matchDiscrepancies(@CurrentUser() u: AuthUser, @Query() q: { branchId?: string }) {
+    return this.match.listDiscrepancies(u.orgId, branchFilter(u, q.branchId).branchId);
+  }
   @Get("purchase-orders/:id/match") @UseGuards(RequiresEntitlementGuard) @RequiresEntitlement("purchasing") @Perm("supplier.read")
   poMatch(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.match.report(u.orgId, id); }
 

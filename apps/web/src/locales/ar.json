@@ -411,6 +411,7 @@
       "marketplace_delivery_pickup": "التوصيل والاستلام",
       "purchasing_incoming": "أوامر شراء في الطريق",
       "purchasing_late": "أوامر شراء تأخرت عن موعدها",
+      "purchasing_match_discrepancy": "فروق مطابقة ثلاثية تحتاج حلًا",
       "transfers_open": "تحويلات معلقة",
       "returns_today": "مرتجعات اليوم",
       "register_open_shifts": "خزائن مفتوحة",

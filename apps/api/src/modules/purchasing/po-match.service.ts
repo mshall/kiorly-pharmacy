@@ -51,6 +51,26 @@ export class PoMatchService {
     return this.report(u.orgId, id);
   }
 
+  /** Received POs whose order / receipt / invoice values still disagree and nobody accepted the variance (org-wide ops queue). */
+  async listDiscrepancies(orgId: string, branchId?: string): Promise<Array<{ purchaseOrderId: string; poNumber: string | null; branchId: string; problems: string[]; policy: ThreeWayMatchPolicy }>> {
+    const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { settings: true } });
+    const policy = threeWayMatchPolicyOf(tenant.settings);
+    const pos = await this.prisma.purchaseOrder.findMany({
+      where: { orgId, matchAcceptedAt: null, status: { in: ["PARTIALLY_RECEIVED", "RECEIVED"] }, ...(branchId ? { branchId } : {}) },
+      select: { id: true, branchId: true },
+    });
+    const out: Array<{ purchaseOrderId: string; poNumber: string | null; branchId: string; problems: string[]; policy: ThreeWayMatchPolicy }> = [];
+    for (const p of pos) {
+      const r = await this.report(orgId, p.id);
+      if (r.receipts && !r.ok) out.push({ purchaseOrderId: p.id, poNumber: r.poNumber, branchId: p.branchId, problems: r.problems.map((x) => x.kind), policy });
+    }
+    return out;
+  }
+
+  async countDiscrepancies(orgId: string, branchId?: string): Promise<number> {
+    return (await this.listDiscrepancies(orgId, branchId)).length;
+  }
+
   /** ENFORCE only: purchase orders of this supplier with goods received whose values do not match and that nobody accepted. */
   async unresolved(orgId: string, supplierId: string): Promise<Array<{ purchaseOrderId: string; poNumber: string | null; problems: string[] }>> {
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { settings: true } });

@@ -14,10 +14,12 @@ import { FinanceService } from "../finance/finance.service";
 import { FinanceModule } from "../finance/finance.module";
 import { AlertsService } from "../admin/alerts.service";
 import { AdminModule } from "../admin/admin.module";
+import { SuppliersModule } from "../suppliers/suppliers.module";
+import { PoMatchService } from "../purchasing/po-match.service";
 
 @Injectable()
 export class DashboardService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService, @Inject(PermissionsService) private readonly perms: PermissionsService, @Inject(FinanceService) private readonly finance: FinanceService, @Inject(AlertsService) private readonly alerts: AlertsService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService, @Inject(PermissionsService) private readonly perms: PermissionsService, @Inject(FinanceService) private readonly finance: FinanceService, @Inject(AlertsService) private readonly alerts: AlertsService, @Inject(PoMatchService) private readonly poMatch: PoMatchService) {}
 
   async summary(u: AuthUser, branchId: string) {
     const start = marketToday();
@@ -60,7 +62,7 @@ export class DashboardService {
     const at = { orgId: u.orgId, branchId };
     const held = { ...at, qtyOnHand: { gt: 0 }, status: { in: ["AVAILABLE" as const, "RESERVED" as const] } };
     const can = await this.perms.forRole(u.orgId, u.role);
-    const [rx, pending, market, delivery, { out, low }, expiring, expired, poOpen, poLate, transfers, returns, shift, conflicts, controlled] = await Promise.all([
+    const [rx, pending, market, delivery, { out, low }, expiring, expired, poOpen, poLate, poMatch, transfers, returns, shift, conflicts, controlled] = await Promise.all([
       this.prisma.prescription.count({ where: { ...at, status: { in: ["RECEIVED", "VALIDATING", "VALIDATED", "PARTIALLY_DISPENSED"] } } }),
       this.prisma.dispensing.count({ where: { ...at, status: "RESERVED" } }),
       this.prisma.kiorexOrder.count({ where: { ...at, status: { in: ["RECEIVED", "ACCEPTED", "PARTIALLY_ACCEPTED"] } } }),
@@ -70,6 +72,7 @@ export class DashboardService {
       this.prisma.stockLot.count({ where: { ...held, expiryDate: { lt: start } } }),
       this.prisma.purchaseOrder.count({ where: { ...at, status: { in: ["SENT", "PARTIALLY_RECEIVED"] } } }),
       this.prisma.purchaseOrder.count({ where: { ...at, status: { in: ["SENT", "PARTIALLY_RECEIVED"] }, expectedAt: { lt: start } } }),
+      this.poMatch.countDiscrepancies(u.orgId, branchId),
       this.prisma.stockTransfer.count({ where: { orgId: u.orgId, OR: [{ fromBranchId: branchId, status: "REQUESTED" }, { toBranchId: branchId, status: "IN_TRANSIT" }] } }),
       this.prisma.saleReturn.count({ where: { sale: at, createdAt: { gte: start } } }),
       this.prisma.shift.count({ where: { ...at, status: "OPEN" } }),
@@ -89,6 +92,7 @@ export class DashboardService {
       item("marketplace.delivery_pickup", "MEDIUM", delivery, "KiorexOrder", "/orders", "orders.read"),
       item("purchasing.incoming", "INFO", poOpen, "PurchaseOrder", "/purchasing", "supplier.read"),
       item("purchasing.late", "HIGH", poLate, "PurchaseOrder", "/purchasing", "supplier.read"),
+      item("purchasing.match_discrepancy", "HIGH", poMatch, "PurchaseOrder", "/purchasing", "supplier.read"),
       item("transfers.open", "MEDIUM", transfers, "StockTransfer", "/inventory", "inventory.read"),
       item("returns.today", "INFO", returns, "SaleReturn", "/pos", "pos.sell"),
       item("register.open_shifts", "INFO", shift, "Shift", "/pos", "pos.sell"),
@@ -148,5 +152,5 @@ export class DashboardController {
   outbox(@CurrentUser() u: AuthUser) { return this.prisma.outboxEvent.findMany({ where: { orgId: u.orgId }, orderBy: { occurredAt: "desc" }, take: 100, select: { id: true, type: true, aggregateId: true, status: true, attempts: true, lastError: true, occurredAt: true, sentAt: true } }); }
 }
 
-@Module({ imports: [FinanceModule, AdminModule], controllers: [DashboardController], providers: [DashboardService] })
+@Module({ imports: [FinanceModule, AdminModule, SuppliersModule], controllers: [DashboardController], providers: [DashboardService] })
 export class DashboardModule {}
