@@ -16550,6 +16550,82 @@
           "profit-center"
         ]
       }
+    },
+    "/api/v1/profit-center/compare-quotes": {
+      "post": {
+        "operationId": "ProfitCenterController_compareQuotes",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profit-center"
+        ]
+      }
+    },
+    "/api/v1/profit-center/redistribution-proposals": {
+      "get": {
+        "operationId": "ProfitCenterController_redistribution",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profit-center"
+        ]
+      }
+    },
+    "/api/v1/profit-center/lost-sales-estimate": {
+      "get": {
+        "operationId": "ProfitCenterController_lostSales",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profit-center"
+        ]
+      }
+    },
+    "/api/v1/profit-center/check-invoice-duplicate": {
+      "post": {
+        "operationId": "ProfitCenterController_checkInvoiceDuplicate",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "profit-center"
+        ]
+      }
     }
   },
   "info": {
