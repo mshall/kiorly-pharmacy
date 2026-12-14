@@ -60,4 +60,19 @@ export class ProfitCenterController {
     const from = q.from ? new Date(q.from) : new Date(to.getTime() - 30 * 86_400_000);
     return this.svc.lostSalesEstimate(u.orgId, await resolveBranchId(this.prisma, u, q.branchId), q.drugId, from, to);
   }
+
+  /** Advisory duplicate/suspect check for a supplier invoice against goods receipts. */
+  @Post("check-invoice-duplicate")
+  @Perm("reports.read")
+  async checkInvoiceDuplicate(
+    @CurrentUser() u: AuthUser,
+    @Body() body: { supplierId: string; invoiceNo: string; total: number; date?: string },
+  ) {
+    return this.svc.checkInvoiceDuplicate(u.orgId, {
+      supplierId: body.supplierId,
+      invoiceNo: body.invoiceNo,
+      total: body.total,
+      date: body.date ?? new Date().toISOString(),
+    });
+  }
 }

@@ -2,7 +2,17 @@ import { Inject, Injectable } from "@nestjs/common";
 import { DomainError } from "../../common/errors";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
-import { compareQuotes, lostSalesEstimate, proposeTransfers, skuProfitability, type SkuInput, type SupplierQuote } from "./profit-center.core";
+import {
+  compareQuotes,
+  findInvoiceDuplicates,
+  invoiceFingerprint,
+  lostSalesEstimate,
+  proposeTransfers,
+  skuProfitability,
+  type InvoiceKey,
+  type SkuInput,
+  type SupplierQuote,
+} from "./profit-center.core";
 import { draftLine, type DraftLine } from "./procurement-draft.core";
 
 const minor = (v: unknown) => Math.round(Number(v ?? 0) * 100);
@@ -143,5 +153,37 @@ export class ProfitCenterService {
     const unitMargin = row?.grossMargin != null && row.units > 0 ? Math.round((row.grossMargin as number) / row.units) : null;
     const est = lostSalesEstimate({ stockoutDays, daysAvailable, unitsSoldWhileAvailable: unitsSold, unitMargin });
     return { drugId, from, to, branchId: branchId ?? null, stockoutDays, daysAvailable, unitsSoldWhileAvailable: unitsSold, ...est };
+  }
+
+  /** Advisory duplicate check against goods-receipt invoice numbers for the supplier. Writes nothing. */
+  async checkInvoiceDuplicate(orgId: string, incoming: InvoiceKey) {
+    if (!incoming.supplierId?.trim() || !incoming.invoiceNo?.trim()) {
+      throw new DomainError("VALIDATION_FAILED", "supplierId and invoiceNo are required", 400);
+    }
+    const date = (incoming.date || new Date().toISOString()).slice(0, 10);
+    const total = Number(incoming.total);
+    if (!Number.isFinite(total)) throw new DomainError("VALIDATION_FAILED", "total must be a number", 400);
+    const rows = await this.prisma.goodsReceipt.findMany({
+      where: { orgId, supplierId: incoming.supplierId, invoiceNo: { not: null } },
+      select: { supplierId: true, invoiceNo: true, invoiceTotal: true, receivedAt: true },
+      take: 500,
+      orderBy: { receivedAt: "desc" },
+    });
+    const existing: InvoiceKey[] = rows
+      .filter((r) => r.supplierId && r.invoiceNo)
+      .map((r) => ({
+        supplierId: r.supplierId as string,
+        invoiceNo: r.invoiceNo as string,
+        total: minor(r.invoiceTotal),
+        date: r.receivedAt.toISOString().slice(0, 10),
+      }));
+    const key: InvoiceKey = { supplierId: incoming.supplierId.trim(), invoiceNo: incoming.invoiceNo, total, date };
+    const result = findInvoiceDuplicates(existing, key);
+    return {
+      mode: "ADVISORY" as const,
+      fingerprint: invoiceFingerprint(key),
+      ...result,
+      note: "Advisory only. Does not block receipt; a human decides whether to continue.",
+    };
   }
 }

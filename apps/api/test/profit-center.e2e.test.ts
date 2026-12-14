@@ -56,4 +56,37 @@ describe("profit-center (V6 Wave 3)", () => {
     assert.equal(r.body.basis, "ESTIMATE");
     assert.ok(r.body.stockoutDays >= 3);
   });
+
+  it("check-invoice-duplicate is advisory against goods receipts", async () => {
+    const supplier = await t.prisma.supplier.create({
+      data: { orgId: f.orgId, name: "Dup Check Co", active: true, leadTimeDays: 2 },
+    });
+    await t.prisma.goodsReceipt.create({
+      data: {
+        orgId: f.orgId,
+        branchId: f.branchId,
+        supplierId: supplier.id,
+        invoiceNo: "INV-001",
+        invoiceTotal: 500,
+        receivedBy: f.users.owner.id,
+      },
+    });
+    const dup = await t.http.post("/api/v1/profit-center/check-invoice-duplicate").set(auth(f.users.owner.token)).send({
+      supplierId: supplier.id,
+      invoiceNo: " inv 001 ",
+      total: 51000,
+      date: "2026-12-02",
+    });
+    assert.ok([200, 201].includes(dup.status), JSON.stringify(dup.body));
+    assert.equal(dup.body.kind, "DUPLICATE");
+    assert.equal(dup.body.mode, "ADVISORY");
+    const none = await t.http.post("/api/v1/profit-center/check-invoice-duplicate").set(auth(f.users.owner.token)).send({
+      supplierId: supplier.id,
+      invoiceNo: "INV-NEW",
+      total: 100,
+      date: "2026-12-14",
+    });
+    assert.ok([200, 201].includes(none.status));
+    assert.equal(none.body.kind, "NONE");
+  });
 });
