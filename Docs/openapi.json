@@ -9937,6 +9937,25 @@
         ]
       }
     },
+    "/api/v1/purchasing/match-discrepancies": {
+      "get": {
+        "operationId": "PurchasingController_matchDiscrepancies",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
     "/api/v1/purchasing/purchase-orders/{id}/match": {
       "get": {
         "operationId": "PurchasingController_poMatch",
