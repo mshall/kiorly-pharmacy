@@ -1246,6 +1246,20 @@ model ReorderPolicy {
   @@index([orgId, branchId])
 }
 
+/// Sellable-stock gaps for lost-sales estimates (V6 Wave 3). Intervals are closed when stock returns.
+model StockoutEvent {
+  id        String    @id @default(cuid())
+  orgId     String
+  branchId  String
+  drugId    String
+  startedOn DateTime  @db.Date
+  endedOn   DateTime? @db.Date
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([orgId, branchId, drugId, startedOn])
+}
+
 /// KPSUP01: supplier payable ledger (INVOICE +, PAYMENT -, RETURN_CREDIT -); Supplier.balance is the projection.
 model SupplierLedgerEntry {
   id             String             @id @default(cuid())

@@ -1,7 +1,8 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { DomainError } from "../../common/errors";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
-import { skuProfitability, type SkuInput } from "./profit-center.core";
+import { compareQuotes, lostSalesEstimate, proposeTransfers, skuProfitability, type SkuInput, type SupplierQuote } from "./profit-center.core";
 import { draftLine, type DraftLine } from "./procurement-draft.core";
 
 const minor = (v: unknown) => Math.round(Number(v ?? 0) * 100);
@@ -75,5 +76,72 @@ export class ProfitCenterService {
       duplicateOfOpenOrder: dup.has(p.drugId), approvalsRequiredByTier,
     }));
     return { mode: "DRAFT_ONLY" as const, note: "Recommendations only. Nothing is ordered. Prices are the last received lot cost; there is no supplier quotation.", branchId, lines: lines.filter((l) => l.qty > 0 || l.status === "BLOCKED") };
+  }
+
+  compareQuotes(qty: number, costOfCapitalPctYear: number | null, quotes: SupplierQuote[]) {
+    const n = Math.max(1, Math.floor(Number(qty) || 1));
+    return { qty: n, assessments: compareQuotes(quotes, n, costOfCapitalPctYear), note: "Advisory only. Blocked suppliers are excluded from ranking." };
+  }
+
+  async redistributionProposals(orgId: string, opts: { drugId?: string; targetCoverDays: number; transitDays: number; minShelfDaysAfterTransit: number }) {
+    if (!opts.drugId?.trim()) throw new DomainError("VALIDATION_FAILED", "drugId is required", 400);
+    const drugId = opts.drugId.trim();
+    const branches = await this.prisma.branch.findMany({ where: { orgId, active: true }, select: { id: true } });
+    const drugFilter = Prisma.sql`AND "drugId" = ${drugId}`;
+    const stock = await this.prisma.$queryRaw<Array<{ branchId: string; drugId: string; sellable: bigint; shortDated: bigint; shelfDays: number | null }>>`
+      SELECT l."branchId", l."drugId",
+             COALESCE(SUM(l."qtyOnHand" - l."qtyReserved"), 0) AS sellable,
+             COALESCE(SUM(CASE WHEN l."expiryDate" < kx_today() + 60 THEN l."qtyOnHand" - l."qtyReserved" ELSE 0 END), 0) AS "shortDated",
+             MIN(CASE WHEN l."qtyOnHand" - l."qtyReserved" > 0 THEN l."expiryDate" - kx_today() END)::int AS "shelfDays"
+      FROM "StockLot" l
+      WHERE l."orgId" = ${orgId} AND l.status IN ('AVAILABLE','RESERVED') AND l."expiryDate" >= kx_today() ${drugFilter}
+      GROUP BY l."branchId", l."drugId"`;
+    const demand = await this.prisma.$queryRaw<Array<{ branchId: string; drugId: string; u: bigint }>>`
+      SELECT s."branchId", sl."drugId", SUM(sl.quantity) AS u
+      FROM "SaleLine" sl JOIN "Sale" s ON s.id = sl."saleId"
+      WHERE s."orgId" = ${orgId} AND s.status <> 'VOIDED' AND s."soldAt" >= now() - interval '28 days' AND sl."drugId" = ${drugId}
+      GROUP BY s."branchId", sl."drugId"`;
+    const demMap = new Map(demand.map((d) => [d.branchId, Number(d.u) / 28]));
+    const byBranch = new Map(stock.map((r) => [r.branchId, r]));
+    const inputs = branches.map((b) => {
+      const r = byBranch.get(b.id);
+      return {
+        branchId: b.id, sellable: Number(r?.sellable ?? 0), dailyDemand: demMap.get(b.id) ?? 0,
+        atExpiryRisk: Number(r?.shortDated ?? 0), shelfDaysLeft: r?.shelfDays ?? 0,
+      };
+    }).filter((x) => x.dailyDemand > 0 || x.sellable > 0 || x.atExpiryRisk > 0);
+    const proposals = proposeTransfers(inputs, {
+      targetCoverDays: opts.targetCoverDays, transitDays: opts.transitDays, minShelfDaysAfterTransit: opts.minShelfDaysAfterTransit, sameLegalEntity: true,
+    });
+    return { mode: "PROPOSAL_ONLY" as const, requiresApproval: true, sameLegalEntity: true, proposals, note: "Estimates only. Every transfer needs human approval and stays inside the organisation." };
+  }
+
+  async lostSalesEstimate(orgId: string, branchId: string | undefined, drugId: string, from: Date, to: Date) {
+    const br = branchId ? Prisma.sql`AND "branchId" = ${branchId}` : Prisma.empty;
+    const events = await this.prisma.stockoutEvent.findMany({
+      where: { orgId, drugId, ...(branchId ? { branchId } : {}), startedOn: { lte: to } },
+      select: { startedOn: true, endedOn: true },
+    });
+    const dayMs = 86_400_000;
+    const daysBetween = (a: Date, b: Date) => Math.max(0, Math.floor((b.getTime() - a.getTime()) / dayMs) + 1);
+    let stockoutDays = 0;
+    for (const e of events) {
+      const start = e.startedOn < from ? from : e.startedOn;
+      const end = (e.endedOn && e.endedOn < to ? e.endedOn : to);
+      if (start <= end) stockoutDays += daysBetween(start, end);
+    }
+    const windowDays = daysBetween(from, to);
+    const sold = await this.prisma.$queryRaw<Array<{ units: bigint }>>`
+      SELECT COALESCE(SUM(sl.quantity), 0) AS units FROM "SaleLine" sl
+      JOIN "Sale" s ON s.id = sl."saleId"
+      WHERE s."orgId" = ${orgId} AND sl."drugId" = ${drugId} AND s.status <> 'VOIDED'
+        AND s."soldAt" >= ${from} AND s."soldAt" <= ${to} ${br}`;
+    const unitsSold = Number(sold[0]?.units ?? 0);
+    const daysAvailable = Math.max(0, windowDays - stockoutDays);
+    const sku = await this.skuProfit(orgId, branchId, from, to);
+    const row = sku.rows.find((r) => r.skuId === drugId);
+    const unitMargin = row?.grossMargin != null && row.units > 0 ? Math.round((row.grossMargin as number) / row.units) : null;
+    const est = lostSalesEstimate({ stockoutDays, daysAvailable, unitsSoldWhileAvailable: unitsSold, unitMargin });
+    return { drugId, from, to, branchId: branchId ?? null, stockoutDays, daysAvailable, unitsSoldWhileAvailable: unitsSold, ...est };
   }
 }
