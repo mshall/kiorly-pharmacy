@@ -158,6 +158,8 @@ export function App() {
                 <Route path="feedback" element={<Feedback />} />
                 <Route path="storefront" element={<StorefrontOrders />} />
                 <Route path="growth" element={<GrowthPage />} />
+                <Route path="kiorly-connect" element={<MarketplaceFrontDoor />} />
+                <Route path="kiorly-connect/steps" element={<MarketplaceConnect />} />
                 <Route path="kiorex-connect" element={<MarketplaceFrontDoor />} />
                 <Route path="kiorex-connect/steps" element={<MarketplaceConnect />} />
               </Route>

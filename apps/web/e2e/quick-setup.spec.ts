@@ -124,7 +124,7 @@ test("Pharmacy journey: every step opens its screen, detects completion, animate
   // optional steps: skip one, open Connect to Kiorly (owner only), then everything required is done
   await row(page, "receipt_settings").getByTestId("setup-skip").click();
   await expect(row(page, "receipt_settings")).toHaveAttribute("data-status", "skipped");
-  await openStep(page, "connect_kiorex", /\/kiorex-connect/);
+  await openStep(page, "connect_kiorex", /\/kiorly-connect/);
   await page.getByTestId("setup-bar-back").click();
   await expect(checklist(page)).toBeVisible();
   expect(await pct(page)).toBeGreaterThanOrEqual(85); // 7 of 8 units: only the optional Kiorly connection is left
