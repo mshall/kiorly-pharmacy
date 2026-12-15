@@ -22,7 +22,7 @@ const axe = async (page: Page) => { await page.waitForFunction(() => document.ge
 const noOverflow = async (page: Page) => { await page.waitForLoadState("networkidle"); const doc = await page.evaluate(() => { const w = document.documentElement.clientWidth; const wide = [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > w + 0.5 && !e.closest(".skip-link") && !e.classList.contains("skip-link") && !e.closest("[class*=overflow-x-auto]")).slice(0, 6).map((e) => `${e.tagName}.${String(e.className).slice(0, 60)}`).join(" | "); return [document.documentElement.scrollWidth, w, wide] as [number, number, string]; }); expect(doc[0]!, `document ${JSON.stringify(doc)}`).toBeLessThanOrEqual(doc[1]!); const d = await page.getByTestId("kiorex-front-door").evaluate((e) => [e.scrollWidth, e.clientWidth]); expect(d[0]!, JSON.stringify(d)).toBeLessThanOrEqual(d[1]! + 1); };
 const mock = async (page: Page, d: unknown) => { await page.route(/\/api\/v1\/kiorex-connect\/front-door$/, (r) => r.fulfill({ json: d })); await page.route(/\/api\/v1\/kiorex-connect\/front-door\/(interest|start)$/, (r) => r.fulfill({ json: d })); };
 const SOLO = "solo.owner@demo.kiorly.local"; // real stack: a standalone pharmacy that never connected (NOT_CONNECTED), no mocks
-const open = async (page: Page, lang: "en" | "ar" = "en", email = "owner@demo.kiorly.local") => { await signedIn(page, email, lang); await page.goto("/kiorex-connect"); await expect(page.getByTestId("kiorex-state")).toBeVisible({ timeout: 60_000 }); };
+const open = async (page: Page, lang: "en" | "ar" = "en", email = "owner@demo.kiorly.local") => { await signedIn(page, email, lang); await page.goto("/kiorly-connect"); await expect(page.getByTestId("kiorex-state")).toBeVisible({ timeout: 60_000 }); };
 
 test.describe("Connect to Kiorly front door (pharmacy)", () => {
   test("1 not connected (REAL standalone pharmacy, no mocks): landing, true benefits, how it works, readiness, reassurance, fees confirmed by the team, Start and Talk to us", async ({ page }) => {
@@ -50,7 +50,7 @@ test.describe("Connect to Kiorly front door (pharmacy)", () => {
   test("2 in progress: progress bar and the next step highlighted", async ({ page }) => {
     await mock(page, door("IN_PROGRESS", "STANDALONE", 3)); await open(page);
     await expect(page.getByTestId("kiorex-progress")).toBeVisible(); await expect(page.getByTestId("next-step")).toHaveAttribute("data-step", KEYS[3]!);
-    await expect(page.getByTestId("panel-open-wizard")).toHaveAttribute("href", "/kiorex-connect/steps"); await shot(page, "2-in-progress-1440"); await axe(page);
+    await expect(page.getByTestId("panel-open-wizard")).toHaveAttribute("href", "/kiorly-connect/steps"); await shot(page, "2-in-progress-1440"); await axe(page);
   });
   test("3 waiting for review: status and what happens next", async ({ page }) => {
     await mock(page, door("WAITING", "REQUESTED", KEYS.length - 2, {}, { request: "waiting_kiorex", live: "blocked" })); await open(page);
@@ -62,7 +62,7 @@ test.describe("Connect to Kiorly front door (pharmacy)", () => {
   });
   test("4 live: dashboard with this month, listings, recent, settings link: branch pause and resume", async ({ page }) => {
     await mock(page, door("LIVE", "APPROVED", KEYS.length - 1, { month: { orders: 12, completed: 9, rejected: 1, value: 4300 }, recent: [{ id: "o1", createdAt: new Date().toISOString(), status: "DISPENSED", branch: "Main", delivery: "PICKUP", value: 120 }], branches: [{ id: "b1", name: "Main", optedIn: true }, { id: "b2", name: "Annex", optedIn: false }] })); const calls: string[] = []; await page.route(/\/kiorex-connect\/branches\/[^/]+$/, (r) => { calls.push(`${r.request().url()} ${r.request().postData()}`); return r.fulfill({ json: [] }); }); await open(page);
-    await expect(page.getByTestId("kiorex-live-dashboard")).toBeVisible(); await expect(page.getByTestId("live-recent")).toBeVisible(); await expect(page.getByTestId("live-settings")).toHaveAttribute("href", "/kiorex-connect/steps");
+    await expect(page.getByTestId("kiorex-live-dashboard")).toBeVisible(); await expect(page.getByTestId("live-recent")).toBeVisible(); await expect(page.getByTestId("live-settings")).toHaveAttribute("href", "/kiorly-connect/steps");
     await page.getByTestId("live-pause-b1").click(); await page.getByTestId("live-resume-b2").click(); await expect.poll(() => calls.length).toBe(2); expect(calls[0]).toContain("/b1"); expect(calls[0]).toContain("false"); expect(calls[1]).toContain("true");
     await shot(page, "4-live-1440"); await axe(page);
   });
@@ -81,7 +81,7 @@ test.describe("Connect to Kiorly front door (pharmacy)", () => {
     await expect(page.getByTestId("kiorex-home-card").getByRole("button")).toHaveCount(0);
     await expect(page.getByTestId("home-card-dismiss")).toHaveCount(0);
     await page.reload(); await expect(page.getByTestId("kiorex-home-card")).toBeVisible({ timeout: 60_000 });
-    await page.goto("/kiorex-connect"); await expect(page.getByTestId("home-card-show")).toHaveCount(0);
+    await page.goto("/kiorly-connect"); await expect(page.getByTestId("home-card-show")).toHaveCount(0);
     // a browser flag left by an older version, and no longer hides it
     const me = await (await page.request.get(`${API}/api/v1/auth/me`, { headers: { authorization: `Bearer ${tokens.get(SOLO)!}` } })).json() as { user?: { id?: string }; id?: string };
     const id = me.user?.id ?? me.id ?? ""; expect(id).not.toBe("");
