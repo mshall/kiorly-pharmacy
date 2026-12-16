@@ -1,4 +1,5 @@
-import i18n from "@/lib/i18n";
+import { addStrings } from "../lib/i18n";
+import { SETUP_ES, SETUP_FR } from "./setup-strings.fr-es";
 
 /** Quick-setup strings live beside the feature (merged into the app bundle at runtime) so the shared locale files stay untouched. */
 const EN = {
@@ -121,5 +122,4 @@ const AR = {
     "ASSISTANT": "المساعد"
   }
 };
-i18n.addResourceBundle("en", "translation", { setup: EN }, true, true);
-i18n.addResourceBundle("ar", "translation", { setup: AR }, true, true);
+addStrings("setup", { en: EN, ar: AR, fr: SETUP_FR, es: SETUP_ES });

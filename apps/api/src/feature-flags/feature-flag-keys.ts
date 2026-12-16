@@ -55,6 +55,9 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.credential_alerts", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No expiry alerts; the licence check on pharmacist sign-off is a safety control and is not affected" },
   { key: "pharmacy.data_requests", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new data-subject requests or exports; retention and legal holds still apply" },
   /** ADR-110 Final Closure: evaluate-only marketplace acquisition scaffold; launch-locked OFF; never sends. TODO(contracts): add to shared catalogue. */
+  /** KIORLY_I18N_FR_ES (W2-PH): French and Spanish for the staff app and receipts. MACHINE_DRAFT catalogues; fiscal and clinical wording stays English/Arabic until native review (T3). Launch-locked OFF. */
+  { key: "pharmacy.i18n_fr", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "French is not offered; receipts and pages stay Arabic or English" },
+  { key: "pharmacy.i18n_es", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Spanish is not offered; receipts and pages stay Arabic or English" },
   { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorly marketplace invitation eligibility evaluate after local customer create; registration never blocked" },
 ];
 

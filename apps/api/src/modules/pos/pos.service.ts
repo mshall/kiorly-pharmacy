@@ -13,7 +13,7 @@ import { PspAdapter } from "../../platform/adapters/psp.adapter";
 import type { PaymentMethod } from "../../generated/prisma/client";
 import type { AuthUser } from "../../auth/auth-user";
 import { KERNEL, type MarketPackPort } from "../../kernel-adapter/ports";
-import { renderInvoiceA4Html, renderReceiptHtml } from "./receipt-template";
+import { renderInvoiceA4Html, renderReceiptHtml, type ReceiptLang } from "./receipt-template";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { adjustPoints, loyaltyConfig, pointsFor } from "../../common/loyalty";
 
@@ -256,7 +256,7 @@ export class PosService {
   }
 
   /** `format`: thermal (80 mm) | a4 | default (tenant setting Settings > Receipt > paper). */
-  async receiptHtml(orgId: string, saleId: string, lang: "ar" | "en", format?: "thermal" | "a4") {
+  async receiptHtml(orgId: string, saleId: string, lang: ReceiptLang, format?: "thermal" | "a4") {
     const r = await this.receipt(orgId, saleId);
     return (format ?? (r.paper === "a4" ? "a4" : "thermal")) === "a4" ? renderInvoiceA4Html(r as never, lang) : renderReceiptHtml(r as never, lang);
   }

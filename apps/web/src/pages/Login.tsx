@@ -6,9 +6,9 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { Button, ErrorNote, Field, Input } from "@/components/ui";
-import { KiorlyBrandLockup, KiorlyFootText, KxControlPair, LanguageToggle, Pulse, ThemeToggle } from "@/brand/ui-kit";
+import { KiorlyBrandLockup, KiorlyFootText, KxControlPair, Pulse, ThemeToggle } from "@/brand/ui-kit";
 import { KiorlyLogo } from "@/brand/kiorly-logo";
-import { setLang } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { fetchAuthConfig, startPassportSignIn, stashOwnerClaim } from "@/lib/passport";
 import { currentNavigationType, readHandoff, wantsPassportAutostart, withoutHandoff } from "@/lib/kiorly-home";
 import { rememberSignInMethod } from "@/lib/sign-in-method";
@@ -34,7 +34,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle?: string
       </aside>
       <main className="flex min-h-screen flex-col px-5 py-6 sm:px-10">
         <div className="flex items-center justify-between gap-3"><span className="min-w-0 lg:invisible"><span className="sm:hidden"><KiorlyBrandLockup height={28} /></span><span className="hidden sm:inline"><KiorlyBrandLockup height={40} /></span></span>
-          <KxControlPair><ThemeToggle labels={{ theme: t("theme.label"), light: t("theme.light"), dark: t("theme.dark"), system: t("theme.system") }} /><LanguageToggle onChange={setLang} /></KxControlPair></div>
+          <KxControlPair><ThemeToggle labels={{ theme: t("theme.label"), light: t("theme.light"), dark: t("theme.dark"), system: t("theme.system") }} /><LanguageSwitch /></KxControlPair></div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>}

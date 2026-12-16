@@ -1,4 +1,5 @@
-import i18n from "@/lib/i18n";
+import { addStrings } from "../../lib/i18n";
+import { TOPBAR_ES, TOPBAR_FR } from "./topbar-strings.fr-es";
 
 /** Top bar wording (organisation chip with plan, "Find a medicine"), merged at runtime under `topbar`. */
 const EN = {
@@ -17,6 +18,5 @@ const AR = {
   "ingredient": "المادة الفعالة", "strength": "التركيز", "form": "الشكل", "pack": "العبوة", "price": "السعر", "stock": "المتوفر هنا", "rx": "بوصفة طبية فقط", "otc": "بدون وصفة",
   "controlled": "خاضع للرقابة", "cold": "سلسلة تبريد", "openCatalogue": "افتح في الكتالوج", "close": "إغلاق", "shortcut": "اختصار: Ctrl أو Cmd + K",
 };
-i18n.addResourceBundle("en", "translation", { "topbar": EN }, true, false);
-i18n.addResourceBundle("ar", "translation", { "topbar": AR }, true, false);
+addStrings("topbar", { en: EN, ar: AR, fr: TOPBAR_FR, es: TOPBAR_ES }, false);
 export const topbarStrings = { EN, AR };

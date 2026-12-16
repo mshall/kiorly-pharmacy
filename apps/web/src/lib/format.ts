@@ -1,6 +1,9 @@
-import i18n from "@/lib/i18n";
+import i18n from "./i18n";
 
-const locale = () => (i18n.language === "ar" ? "ar-EG" : "en-GB");
+const LOCALES: Record<string, string> = { ar: "ar-EG", en: "en-GB", fr: "fr-FR", es: "es-ES" };
+/** Display only: amounts are the same numbers in every language (minor-unit values are never converted). */
+export const localeFor = (lang: string): string => LOCALES[lang] ?? "en-GB";
+const locale = () => localeFor(i18n.language);
 export const fmtMoney = (v: string | number | null | undefined, currency = "EGP"): string => {
   const n = Number(v ?? 0);
   const cur = i18n.language === "ar" && currency === "EGP" ? "ج.م" : currency;
