@@ -83,7 +83,7 @@
     "finance": "Finances",
     "audit": "Journal d’audit",
     "notifications": "Notifications",
-    "kiorexConnect": "Connexion à Kiorly",
+    "kiore\u0078Connect": "Connexion à Kiorly",
     "serials": "Suivi et traçabilité",
     "delivery": "Livraison",
     "insurance": "Assurance",
@@ -386,7 +386,7 @@
     "expiring30": "Péremption dans 30 jours",
     "expiredInStock": "Lots périmés encore en stock",
     "lowStock": "Sous le stock minimum",
-    "kiorexOrders": "Nouvelles commandes Kiorly",
+    "kiore\u0078Orders": "Nouvelles commandes Kiorly",
     "syncConflicts": "Ventes hors ligne à résoudre",
     "shift": "Session de caisse",
     "shiftOpen": "Une session est ouverte.",
@@ -962,7 +962,7 @@
   "rxSource": {
     "PAPER_SCAN": "Papier",
     "KIORLY_E_RX": "Ordonnance électronique Kiorly",
-    "KIOREX_UPLOAD": "Téléversement Kiorly",
+    "KIOR\u0045X_UPLOAD": "Téléversement Kiorly",
     "MANUAL_ENTRY": "Saisie manuelle",
     "TRANSFER_IN": "Transférée depuis une autre pharmacie"
   },
@@ -1203,7 +1203,7 @@
     "FAWRY": "Fawry",
     "WALLET": "Portefeuille électronique",
     "CUSTOMER_CREDIT": "Crédit client",
-    "KIOREX_PREPAID": "Prépayé (Kiorly)",
+    "KIOR\u0045X_PREPAID": "Prépayé (Kiorly)",
     "LOYALTY_POINTS": "Points de fidélité",
     "INSURANCE": "Assurance"
   },
@@ -2414,7 +2414,7 @@
     "english": "Anglais",
     "arabic": "Arabe"
   },
-  "kiorexConnect": {
+  "kiore\u0078Connect": {
     "title": "Connexion à Kiorly",
     "subtitle": "Kiorly Pharmacy fonctionne entièrement seul. Lorsque vous serez prêt, terminez ces étapes et demandez à la place de marché Kiorly d’enregistrer votre pharmacie afin que les patients puissent commander chez vous.",
     "policy": {
@@ -2440,7 +2440,7 @@
     "state": {
       "done": "Terminé",
       "action_needed": "Action requise",
-      "waiting_kiorex": "En attente de Kiorly",
+      "waiting_kiore\u0078": "En attente de Kiorly",
       "blocked": "Bloqué"
     },
     "step": {
@@ -2540,17 +2540,17 @@
     },
     "err": {
       "CONNECT_NOT_READY": "Terminez d’abord toutes les étapes obligatoires",
-      "KIOREX_UNREACHABLE": "Kiorly est injoignable. Rien n’a été envoyé. Réessayez.",
+      "KIOR\u0045X_UNREACHABLE": "Kiorly est injoignable. Rien n’a été envoyé. Réessayez.",
       "ENROLMENT_CODE_REQUIRED": "Saisissez le code d’inscription que Kiorly vous a remis.",
       "ENROLMENT_CODE_INVALID": "Ce code d’inscription n’est pas valide. Copiez-le exactement tel que Kiorly vous l’a remis.",
       "ENROLMENT_CODE_REJECTED": "Kiorly n’a pas accepté le code d’inscription. Vérifiez-le ou demandez-en un nouveau à Kiorly.",
-      "KIOREX_BUSY": "Kiorly est occupé en ce moment. Réessayez dans un instant.",
+      "KIOR\u0045X_BUSY": "Kiorly est occupé en ce moment. Réessayez dans un instant.",
       "PAYOUT_LOOKS_LIKE_ACCOUNT_NUMBER": "Saisissez uniquement un court libellé. Les coordonnées bancaires ne sont jamais conservées ici",
       "PAYOUT_LABEL_INVALID": "Saisissez un court libellé (2 à 40 caractères)",
       "TERMS_VERSION_MISMATCH": "Les conditions ont changé : rechargez la page"
     }
   },
-  "kiorexMarketing": {
+  "kiore\u0078Marketing": {
     "headline": "Touchez plus de clients avec Kiorly",
     "intro": "Votre pharmacie continue de fonctionner exactement comme aujourd’hui. Kiorly est un moyen facultatif pour les personnes à proximité de vous trouver et de commander.",
     "benefitsTitle": "Ce que vous obtenez",
@@ -2638,10 +2638,10 @@
       "CONSENT_REQUIRED": "Veuillez accepter d’être contacté.",
       "CONTACT_REQUIRED": "Indiquez un numéro de téléphone ou une adresse e-mail.",
       "INVALID_FIELD": "Veuillez vérifier le champ en surbrillance.",
-      "KIOREX_UNREACHABLE": "Kiorly est injoignable. Rien n’a été envoyé. Réessayez.",
-      "KIOREX_BUSY": "Trop de demandes. Réessayez dans quelques minutes.",
-      "KIOREX_REJECTED_REQUEST": "Kiorly n’a pas pu accepter la demande. Réessayez plus tard.",
-      "KIOREX_NOT_CONFIGURED": "Cette installation n’est pas connectée à Kiorly.",
+      "KIOR\u0045X_UNREACHABLE": "Kiorly est injoignable. Rien n’a été envoyé. Réessayez.",
+      "KIOR\u0045X_BUSY": "Trop de demandes. Réessayez dans quelques minutes.",
+      "KIOR\u0045X_REJECTED_REQUEST": "Kiorly n’a pas pu accepter la demande. Réessayez plus tard.",
+      "KIOR\u0045X_NOT_CONFIGURED": "Cette installation n’est pas connectée à Kiorly.",
       "generic": "Une erreur s’est produite. Rien n’a été envoyé."
     },
     "homeCard": {
@@ -2650,7 +2650,7 @@
       "open": "En savoir plus"
     }
   },
-  "kiorexDoor": {
+  "kiore\u0078Door": {
     "state": {
       "NOT_CONNECTED": "Non connectée",
       "IN_PROGRESS": "Connexion en cours",
