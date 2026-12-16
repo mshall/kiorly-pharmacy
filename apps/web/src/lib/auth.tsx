@@ -8,6 +8,7 @@ import { idleLimitMs } from "@/lib/idle";
 import { useToast } from "@/lib/toast";
 import { useTranslation } from "react-i18next";
 import { isMfaRequired } from "@/lib/mfa-required";
+import { applyLangFlags } from "@/lib/i18n";
 
 interface AuthCtx {
   me: Me | null;
@@ -68,6 +69,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (me.user.branchId) return me.user.branchId;
     return me.branches.some((b) => b.id === branch) ? branch : me.branches[0]?.id ?? null;
   }, [me, branch]);
+  const frOn = me?.flags["pharmacy.i18n_fr"] === true, esOn = me?.flags["pharmacy.i18n_es"] === true;
+  useEffect(() => { applyLangFlags({ fr: frOn, es: esOn }); }, [frOn, esOn]);
   const value: AuthCtx = {
     me, loading: !!token && meQ.isLoading, signedIn: !!token && !!me, mfaRequired: !!token && isMfaRequired(meQ.error), login, adoptSession, logout,
     can: (p) => !!me?.permissions.includes(p), flag: (k) => me?.flags[k] ?? true, branchId,

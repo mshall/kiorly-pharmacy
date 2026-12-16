@@ -6,6 +6,8 @@ import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { ApprovalDto } from "../../auth/approval.service";
 import { PosService } from "./pos.service";
+import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
+import { receiptLangParam } from "./receipt-template";
 import { SalesService } from "./sales.service";
 import { ShiftsService } from "./shifts.service";
 import { CustomersService } from "./customers.service";
@@ -122,6 +124,7 @@ export class PosController {
     @Inject(PayLinksService) private readonly payLinks: PayLinksService,
     @Inject(UomService) private readonly uoms: UomService,
     @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(FeatureFlagsService) private readonly flags: FeatureFlagsService,
   ) {}
 
   /** Converts pack-unit lines (uom) to base units; the line discount stays as given. */
@@ -151,7 +154,7 @@ export class PosController {
   receipt(@CurrentUser() u: AuthUser, @Param("id") id: string) { return this.pos.receipt(u.orgId, id); }
 
   @Get("sales/:id/receipt.html") @Header("Content-Type", "text/html; charset=utf-8") @Perm("pos.sell")
-  receiptHtml(@CurrentUser() u: AuthUser, @Param("id") id: string, @Query("lang") lang?: string, @Query("format") format?: string) { return this.pos.receiptHtml(u.orgId, id, lang === "en" ? "en" : "ar", format === "a4" ? "a4" : format === "thermal" ? "thermal" : undefined); }
+  receiptHtml(@CurrentUser() u: AuthUser, @Param("id") id: string, @Query("lang") lang?: string, @Query("format") format?: string) { return this.pos.receiptHtml(u.orgId, id, receiptLangParam(lang, (l) => this.flags.isEnabled(`pharmacy.i18n_${l}`, { orgId: u.orgId, market: u.market })), format === "a4" ? "a4" : format === "thermal" ? "thermal" : undefined); }
 
   @Post("sales/:id/returns") @Perm("pos.sell")
   ret(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: ReturnDto) { return this.pos.returnItems(u, id, d); }

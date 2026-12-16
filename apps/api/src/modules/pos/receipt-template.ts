@@ -18,9 +18,19 @@ const L = {
   ar: { subtotal: "الإجمالي الفرعي", discount: "الخصم", total: "الإجمالي", paid: "المدفوع", receipt: "إيصال", licence: "ترخيص", vat: "شامل", customer: "العميل", points: "نقاط الولاء", earned: "مكتسبة", balance: "الرصيد", saved: "وفّرت", invoice: "فاتورة مبيعات", item: "الصنف", lot: "تشغيلة", qty: "الكمية", price: "السعر", net: "الصافي", rate: "النسبة", date: "التاريخ", signature: "التوقيع", gross: "الإجمالي", payments: "المدفوعات" },
 } as const;
 
-/** Receipt language. fr and es (KIORLY_I18N_FR_ES) reuse the English labels until their wording lands (W2-PH-API); ar and en output is unchanged. */
+/**
+ * Receipt language (KIORLY_I18N_FR_ES W2-PH-API). ar and en output is unchanged (hash-pinned in receipt-template.node.test.ts).
+ * fr/es labels are MACHINE_DRAFT and short enough for 80 mm. T3 fiscal wording is held until native review (NEEDS_NATIVE_REVIEW):
+ * `vat` ("incl.") and `invoice` stay English, and the notice stays English (see `r.notice`), so no fiscal sentence is machine-translated.
+ */
 export type ReceiptLang = "ar" | "en" | "fr" | "es";
-const labelsFor = (lang: ReceiptLang) => (lang === "ar" ? L.ar : L.en);
+const L_LATIN = {
+  fr: { ...L.en, subtotal: "Sous-total", discount: "Remise", total: "Total", paid: "Payé", receipt: "Reçu", licence: "Licence", customer: "Client", points: "Points fidélité", earned: "gagnés", balance: "solde", saved: "Vous avez économisé", item: "Article", lot: "Lot", qty: "Qté", price: "Prix", net: "Net", rate: "Taux", date: "Date", signature: "Signature", gross: "Brut", payments: "Paiements" },
+  es: { ...L.en, subtotal: "Subtotal", discount: "Descuento", total: "Total", paid: "Pagado", receipt: "Recibo", licence: "Licencia", customer: "Cliente", points: "Puntos de fidelidad", earned: "ganados", balance: "saldo", saved: "Ahorró", item: "Artículo", lot: "Lote", qty: "Cant.", price: "Precio", net: "Neto", rate: "Tasa", date: "Fecha", signature: "Firma", gross: "Bruto", payments: "Pagos" },
+} as const;
+export const RECEIPT_LANGS: readonly ReceiptLang[] = ["ar", "en", "fr", "es"];
+export const receiptLabels = (lang: ReceiptLang): Record<keyof typeof L.en, string> => (lang === "ar" ? L.ar : lang === "fr" ? L_LATIN.fr : lang === "es" ? L_LATIN.es : L.en);
+const labelsFor = receiptLabels;
 const isLatinExt = (lang: ReceiptLang) => lang === "fr" || lang === "es";
 
 /**
@@ -69,4 +79,11 @@ ${r.template?.showVat === false ? "" : (r.vatBreakdown ?? []).map((v) => `<tr><t
 <h3 style="font-size:12px;margin:14px 0 4px">${t.payments}</h3><table class="tot">${r.payments.map((p) => `<tr><td>${bdi(lx, p.method)}</td><td class="n">${esc(p.amount)}</td></tr>`).join("")}</table>
 <div class="sig"><span>${t.signature}: ____________________</span><span>${r.receiptNo ? code128Svg(r.receiptNo, { height: 28, module: 1.2 }) : ""}</span></div>
 <p class="foot">${r.footer ? `${bdi(lx, r.footer)}<br>` : ""}${esc(r.notice[rtl ? "ar" : "en"])}</p></body></html>`;
+}
+
+/** Additive `?lang=` parser: unknown or missing values keep the historic default (ar). fr/es are honoured only when `allowed(lang)` says the org's flag is ON; otherwise English (never a half-translated page). */
+export function receiptLangParam(lang: string | undefined, allowed: (l: "fr" | "es") => boolean = () => false): ReceiptLang {
+  if (lang === "en") return "en";
+  if (lang === "fr" || lang === "es") return allowed(lang) ? lang : "en";
+  return "ar";
 }

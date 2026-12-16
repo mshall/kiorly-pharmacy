@@ -5,7 +5,7 @@ import "@/features/subscription/subscription-strings";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { setLang } from "@/lib/i18n";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button, Select, cn } from "@/components/ui";
 import { listQueue } from "@/lib/offline";
 import { routeDeniedReason } from "@/lib/route-access";
@@ -16,7 +16,7 @@ import { OrgIdentityBar } from "@/components/org-identity-bar";
 import { FindMedicine } from "@/components/find-medicine";
 import { CommandPalette, RailToggle, useDensity, useRail } from "@/brand/cards/ShellKit";
 import "@/features/topbar/topbar-strings";
-import { KiorlyBrandLockup, KxControlPair, LanguageToggle, ThemeToggle } from "@/brand/ui-kit";
+import { KiorlyBrandLockup, KxControlPair, ThemeToggle } from "@/brand/ui-kit";
 import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
@@ -130,7 +130,7 @@ export function Layout() {
           </div>
           <div className="order-2 flex shrink-0 items-center gap-1 2xl:order-3 2xl:ms-auto 2xl:gap-2">
             {can("notifications.read") && <Link to="/notifications" className="relative inline-flex size-11 sm:size-8 items-center justify-center rounded-lg border border-input text-muted-foreground hover:bg-muted hover:text-foreground"><Bell aria-hidden className="size-4" /><span className="sr-only">{t("nav.notifications")}</span>{!!unreadQ.data?.unread && <span className={cn("absolute -inset-e-1 -top-1 grid min-w-4 place-items-center rounded-full px-1 text-[10px] font-bold text-white", unreadQ.data.critical ? "bg-[hsl(0_74%_42%)]" : "bg-primary")}>{unreadQ.data.unread > 99 ? "99+" : unreadQ.data.unread}</span>}</Link>}
-            <KxControlPair><ThemeToggle labels={{ theme: t("theme.label"), light: t("theme.light"), dark: t("theme.dark"), system: t("theme.system") }} /><LanguageToggle onChange={setLang} /></KxControlPair>
+            <KxControlPair><ThemeToggle labels={{ theme: t("theme.label"), light: t("theme.light"), dark: t("theme.dark"), system: t("theme.system") }} /><LanguageSwitch /></KxControlPair>
             <button type="button" className="inline-flex size-11 items-center justify-center rounded-lg border border-input text-muted-foreground hover:bg-muted hover:text-foreground 2xl:hidden" aria-expanded={moreOpen} aria-controls="topbar-more" aria-label={t("topbar.more")} data-testid="topbar-more" onClick={() => setMoreOpen((v) => !v)}><EllipsisVertical aria-hidden className="size-5" /></button>
           </div>
           <div id="topbar-more" className={cn("order-4 w-full flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-2 motion-safe:animate-in motion-safe:fade-in 2xl:order-4 2xl:flex 2xl:w-auto 2xl:border-0 2xl:pt-0", moreOpen ? "flex" : "hidden")} data-testid="topbar-more-panel">

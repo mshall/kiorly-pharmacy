@@ -1,4 +1,5 @@
-import i18n from "@/lib/i18n";
+import { addStrings } from "../../lib/i18n";
+import { SUB_ES, SUB_FR } from "./subscription-strings.fr-es";
 
 /** SUB-01 wording, merged at runtime under `sub` (shared locale files stay untouched). Arabic copy review and every renewal/charging sentence are NEEDS_HUMAN (LG-SUB-2). No prices: amounts come from the plan catalog. */
 const EN = {
@@ -47,6 +48,5 @@ const AR: typeof EN = {
   "cap_kiorex_orders": "طلبات كيورلي", "cap_purchasing": "المشتريات", "cap_forecasting": "التنبؤ", "cap_transfers": "التحويل بين الفروع", "cap_central_price_book": "دفتر الأسعار المركزي", "cap_insurer_claims": "مطالبات التأمين", "cap_insurer_claims (add-on)": "مطالبات التأمين (إضافة)",
   "ed_LITE": "لايت", "ed_PRO": "برو", "ed_CHAIN": "سلسلة", "ed_ENTERPRISE": "مؤسسات", "nav": "الخطة والاشتراك",
 };
-i18n.addResourceBundle("en", "translation", { sub: EN }, true, false);
-i18n.addResourceBundle("ar", "translation", { sub: AR }, true, false);
+addStrings("sub", { en: EN, ar: AR, fr: SUB_FR, es: SUB_ES }, false);
 export const subStrings = { EN, AR };

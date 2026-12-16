@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button, Card, Field, Input, Table, Td, Textarea } from "@/components/ui";
-import { KiorlyBrandLockup, LanguageToggle, StatusChip } from "@/brand/ui-kit";
-import { setLang } from "@/lib/i18n";
+import { KiorlyBrandLockup, StatusChip } from "@/brand/ui-kit";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { fmtDate, fmtDateTime, fmtMoney, fmtNum } from "@/lib/format";
 import { buildAnswer, errorKey, newAnswerKey, type SupplierAction, type SupplierOrderView } from "./supplier-order.core";
 
@@ -38,7 +38,7 @@ export function SupplierOrder() {
   };
   return (
     <main className="mx-auto max-w-3xl space-y-4 p-4" data-testid="supplier-order">
-      <header className="flex items-center justify-between gap-2"><KiorlyBrandLockup /><LanguageToggle onChange={setLang} /></header>
+      <header className="flex items-center justify-between gap-2"><KiorlyBrandLockup /><LanguageSwitch /></header>
       {err && <Card title={t("supLink.title")}><p role="alert">{t(err)}</p></Card>}
       {view && <>
         <Card title={`${t("supLink.title")} ${view.reference}`}>
