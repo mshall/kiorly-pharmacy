@@ -1,0 +1,285 @@
+{
+ "taskId": "p-pos-sale",
+ "module": "pos",
+ "riskTier": "FINANCIAL",
+ "personas": [
+  "cashier",
+  "assistant",
+  "pharmacist"
+ ],
+ "basePerm": "pos.sell",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "constraints": "A shift must be open for the branch when online.",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/Pos.tsx",
+  "apps/web/src/pages/pos/PosExtras.tsx"
+ ],
+ "title": {
+  "en": "Ring up a sale at the till: shift, scan, pay, complete",
+  "ar": "إتمام عملية بيع عند الكاشير: الوردية والمسح والدفع والإتمام",
+  "fr": "Encaisser une vente : session, scan, paiement, validation",
+  "es": "Realizar una venta en caja: turno, escaneo, pago y finalización"
+ },
+ "who": {
+  "en": "Cashier, assistant or pharmacist with point-of-sale permission.",
+  "ar": "الكاشير أو المساعد أو الصيدلي ممن لديهم صلاحية نقطة البيع.",
+  "fr": "Caissier, assistant ou pharmacien autorisé à la caisse.",
+  "es": "Cajero, asistente o farmacéutico con permiso de punto de venta."
+ },
+ "result": {
+  "en": "A completed sale with a receipt number, stock reduced and the payments you entered recorded against the open shift.",
+  "ar": "بيع مكتمل برقم إيصال ومخزون مخصوم والمدفوعات التي أدخلتها مسجلة على الوردية المفتوحة.",
+  "fr": "Une vente terminée avec un numéro de reçu, le stock diminué et les paiements saisis enregistrés sur la session ouverte.",
+  "es": "Una venta completada con número de recibo, stock descontado y los pagos introducidos registrados en el turno abierto."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.pos"
+  ],
+  "shortcut": "/pos",
+  "mobile": {
+   "en": "The till is a touch-first web app and works on a tablet. Use a desktop or tablet at the counter; a phone is possible but small.",
+   "ar": "شاشة الكاشير ويب مصممة للمس وتعمل على التابلت. استخدم كمبيوتر أو تابلت عند الكاونتر؛ الموبايل ممكن لكنه صغير.",
+   "fr": "La caisse est une application web tactile qui fonctionne sur tablette. Utilisez un ordinateur ou une tablette ; un téléphone reste possible mais petit.",
+   "es": "La caja es una aplicación web táctil que funciona en tableta. Use ordenador o tableta; el teléfono es posible pero pequeño."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "ar": "افتح وردية قبل البيع ({pos.needShift}). فتح الوردية يحتاج صلاحية الوردية.",
+   "fr": "Ouvrez une session avant de vendre ({pos.needShift}). L'ouverture exige l'autorisation de session.",
+   "es": "Abra un turno antes de vender ({pos.needShift}). Abrirlo requiere el permiso de turno."
+  },
+  {
+   "en": "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen.",
+   "ar": "الأدوية بروشتة والمراقبة لا تُباع هنا: اصرفها من شاشة الوصفات.",
+   "fr": "Les médicaments sur ordonnance et contrôlés ne se vendent pas ici : délivrez-les depuis l'écran des ordonnances.",
+   "es": "Los medicamentos con receta y controlados no se venden aquí: dispénselos desde la pantalla de recetas."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.pos"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "pos.openShift",
+   "n": {
+    "en": "Enter the {pos.openingFloat} and confirm.",
+    "ar": "اكتب {pos.openingFloat} وأكّد.",
+    "fr": "Saisissez {pos.openingFloat} et confirmez.",
+    "es": "Indique {pos.openingFloat} y confirme."
+   },
+   "w": [
+    "perm:pos.shift",
+    "state:shift=NONE"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "enter",
+   "k": "pos.scan",
+   "n": {
+    "en": "Scan the barcode, or type part of the name and pick the product. Repeat for each item.",
+    "ar": "امسح الباركود أو اكتب جزءًا من الاسم واختر المنتج. كرر لكل صنف.",
+    "fr": "Scannez le code-barres ou tapez une partie du nom et choisissez le produit. Répétez pour chaque article.",
+    "es": "Escanee el código o escriba parte del nombre y elija el producto. Repita por cada artículo."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "enter",
+   "k": "pos.coupon",
+   "n": {
+    "en": "Optional: type a coupon and select {pos.applyCoupon}.",
+    "ar": "اختياري: اكتب كوبونًا واضغط {pos.applyCoupon}.",
+    "fr": "Facultatif : saisissez un coupon puis sélectionnez {pos.applyCoupon}.",
+    "es": "Opcional: escriba un cupón y seleccione {pos.applyCoupon}."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "pos.pay",
+   "n": {
+    "en": "The shortcut F9 does the same.",
+    "ar": "الاختصار F9 يفعل نفس الشيء.",
+    "fr": "Le raccourci F9 fait de même.",
+    "es": "El atajo F9 hace lo mismo."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "select",
+   "k": "pos.method",
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "enter",
+   "k": "pos.amount",
+   "n": {
+    "en": "Select {pos.exact} to fill the amount due, then {pos.addPayment}. Repeat for a split payment.",
+    "ar": "اضغط {pos.exact} لملء المبلغ المستحق ثم {pos.addPayment}. كرر لتقسيم الدفع.",
+    "fr": "Sélectionnez {pos.exact} pour le montant dû puis {pos.addPayment}. Répétez pour un paiement fractionné.",
+    "es": "Seleccione {pos.exact} para el importe debido y luego {pos.addPayment}. Repita para pago dividido."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "pos.complete",
+   "n": {
+    "en": "Only when {pos.due} reaches zero.",
+    "ar": "فقط عندما يصل {pos.due} إلى الصفر.",
+    "fr": "Seulement quand {pos.due} atteint zéro.",
+    "es": "Solo cuando {pos.due} llegue a cero."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s9",
+   "a": "click",
+   "k": "pos.newSale",
+   "w": [
+    "perm:pos.sell"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Card, wallet and other methods",
+    "ar": "البطاقة والمحفظة وغيرها",
+    "fr": "Carte, portefeuille, autres",
+    "es": "Tarjeta, monedero y otros"
+   },
+   "when": "perm:pos.sell",
+   "text": {
+    "en": "The till records the method and amount you enter. It does not charge a card terminal from this screen: take the card payment on your own terminal first, then enter it here. The payment methods listed are Cash, Card, InstaPay, Fawry, Wallet, Customer credit and Loyalty points (when the customer has points).",
+    "ar": "الكاشير يسجل الطريقة والمبلغ الذي تدخله. لا يخصم من جهاز بطاقة عبر هذه الشاشة: نفّذ دفع البطاقة على جهازك أولًا ثم أدخله هنا. الطرق المعروضة: كاش وبطاقة وإنستاباي وفوري ومحفظة ورصيد العميل ونقاط الولاء (عند وجود نقاط).",
+    "fr": "La caisse enregistre le mode et le montant saisis. Elle ne débite pas un terminal de carte depuis cet écran : encaissez d'abord sur votre terminal, puis saisissez ici. Modes : espèces, carte, InstaPay, Fawry, portefeuille, crédit client et points de fidélité (si le client en a).",
+    "es": "La caja registra el método y el importe que introduce. No cobra en un terminal de tarjeta desde esta pantalla: cobre antes en su terminal y luego regístrelo aquí. Métodos: efectivo, tarjeta, InstaPay, Fawry, monedero, crédito del cliente y puntos de fidelidad (si el cliente tiene)."
+   }
+  },
+  {
+   "label": {
+    "en": "Insured sale",
+    "ar": "بيع بتأمين",
+    "fr": "Vente assurée",
+    "es": "Venta con seguro"
+   },
+   "when": "flag:pharmacy.insurer_claims",
+   "text": {
+    "en": "An {method.INSURANCE} option appears when insurance claims are switched on. Choose the customer first.",
+    "ar": "يظهر خيار {method.INSURANCE} عند تفعيل مطالبات التأمين. اختر العميل أولًا.",
+    "fr": "Une option {method.INSURANCE} apparaît quand les demandes d'assurance sont activées. Choisissez d'abord le client.",
+    "es": "Aparece la opción {method.INSURANCE} cuando las reclamaciones de seguro están activas. Elija primero al cliente."
+   }
+  },
+  {
+   "label": {
+    "en": "Hold a cart",
+    "ar": "تعليق سلة",
+    "fr": "Mettre un panier en attente",
+    "es": "Retener un carrito"
+   },
+   "when": "perm:pos.sell",
+   "text": {
+    "en": "{pos.hold} saves the basket; find it again under {pos.held} and select {pos.resume}.",
+    "ar": "{pos.hold} تحفظ السلة؛ ستجدها في {pos.held} ثم اضغط {pos.resume}.",
+    "fr": "{pos.hold} met le panier de côté ; retrouvez-le sous {pos.held} puis {pos.resume}.",
+    "es": "{pos.hold} guarda el carrito; vuelva a encontrarlo en {pos.held} y seleccione {pos.resume}."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "A \"Sale complete\" window shows the receipt preview with the receipt number and the change due.",
+  "ar": "تظهر نافذة \"تم البيع\" بمعاينة الإيصال ورقمه والباقي المستحق للعميل.",
+  "fr": "Une fenêtre « Vente terminée » affiche l'aperçu du reçu avec son numéro et la monnaie à rendre.",
+  "es": "Una ventana «Venta completada» muestra la vista previa del recibo con su número y el cambio a devolver."
+ },
+ "undo": [
+  {
+   "en": "Before completing, remove an item with the quantity buttons or clear the cart, or remove a payment from the list. After completing, use the sales list to return, exchange or void (see the receipt guide); returns and voids need manager approval.",
+   "ar": "قبل الإتمام احذف صنفًا بأزرار الكمية أو امسح السلة أو احذف دفعة من القائمة. بعد الإتمام استخدم قائمة المبيعات للإرجاع أو الاستبدال أو الإلغاء (راجع دليل الإيصال)؛ والإرجاع والإلغاء يحتاجان موافقة المدير.",
+   "fr": "Avant de finaliser, retirez un article avec les boutons de quantité, videz le panier ou retirez un paiement de la liste. Après, utilisez la liste des ventes pour retour, échange ou annulation (voir le guide du reçu) ; retours et annulations exigent l'approbation d'un responsable.",
+   "es": "Antes de completar, quite un artículo con los botones de cantidad, vacíe el carrito o quite un pago de la lista. Después, use la lista de ventas para devolver, cambiar o anular (vea la guía del recibo); devoluciones y anulaciones requieren aprobación de un responsable."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "pos.notFound",
+   "reason": {
+    "en": "The barcode is not in the catalogue.",
+    "ar": "الباركود غير موجود في الكتالوج.",
+    "fr": "Le code-barres n'est pas au catalogue.",
+    "es": "El código de barras no está en el catálogo."
+   },
+   "next": {
+    "en": "Search by name instead. If the product is new, ask the person who manages the catalogue.",
+    "ar": "ابحث بالاسم بدلًا من ذلك. إذا كان المنتج جديدًا فاسأل المسؤول عن الكتالوج.",
+    "fr": "Cherchez par nom. Si le produit est nouveau, demandez au responsable du catalogue.",
+    "es": "Busque por nombre. Si el producto es nuevo, consulte a quien gestiona el catálogo."
+   }
+  },
+  {
+   "seeKey": "pos.rxRequired",
+   "reason": {
+    "en": "The item needs a prescription.",
+    "ar": "الصنف يحتاج وصفة.",
+    "fr": "L'article exige une ordonnance.",
+    "es": "El artículo requiere receta."
+   },
+   "next": {
+    "en": "Dispense it from the prescription screen instead.",
+    "ar": "اصرفه من شاشة الوصفات.",
+    "fr": "Délivrez-le depuis l'écran des ordonnances.",
+    "es": "Dispénselo desde la pantalla de recetas."
+   }
+  },
+  {
+   "seeKey": "errors.codes.SHIFT_REQUIRED",
+   "reason": {
+    "en": "No shift is open.",
+    "ar": "لا توجد وردية مفتوحة.",
+    "fr": "Aucune session n'est ouverte.",
+    "es": "No hay turno abierto."
+   },
+   "next": {
+    "en": "Open a shift (needs the shift permission) and try again.",
+    "ar": "افتح وردية (تحتاج صلاحية الوردية) وجرّب مرة أخرى.",
+    "fr": "Ouvrez une session (autorisation requise) et réessayez.",
+    "es": "Abra un turno (requiere permiso) e inténtelo de nuevo."
+   }
+  }
+ ],
+ "related": [
+  "p-pos-offline-uncertain",
+  "p-pos-receipt-return",
+  "p-shift-close",
+  "p-barcode-scan"
+ ]
+}
