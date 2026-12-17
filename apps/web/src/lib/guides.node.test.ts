@@ -48,7 +48,7 @@ test("the matrix cites only real permission keys and has the required fields", (
 });
 
 test("public-repo privacy: no e-mail, phone, URL, credential or internal address in guide files", () => {
-  const files: string[] = []; const walk = (d: string) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); e.isDirectory() ? (e.name !== "source" || true) && walk(p) : /\.(md|json|csv)$/.test(e.name) && files.push(p); } }; walk(G);
+  const files: string[] = []; const walk = (d: string) => { for (const e of readdirSync(d, { withFileTypes: true })) { const p = join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(md|json|csv)$/.test(e.name)) files.push(p); } }; walk(G);
   for (const f of files) { const s = readFileSync(f, "utf8");
     assert.doesNotMatch(s, /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, `${f}: e-mail`);
     assert.doesNotMatch(s, /https?:\/\//i, `${f}: URL`);
