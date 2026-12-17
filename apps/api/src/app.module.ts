@@ -57,11 +57,12 @@ import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { AccountingModule } from "./modules/accounting/accounting.module";
 import { ReconciliationModule } from "./modules/reconciliation/reconciliation.module";
 import { StorefrontModule } from "./modules/storefront/storefront.module";
+import { PassportPortalModule } from "./modules/passport-portal/passport-portal.module";
 
 @Module({
   imports: [
     PrismaModule, HooksModule, AuditModule, OutboxModule, CommsHubModule, ObservabilityModule, LayeredConfigModule, KernelAdapterModule, PlatformModule, FeatureFlagsModule, AuthModule, MobileModule, ApprovalModule, HealthModule, TenancyModule,
-    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, WorkflowAutomationModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule, FormsModule, AnalyticsModule, WcJobsModule, CredentialsModule, DocumentsModule, PrivacyModule, CareModule, FeedbackModule, AccountingModule, StorefrontModule, ReconciliationModule, IntelligenceModule, ProfitCenterModule,
+    CatalogueModule, InventoryModule, PrescriptionsModule, DispensingModule, PosModule, SuppliersModule, MarketplaceModule, ForecastingModule, ClaimsModule, ReportsModule, DashboardModule, WebhooksModule, JobsModule, WorkflowAutomationModule, CustomersModule, PatientIdentityModule, ClinicalModule, ControlledModule, PurchasingModule, FinanceModule, AdminModule, ProvidersModule, ProviderHostModule, SetupModule, GrowthModule, SubscriptionModule, PlanPricesModule, SerialsModule, DeliveryModule, InsuranceModule, FormsModule, AnalyticsModule, WcJobsModule, CredentialsModule, DocumentsModule, PrivacyModule, CareModule, FeedbackModule, AccountingModule, StorefrontModule, PassportPortalModule, ReconciliationModule, IntelligenceModule, ProfitCenterModule,
   ],
 })
 export class AppModule {}
