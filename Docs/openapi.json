@@ -10365,6 +10365,42 @@
         ]
       }
     },
+    "/api/v1/dashboard/trend": {
+      "get": {
+        "operationId": "DashboardController_trend",
+        "parameters": [
+          {
+            "name": "branchId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
     "/api/v1/dashboard/command-center": {
       "get": {
         "operationId": "DashboardController_commandCenter",
