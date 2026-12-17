@@ -1,0 +1,484 @@
+[
+ {
+  "id": "p-pos-en",
+  "task": "p-pos-sale",
+  "who": "cashier",
+  "lang": "en",
+  "path": "/pos",
+  "file": "p-pos-en.png",
+  "annotated": "p-pos-en.annotated.png",
+  "viewport": "1360x900",
+  "url": "/pos",
+  "requestedButtonFound": null,
+  "callouts": [
+   {
+    "n": 1,
+    "label": "Held carts",
+    "x": 857,
+    "y": 111,
+    "w": 109,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "Cash in / out",
+    "x": 974,
+    "y": 111,
+    "w": 121,
+    "h": 32
+   },
+   {
+    "n": 3,
+    "label": "X report",
+    "x": 1103,
+    "y": 111,
+    "w": 73,
+    "h": 32
+   },
+   {
+    "n": 4,
+    "label": "Sales",
+    "x": 1184,
+    "y": 111,
+    "w": 57,
+    "h": 32
+   },
+   {
+    "n": 5,
+    "label": "Close shift",
+    "x": 1249,
+    "y": 111,
+    "w": 87,
+    "h": 32
+   },
+   {
+    "n": 6,
+    "label": "Aspirex 81mg81 mg · tablet30.00 EGPavail",
+    "x": 92,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 7,
+    "label": "Brufcare 400mg400 mg · tablet45.00 EGPav",
+    "x": 307,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 8,
+    "label": "Cardicure 81mg81 mg · tablet33.00 EGPava",
+    "x": 522,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "p-pos-ar",
+  "task": "p-pos-sale",
+  "who": "cashier",
+  "lang": "ar",
+  "path": "/pos",
+  "file": "p-pos-ar.png",
+  "annotated": "p-pos-ar.annotated.png",
+  "viewport": "1360x900",
+  "url": "/pos",
+  "requestedButtonFound": null,
+  "callouts": [
+   {
+    "n": 1,
+    "label": "السلات المعلقة",
+    "x": 375,
+    "y": 111,
+    "w": 120,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "إيداع / سحب",
+    "x": 256,
+    "y": 111,
+    "w": 111,
+    "h": 32
+   },
+   {
+    "n": 3,
+    "label": "تقرير X",
+    "x": 190,
+    "y": 111,
+    "w": 58,
+    "h": 32
+   },
+   {
+    "n": 4,
+    "label": "المبيعات",
+    "x": 116,
+    "y": 111,
+    "w": 66,
+    "h": 32
+   },
+   {
+    "n": 5,
+    "label": "إغلاق الوردية",
+    "x": 24,
+    "y": 111,
+    "w": 84,
+    "h": 32
+   },
+   {
+    "n": 6,
+    "label": "اسبرين 181 mg · tablet30.00 ج.ممتاح: 89",
+    "x": 1065,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 7,
+    "label": "ايبوبروفين 2400 mg · tablet45.00 ج.ممتاح",
+    "x": 850,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 8,
+    "label": "اسبرين 281 mg · tablet33.00 ج.ممتاح: 156",
+    "x": 635,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "p-rx-en",
+  "task": "p-rx-intake",
+  "who": "pharmacist",
+  "lang": "en",
+  "path": "/rx",
+  "file": "p-rx-en.png",
+  "annotated": "p-rx-en.annotated.png",
+  "viewport": "1360x900",
+  "url": "/rx",
+  "requestedButtonFound": null,
+  "callouts": [
+   {
+    "n": 1,
+    "label": "New prescription",
+    "x": 1168,
+    "y": 125,
+    "w": 168,
+    "h": 40
+   },
+   {
+    "n": 2,
+    "label": "Verification3",
+    "x": 92,
+    "y": 202,
+    "w": 134,
+    "h": 44
+   },
+   {
+    "n": 3,
+    "label": "Needs review",
+    "x": 230,
+    "y": 202,
+    "w": 121,
+    "h": 44
+   },
+   {
+    "n": 4,
+    "label": "All prescriptions",
+    "x": 355,
+    "y": 202,
+    "w": 139,
+    "h": 44
+   },
+   {
+    "n": 5,
+    "label": "Refills due",
+    "x": 498,
+    "y": 202,
+    "w": 100,
+    "h": 44
+   },
+   {
+    "n": 6,
+    "label": "Owed (partial)",
+    "x": 602,
+    "y": 202,
+    "w": 126,
+    "h": 44
+   },
+   {
+    "n": 7,
+    "label": "Transfers",
+    "x": 733,
+    "y": 202,
+    "w": 94,
+    "h": 44
+   },
+   {
+    "n": 8,
+    "label": "Prescribers",
+    "x": 831,
+    "y": 202,
+    "w": 108,
+    "h": 44
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "p-rx-ar",
+  "task": "p-rx-intake",
+  "who": "pharmacist",
+  "lang": "ar",
+  "path": "/rx",
+  "file": "p-rx-ar.png",
+  "annotated": "p-rx-ar.annotated.png",
+  "viewport": "1360x900",
+  "url": "/rx",
+  "requestedButtonFound": null,
+  "callouts": [
+   {
+    "n": 1,
+    "label": "روشتة جديدة",
+    "x": 24,
+    "y": 125,
+    "w": 127,
+    "h": 40
+   },
+   {
+    "n": 2,
+    "label": "المراجعة3",
+    "x": 1163,
+    "y": 202,
+    "w": 105,
+    "h": 44
+   },
+   {
+    "n": 3,
+    "label": "تحتاج مراجعة",
+    "x": 1056,
+    "y": 202,
+    "w": 103,
+    "h": 44
+   },
+   {
+    "n": 4,
+    "label": "كل الروشتات",
+    "x": 952,
+    "y": 202,
+    "w": 100,
+    "h": 44
+   },
+   {
+    "n": 5,
+    "label": "إعادة الصرف",
+    "x": 849,
+    "y": 202,
+    "w": 99,
+    "h": 44
+   },
+   {
+    "n": 6,
+    "label": "المتبقي (جزئي)",
+    "x": 735,
+    "y": 202,
+    "w": 110,
+    "h": 44
+   },
+   {
+    "n": 7,
+    "label": "التحويلات",
+    "x": 647,
+    "y": 202,
+    "w": 84,
+    "h": 44
+   },
+   {
+    "n": 8,
+    "label": "الأطباء",
+    "x": 577,
+    "y": 202,
+    "w": 66,
+    "h": 44
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "p-shift-close-en",
+  "task": "p-shift-close",
+  "who": "cashier",
+  "lang": "en",
+  "path": "/pos",
+  "clickText": {},
+  "file": "p-shift-close-en.png",
+  "annotated": "p-shift-close-en.annotated.png",
+  "viewport": "1360x900",
+  "url": "/pos",
+  "requestedButtonFound": true,
+  "callouts": [
+   {
+    "n": 1,
+    "label": "Held carts",
+    "x": 857,
+    "y": 111,
+    "w": 109,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "Cash in / out",
+    "x": 974,
+    "y": 111,
+    "w": 121,
+    "h": 32
+   },
+   {
+    "n": 3,
+    "label": "X report",
+    "x": 1103,
+    "y": 111,
+    "w": 73,
+    "h": 32
+   },
+   {
+    "n": 4,
+    "label": "Sales",
+    "x": 1184,
+    "y": 111,
+    "w": 57,
+    "h": 32
+   },
+   {
+    "n": 5,
+    "label": "Close shift",
+    "x": 1249,
+    "y": 111,
+    "w": 87,
+    "h": 32
+   },
+   {
+    "n": 6,
+    "label": "Aspirex 81mg81 mg · tablet30.00 EGPavail",
+    "x": 92,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 7,
+    "label": "Brufcare 400mg400 mg · tablet45.00 EGPav",
+    "x": 307,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 8,
+    "label": "Cardicure 81mg81 mg · tablet33.00 EGPava",
+    "x": 522,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ },
+ {
+  "id": "p-shift-close-ar",
+  "task": "p-shift-close",
+  "who": "cashier",
+  "lang": "ar",
+  "path": "/pos",
+  "clickText": {},
+  "file": "p-shift-close-ar.png",
+  "annotated": "p-shift-close-ar.annotated.png",
+  "viewport": "1360x900",
+  "url": "/pos",
+  "requestedButtonFound": true,
+  "callouts": [
+   {
+    "n": 1,
+    "label": "السلات المعلقة",
+    "x": 375,
+    "y": 111,
+    "w": 120,
+    "h": 32
+   },
+   {
+    "n": 2,
+    "label": "إيداع / سحب",
+    "x": 256,
+    "y": 111,
+    "w": 111,
+    "h": 32
+   },
+   {
+    "n": 3,
+    "label": "تقرير X",
+    "x": 190,
+    "y": 111,
+    "w": 58,
+    "h": 32
+   },
+   {
+    "n": 4,
+    "label": "المبيعات",
+    "x": 116,
+    "y": 111,
+    "w": 66,
+    "h": 32
+   },
+   {
+    "n": 5,
+    "label": "إغلاق الوردية",
+    "x": 24,
+    "y": 111,
+    "w": 84,
+    "h": 32
+   },
+   {
+    "n": 6,
+    "label": "اسبرين 181 mg · tablet30.00 ج.ممتاح: 89",
+    "x": 1065,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 7,
+    "label": "ايبوبروفين 2400 mg · tablet45.00 ج.ممتاح",
+    "x": 850,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   },
+   {
+    "n": 8,
+    "label": "اسبرين 281 mg · tablet33.00 ج.ممتاح: 156",
+    "x": 635,
+    "y": 227,
+    "w": 203,
+    "h": 112
+   }
+  ],
+  "pageErrors": [],
+  "result": "CAPTURED"
+ }
+]
