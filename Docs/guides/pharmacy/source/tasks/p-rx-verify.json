@@ -1,0 +1,217 @@
+{
+ "taskId": "p-rx-verify",
+ "module": "rx",
+ "riskTier": "CLINICAL_PHARMACIST_ONLY",
+ "personas": [
+  "pharmacist"
+ ],
+ "basePerm": "rx.validate",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/RxQueue.tsx",
+  "apps/web/src/pages/RxDetail.tsx"
+ ],
+ "title": {
+  "en": "Verify a prescription: confirm the medicine and quantity, then validate or reject (pharmacist only)",
+  "ar": "مراجعة وصفة: تأكيد الدواء والكمية ثم اعتمادها أو رفضها (للصيدلي فقط)",
+  "fr": "Vérifier une ordonnance : confirmer médicament et quantité puis valider ou rejeter (pharmacien uniquement)",
+  "es": "Verificar una receta: confirmar medicamento y cantidad, y luego validar o rechazar (solo farmacéutico)"
+ },
+ "who": {
+  "en": "Pharmacist with prescription-validation permission. Cashiers and assistants cannot do this step.",
+  "ar": "الصيدلي صاحب صلاحية اعتماد الوصفات. الكاشير والمساعد لا يستطيعان هذه الخطوة.",
+  "fr": "Pharmacien autorisé à valider. Caissiers et assistants ne peuvent pas faire cette étape.",
+  "es": "Farmacéutico con permiso de validación. Cajeros y asistentes no pueden hacer este paso."
+ },
+ "result": {
+  "en": "The prescription is validated and ready to dispense, or rejected with a recorded reason.",
+  "ar": "تصبح الوصفة معتمدة وجاهزة للصرف، أو مرفوضة مع سبب مسجل.",
+  "fr": "L'ordonnance est validée et prête à délivrer, ou rejetée avec un motif enregistré.",
+  "es": "La receta queda validada y lista para dispensar, o rechazada con un motivo registrado."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.rx",
+   "rx.tabQueue"
+  ],
+  "shortcut": "/rx",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "The prescription was entered and shows in the Verification list.",
+   "ar": "أُدخلت الوصفة وتظهر في قائمة المراجعة.",
+   "fr": "L'ordonnance a été saisie et figure dans la liste de vérification.",
+   "es": "La receta se ingresó y aparece en la lista de verificación."
+  },
+  {
+   "en": "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome.",
+   "ar": "يشرح هذا الدليل الشاشات فقط. الحكم المهني وإجراءات صيدليتك هما ما يحدد القرار.",
+   "fr": "Ce guide décrit les écrans. Le jugement professionnel et les procédures de votre pharmacie décident du résultat.",
+   "es": "Esta guía describe las pantallas. El criterio profesional y los procedimientos de su farmacia deciden el resultado."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.rx"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "rx.tabQueue"
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "common.open",
+   "n": {
+    "en": "On the row of the prescription.",
+    "ar": "في صف الوصفة.",
+    "fr": "Sur la ligne de l'ordonnance.",
+    "es": "En la fila de la receta."
+   },
+   "w": [
+    "perm:rx.validate"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "read",
+   "k": "rx.allergies",
+   "n": {
+    "en": "Read the allergies and the issues list shown on the page.",
+    "ar": "اقرأ الحساسية وقائمة الملاحظات الظاهرة في الصفحة.",
+    "fr": "Lisez les allergies et la liste de problèmes affichées sur la page.",
+    "es": "Lea las alergias y la lista de incidencias que muestra la página."
+   }
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "rx.idConfirm",
+   "n": {
+    "en": "Only on lines that show {rx.needsId}: choose the actual medicine.",
+    "ar": "فقط في الأسطر التي تعرض {rx.needsId}: اختر الدواء الفعلي.",
+    "fr": "Seulement sur les lignes affichant {rx.needsId} : choisissez le médicament réel.",
+    "es": "Solo en líneas que muestran {rx.needsId}: elija el medicamento real."
+   },
+   "w": [
+    "perm:rx.validate",
+    "state:line=NEEDS_ID"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "rx.qtyConfirm",
+   "w": [
+    "perm:rx.validate"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "click",
+   "k": "rx.validate",
+   "w": [
+    "perm:rx.validate",
+    "state:rx=RECEIVED_OR_VALIDATING"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "rx.reject",
+   "n": {
+    "en": "Alternative to validating: enter the {common.reason} and confirm.",
+    "ar": "بديل للاعتماد: اكتب {common.reason} وأكّد.",
+    "fr": "Alternative à la validation : saisissez {common.reason} et confirmez.",
+    "es": "Alternativa a validar: indique {common.reason} y confirme."
+   },
+   "w": [
+    "perm:rx.validate",
+    "state:rx=RECEIVED_OR_VALIDATING"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Not a pharmacist",
+    "ar": "لست صيدليًا",
+    "fr": "Pas pharmacien",
+    "es": "No es farmacéutico"
+   },
+   "when": "!perm:rx.validate",
+   "text": {
+    "en": "The validate and reject buttons are not shown. Ask the pharmacist on duty.",
+    "ar": "زرا الاعتماد والرفض لا يظهران. اطلب من الصيدلي المناوب.",
+    "fr": "Les boutons valider et rejeter n'apparaissent pas. Demandez au pharmacien de garde.",
+    "es": "No se muestran validar ni rechazar. Pida al farmacéutico de turno."
+   }
+  },
+  {
+   "label": {
+    "en": "Needs fixes",
+    "ar": "تحتاج تصحيحات",
+    "fr": "À corriger",
+    "es": "Requiere correcciones"
+   },
+   "when": "state:rx=VALIDATING",
+   "text": {
+    "en": "The status {rxStatus.VALIDATING} means the page found problems to fix before validating.",
+    "ar": "الحالة {rxStatus.VALIDATING} تعني أن الصفحة وجدت مشاكل يجب إصلاحها قبل الاعتماد.",
+    "fr": "Le statut {rxStatus.VALIDATING} signifie que des problèmes doivent être corrigés avant validation.",
+    "es": "El estado {rxStatus.VALIDATING} indica problemas que corregir antes de validar."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The status badge changes to \"Validated\" (or \"Rejected\"). A validated prescription offers the dispensing section.",
+  "ar": "تتغير شارة الحالة إلى \"معتمدة\" (أو \"مرفوضة\"). الوصفة المعتمدة تعرض قسم الصرف.",
+  "fr": "Le badge devient « Validée » (ou « Rejetée »). Une ordonnance validée affiche la section de délivrance.",
+  "es": "La insignia cambia a «Validada» (o «Rechazada»). Una receta validada muestra la sección de dispensación."
+ },
+ "undo": [
+  {
+   "en": "Validation has no undo button on this screen. A rejected prescription stays on record with its reason. If a validated prescription should not be dispensed, do not start dispensing; use the cancel step of the dispensing guide if one has begun.",
+   "ar": "الاعتماد ليس له زر تراجع في هذه الشاشة. الوصفة المرفوضة تبقى مسجلة مع سببها. إذا كان يجب ألا تُصرف وصفة معتمدة فلا تبدأ الصرف، وإن كان قد بدأ فاستخدم خطوة الإلغاء في دليل الصرف.",
+   "fr": "La validation n'a pas de bouton d'annulation sur cet écran. Une ordonnance rejetée reste au dossier avec son motif. Si une ordonnance validée ne doit pas être délivrée, ne lancez pas la délivrance ; utilisez l'annulation du guide de délivrance si elle a commencé.",
+   "es": "La validación no tiene botón de deshacer en esta pantalla. Una receta rechazada queda registrada con su motivo. Si una receta validada no debe dispensarse, no inicie la dispensación; use la cancelación de la guía de dispensación si ya empezó."
+  }
+ ],
+ "errors": [
+  {
+   "see": {
+    "en": "Reject needs a reason",
+    "ar": "الرفض يحتاج سببًا",
+    "fr": "Le rejet exige un motif",
+    "es": "Rechazar exige un motivo"
+   },
+   "reason": {
+    "en": "The reason is required (at least 3 characters).",
+    "ar": "السبب مطلوب (3 أحرف على الأقل).",
+    "fr": "Le motif est obligatoire (3 caractères minimum).",
+    "es": "El motivo es obligatorio (mínimo 3 caracteres)."
+   },
+   "next": {
+    "en": "Write a short clear reason and confirm.",
+    "ar": "اكتب سببًا قصيرًا وواضحًا وأكّد.",
+    "fr": "Écrivez un motif court et clair puis confirmez.",
+    "es": "Escriba un motivo breve y claro y confirme."
+   }
+  }
+ ],
+ "related": [
+  "p-rx-intake",
+  "p-rx-dispense"
+ ]
+}

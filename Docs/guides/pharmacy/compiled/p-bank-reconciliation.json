@@ -1,0 +1,279 @@
+{
+ "guideId": "p-bank-reconciliation",
+ "product": "pharmacy",
+ "module": "finance",
+ "personas": [
+  "manager",
+  "owner"
+ ],
+ "riskTier": "FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.reconciliation"
+  ],
+  "shortcut": "/reconciliation",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.reconciliation",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Bank reconciliation"
+    ],
+    "ar": [
+     "مطابقة البنك"
+    ],
+    "fr": [
+     "Rapprochement bancaire"
+    ],
+    "es": [
+     "Conciliación bancaria"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "select",
+   "labelKey": "wc.rec.file",
+   "labelKeys": null,
+   "when": [
+    "perm:finance.reconcile"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Statement file (CSV)"
+    ],
+    "ar": [
+     "ملف الكشف (CSV)"
+    ],
+    "fr": [
+     "Fichier du relevé (CSV)"
+    ],
+    "es": [
+     "Archivo del extracto (CSV)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "wc.rec.importBtn",
+   "labelKeys": null,
+   "when": [
+    "perm:finance.reconcile"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Import"
+    ],
+    "ar": [
+     "استيراد"
+    ],
+    "fr": [
+     "Importer"
+    ],
+    "es": [
+     "Importar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "click",
+   "labelKey": "wc.rec.open",
+   "labelKeys": null,
+   "when": [
+    "perm:finance.reconcile"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Open"
+    ],
+    "ar": [
+     "فتح"
+    ],
+    "fr": [
+     "Ouvert"
+    ],
+    "es": [
+     "Abierto"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "wc.rec.auto",
+   "labelKeys": null,
+   "when": [
+    "perm:finance.reconcile"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Match automatically"
+    ],
+    "ar": [
+     "مطابقة تلقائية"
+    ],
+    "fr": [
+     "Rapprocher automatiquement"
+    ],
+    "es": [
+     "Conciliar automáticamente"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "wc.rec.match",
+   "labelKeys": null,
+   "when": [
+    "perm:finance.reconcile"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Match"
+    ],
+    "ar": [
+     "مطابقة"
+    ],
+    "fr": [
+     "Rapprocher"
+    ],
+    "es": [
+     "Conciliar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "click",
+   "labelKey": "wc.rec.prepare",
+   "labelKeys": null,
+   "when": [
+    "perm:finance.reconcile"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Prepare the close"
+    ],
+    "ar": [
+     "تجهيز الإقفال"
+    ],
+    "fr": [
+     "Préparer la clôture"
+    ],
+    "es": [
+     "Preparar el cierre"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "click",
+   "labelKey": "wc.rec.approve",
+   "labelKeys": null,
+   "when": [
+    "perm:finance.reconcile.approve"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Approve the close"
+    ],
+    "ar": [
+     "اعتماد الإقفال"
+    ],
+    "fr": [
+     "Approuver la clôture"
+    ],
+    "es": [
+     "Aprobar el cierre"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

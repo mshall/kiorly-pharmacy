@@ -1,0 +1,202 @@
+{
+ "taskId": "p-pos-receipt-return",
+ "module": "pos",
+ "riskTier": "FINANCIAL",
+ "personas": [
+  "cashier",
+  "manager"
+ ],
+ "basePerm": "pos.sell",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/Pos.tsx",
+  "apps/web/src/pages/pos/PosExtras.tsx"
+ ],
+ "title": {
+  "en": "Reprint a receipt, then return, exchange or void a sale",
+  "ar": "إعادة طباعة إيصال ثم إرجاع أو استبدال أو إلغاء بيع",
+  "fr": "Réimprimer un reçu, puis retourner, échanger ou annuler une vente",
+  "es": "Reimprimir un recibo y luego devolver, cambiar o anular una venta"
+ },
+ "who": {
+  "en": "Cashier for reprints; return, exchange and void need manager approval.",
+  "ar": "الكاشير لإعادة الطباعة؛ والإرجاع والاستبدال والإلغاء تحتاج موافقة المدير.",
+  "fr": "Caissier pour les réimpressions ; retour, échange et annulation exigent l'approbation d'un responsable.",
+  "es": "Cajero para reimpresiones; devolución, cambio y anulación requieren aprobación de un responsable."
+ },
+ "result": {
+  "en": "The receipt is printed from the browser, or the sale is corrected with a recorded return, exchange or void.",
+  "ar": "تُطبع الإيصالة من المتصفح، أو يُصحَّح البيع بإرجاع أو استبدال أو إلغاء مسجل.",
+  "fr": "Le reçu est imprimé depuis le navigateur ou la vente est corrigée par un retour, échange ou annulation enregistré.",
+  "es": "El recibo se imprime desde el navegador o la venta se corrige con una devolución, cambio o anulación registrados."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.pos",
+   "pos.sales"
+  ],
+  "shortcut": "/pos",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there.",
+   "ar": "البيع ضمن قائمة الوردية الحالية. لا توجد شاشة إعداد طابعة في التطبيق: الطباعة تتم من نافذة الطباعة في المتصفح فاختر طابعة الإيصالات منها.",
+   "fr": "La vente figure dans la liste de la session en cours. L'application n'a pas d'écran de configuration d'imprimante : l'impression passe par la boîte de dialogue du navigateur, où vous choisissez l'imprimante de reçus.",
+   "es": "La venta está en la lista del turno actual. La aplicación no tiene pantalla de configuración de impresora: se imprime con el diálogo del navegador, donde elige la impresora de recibos."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.pos"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "pos.sales",
+   "wAny": [
+    "perm:pos.shift",
+    "perm:pos.cash_drawer"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "pos.printReceipt",
+   "n": {
+    "en": "On the sale's row. Your browser's print dialog opens: pick the printer and print.",
+    "ar": "في صف عملية البيع. تفتح نافذة الطباعة في المتصفح: اختر الطابعة واطبع.",
+    "fr": "Sur la ligne de la vente. La boîte d'impression du navigateur s'ouvre : choisissez l'imprimante et imprimez.",
+    "es": "En la fila de la venta. Se abre el diálogo de impresión del navegador: elija la impresora e imprima."
+   }
+  },
+  {
+   "id": "s4",
+   "a": "click",
+   "k": "pos.printThermal",
+   "n": {
+    "en": "Right after a sale you can also use {pos.printThermal} or {pos.printA4} in the completion window.",
+    "ar": "بعد البيع مباشرة يمكنك أيضًا استخدام {pos.printThermal} أو {pos.printA4} في نافذة الإتمام.",
+    "fr": "Juste après une vente, vous pouvez aussi utiliser {pos.printThermal} ou {pos.printA4} dans la fenêtre de fin.",
+    "es": "Justo tras una venta también puede usar {pos.printThermal} o {pos.printA4} en la ventana final."
+   }
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "pos.return",
+   "n": {
+    "en": "Choose the items coming back. Manager approval is requested.",
+    "ar": "اختر الأصناف المرتجعة. يُطلب موافقة المدير.",
+    "fr": "Choisissez les articles retournés. L'approbation d'un responsable est demandée.",
+    "es": "Elija los artículos devueltos. Se pide aprobación de un responsable."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "pos.exchange",
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "click",
+   "k": "pos.void",
+   "n": {
+    "en": "The whole sale is cancelled and every item goes back to stock. Confirm with {pos.confirmVoid.action}.",
+    "ar": "يُلغى البيع كله وتعود كل الأصناف للمخزون. أكّد بـ {pos.confirmVoid.action}.",
+    "fr": "Toute la vente est annulée et chaque article retourne en stock. Confirmez avec {pos.confirmVoid.action}.",
+    "es": "Se anula toda la venta y cada artículo vuelve al stock. Confirme con {pos.confirmVoid.action}."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Manager approval",
+    "ar": "موافقة المدير",
+    "fr": "Approbation d'un responsable",
+    "es": "Aprobación de un responsable"
+   },
+   "when": "!perm:pos.refund_approve",
+   "text": {
+    "en": "{pos.refundApproval} A manager enters their email and password in the {pos.managerApproval} window; a manager signed in does not need to.",
+    "ar": "{pos.refundApproval} يدخل المدير بريده وكلمة مروره في نافذة {pos.managerApproval}؛ والمدير المسجل دخوله لا يحتاج لذلك.",
+    "fr": "{pos.refundApproval} Un responsable saisit son e-mail et son mot de passe dans la fenêtre {pos.managerApproval} ; un responsable connecté n'en a pas besoin.",
+    "es": "{pos.refundApproval} Un responsable introduce su correo y contraseña en la ventana {pos.managerApproval}; si ya inició sesión no hace falta."
+   }
+  },
+  {
+   "label": {
+    "en": "Partly returned",
+    "ar": "مرتجع جزئيًا",
+    "fr": "Partiellement retournée",
+    "es": "Devuelta parcialmente"
+   },
+   "when": "state:sale=PARTIALLY_RETURNED",
+   "text": {
+    "en": "The sale shows {saleStatus.PARTIALLY_RETURNED} and cannot be voided as a whole.",
+    "ar": "يظهر على البيع {saleStatus.PARTIALLY_RETURNED} ولا يمكن إلغاؤه كاملًا.",
+    "fr": "La vente affiche {saleStatus.PARTIALLY_RETURNED} et ne peut plus être annulée en entier.",
+    "es": "La venta muestra {saleStatus.PARTIALLY_RETURNED} y no puede anularse completa."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "A reprint opens the print dialog with the receipt. A return, exchange or void shows \"Saved\" and the sale's status changes in the list.",
+  "ar": "إعادة الطباعة تفتح نافذة الطباعة بالإيصال. والإرجاع أو الاستبدال أو الإلغاء يعرض \"تم الحفظ\" وتتغير حالة البيع في القائمة.",
+  "fr": "Une réimpression ouvre la boîte d'impression avec le reçu. Un retour, échange ou annulation affiche « Enregistré » et le statut de la vente change.",
+  "es": "Una reimpresión abre el diálogo con el recibo. Una devolución, cambio o anulación muestra «Guardado» y cambia el estado de la venta."
+ },
+ "undo": [
+  {
+   "en": "A void or return cannot be undone from this screen. If it was a mistake, ring up a new sale for the same items and tell your manager so the record is explained.",
+   "ar": "لا يمكن التراجع عن إلغاء أو إرجاع من هذه الشاشة. إذا كان خطأ فسجّل بيعًا جديدًا لنفس الأصناف وأبلغ المدير ليُوثَّق السبب.",
+   "fr": "Une annulation ou un retour ne se défait pas depuis cet écran. En cas d'erreur, saisissez une nouvelle vente des mêmes articles et prévenez le responsable pour que le dossier soit expliqué.",
+   "es": "Una anulación o devolución no se deshace desde esta pantalla. Si fue un error, registre una venta nueva con los mismos artículos y avise al responsable para dejarlo explicado."
+  }
+ ],
+ "errors": [
+  {
+   "see": {
+    "en": "Nothing prints",
+    "ar": "لا شيء يُطبع",
+    "fr": "Rien ne s'imprime",
+    "es": "No se imprime nada"
+   },
+   "reason": {
+    "en": "The browser blocked the print window or no printer is chosen in its print dialog.",
+    "ar": "المتصفح منع نافذة الطباعة أو لم تُختر طابعة في نافذة الطباعة.",
+    "fr": "Le navigateur a bloqué la fenêtre d'impression ou aucune imprimante n'est choisie.",
+    "es": "El navegador bloqueó la ventana de impresión o no hay impresora elegida."
+   },
+   "next": {
+    "en": "Allow pop-ups for this site, pick the printer in the print dialog and try again.",
+    "ar": "اسمح بالنوافذ المنبثقة لهذا الموقع واختر الطابعة في نافذة الطباعة وجرّب مرة أخرى.",
+    "fr": "Autorisez les fenêtres pop-up pour ce site, choisissez l'imprimante dans la boîte d'impression et réessayez.",
+    "es": "Permita ventanas emergentes en este sitio, elija la impresora en el diálogo e inténtelo de nuevo."
+   }
+  }
+ ],
+ "related": [
+  "p-pos-sale",
+  "p-shift-close"
+ ]
+}

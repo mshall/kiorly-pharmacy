@@ -1,0 +1,219 @@
+{
+ "taskId": "p-pos-offline-uncertain",
+ "module": "pos",
+ "riskTier": "FINANCIAL",
+ "personas": [
+  "cashier",
+  "assistant",
+  "manager"
+ ],
+ "basePerm": "pos.sell",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/Pos.tsx"
+ ],
+ "title": {
+  "en": "Lost connection at the till, and what to do when a payment status is unclear",
+  "ar": "انقطاع الاتصال عند الكاشير، وماذا تفعل عندما تكون حالة الدفع غير واضحة",
+  "fr": "Connexion perdue en caisse et que faire quand l'état d'un paiement est incertain",
+  "es": "Conexión perdida en caja y qué hacer cuando el estado de un pago no está claro"
+ },
+ "who": {
+  "en": "Cashier or assistant; a manager resolves offline conflicts.",
+  "ar": "الكاشير أو المساعد؛ والمدير يحل تعارضات الوضع بدون إنترنت.",
+  "fr": "Caissier ou assistant ; un responsable résout les conflits hors ligne.",
+  "es": "Cajero o asistente; un responsable resuelve los conflictos sin conexión."
+ },
+ "result": {
+  "en": "Cash sales taken offline are saved on the device and sent when the connection returns; no sale is entered twice.",
+  "ar": "مبيعات الكاش أثناء انقطاع الإنترنت تُحفظ على الجهاز وتُرسل عند عودة الاتصال؛ ولا تُسجَّل أي عملية بيع مرتين.",
+  "fr": "Les ventes en espèces hors ligne sont gardées sur l'appareil et envoyées au retour de la connexion ; aucune vente n'est saisie deux fois.",
+  "es": "Las ventas en efectivo sin conexión se guardan en el dispositivo y se envían al volver la conexión; ninguna venta se registra dos veces."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.pos"
+  ],
+  "shortcut": "/pos",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Offline selling uses the catalogue already loaded on this device. If it is empty you will see that the offline catalogue is empty: connect once to load it.",
+   "ar": "البيع بدون إنترنت يستخدم الكتالوج المحمّل على الجهاز. إذا كان فارغًا ستظهر رسالة بذلك: اتصل مرة لتحميله.",
+   "fr": "La vente hors ligne utilise le catalogue déjà chargé. S'il est vide, un message l'indique : connectez-vous une fois pour le charger.",
+   "es": "La venta sin conexión usa el catálogo ya cargado. Si está vacío, un aviso lo indica: conéctese una vez para cargarlo."
+  },
+  {
+   "en": "Only cash or customer credit can be taken offline. Any other method is refused while offline.",
+   "ar": "الكاش أو رصيد العميل فقط يمكن قبولهما بدون إنترنت. أي طريقة أخرى تُرفض أثناء الانقطاع.",
+   "fr": "Seuls espèces ou crédit client sont acceptés hors ligne. Tout autre mode est refusé.",
+   "es": "Solo efectivo o crédito del cliente se aceptan sin conexión. Cualquier otro método se rechaza."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "read",
+   "k": "pos.offlineMode",
+   "n": {
+    "en": "When the connection drops, the till shows the offline mode banner and keeps working from the loaded catalogue.",
+    "ar": "عند انقطاع الاتصال تعرض الشاشة شريط وضع عدم الاتصال وتواصل العمل من الكتالوج المحمّل.",
+    "fr": "Quand la connexion tombe, la caisse affiche le bandeau hors ligne et continue avec le catalogue chargé.",
+    "es": "Cuando cae la conexión, la caja muestra el aviso sin conexión y sigue con el catálogo cargado."
+   }
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "pos.complete",
+   "n": {
+    "en": "Take cash only. A message {pos.savedOffline} confirms the sale is saved on this device: {pos.savedOfflineLong}",
+    "ar": "اقبل الكاش فقط. رسالة {pos.savedOffline} تؤكد حفظ البيع على هذا الجهاز: {pos.savedOfflineLong}",
+    "fr": "Encaissez seulement en espèces. Le message {pos.savedOffline} confirme l'enregistrement sur l'appareil : {pos.savedOfflineLong}",
+    "es": "Cobre solo en efectivo. El mensaje {pos.savedOffline} confirma que la venta se guardó en el dispositivo: {pos.savedOfflineLong}"
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "pos.sync",
+   "n": {
+    "en": "When you are back online the queue sends automatically; select this button to send it now.",
+    "ar": "عند عودة الاتصال تُرسل القائمة تلقائيًا؛ اضغط هذا الزر لإرسالها الآن.",
+    "fr": "Au retour de la connexion la file part automatiquement ; sélectionnez ce bouton pour l'envoyer maintenant.",
+    "es": "Al volver la conexión la cola se envía sola; seleccione este botón para enviarla ahora."
+   },
+   "w": [
+    "perm:pos.shift"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "click",
+   "k": "pos.sales",
+   "n": {
+    "en": "Before taking any payment again for a sale that failed or hung, open the sales list and look for the receipt of that customer. If the sale is listed, it is recorded: do not ring it up again.",
+    "ar": "قبل تحصيل أي دفعة مرة أخرى لبيع فشل أو علّق افتح قائمة المبيعات وابحث عن إيصال هذا العميل. إذا كان البيع مدرجًا فهو مسجل: لا تُعد تسجيله.",
+    "fr": "Avant de ré-encaisser une vente qui a échoué ou bloqué, ouvrez la liste des ventes et cherchez le reçu du client. S'il y figure, il est enregistré : ne le ressaisissez pas.",
+    "es": "Antes de volver a cobrar una venta que falló o se colgó, abra la lista de ventas y busque el recibo del cliente. Si figura, está registrada: no la repita."
+   },
+   "wAny": [
+    "perm:pos.shift",
+    "perm:pos.cash_drawer"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "pos.conflicts",
+   "n": {
+    "en": "A manager reviews offline sales that could not be applied (for example a lot was recalled meanwhile) and chooses {pos.forceApply} or {pos.discard}.",
+    "ar": "يراجع المدير مبيعات الوضع بدون إنترنت التي تعذر تطبيقها (مثل سحب تشغيلة في الأثناء) ويختار {pos.forceApply} أو {pos.discard}.",
+    "fr": "Un responsable examine les ventes hors ligne non applicables (par ex. lot rappelé entre-temps) et choisit {pos.forceApply} ou {pos.discard}.",
+    "es": "Un responsable revisa las ventas sin conexión que no pudieron aplicarse (p. ej. lote retirado entre tanto) y elige {pos.forceApply} o {pos.discard}."
+   },
+   "w": [
+    "perm:pos.shift",
+    "perm:pos.refund_approve"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Card or wallet while offline",
+    "ar": "بطاقة أو محفظة أثناء الانقطاع",
+    "fr": "Carte ou portefeuille hors ligne",
+    "es": "Tarjeta o monedero sin conexión"
+   },
+   "when": "perm:pos.sell",
+   "text": {
+    "en": "The till shows: {pos.offlineCashOnly} Wait for the connection or take cash.",
+    "ar": "تعرض الشاشة: {pos.offlineCashOnly} انتظر عودة الاتصال أو اقبل كاش.",
+    "fr": "La caisse affiche : {pos.offlineCashOnly} Attendez la connexion ou prenez des espèces.",
+    "es": "La caja muestra: {pos.offlineCashOnly} Espere la conexión o cobre en efectivo."
+   }
+  },
+  {
+   "label": {
+    "en": "Not a manager",
+    "ar": "لست مديرًا",
+    "fr": "Pas responsable",
+    "es": "No es responsable"
+   },
+   "when": "!perm:pos.refund_approve",
+   "text": {
+    "en": "{pos.conflicts} is not shown. Tell the manager when a sync reports sales that need review.",
+    "ar": "{pos.conflicts} لا يظهر. أبلغ المدير عندما تُظهر المزامنة مبيعات تحتاج مراجعة.",
+    "fr": "{pos.conflicts} n'apparaît pas. Prévenez le responsable quand une synchronisation signale des ventes à examiner.",
+    "es": "No se muestra {pos.conflicts}. Avise al responsable cuando una sincronización indique ventas por revisar."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "After the sync a message reports how many sales were applied and how many need review. Applied sales appear in the sales list with their receipt numbers.",
+  "ar": "بعد المزامنة تظهر رسالة بعدد المبيعات المطبقة وعدد التي تحتاج مراجعة. تظهر المبيعات المطبقة في قائمة المبيعات بأرقام إيصالاتها.",
+  "fr": "Après la synchronisation, un message indique combien de ventes ont été appliquées et combien sont à examiner. Les ventes appliquées figurent dans la liste avec leur numéro de reçu.",
+  "es": "Tras la sincronización un mensaje indica cuántas ventas se aplicaron y cuántas requieren revisión. Las aplicadas aparecen en la lista con su número de recibo."
+ },
+ "undo": [
+  {
+   "en": "A queued sale that never really happened can be discarded by a manager under {pos.conflicts}. Nothing moves in stock and no money is recorded for it.",
+   "ar": "يمكن للمدير تجاهل بيع في القائمة لم يحدث فعلًا من {pos.conflicts}. لا يتحرك المخزون ولا يُسجَّل أي مبلغ.",
+   "fr": "Une vente en file qui n'a jamais eu lieu peut être écartée par un responsable sous {pos.conflicts}. Aucun stock ne bouge, aucun argent n'est enregistré.",
+   "es": "Una venta en cola que nunca ocurrió puede descartarla un responsable en {pos.conflicts}. No se mueve stock ni se registra dinero."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "pos.shiftLoadFailed",
+   "reason": {
+    "en": "The till could not check the shift, usually a connection problem.",
+    "ar": "تعذر على الكاشير فحص الوردية وغالبًا بسبب الاتصال.",
+    "fr": "La caisse n'a pas pu vérifier la session, souvent un problème de connexion.",
+    "es": "La caja no pudo comprobar el turno, normalmente por la conexión."
+   },
+   "next": {
+    "en": "Select the retry button once the connection is back. Do not open a second shift.",
+    "ar": "اضغط زر إعادة المحاولة بعد عودة الاتصال. لا تفتح وردية ثانية.",
+    "fr": "Utilisez le bouton de nouvelle tentative au retour de la connexion. N'ouvrez pas une deuxième session.",
+    "es": "Use el botón de reintentar cuando vuelva la conexión. No abra un segundo turno."
+   }
+  },
+  {
+   "see": {
+    "en": "The card payment status is unclear",
+    "ar": "حالة دفع البطاقة غير واضحة",
+    "fr": "L'état du paiement par carte est incertain",
+    "es": "El estado del pago con tarjeta no está claro"
+   },
+   "reason": {
+    "en": "This till does not talk to a card terminal, so it cannot tell you whether the terminal charged the customer.",
+    "ar": "هذا الكاشير لا يتصل بجهاز البطاقة فلا يعرف إن كان الجهاز قد خصم من العميل.",
+    "fr": "Cette caisse ne dialogue pas avec un terminal de carte et ne peut pas dire si le terminal a débité le client.",
+    "es": "Esta caja no se comunica con un terminal de tarjeta y no puede saber si el terminal cobró al cliente."
+   },
+   "next": {
+    "en": "Check the terminal's own slip or app and the sales list first. Never ask the customer to pay again until you have checked both.",
+    "ar": "راجع إيصال الجهاز أو تطبيقه وقائمة المبيعات أولًا. لا تطلب من العميل الدفع مرة أخرى قبل مراجعة الاثنين.",
+    "fr": "Vérifiez d'abord le ticket ou l'appli du terminal et la liste des ventes. Ne redemandez jamais un paiement avant d'avoir vérifié les deux.",
+    "es": "Revise primero el ticket o app del terminal y la lista de ventas. Nunca pida pagar de nuevo antes de comprobar ambos."
+   }
+  }
+ ],
+ "related": [
+  "p-pos-sale",
+  "p-shift-close"
+ ]
+}

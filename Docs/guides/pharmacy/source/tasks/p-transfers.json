@@ -1,0 +1,214 @@
+{
+ "taskId": "p-transfers",
+ "module": "stock",
+ "riskTier": "OPERATIONAL",
+ "personas": [
+  "manager",
+  "chain_ops"
+ ],
+ "basePerm": "inventory.transfer",
+ "plan": "Chain plan",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "constraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/Inventory.tsx",
+  "apps/web/src/pages/inventory/InventoryMore.tsx"
+ ],
+ "title": {
+  "en": "Transfer stock between branches",
+  "ar": "تحويل مخزون بين الفروع",
+  "fr": "Transférer du stock entre succursales",
+  "es": "Transferir stock entre sucursales"
+ },
+ "who": {
+  "en": "Manager or chain operations with transfer permission.",
+  "ar": "المدير أو عمليات السلسلة صاحب صلاحية التحويل.",
+  "fr": "Responsable ou opérations de chaîne autorisé aux transferts.",
+  "es": "Responsable u operaciones de cadena con permiso de traspaso."
+ },
+ "result": {
+  "en": "Stock moves from one branch to another by lot, in two steps: dispatch at the sender, receive at the destination.",
+  "ar": "ينتقل المخزون من فرع لآخر بالتشغيلة على خطوتين: إرسال من المرسل واستلام عند الوجهة.",
+  "fr": "Le stock passe d'une succursale à l'autre par lot, en deux temps : expédition puis réception.",
+  "es": "El stock pasa de una sucursal a otra por lote, en dos pasos: envío y recepción."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.inventory",
+   "inv.tabTransfers"
+  ],
+  "shortcut": "/inventory",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it.",
+   "ar": "صيدليتك على باقة السلسلة: وإلا تعرض الشاشة أن التحويلات تحتاجها.",
+   "fr": "Votre pharmacie est sur l'offre Chaîne : sinon l'écran indique que les transferts l'exigent.",
+   "es": "Su farmacia está en el plan Cadena: si no, la pantalla indica que los traspasos lo requieren."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.inventory"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "inv.tabTransfers",
+   "w": [
+    "perm:inventory.transfer"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "inv.transferNew",
+   "w": [
+    "perm:inventory.transfer"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "select",
+   "k": "inv.transferTo",
+   "w": [
+    "perm:inventory.transfer"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "select",
+   "k": "inv.pickLot",
+   "n": {
+    "en": "Choose each lot and a whole quantity up to what is available.",
+    "ar": "اختر كل تشغيلة وكمية صحيحة حتى المتاح.",
+    "fr": "Choisissez chaque lot et une quantité entière jusqu'au disponible.",
+    "es": "Elija cada lote y una cantidad entera hasta lo disponible."
+   },
+   "w": [
+    "perm:inventory.transfer"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "inv.dispatch",
+   "n": {
+    "en": "At the sending branch, when the goods leave.",
+    "ar": "في الفرع المرسل عند خروج البضاعة.",
+    "fr": "À la succursale d'envoi, quand la marchandise part.",
+    "es": "En la sucursal de origen, cuando sale la mercancía."
+   },
+   "w": [
+    "perm:inventory.transfer",
+    "state:transfer=REQUESTED"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "click",
+   "k": "inv.receiveTransfer",
+   "n": {
+    "en": "At the destination, after checking the lots and quantities.",
+    "ar": "في الوجهة بعد فحص التشغيلات والكميات.",
+    "fr": "À destination, après vérification des lots et quantités.",
+    "es": "En destino, tras comprobar lotes y cantidades."
+   },
+   "w": [
+    "perm:inventory.transfer",
+    "state:transfer=IN_TRANSIT"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Not on Chain plan",
+    "ar": "ليست على باقة السلسلة",
+    "fr": "Hors offre Chaîne",
+    "es": "Sin plan Cadena"
+   },
+   "when": "state:plan!=CHAIN",
+   "text": {
+    "en": "{inv.transferNeedsChain}",
+    "ar": "{inv.transferNeedsChain}",
+    "fr": "{inv.transferNeedsChain}",
+    "es": "{inv.transferNeedsChain}"
+   }
+  },
+  {
+   "label": {
+    "en": "Controlled medicine",
+    "ar": "دواء مراقب",
+    "fr": "Médicament contrôlé",
+    "es": "Medicamento controlado"
+   },
+   "when": "state:lot=CONTROLLED",
+   "text": {
+    "en": "{inv.controlledWitness}",
+    "ar": "{inv.controlledWitness}",
+    "fr": "{inv.controlledWitness}",
+    "es": "{inv.controlledWitness}"
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The transfer moves through requested, in transit and received on its row, and stock appears at the destination only after it is received.",
+  "ar": "ينتقل التحويل في صفه من مطلوب إلى في الطريق إلى مستلم، ويظهر المخزون عند الوجهة بعد الاستلام فقط.",
+  "fr": "Le transfert passe de demandé à en transit puis reçu sur sa ligne ; le stock n'apparaît à destination qu'après réception.",
+  "es": "El traspaso pasa de solicitado a en tránsito y recibido en su fila; el stock aparece en destino solo tras recibirlo."
+ },
+ "undo": [
+  {
+   "en": "While it is only requested you can cancel it with {common.cancel} and confirm {confirm.transferCancel.action}: the request closes and no stock moves.",
+   "ar": "ما دام مطلوبًا فقط يمكنك إلغاؤه بـ {common.cancel} وتأكيد {confirm.transferCancel.action}: يُغلق الطلب ولا يتحرك مخزون.",
+   "fr": "Tant qu'il est seulement demandé, annulez-le avec {common.cancel} et confirmez {confirm.transferCancel.action} : la demande se ferme sans mouvement de stock.",
+   "es": "Mientras solo esté solicitado, cancélelo con {common.cancel} y confirme {confirm.transferCancel.action}: la solicitud se cierra sin mover stock."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "inv.lineQty",
+   "reason": {
+    "en": "The quantity is not a whole number within what is available.",
+    "ar": "الكمية ليست رقمًا صحيحًا ضمن المتاح.",
+    "fr": "La quantité n'est pas un entier dans le disponible.",
+    "es": "La cantidad no es un entero dentro de lo disponible."
+   },
+   "next": {
+    "en": "Enter a quantity within the limit shown.",
+    "ar": "اكتب كمية ضمن الحد الظاهر.",
+    "fr": "Saisissez une quantité dans la limite indiquée.",
+    "es": "Indique una cantidad dentro del límite indicado."
+   }
+  },
+  {
+   "seeKey": "inv.lineDup",
+   "reason": {
+    "en": "The same lot is on two lines.",
+    "ar": "نفس التشغيلة في سطرين.",
+    "fr": "Le même lot figure sur deux lignes.",
+    "es": "El mismo lote está en dos líneas."
+   },
+   "next": {
+    "en": "Keep one line per lot.",
+    "ar": "اترك سطرًا واحدًا لكل تشغيلة.",
+    "fr": "Gardez une ligne par lot.",
+    "es": "Deje una línea por lote."
+   }
+  }
+ ],
+ "related": [
+  "p-purchasing",
+  "p-stock-count"
+ ]
+}

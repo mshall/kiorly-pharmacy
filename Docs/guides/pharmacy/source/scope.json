@@ -1,0 +1,28 @@
+{
+ "dispositions": [
+  {"match": "pages/Settings.tsx", "status": "ADMIN_PERSONA_LATER", "reason": "Owner/administrator persona; separate guide batch"},
+  {"match": "settings/", "status": "ADMIN_PERSONA_LATER", "reason": "Owner/administrator persona; separate guide batch"},
+  {"match": "pages/Plan.tsx", "status": "ADMIN_PERSONA_LATER", "reason": "Subscription and plan; owner persona; money-sensitive, separate batch"},
+  {"match": "pages/Audit.tsx", "status": "ADMIN_PERSONA_LATER", "reason": "Audit log; administrator persona"},
+  {"match": "wc/Credentials.tsx", "status": "ADMIN_PERSONA_LATER", "reason": "Staff credentials; administrator persona"},
+  {"match": "wc/Privacy.tsx", "status": "ADMIN_PERSONA_LATER", "reason": "Privacy and data requests; administrator persona"},
+  {"match": "pages/Onboarding.tsx", "status": "ADMIN_PERSONA_LATER", "reason": "Onboarding; owner persona"},
+  {"match": "setup/", "status": "ADMIN_PERSONA_LATER", "reason": "Setup checklist; owner persona"},
+  {"match": "catalogue-maintenance/", "status": "ADMIN_PERSONA_LATER", "reason": "Catalogue import wizard; catalogue manager persona"},
+  {"match": "features/reference/", "status": "ADMIN_PERSONA_LATER", "reason": "National reference list; catalogue manager persona"},
+  {"match": "features/growth/", "status": "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE", "reason": "Marketplace and growth surfaces are outside the active Kiorly-only programme track"},
+  {"match": "KiorlyConnect.tsx", "status": "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE", "reason": "Marketplace connection; outside the active programme track"},
+  {"match": "KiorlyFrontDoor.tsx", "status": "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE", "reason": "Marketplace front door; outside the active programme track"},
+  {"match": "pages/Orders.tsx", "status": "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE", "reason": "Kiorly marketplace orders; outside the active programme track"},
+  {"match": "wc/Storefront.tsx", "status": "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE", "reason": "Storefront; outside the active programme track"},
+  {"match": "wc/Delivery.tsx", "status": "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE", "reason": "Delivery for marketplace orders; outside the active programme track"},
+  {"match": "brand/", "status": "NOT_A_TASK_SURFACE", "reason": "Brand and shell components, not task controls"}
+ ],
+ "surfaces": [
+  {"surface": "Cashier and back-office web app, desktop browser (ar, en, fr, es)", "result": "COVERED", "note": "Guides and matrix built from code; labels verified against shipped locale resources"},
+  {"surface": "Web app on tablet/phone (touch-first PWA)", "result": "COVERED_STATIC", "note": "Same screens; no separate touch capture in this pass"},
+  {"surface": "Native mobile apps", "result": "JUSTIFIED_NA_IN_THIS_REPO", "note": "This repository ships the web app and API only; native apps are owned by KFB-ACCOUNT-MOBILE"},
+  {"surface": "Card terminals, Tap to Pay, NearPay, receipt-printer setup, POS device selection", "result": "GAP_NO_SHIPPED_UI", "note": "No cashier control or code found; recorded in gap-register.md, no instructions written"},
+  {"surface": "Local capture (Playwright, synthetic data)", "result": "SEE_CAPTURE_REPORT", "note": "See capture/REPORT.md"}
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "guideId": "p-pos-offline-uncertain",
+ "product": "pharmacy",
+ "module": "pos",
+ "personas": [
+  "cashier",
+  "assistant",
+  "manager"
+ ],
+ "riskTier": "FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.pos"
+  ],
+  "shortcut": "/pos",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "read",
+   "labelKey": "pos.offlineMode",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Offline mode"
+    ],
+    "ar": [
+     "وضع بدون اتصال"
+    ],
+    "fr": [
+     "Mode hors ligne"
+    ],
+    "es": [
+     "Modo sin conexión"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "pos.complete",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Complete sale"
+    ],
+    "ar": [
+     "إتمام البيع"
+    ],
+    "fr": [
+     "Finaliser la vente"
+    ],
+    "es": [
+     "Completar la venta"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "pos.sync",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.shift"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Sync {{count}} queued"
+    ],
+    "ar": [
+     "مزامنة {{count}} عملية"
+    ],
+    "fr": [
+     "Synchroniser {{count}} en attente"
+    ],
+    "es": [
+     "Sincronizar {{count}} en cola"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "click",
+   "labelKey": "pos.sales",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [
+    "perm:pos.shift",
+    "perm:pos.cash_drawer"
+   ],
+   "labels": {
+    "en": [
+     "Sales"
+    ],
+    "ar": [
+     "المبيعات"
+    ],
+    "fr": [
+     "Ventes"
+    ],
+    "es": [
+     "Ventas"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "pos.conflicts",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.shift",
+    "perm:pos.refund_approve"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Offline conflicts"
+    ],
+    "ar": [
+     "تعارضات المزامنة"
+    ],
+    "fr": [
+     "Conflits hors ligne"
+    ],
+    "es": [
+     "Conflictos sin conexión"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

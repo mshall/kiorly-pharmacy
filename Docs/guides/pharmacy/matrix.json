@@ -1,0 +1,4181 @@
+[
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.nav.reconciliation",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "click",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "finance.reconcile",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s1",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.reconciliation",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.wc.rec.file",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "select",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "perm:finance.reconcile",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s2",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "wc.rec.file",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.wc.rec.importBtn",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "click",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "perm:finance.reconcile",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s3",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "wc.rec.importBtn",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.wc.rec.open",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "click",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "perm:finance.reconcile",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s4",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "wc.rec.open",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.wc.rec.auto",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "click",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "perm:finance.reconcile",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s5",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "wc.rec.auto",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.wc.rec.match",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "click",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "perm:finance.reconcile",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s6",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "wc.rec.match",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.wc.rec.prepare",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "click",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "perm:finance.reconcile",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s7",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "wc.rec.prepare",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "finance",
+  "featureId": "finance.wc.rec.approve",
+  "taskId": "p-bank-reconciliation",
+  "route": "/reconciliation",
+  "actionType": "click",
+  "preconditions": [
+   "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected."
+  ],
+  "persona": [
+   "manager",
+   "owner"
+  ],
+  "permissionPredicate": "perm:finance.reconcile.approve",
+  "plan": "all plans",
+  "orgBranchConstraints": "Closing needs a second person with the approve permission.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-bank-reconciliation",
+  "stepId": "s8",
+  "deepLink": "/reconciliation",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "wc.rec.approve",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/wc/Reconciliation.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.pos.scan",
+  "taskId": "p-barcode-scan",
+  "route": "/pos  ·  /receiving  ·  /catalogue",
+  "actionType": "enter",
+  "preconditions": [
+   "Click or tap in the scan box first so the scanner types into it. The box is focused automatically on the till."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-barcode-scan",
+  "stepId": "s1",
+  "deepLink": "/pos  ·  /receiving  ·  /catalogue",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.scan",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/Receiving.tsx",
+   "apps/web/src/pages/Catalogue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.rcv.scan",
+  "taskId": "p-barcode-scan",
+  "route": "/pos  ·  /receiving  ·  /catalogue",
+  "actionType": "enter",
+  "preconditions": [
+   "Click or tap in the scan box first so the scanner types into it. The box is focused automatically on the till."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-barcode-scan",
+  "stepId": "s2",
+  "deepLink": "/pos  ·  /receiving  ·  /catalogue",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rcv.scan",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/Receiving.tsx",
+   "apps/web/src/pages/Catalogue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.common.search",
+  "taskId": "p-barcode-scan",
+  "route": "/pos  ·  /receiving  ·  /catalogue",
+  "actionType": "enter",
+  "preconditions": [
+   "Click or tap in the scan box first so the scanner types into it. The box is focused automatically on the till."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:catalogue.read",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-barcode-scan",
+  "stepId": "s3",
+  "deepLink": "/pos  ·  /receiving  ·  /catalogue",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "common.search",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/Receiving.tsx",
+   "apps/web/src/pages/Catalogue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.offlineMode",
+  "taskId": "p-pos-offline-uncertain",
+  "route": "/pos",
+  "actionType": "read",
+  "preconditions": [
+   "Offline selling uses the catalogue already loaded on this device. If it is empty you will see that the offline catalogue is empty: connect once to load it.",
+   "Only cash or customer credit can be taken offline. Any other method is refused while offline."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "manager"
+  ],
+  "permissionPredicate": "pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-offline-uncertain",
+  "stepId": "s1",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.offlineMode",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.complete",
+  "taskId": "p-pos-offline-uncertain",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Offline selling uses the catalogue already loaded on this device. If it is empty you will see that the offline catalogue is empty: connect once to load it.",
+   "Only cash or customer credit can be taken offline. Any other method is refused while offline."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-offline-uncertain",
+  "stepId": "s2",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.complete",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.sync",
+  "taskId": "p-pos-offline-uncertain",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Offline selling uses the catalogue already loaded on this device. If it is empty you will see that the offline catalogue is empty: connect once to load it.",
+   "Only cash or customer credit can be taken offline. Any other method is refused while offline."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.shift",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-offline-uncertain",
+  "stepId": "s3",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.sync",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.sales",
+  "taskId": "p-pos-offline-uncertain",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Offline selling uses the catalogue already loaded on this device. If it is empty you will see that the offline catalogue is empty: connect once to load it.",
+   "Only cash or customer credit can be taken offline. Any other method is refused while offline."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "manager"
+  ],
+  "permissionPredicate": "any(perm:pos.shift|perm:pos.cash_drawer)",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-offline-uncertain",
+  "stepId": "s4",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.sales",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.conflicts",
+  "taskId": "p-pos-offline-uncertain",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Offline selling uses the catalogue already loaded on this device. If it is empty you will see that the offline catalogue is empty: connect once to load it.",
+   "Only cash or customer credit can be taken offline. Any other method is refused while offline."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.shift AND perm:pos.refund_approve",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-offline-uncertain",
+  "stepId": "s5",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.conflicts",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.nav.pos",
+  "taskId": "p-pos-receipt-return",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-receipt-return",
+  "stepId": "s1",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.pos",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.sales",
+  "taskId": "p-pos-receipt-return",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "any(perm:pos.shift|perm:pos.cash_drawer)",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-receipt-return",
+  "stepId": "s2",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.sales",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.printReceipt",
+  "taskId": "p-pos-receipt-return",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-receipt-return",
+  "stepId": "s3",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.printReceipt",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.printThermal",
+  "taskId": "p-pos-receipt-return",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-receipt-return",
+  "stepId": "s4",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.printThermal",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.return",
+  "taskId": "p-pos-receipt-return",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-receipt-return",
+  "stepId": "s5",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.return",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.exchange",
+  "taskId": "p-pos-receipt-return",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-receipt-return",
+  "stepId": "s6",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.exchange",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.void",
+  "taskId": "p-pos-receipt-return",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "The sale belongs to the current shift's list. There is no printer setup screen in the app: printing uses your browser's print dialog, so choose the receipt printer there."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-receipt-return",
+  "stepId": "s7",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.void",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.nav.pos",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s1",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.pos",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.openShift",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.shift",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s2",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.openShift",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.scan",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "enter",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s3",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.scan",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.coupon",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "enter",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s4",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.coupon",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.pay",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s5",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.pay",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.method",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "select",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s6",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.method",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.amount",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "enter",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s7",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.amount",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.complete",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s8",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.complete",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.newSale",
+  "taskId": "p-pos-sale",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Open a shift before selling ({pos.needShift}). Opening one needs the shift permission.",
+   "Prescription-only and controlled medicines are not sold here: dispense them from the prescription screen."
+  ],
+  "persona": [
+   "cashier",
+   "assistant",
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:pos.sell",
+  "plan": "all plans",
+  "orgBranchConstraints": "A shift must be open for the branch when online.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-pos-sale",
+  "stepId": "s9",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.newSale",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.nav.purchasing",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "supplier.read",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s1",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.purchasing",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.sup.reorder",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:po.write",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s2",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "sup.reorder",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.pur.selectAll",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:po.write",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s3",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pur.selectAll",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.sup.createPos",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:po.write",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s4",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "sup.createPos",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.sup.pos",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:po.write",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s5",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "sup.pos",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.supLink.approve",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:po.approve",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [
+   "flag:pharmacy.supplier_order_link"
+  ],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s6",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "supLink.approve",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.nav.receiving",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s7",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.receiving",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.pur.match.title",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:po.write",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s8",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pur.match.title",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "purchasing",
+  "featureId": "purchasing.inv.returnToSupplier",
+  "taskId": "p-purchasing",
+  "route": "/purchasing",
+  "actionType": "click",
+  "preconditions": [
+   "Suppliers exist (add them under Suppliers). Min and max levels per product drive the suggestions."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.adjust",
+  "plan": "Pro and above (the lite plan shows a note instead of purchase orders)",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-purchasing",
+  "stepId": "s9",
+  "deepLink": "/purchasing",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.returnToSupplier",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Purchasing.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.nav.receiving",
+  "taskId": "p-receive-stock",
+  "route": "/receiving",
+  "actionType": "click",
+  "preconditions": [
+   "Have the delivery note or invoice and the physical packs in hand."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-receive-stock",
+  "stepId": "s1",
+  "deepLink": "/receiving",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.receiving",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Receiving.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.rcv.supplier",
+  "taskId": "p-receive-stock",
+  "route": "/receiving",
+  "actionType": "select",
+  "preconditions": [
+   "Have the delivery note or invoice and the physical packs in hand."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-receive-stock",
+  "stepId": "s2",
+  "deepLink": "/receiving",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rcv.supplier",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Receiving.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.rcv.invoiceNo",
+  "taskId": "p-receive-stock",
+  "route": "/receiving",
+  "actionType": "enter",
+  "preconditions": [
+   "Have the delivery note or invoice and the physical packs in hand."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-receive-stock",
+  "stepId": "s3",
+  "deepLink": "/receiving",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rcv.invoiceNo",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Receiving.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.rcv.scan",
+  "taskId": "p-receive-stock",
+  "route": "/receiving",
+  "actionType": "enter",
+  "preconditions": [
+   "Have the delivery note or invoice and the physical packs in hand."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-receive-stock",
+  "stepId": "s4",
+  "deepLink": "/receiving",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rcv.scan",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Receiving.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.lot",
+  "taskId": "p-receive-stock",
+  "route": "/receiving",
+  "actionType": "enter",
+  "preconditions": [
+   "Have the delivery note or invoice and the physical packs in hand."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-receive-stock",
+  "stepId": "s5",
+  "deepLink": "/receiving",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.lot",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Receiving.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.tempC",
+  "taskId": "p-receive-stock",
+  "route": "/receiving",
+  "actionType": "enter",
+  "preconditions": [
+   "Have the delivery note or invoice and the physical packs in hand."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-receive-stock",
+  "stepId": "s6",
+  "deepLink": "/receiving",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.tempC",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Receiving.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.rcv.submit",
+  "taskId": "p-receive-stock",
+  "route": "/receiving",
+  "actionType": "click",
+  "preconditions": [
+   "Have the delivery note or invoice and the physical packs in hand."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.receive",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-receive-stock",
+  "stepId": "s7",
+  "deepLink": "/receiving",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rcv.submit",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Receiving.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.nav.rx",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "dispense.create",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s1",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.rx",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.common.open",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "dispense.create",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s2",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "common.open",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.rx.chooseProduct",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "select",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.create",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s3",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.chooseProduct",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.rx.substitutionConsent",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "check",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.signoff",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s4",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.substitutionConsent",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.inv.qty",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "enter",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.create",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s5",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.qty",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.disp.start",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.create",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s6",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "disp.start",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.disp.safety",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "read",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "dispense.create",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s7",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "disp.safety",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.disp.recipient.save",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "dispense.create",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s8",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "disp.recipient.save",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.disp.signoff",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.signoff",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s9",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "disp.signoff",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.pos.method",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "select",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.complete",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s10",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.method",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.disp.complete",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.complete",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s11",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "disp.complete",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "dispensing",
+  "featureId": "dispensing.rx.printLabels",
+  "taskId": "p-rx-dispense",
+  "route": "/rx/<prescription id>",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "Controlled medicines need the collector's ID recorded before sign-off and hand-over."
+  ],
+  "persona": [
+   "pharmacist",
+   "cashier"
+  ],
+  "permissionPredicate": "perm:dispense.complete",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-dispense",
+  "stepId": "s12",
+  "deepLink": "/rx/<prescription id>",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.printLabels",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx",
+   "apps/web/src/pages/settings/SettingsMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.nav.rx",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s1",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.rx",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.newManual",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s2",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.newManual",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.patientName",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "enter",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s3",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.patientName",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.newPrescriber",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "enter",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s4",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.newPrescriber",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.issuedAt",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "enter",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s5",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.issuedAt",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.scan",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "select",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s6",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.scan",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.addDrug",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "select",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s7",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.addDrug",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.create",
+  "taskId": "p-rx-intake",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription is in your hands or scanned. Entering it does not dispense anything.",
+   "Use only your pharmacy's own records. Do not enter real patient data in a training account."
+  ],
+  "persona": [
+   "pharmacist",
+   "assistant"
+  ],
+  "permissionPredicate": "perm:rx.intake",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_RECORD_WRITE",
+  "guideId": "p-rx-intake",
+  "stepId": "s8",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.create",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.nav.rx",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s1",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.rx",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.tabQueue",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s2",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.tabQueue",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.common.open",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s3",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "common.open",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.allergies",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "read",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s4",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.allergies",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.idConfirm",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s5",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.idConfirm",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.qtyConfirm",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s6",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.qtyConfirm",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.validate",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s7",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.validate",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "rx",
+  "featureId": "rx.rx.reject",
+  "taskId": "p-rx-verify",
+  "route": "/rx",
+  "actionType": "click",
+  "preconditions": [
+   "The prescription was entered and shows in the Verification list.",
+   "This guide describes the screens. Professional judgement and your pharmacy's procedures decide the outcome."
+  ],
+  "persona": [
+   "pharmacist"
+  ],
+  "permissionPredicate": "perm:rx.validate",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_PHARMACIST_ONLY",
+  "guideId": "p-rx-verify",
+  "stepId": "s8",
+  "deepLink": "/rx",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "rx.reject",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/RxQueue.tsx",
+   "apps/web/src/pages/RxDetail.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.nav.pos",
+  "taskId": "p-shift-close",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Finish or hold open carts, and make sure queued offline sales have synced.",
+   "Count the physical cash first."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "pos.shift",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-shift-close",
+  "stepId": "s1",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.pos",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.cashInOut",
+  "taskId": "p-shift-close",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Finish or hold open carts, and make sure queued offline sales have synced.",
+   "Count the physical cash first."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.cash_drawer",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-shift-close",
+  "stepId": "s2",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.cashInOut",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.xReport",
+  "taskId": "p-shift-close",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Finish or hold open carts, and make sure queued offline sales have synced.",
+   "Count the physical cash first."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "perm:pos.shift",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-shift-close",
+  "stepId": "s3",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.xReport",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.closeShift",
+  "taskId": "p-shift-close",
+  "route": "/pos",
+  "actionType": "click",
+  "preconditions": [
+   "Finish or hold open carts, and make sure queued offline sales have synced.",
+   "Count the physical cash first."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "any(perm:pos.shift|perm:pos.cash_drawer)",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-shift-close",
+  "stepId": "s4",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.closeShift",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "pos",
+  "featureId": "pos.pos.zReport",
+  "taskId": "p-shift-close",
+  "route": "/pos",
+  "actionType": "read",
+  "preconditions": [
+   "Finish or hold open carts, and make sure queued offline sales have synced.",
+   "Count the physical cash first."
+  ],
+  "persona": [
+   "cashier",
+   "manager"
+  ],
+  "permissionPredicate": "pos.shift",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "FINANCIAL",
+  "guideId": "p-shift-close",
+  "stepId": "s5",
+  "deepLink": "/pos",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "pos.zReport",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Pos.tsx",
+   "apps/web/src/pages/pos/PosExtras.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.nav.inventory",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "inventory.read",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s1",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.inventory",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.tabExpiry",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "inventory.read",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s2",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.tabExpiry",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.runSweep",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.adjust",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s3",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.runSweep",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.quarantine",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.quarantine",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s4",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.quarantine",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.writeOff",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "any(perm:inventory.quarantine|perm:inventory.adjust)",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s5",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.writeOff",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.adjust",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.adjust",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s6",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.adjust",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.nav.purchasing",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:supplier.read",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s7",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.purchasing",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.sup.enterRecall",
+  "taskId": "p-stock-alerts",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Alerts also arrive under Notifications for roles that can read them."
+  ],
+  "persona": [
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:recall.manage",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "CLINICAL_SAFETY_STOCK",
+  "guideId": "p-stock-alerts",
+  "stepId": "s8",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "sup.enterRecall",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/Purchasing.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.nav.inventory",
+  "taskId": "p-stock-count",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "Pause sales of the items being counted if possible, so quantities do not move during the count."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "inventory.count",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-stock-count",
+  "stepId": "s1",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.inventory",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.tabCounts",
+  "taskId": "p-stock-count",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "Pause sales of the items being counted if possible, so quantities do not move during the count."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.count",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-stock-count",
+  "stepId": "s2",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.tabCounts",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.startFullCount",
+  "taskId": "p-stock-count",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "Pause sales of the items being counted if possible, so quantities do not move during the count."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.count",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-stock-count",
+  "stepId": "s3",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.startFullCount",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.counted",
+  "taskId": "p-stock-count",
+  "route": "/inventory",
+  "actionType": "enter",
+  "preconditions": [
+   "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "Pause sales of the items being counted if possible, so quantities do not move during the count."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.count",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-stock-count",
+  "stepId": "s4",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.counted",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.submitCount",
+  "taskId": "p-stock-count",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "Pause sales of the items being counted if possible, so quantities do not move during the count."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.count",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-stock-count",
+  "stepId": "s5",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.submitCount",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.approveVariance",
+  "taskId": "p-stock-count",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "Pause sales of the items being counted if possible, so quantities do not move during the count."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.count.approve",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-stock-count",
+  "stepId": "s6",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.approveVariance",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.rejectCount",
+  "taskId": "p-stock-count",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "Pause sales of the items being counted if possible, so quantities do not move during the count."
+  ],
+  "persona": [
+   "assistant",
+   "pharmacist",
+   "manager"
+  ],
+  "permissionPredicate": "perm:inventory.count.approve",
+  "plan": "all plans",
+  "orgBranchConstraints": null,
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL_FINANCIAL",
+  "guideId": "p-stock-count",
+  "stepId": "s7",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.rejectCount",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.nav.inventory",
+  "taskId": "p-transfers",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "inventory.transfer",
+  "plan": "Chain plan",
+  "orgBranchConstraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-transfers",
+  "stepId": "s1",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "nav.inventory",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/inventory/InventoryMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.tabTransfers",
+  "taskId": "p-transfers",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.transfer",
+  "plan": "Chain plan",
+  "orgBranchConstraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-transfers",
+  "stepId": "s2",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.tabTransfers",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/inventory/InventoryMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.transferNew",
+  "taskId": "p-transfers",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.transfer",
+  "plan": "Chain plan",
+  "orgBranchConstraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-transfers",
+  "stepId": "s3",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.transferNew",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/inventory/InventoryMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.transferTo",
+  "taskId": "p-transfers",
+  "route": "/inventory",
+  "actionType": "select",
+  "preconditions": [
+   "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.transfer",
+  "plan": "Chain plan",
+  "orgBranchConstraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-transfers",
+  "stepId": "s4",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.transferTo",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/inventory/InventoryMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.pickLot",
+  "taskId": "p-transfers",
+  "route": "/inventory",
+  "actionType": "select",
+  "preconditions": [
+   "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.transfer",
+  "plan": "Chain plan",
+  "orgBranchConstraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-transfers",
+  "stepId": "s5",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.pickLot",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/inventory/InventoryMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.dispatch",
+  "taskId": "p-transfers",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.transfer",
+  "plan": "Chain plan",
+  "orgBranchConstraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-transfers",
+  "stepId": "s6",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.dispatch",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/inventory/InventoryMore.tsx"
+  ]
+ },
+ {
+  "product": "pharmacy",
+  "module": "stock",
+  "featureId": "stock.inv.receiveTransfer",
+  "taskId": "p-transfers",
+  "route": "/inventory",
+  "actionType": "click",
+  "preconditions": [
+   "Your pharmacy is on the Chain plan: otherwise the screen says transfers need it."
+  ],
+  "persona": [
+   "manager",
+   "chain_ops"
+  ],
+  "permissionPredicate": "perm:inventory.transfer",
+  "plan": "Chain plan",
+  "orgBranchConstraints": "Inter-branch transfers need the Chain plan and at least two branches.",
+  "gates": [],
+  "device": "WEB_DESKTOP_AND_TOUCH",
+  "locales": [
+   "en",
+   "ar",
+   "fr",
+   "es"
+  ],
+  "riskTier": "OPERATIONAL",
+  "guideId": "p-transfers",
+  "stepId": "s7",
+  "deepLink": "/inventory",
+  "screenshotIds": [],
+  "contentOwner": "KFB-DENTAL-PHARM (Kiorly Pharmacy guides)",
+  "sourceVersion": "origin/main@879d419",
+  "lastVerifiedResult": "CODE_VERIFIED_STATIC",
+  "labelKey": "inv.receiveTransfer",
+  "sourceFiles": [
+   "apps/web/src/components/Layout.tsx",
+   "apps/web/src/pages/Inventory.tsx",
+   "apps/web/src/pages/inventory/InventoryMore.tsx"
+  ]
+ }
+]
