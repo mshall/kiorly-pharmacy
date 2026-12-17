@@ -1,0 +1,188 @@
+{
+ "taskId": "p-bank-reconciliation",
+ "module": "finance",
+ "riskTier": "FINANCIAL",
+ "personas": [
+  "manager",
+  "owner"
+ ],
+ "basePerm": "finance.reconcile",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "constraints": "Closing needs a second person with the approve permission.",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/wc/Reconciliation.tsx"
+ ],
+ "title": {
+  "en": "Reconcile a bank statement with card, InstaPay, Fawry and wallet payments",
+  "ar": "مطابقة كشف الحساب البنكي مع مدفوعات البطاقة وإنستاباي وفوري والمحفظة",
+  "fr": "Rapprocher un relevé bancaire avec les paiements carte, InstaPay, Fawry et portefeuille",
+  "es": "Conciliar un extracto bancario con pagos de tarjeta, InstaPay, Fawry y monedero"
+ },
+ "who": {
+  "en": "Manager or owner with reconciliation permission; a second person with approval permission closes it.",
+  "ar": "المدير أو المالك صاحب صلاحية المطابقة؛ ويغلقها شخص ثانٍ لديه صلاحية الاعتماد.",
+  "fr": "Responsable ou propriétaire autorisé au rapprochement ; une deuxième personne autorisée le clôture.",
+  "es": "Responsable o propietario con permiso de conciliación; una segunda persona con permiso de aprobación lo cierra."
+ },
+ "result": {
+  "en": "Each bank line is matched to a recorded payment or ignored with a reason, then the statement is closed by two people.",
+  "ar": "يُطابَق كل سطر بنكي مع دفعة مسجلة أو يُتجاهل بسبب، ثم يُغلق الكشف بواسطة شخصين.",
+  "fr": "Chaque ligne bancaire est rapprochée d'un paiement enregistré ou ignorée avec motif, puis le relevé est clôturé par deux personnes.",
+  "es": "Cada línea bancaria se concilia con un pago registrado o se ignora con motivo, y luego dos personas cierran el extracto."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.reconciliation"
+  ],
+  "shortcut": "/reconciliation",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Export the statement from your bank as CSV with date, amount, reference and description. Money in is positive. Importing the same file twice is detected.",
+   "ar": "صدّر الكشف من بنكك بصيغة CSV بأعمدة التاريخ والمبلغ والمرجع والوصف. المبالغ الواردة موجبة. يتم اكتشاف استيراد نفس الملف مرتين.",
+   "fr": "Exportez le relevé de votre banque en CSV avec date, montant, référence et description. Les entrées sont positives. Un même fichier importé deux fois est détecté.",
+   "es": "Exporte el extracto de su banco en CSV con fecha, importe, referencia y descripción. Los ingresos son positivos. Importar el mismo archivo dos veces se detecta."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.reconciliation"
+  },
+  {
+   "id": "s2",
+   "a": "select",
+   "k": "wc.rec.file",
+   "w": [
+    "perm:finance.reconcile"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "wc.rec.importBtn",
+   "w": [
+    "perm:finance.reconcile"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "click",
+   "k": "wc.rec.open",
+   "n": {
+    "en": "Open the imported statement from the list.",
+    "ar": "افتح الكشف المستورد من القائمة.",
+    "fr": "Ouvrez le relevé importé dans la liste.",
+    "es": "Abra el extracto importado de la lista."
+   },
+   "w": [
+    "perm:finance.reconcile"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "wc.rec.auto",
+   "w": [
+    "perm:finance.reconcile"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "wc.rec.match",
+   "n": {
+    "en": "For a line left open: choose the payment with the same amount. Or use {wc.rec.ignore} with a reason such as a bank fee.",
+    "ar": "لسطر بقي مفتوحًا: اختر الدفعة بنفس المبلغ. أو استخدم {wc.rec.ignore} مع سبب مثل رسوم بنكية.",
+    "fr": "Pour une ligne restée ouverte : choisissez le paiement du même montant. Ou {wc.rec.ignore} avec un motif tel que des frais bancaires.",
+    "es": "Para una línea abierta: elija el pago con el mismo importe. O use {wc.rec.ignore} con un motivo como comisión bancaria."
+   },
+   "w": [
+    "perm:finance.reconcile"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "click",
+   "k": "wc.rec.prepare",
+   "w": [
+    "perm:finance.reconcile"
+   ]
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "wc.rec.approve",
+   "n": {
+    "en": "Done by a different person from the one who prepared it.",
+    "ar": "يقوم بها شخص غير الذي أعدّ الإغلاق.",
+    "fr": "Faite par une autre personne que celle qui a préparé.",
+    "es": "La hace una persona distinta de quien lo preparó."
+   },
+   "w": [
+    "perm:finance.reconcile.approve"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Same person",
+    "ar": "نفس الشخص",
+    "fr": "Même personne",
+    "es": "Misma persona"
+   },
+   "when": "perm:finance.reconcile.approve",
+   "text": {
+    "en": "{wc.rec.notOwn}",
+    "ar": "{wc.rec.notOwn}",
+    "fr": "{wc.rec.notOwn}",
+    "es": "{wc.rec.notOwn}"
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "The statement status moves from open to awaiting approval to closed, and the page shows when it was closed and how much was matched.",
+  "ar": "تنتقل حالة الكشف من مفتوح إلى بانتظار الاعتماد إلى مغلق وتعرض الصفحة وقت الإغلاق والمبلغ المطابَق.",
+  "fr": "Le statut passe d'ouvert à en attente d'approbation puis clôturé, avec la date et le montant rapproché.",
+  "es": "El estado pasa de abierto a pendiente de aprobación y cerrado, y la página muestra cuándo se cerró y cuánto se concilió."
+ },
+ "undo": [
+  {
+   "en": "A wrong match or ignore can be reversed on the line while the statement is open or prepared; {wc.rec.reopen} reopens a statement for correction.",
+   "ar": "يمكن التراجع عن مطابقة أو تجاهل خاطئ على السطر ما دام الكشف مفتوحًا أو مُعدًّا؛ و{wc.rec.reopen} يعيد فتح الكشف للتصحيح.",
+   "fr": "Un rapprochement ou une mise à l'écart erroné peut être annulé sur la ligne tant que le relevé est ouvert ou préparé ; {wc.rec.reopen} rouvre un relevé pour correction.",
+   "es": "Una conciliación o ignorado erróneo puede revertirse en la línea mientras el extracto esté abierto o preparado; {wc.rec.reopen} reabre un extracto para corregir."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "wc.rec.noCandidates",
+   "reason": {
+    "en": "No unmatched payment with this amount in this branch.",
+    "ar": "لا توجد دفعة غير مطابقة بهذا المبلغ في هذا الفرع.",
+    "fr": "Aucun paiement non rapproché de ce montant dans cette succursale.",
+    "es": "No hay pago sin conciliar con este importe en esta sucursal."
+   },
+   "next": {
+    "en": "Check the amount and the branch, or ignore the line with a reason.",
+    "ar": "راجع المبلغ والفرع أو تجاهل السطر بسبب.",
+    "fr": "Vérifiez montant et succursale, ou ignorez la ligne avec un motif.",
+    "es": "Revise importe y sucursal, o ignore la línea con motivo."
+   }
+  }
+ ],
+ "related": [
+  "p-shift-close",
+  "p-stock-count"
+ ]
+}

@@ -1,0 +1,249 @@
+{
+ "guideId": "p-stock-count",
+ "product": "pharmacy",
+ "module": "stock",
+ "personas": [
+  "assistant",
+  "pharmacist",
+  "manager"
+ ],
+ "riskTier": "OPERATIONAL_FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.inventory",
+   "inv.tabCounts"
+  ],
+  "shortcut": "/inventory",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.inventory",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Inventory"
+    ],
+    "ar": [
+     "المخزون"
+    ],
+    "fr": [
+     "Stock"
+    ],
+    "es": [
+     "Inventario"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "inv.tabCounts",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.count"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Stock counts"
+    ],
+    "ar": [
+     "الجرد"
+    ],
+    "fr": [
+     "Inventaires"
+    ],
+    "es": [
+     "Conteos de inventario"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "inv.startFullCount",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.count"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Start full count"
+    ],
+    "ar": [
+     "بدء جرد كامل"
+    ],
+    "fr": [
+     "Lancer un inventaire complet"
+    ],
+    "es": [
+     "Iniciar un conteo completo"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "enter",
+   "labelKey": "inv.counted",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.count"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Counted"
+    ],
+    "ar": [
+     "المعدود"
+    ],
+    "fr": [
+     "Compté"
+    ],
+    "es": [
+     "Contado"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "inv.submitCount",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.count"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Submit for approval"
+    ],
+    "ar": [
+     "إرسال للاعتماد"
+    ],
+    "fr": [
+     "Soumettre pour approbation"
+    ],
+    "es": [
+     "Enviar para aprobación"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "inv.approveVariance",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.count.approve"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Approve variances"
+    ],
+    "ar": [
+     "اعتماد الفروقات"
+    ],
+    "fr": [
+     "Approuver les écarts"
+    ],
+    "es": [
+     "Aprobar las diferencias"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "click",
+   "labelKey": "inv.rejectCount",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.count.approve"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Reject count"
+    ],
+    "ar": [
+     "رفض الجرد"
+    ],
+    "fr": [
+     "Rejeter l’inventaire"
+    ],
+    "es": [
+     "Rechazar el conteo"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

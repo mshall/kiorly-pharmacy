@@ -1,0 +1,250 @@
+{
+ "guideId": "p-transfers",
+ "product": "pharmacy",
+ "module": "stock",
+ "personas": [
+  "manager",
+  "chain_ops"
+ ],
+ "riskTier": "OPERATIONAL",
+ "start": {
+  "breadcrumb": [
+   "nav.inventory",
+   "inv.tabTransfers"
+  ],
+  "shortcut": "/inventory",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.inventory",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Inventory"
+    ],
+    "ar": [
+     "المخزون"
+    ],
+    "fr": [
+     "Stock"
+    ],
+    "es": [
+     "Inventario"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "inv.tabTransfers",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.transfer"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Transfers"
+    ],
+    "ar": [
+     "التحويلات"
+    ],
+    "fr": [
+     "Transferts"
+    ],
+    "es": [
+     "Transferencias"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "click",
+   "labelKey": "inv.transferNew",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.transfer"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "New transfer"
+    ],
+    "ar": [
+     "تحويل جديد"
+    ],
+    "fr": [
+     "Nouveau transfert"
+    ],
+    "es": [
+     "Nueva transferencia"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "select",
+   "labelKey": "inv.transferTo",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.transfer"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Destination branch"
+    ],
+    "ar": [
+     "الفرع المستلم"
+    ],
+    "fr": [
+     "Site de destination"
+    ],
+    "es": [
+     "Sucursal de destino"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "select",
+   "labelKey": "inv.pickLot",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.transfer"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Choose a lot"
+    ],
+    "ar": [
+     "اختر تشغيلة"
+    ],
+    "fr": [
+     "Choisir un lot"
+    ],
+    "es": [
+     "Elegir un lote"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "inv.dispatch",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.transfer",
+    "state:transfer=REQUESTED"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Dispatch"
+    ],
+    "ar": [
+     "شحن"
+    ],
+    "fr": [
+     "Expédier"
+    ],
+    "es": [
+     "Despachar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "click",
+   "labelKey": "inv.receiveTransfer",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.transfer",
+    "state:transfer=IN_TRANSIT"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Receive"
+    ],
+    "ar": [
+     "استلام"
+    ],
+    "fr": [
+     "Réceptionner"
+    ],
+    "es": [
+     "Recibir"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

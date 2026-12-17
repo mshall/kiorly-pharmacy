@@ -1,0 +1,6794 @@
+{
+ "generatedFrom": "apps/web/src/**/*.tsx",
+ "method": "line-based regex over JSX buttons/links/dialog titles; routes from App.tsx; nav from Layout.tsx",
+ "nav": [
+  {
+   "route": "/",
+   "labelKey": "nav.dashboard",
+   "perm": null,
+   "flag": null
+  },
+  {
+   "route": "/pos",
+   "labelKey": "nav.pos",
+   "perm": "pos.sell",
+   "flag": null
+  },
+  {
+   "route": "/customers",
+   "labelKey": "nav.customers",
+   "perm": "customer.read",
+   "flag": null
+  },
+  {
+   "route": "/forms",
+   "labelKey": "nav.forms",
+   "perm": "customer.read",
+   "flag": "pharmacy.digital_forms"
+  },
+  {
+   "route": "/orders",
+   "labelKey": "nav.orders",
+   "perm": "orders.read",
+   "flag": "pharmacy.kiorly_orders"
+  },
+  {
+   "route": "/storefront",
+   "labelKey": "nav.storefront",
+   "perm": "pos.sell",
+   "flag": "pharmacy.storefront"
+  },
+  {
+   "route": "/delivery",
+   "labelKey": "nav.delivery",
+   "perm": "delivery.drive",
+   "flag": "pharmacy.delivery"
+  },
+  {
+   "route": "/rx",
+   "labelKey": "nav.rx",
+   "perm": "rx.read",
+   "flag": null
+  },
+  {
+   "route": "/rx/workstation",
+   "labelKey": "nav.erxWorkstation",
+   "perm": "rx.read",
+   "flag": null
+  },
+  {
+   "route": "/care",
+   "labelKey": "nav.care",
+   "perm": "customer.read",
+   "flag": null
+  },
+  {
+   "route": "/feedback",
+   "labelKey": "nav.feedback",
+   "perm": "customer.read",
+   "flag": "pharmacy.feedback"
+  },
+  {
+   "route": "/controlled",
+   "labelKey": "nav.controlled",
+   "perm": "controlled.read",
+   "flag": null
+  },
+  {
+   "route": "/safety",
+   "labelKey": "nav.safety",
+   "perm": "rx.read",
+   "flag": null
+  },
+  {
+   "route": "/catalogue",
+   "labelKey": "nav.catalogue",
+   "perm": "catalogue.read",
+   "flag": null
+  },
+  {
+   "route": "/inventory",
+   "labelKey": "nav.inventory",
+   "perm": "inventory.read",
+   "flag": null
+  },
+  {
+   "route": "/receiving",
+   "labelKey": "nav.receiving",
+   "perm": "inventory.receive",
+   "flag": null
+  },
+  {
+   "route": "/purchasing",
+   "labelKey": "nav.purchasing",
+   "perm": "supplier.read",
+   "flag": null
+  },
+  {
+   "route": "/serials",
+   "labelKey": "nav.serials",
+   "perm": "inventory.read",
+   "flag": "pharmacy.serial_scan"
+  },
+  {
+   "route": "/command-center",
+   "labelKey": "nav.commandCenter",
+   "perm": "reports.read",
+   "flag": "pharmacy.analytics"
+  },
+  {
+   "route": "/finance",
+   "labelKey": "nav.finance",
+   "perm": "finance.read",
+   "flag": null
+  },
+  {
+   "route": "/reconciliation",
+   "labelKey": "nav.reconciliation",
+   "perm": "finance.reconcile",
+   "flag": null
+  },
+  {
+   "route": "/insurance",
+   "labelKey": "nav.insurance",
+   "perm": "claims.manage",
+   "flag": "pharmacy.insurer_claims"
+  },
+  {
+   "route": "/promotions",
+   "labelKey": "nav.promotions",
+   "perm": "promo.manage",
+   "flag": null
+  },
+  {
+   "route": "/reports",
+   "labelKey": "nav.reports",
+   "perm": "reports.read",
+   "flag": null
+  },
+  {
+   "route": "/analytics",
+   "labelKey": "nav.analytics",
+   "perm": "reports.read",
+   "flag": "pharmacy.analytics"
+  },
+  {
+   "route": "/notifications",
+   "labelKey": "nav.notifications",
+   "perm": "notifications.read",
+   "flag": null
+  },
+  {
+   "route": "/audit",
+   "labelKey": "nav.audit",
+   "perm": "audit.read",
+   "flag": null
+  },
+  {
+   "route": "/credentials",
+   "labelKey": "nav.credentials",
+   "perm": "staff.manage",
+   "flag": null
+  },
+  {
+   "route": "/privacy",
+   "labelKey": "nav.privacy",
+   "perm": "settings.read",
+   "flag": null
+  },
+  {
+   "route": "/growth",
+   "labelKey": "nav.growth",
+   "perm": null,
+   "flag": null
+  },
+  {
+   "route": "/kiorly-connect",
+   "labelKey": "kiorexConnect.title",
+   "perm": "settings.write",
+   "flag": null
+  },
+  {
+   "route": "/plan",
+   "labelKey": "sub.nav",
+   "perm": "settings.read",
+   "flag": null
+  },
+  {
+   "route": "/settings",
+   "labelKey": "nav.settings",
+   "perm": "settings.read",
+   "flag": null
+  }
+ ],
+ "actionRows": [
+  {
+   "file": "apps/web/src/components/confirm.tsx",
+   "line": 23,
+   "component": "ConfirmProvider",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.keep",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/confirm.tsx",
+   "line": 24,
+   "component": "ConfirmProvider",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/find-medicine.tsx",
+   "line": 37,
+   "component": "FindMedicine",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "topbar.shortcut",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/find-medicine.tsx",
+   "line": 40,
+   "component": "FindMedicine",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "topbar.dialogTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/find-medicine.tsx",
+   "line": 63,
+   "component": "FindMedicine",
+   "route": null,
+   "kind": "link",
+   "labelKey": "topbar.openCatalogue",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/Layout.tsx",
+   "line": 132,
+   "component": "useOnline",
+   "route": null,
+   "kind": "link",
+   "labelKey": "nav.notifications",
+   "perms": [
+    "notifications.read"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/Layout.tsx",
+   "line": 138,
+   "component": "useOnline",
+   "route": null,
+   "kind": "link",
+   "labelKey": "auth.switchWorkspace",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/Layout.tsx",
+   "line": 139,
+   "component": "useOnline",
+   "route": null,
+   "kind": "button",
+   "labelKey": "auth.logout",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/Layout.tsx",
+   "line": 149,
+   "component": "useOnline",
+   "route": null,
+   "kind": "link",
+   "labelKey": "nav.dashboard",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/Layout.tsx",
+   "line": 97,
+   "component": "useOnline",
+   "route": null,
+   "kind": "link",
+   "labelKey": "common.skip",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/org-identity-bar.tsx",
+   "line": 20,
+   "component": "OrgIdentityBar",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "topbar.planHint",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/passport-scan-panel.tsx",
+   "line": 103,
+   "component": "PassportScanPanel",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.passport.link",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/passport-scan-panel.tsx",
+   "line": 104,
+   "component": "PassportScanPanel",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.useExisting",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/passport-scan-panel.tsx",
+   "line": 109,
+   "component": "PassportScanPanel",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.passport.create",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/passport-scan-panel.tsx",
+   "line": 70,
+   "component": "PassportScanPanel",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.passport.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/passport-scan-panel.tsx",
+   "line": 74,
+   "component": "PassportScanPanel",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.passport.close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/passport-scan-panel.tsx",
+   "line": 79,
+   "component": "PassportScanPanel",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.passport.start",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/passport-scan-panel.tsx",
+   "line": 80,
+   "component": "PassportScanPanel",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.passport.camera",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/pickers.tsx",
+   "line": 45,
+   "component": "CustomerPicker",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.clearCustomer",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/possible-existing-customers.tsx",
+   "line": 32,
+   "component": "PossibleExistingCustomers",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.useExisting",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/switch-product-link.tsx",
+   "line": 12,
+   "component": "SwitchProductLink",
+   "route": null,
+   "kind": "link",
+   "labelKey": "auth.switchProduct",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/components/ui.tsx",
+   "line": 221,
+   "component": "Button",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.retry",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 105,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 105,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.imp.next",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 123,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.imp.back",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 123,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.imp.review",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 138,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.imp.errorReport",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 153,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.imp.apply",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 19,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "catm.imp.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx",
+   "line": 72,
+   "component": "ImportCatalogueWizard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx",
+   "line": 103,
+   "component": "useUndoReset",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.undo.action",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx",
+   "line": 30,
+   "component": "useUndoReset",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "catm.reset.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx",
+   "line": 78,
+   "component": "useUndoReset",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.reset.backup",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx",
+   "line": 89,
+   "component": "useUndoReset",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx",
+   "line": 90,
+   "component": "useUndoReset",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.reset.working",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx",
+   "line": 90,
+   "component": "useUndoReset",
+   "route": null,
+   "kind": "button",
+   "labelKey": "catm.reset.submit",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/CommissionRateCard.tsx",
+   "line": 62,
+   "component": "CommissionRateCard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "growth.stmt.export",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/CommissionRateCard.tsx",
+   "line": 63,
+   "component": "CommissionRateCard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "growth.stmt.print",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/CommissionRateCard.tsx",
+   "line": 94,
+   "component": "CommissionRateCard",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "growth.statementTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 102,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.qr",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 103,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.copy",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 104,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.printAr",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 105,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.printEn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 106,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.pause",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 107,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.resume",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 108,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.revoke",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 116,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.qrTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 120,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "button",
+   "labelKey": "growth.close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 132,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.formTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 138,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "button",
+   "labelKey": "growth.submit",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 26,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "link",
+   "labelKey": "growth.recOpen",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 49,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 54,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "link",
+   "labelKey": "growth.connectCta",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 61,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "button",
+   "labelKey": "growth.create",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 66,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.linksTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 82,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.recsTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 87,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "dialog",
+   "labelKey": "growth.revokeTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 89,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "button",
+   "labelKey": "growth.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/growth/GrowthPage.tsx",
+   "line": 89,
+   "component": "GrowthPage",
+   "route": "growth",
+   "kind": "button",
+   "labelKey": "growth.confirmRevoke",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 101,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "ref.changes.accept",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 127,
+   "component": "NationalList",
+   "route": null,
+   "kind": "link",
+   "labelKey": "ref.edaSearch",
+   "perms": [
+    "catalogue.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 153,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "ref.loadMore",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 36,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "ref.sync.now",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 43,
+   "component": "NationalList",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "ref.adoptTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 70,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 70,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "ref.adopt",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 81,
+   "component": "NationalList",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "ref.matches.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 81,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "ref.matches.scan",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 86,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "ref.matches.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 86,
+   "component": "NationalList",
+   "route": null,
+   "kind": "button",
+   "labelKey": "ref.matches.dismiss",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/features/reference/NationalList.tsx",
+   "line": 97,
+   "component": "NationalList",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "ref.changes.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Audit.tsx",
+   "line": 25,
+   "component": "Audit",
+   "route": "audit",
+   "kind": "dialog",
+   "labelKey": "aud.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Audit.tsx",
+   "line": 25,
+   "component": "Audit",
+   "route": "audit",
+   "kind": "button",
+   "labelKey": "aud.export",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Audit.tsx",
+   "line": 35,
+   "component": "Audit",
+   "route": "audit",
+   "kind": "button",
+   "labelKey": "common.prev",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Audit.tsx",
+   "line": 35,
+   "component": "Audit",
+   "route": "audit",
+   "kind": "button",
+   "labelKey": "common.next",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/AuthCallback.tsx",
+   "line": 32,
+   "component": "AuthCallback",
+   "route": "/auth/callback",
+   "kind": "link",
+   "labelKey": "auth.signIn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 100,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "cat.addUnit",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 119,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "common.prev",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 119,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "common.next",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 135,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "dialog",
+   "labelKey": "cat.addDrug",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 167,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "dialog",
+   "labelKey": "cat.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 168,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "catm.reset.open",
+   "perms": [
+    "catalogue.reset"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 169,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "catm.imp.open",
+   "perms": [
+    "catalogue.reset",
+    "catalogue.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 181,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "cat.printLabels",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 189,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "cat.resetFilters",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 197,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "cat.priceAndSubs",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 203,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "cat.deselectPage",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 203,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "cat.selectPage",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Catalogue.tsx",
+   "line": 65,
+   "component": "Catalogue",
+   "route": "catalogue",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Controlled.tsx",
+   "line": 25,
+   "component": "Controlled",
+   "route": "controlled",
+   "kind": "button",
+   "labelKey": "ctl.tabRegister",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Controlled.tsx",
+   "line": 34,
+   "component": "Controlled",
+   "route": "controlled",
+   "kind": "button",
+   "labelKey": "ctl.exportCsv",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Controlled.tsx",
+   "line": 53,
+   "component": "Controlled",
+   "route": "controlled",
+   "kind": "button",
+   "labelKey": "ctl.newAudit",
+   "perms": [
+    "controlled.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Controlled.tsx",
+   "line": 56,
+   "component": "Controlled",
+   "route": "controlled",
+   "kind": "button",
+   "labelKey": "ctl.resolve",
+   "perms": [
+    "controlled.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Controlled.tsx",
+   "line": 60,
+   "component": "Controlled",
+   "route": "controlled",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Controlled.tsx",
+   "line": 71,
+   "component": "Controlled",
+   "route": "controlled",
+   "kind": "dialog",
+   "labelKey": "ctl.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 100,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.edit",
+   "perms": [
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 100,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.deactivate",
+   "perms": [
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 100,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.activate",
+   "perms": [
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 114,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.remove",
+   "perms": [
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 118,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.linkFamily",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 121,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.addNote",
+   "perms": [
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 126,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.adjustPoints",
+   "perms": [
+    "loyalty.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 130,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "cus.credit",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 134,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.receivePay",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 136,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.openCredit",
+   "perms": [
+    "customer.credit",
+    "pos.refund_approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 137,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "cus.consent",
+   "perms": [
+    "customer.credit",
+    "pos.refund_approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 153,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "cus.mergeTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 155,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.mergeKeep",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 170,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "cus.title",
+   "perms": [
+    "customer.merge",
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 170,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.merge",
+   "perms": [
+    "customer.merge",
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 170,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.new",
+   "perms": [
+    "customer.merge",
+    "customer.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 183,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.prev",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 183,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.next",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 59,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cus.createAnyway",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Customers.tsx",
+   "line": 61,
+   "component": "TierBadge",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 38,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "dash.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 39,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "link",
+   "labelKey": "nav.receiving",
+   "perms": [
+    "inventory.receive"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 40,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "link",
+   "labelKey": "dash.newSale",
+   "perms": [
+    "inventory.receive",
+    "pos.sell"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 49,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "link",
+   "labelKey": "dash.attnExpired",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 50,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "link",
+   "labelKey": "dash.attnConflicts",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 51,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "link",
+   "labelKey": "dash.attnBlocked",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 56,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "dash.layoutDone",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 56,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "dash.layoutCustomize",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 61,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "dash.layoutShow",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 61,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "dash.layoutHide",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 62,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "dash.layoutRestore",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 73,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "dash.trend7",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Dashboard.tsx",
+   "line": 74,
+   "component": "Dashboard",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "dash.topSellers",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/ErxWorkstation.tsx",
+   "line": 117,
+   "component": "ErxWorkstation",
+   "route": "rx/workstation",
+   "kind": "button",
+   "labelKey": "erx.clarifySend",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/ErxWorkstation.tsx",
+   "line": 124,
+   "component": "ErxWorkstation",
+   "route": "rx/workstation",
+   "kind": "link",
+   "labelKey": "erx.openDispense",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/ErxWorkstation.tsx",
+   "line": 45,
+   "component": "ErxWorkstation",
+   "route": "rx/workstation",
+   "kind": "dialog",
+   "labelKey": "erx.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/ErxWorkstation.tsx",
+   "line": 49,
+   "component": "ErxWorkstation",
+   "route": "rx/workstation",
+   "kind": "button",
+   "labelKey": "erx.scanBtn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/ErxWorkstation.tsx",
+   "line": 50,
+   "component": "ErxWorkstation",
+   "route": "rx/workstation",
+   "kind": "button",
+   "labelKey": "erx.scanCamera",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 100,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "fin.claimApprove",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 100,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "fin.claimReject",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 100,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "fin.claimPay",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 107,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 117,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "dialog",
+   "labelKey": "fin.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 30,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "dialog",
+   "labelKey": "fin.dailyTrend",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 32,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "dialog",
+   "labelKey": "fin.byMethod",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 33,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "dialog",
+   "labelKey": "fin.expByCategory",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 53,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "fin.newExpense",
+   "perms": [
+    "expense.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 57,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "fin.expVoid",
+   "perms": [
+    "expense.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 64,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [
+    "pos.cash_drawer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 94,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "dialog",
+   "labelKey": "fin.claimRecon",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 96,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "dialog",
+   "labelKey": "fin.tabClaims",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 96,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "fin.claimBatch",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Finance.tsx",
+   "line": 96,
+   "component": "Finance",
+   "route": "finance",
+   "kind": "button",
+   "labelKey": "fin.claimNew",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 100,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.writeOff",
+   "perms": [
+    "inventory.quarantine",
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 101,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.logTemp",
+   "perms": [
+    "inventory.quarantine",
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 102,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.adjust",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 114,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 133,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.runSweep",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 141,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.returnToSupplier",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 180,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.startFullCount",
+   "perms": [
+    "inventory.count"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 182,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "dialog",
+   "labelKey": "inv.counts",
+   "perms": [
+    "inventory.count"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 184,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "common.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 198,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.submitCount",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 199,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.approveVariance",
+   "perms": [
+    "inventory.count.approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 199,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.rejectCount",
+   "perms": [
+    "inventory.count.approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 215,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "dialog",
+   "labelKey": "inv.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 51,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 98,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.quarantine",
+   "perms": [
+    "inventory.quarantine"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Inventory.tsx",
+   "line": 99,
+   "component": "Inventory",
+   "route": "inventory",
+   "kind": "button",
+   "labelKey": "inv.release",
+   "perms": [
+    "inventory.quarantine"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 104,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "inv.tabCold",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 108,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.logTemp",
+   "perms": [
+    "inventory.receive"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 135,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "inv.adjustTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 141,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 29,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "inv.tabLocations",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 29,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.newLocation",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 31,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.open",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 34,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 37,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.assign",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 53,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.autoReorder",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 53,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.autoOverwrite",
+   "perms": [
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 83,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "inv.tabTransfers",
+   "perms": [
+    "inventory.transfer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 83,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.transferNew",
+   "perms": [
+    "inventory.transfer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 87,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.dispatch",
+   "perms": [
+    "inventory.transfer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 87,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [
+    "inventory.transfer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 87,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.receiveTransfer",
+   "perms": [
+    "inventory.transfer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/inventory/InventoryMore.tsx",
+   "line": 93,
+   "component": "LocationsTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "inv.addLot",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 100,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.request",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 104,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.licenceUpload.choose",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 105,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.payout.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 106,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.terms.accept",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 109,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "kiorexConnect.passport.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 109,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "link",
+   "labelKey": "kiorexConnect.passport.set",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 109,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "link",
+   "labelKey": "kiorexConnect.passport.invite",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 109,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.rotate",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 110,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "kiorexConnect.rotated",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 110,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.dismiss",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 111,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.refresh",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 48,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexConnect.branch.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyConnect.tsx",
+   "line": 99,
+   "component": "KiorlyConnect",
+   "route": null,
+   "kind": "link",
+   "labelKey": "kiorexConnect.fix",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 103,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "link",
+   "labelKey": "kiorexConnect.fix",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 105,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "link",
+   "labelKey": "kiorexDoor.progress.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 120,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "link",
+   "labelKey": "kiorexDoor.live.settings",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 123,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexDoor.live.resumeListing",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 123,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexDoor.live.pauseListing",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 126,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexDoor.live.pause",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 126,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexDoor.live.resume",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 157,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "link",
+   "labelKey": "kiorexMarketing.homeCard.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 52,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexMarketing.form.send",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 52,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexMarketing.form.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 68,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexMarketing.start",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/KiorlyFrontDoor.tsx",
+   "line": 68,
+   "component": "KiorlyFrontDoor",
+   "route": null,
+   "kind": "button",
+   "labelKey": "kiorexMarketing.talk",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Login.tsx",
+   "line": 81,
+   "component": "Login",
+   "route": "/login",
+   "kind": "dialog",
+   "labelKey": "auth.signIn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Login.tsx",
+   "line": 90,
+   "component": "Login",
+   "route": "/login",
+   "kind": "link",
+   "labelKey": "auth.signUp",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/MfaRequired.tsx",
+   "line": 24,
+   "component": "MfaRequired",
+   "route": null,
+   "kind": "link",
+   "labelKey": "auth.mfaRequired.openPassport",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/MfaRequired.tsx",
+   "line": 25,
+   "component": "MfaRequired",
+   "route": null,
+   "kind": "button",
+   "labelKey": "auth.mfaRequired.signOutAgain",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Notifications.tsx",
+   "line": 25,
+   "component": "Notifications",
+   "route": "notifications",
+   "kind": "dialog",
+   "labelKey": "ntf.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Notifications.tsx",
+   "line": 25,
+   "component": "Notifications",
+   "route": "notifications",
+   "kind": "button",
+   "labelKey": "ntf.scan",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Notifications.tsx",
+   "line": 25,
+   "component": "Notifications",
+   "route": "notifications",
+   "kind": "button",
+   "labelKey": "ntf.markAll",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Notifications.tsx",
+   "line": 34,
+   "component": "Notifications",
+   "route": "notifications",
+   "kind": "button",
+   "labelKey": "ntf.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Onboarding.tsx",
+   "line": 43,
+   "component": "Onboarding",
+   "route": "/onboarding",
+   "kind": "dialog",
+   "labelKey": "onb.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Onboarding.tsx",
+   "line": 46,
+   "component": "Onboarding",
+   "route": "/onboarding",
+   "kind": "dialog",
+   "labelKey": "onb.stepBranch",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Onboarding.tsx",
+   "line": 51,
+   "component": "Onboarding",
+   "route": "/onboarding",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Onboarding.tsx",
+   "line": 54,
+   "component": "Onboarding",
+   "route": "/onboarding",
+   "kind": "dialog",
+   "labelKey": "onb.stepCatalogue",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Onboarding.tsx",
+   "line": 57,
+   "component": "Onboarding",
+   "route": "/onboarding",
+   "kind": "dialog",
+   "labelKey": "onb.stepSafety",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Onboarding.tsx",
+   "line": 60,
+   "component": "Onboarding",
+   "route": "/onboarding",
+   "kind": "button",
+   "labelKey": "onb.finish",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 104,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "link",
+   "labelKey": "ord.openRx",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 107,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "ord.accept",
+   "perms": [
+    "orders.respond"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 107,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "ord.reject",
+   "perms": [
+    "orders.respond"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 108,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "link",
+   "labelKey": "ord.openDispensing",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 108,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "ord.outForDelivery",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 108,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "ord.readyDelivery",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 108,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "ord.ready",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 126,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "dialog",
+   "labelKey": "ord.acceptTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 144,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 144,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "ord.acceptPartial",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 172,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "dialog",
+   "labelKey": "ord.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Orders.tsx",
+   "line": 186,
+   "component": "Orders",
+   "route": "orders",
+   "kind": "button",
+   "labelKey": "ord.showMore",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 100,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.reactivate",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 100,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.upgrade",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 108,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "dialog",
+   "labelKey": "sub.payment",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 111,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.addCard",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 114,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "dialog",
+   "labelKey": "sub.invoices",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 121,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 121,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 50,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "dialog",
+   "labelKey": "sub.offTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 55,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.keep",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 55,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.offConfirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 68,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "button",
+   "labelKey": "sub.retry",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 78,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "dialog",
+   "labelKey": "sub.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Plan.tsx",
+   "line": 89,
+   "component": "Plan",
+   "route": "plan",
+   "kind": "dialog",
+   "labelKey": "sub.compare",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 160,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.held",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 161,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.cashInOut",
+   "perms": [
+    "pos.cash_drawer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 162,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.xReport",
+   "perms": [
+    "pos.cash_drawer",
+    "pos.shift"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 163,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.sales",
+   "perms": [
+    "pos.cash_drawer",
+    "pos.shift"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 163,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.closeShift",
+   "perms": [
+    "pos.cash_drawer",
+    "pos.shift"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 163,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.openShift",
+   "perms": [
+    "pos.cash_drawer",
+    "pos.shift"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 164,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.sync",
+   "perms": [
+    "pos.shift"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 165,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.conflicts",
+   "perms": [
+    "pos.shift",
+    "pos.refund_approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 169,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "common.retry",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 193,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "link",
+   "labelKey": "nav.rx",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 196,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.clear",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 216,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.applyCoupon",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 221,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.hold",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 222,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.pay",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 226,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "dialog",
+   "labelKey": "pos.payment",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 238,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.addPayment",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 240,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.exact",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 244,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.complete",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 264,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "dialog",
+   "labelKey": "pos.managerApproval",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 269,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 279,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "dialog",
+   "labelKey": "pos.saleDone",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 296,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.printThermal",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 296,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.printA4",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 297,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.newSale",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 320,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "common.close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 354,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.printReceipt",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 355,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.return",
+   "perms": [
+    "pos.sell"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 355,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.exchange",
+   "perms": [
+    "pos.sell"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 355,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.void",
+   "perms": [
+    "pos.sell"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 376,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.discard",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Pos.tsx",
+   "line": 376,
+   "component": "Pos",
+   "route": "pos",
+   "kind": "button",
+   "labelKey": "pos.forceApply",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/InsuranceTender.tsx",
+   "line": 28,
+   "component": "InsuranceTender",
+   "route": null,
+   "kind": "button",
+   "labelKey": "wc.ins.calculate",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/InsuranceTender.tsx",
+   "line": 34,
+   "component": "InsuranceTender",
+   "route": null,
+   "kind": "button",
+   "labelKey": "wc.ins.addShare",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/PosExtras.tsx",
+   "line": 21,
+   "component": "HeldModal",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "pos.held",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/PosExtras.tsx",
+   "line": 24,
+   "component": "HeldModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pos.resume",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/PosExtras.tsx",
+   "line": 39,
+   "component": "HeldModal",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "pos.cashDrawer",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/PosExtras.tsx",
+   "line": 45,
+   "component": "HeldModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/PosExtras.tsx",
+   "line": 59,
+   "component": "HeldModal",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "pos.xReport",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/PosExtras.tsx",
+   "line": 80,
+   "component": "HeldModal",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "pos.exchangeTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/PosExtras.tsx",
+   "line": 93,
+   "component": "HeldModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pos.exchange",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/ReturnModal.tsx",
+   "line": 65,
+   "component": "ReturnModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pos.ret.all",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/pos/ReturnModal.tsx",
+   "line": 78,
+   "component": "ReturnModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pos.ret.submit",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Promotions.tsx",
+   "line": 27,
+   "component": "Promotions",
+   "route": "promotions",
+   "kind": "dialog",
+   "labelKey": "promo.new",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Promotions.tsx",
+   "line": 42,
+   "component": "Promotions",
+   "route": "promotions",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Promotions.tsx",
+   "line": 54,
+   "component": "Promotions",
+   "route": "promotions",
+   "kind": "dialog",
+   "labelKey": "promo.title",
+   "perms": [
+    "promo.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Promotions.tsx",
+   "line": 58,
+   "component": "Promotions",
+   "route": "promotions",
+   "kind": "button",
+   "labelKey": "promo.turnOff",
+   "perms": [
+    "promo.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Promotions.tsx",
+   "line": 58,
+   "component": "Promotions",
+   "route": "promotions",
+   "kind": "button",
+   "labelKey": "promo.turnOn",
+   "perms": [
+    "promo.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 129,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "supLink.approve",
+   "perms": [
+    "po.approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 129,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "supLink.reject",
+   "perms": [
+    "po.approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 132,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "supLink.reissueWa",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 132,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "supLink.reissueEmail",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 133,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "supLink.revoke",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 158,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "pur.match.accept",
+   "perms": [
+    "po.approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 176,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "dialog",
+   "labelKey": "sup.reorder",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 187,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.createPos",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 188,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.setPolicy",
+   "perms": [
+    "po.write",
+    "inventory.adjust"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 206,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "common.change",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 228,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "dialog",
+   "labelKey": "sup.recalls",
+   "perms": [
+    "recall.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 228,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.enterRecall",
+   "perms": [
+    "recall.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 232,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.lift",
+   "perms": [
+    "recall.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 241,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.blockNow",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 260,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "dialog",
+   "labelKey": "sup.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 30,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "dialog",
+   "labelKey": "sup.suppliers",
+   "perms": [
+    "supplier.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 30,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.add",
+   "perms": [
+    "supplier.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 39,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.ledger",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 45,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 51,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.pay",
+   "perms": [
+    "supplier.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 81,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "dialog",
+   "labelKey": "sup.pos",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 93,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "supLink.manage",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 93,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "pur.match.title",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 93,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.sendWhatsapp",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 93,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "sup.sendEmail",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Purchasing.tsx",
+   "line": 93,
+   "component": "Purchasing",
+   "route": "purchasing",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 111,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.creditNoteAdd",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 34,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqSend",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 34,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 39,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqRecord",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 39,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqDecline",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 40,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqAward",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 40,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqAwardCheapest",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 40,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqAwardSupplier",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 44,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 59,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "pur.tabRfq",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 59,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqFromSugg",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 59,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.rfqNew",
+   "perms": [
+    "po.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 62,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/purchasing/PurchasingMore.tsx",
+   "line": 86,
+   "component": "RfqTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pur.statement",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Receiving.tsx",
+   "line": 50,
+   "component": "Receiving",
+   "route": "receiving",
+   "kind": "dialog",
+   "labelKey": "rcv.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Receiving.tsx",
+   "line": 52,
+   "component": "Receiving",
+   "route": "receiving",
+   "kind": "dialog",
+   "labelKey": "rcv.header",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Receiving.tsx",
+   "line": 82,
+   "component": "Receiving",
+   "route": "receiving",
+   "kind": "dialog",
+   "labelKey": "rcv.lines",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Receiving.tsx",
+   "line": 99,
+   "component": "Receiving",
+   "route": "receiving",
+   "kind": "button",
+   "labelKey": "rcv.submit",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 107,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "dialog",
+   "labelKey": "rep.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 107,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "button",
+   "labelKey": "rep.csv",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 107,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "button",
+   "labelKey": "rep.pdf",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 39,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "dialog",
+   "labelKey": "rep.cSalesDaily",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 46,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "dialog",
+   "labelKey": "rep.cTop",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 51,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "dialog",
+   "labelKey": "rep.cStock",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 59,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "dialog",
+   "labelKey": "rep.cExpiry",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Reports.tsx",
+   "line": 64,
+   "component": "Reports",
+   "route": "reports",
+   "kind": "dialog",
+   "labelKey": "rep.cBalances",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 122,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 128,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "disp.repick",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 132,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.controlledId",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 137,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 144,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.recipient.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 161,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "disp.recipient.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 166,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.signoffTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 171,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "disp.signoff",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 178,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.payTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 185,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.remove",
+   "perms": [],
+   "flags": [
+    "pharmacy.insurer_claims"
+   ],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 190,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "disp.complete",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 190,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.printLabels",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 194,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.dispensed",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 197,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "pos.printReceipt",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 220,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rx.balance",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 224,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.refill",
+   "perms": [
+    "rx.refill"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 225,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.transferOut",
+   "perms": [
+    "rx.refill",
+    "rx.transfer"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 226,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.normal",
+   "perms": [
+    "rx.refill",
+    "rx.transfer",
+    "rx.validate"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 226,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.markUrgent",
+   "perms": [
+    "rx.refill",
+    "rx.transfer",
+    "rx.validate"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 254,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.idConfirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 272,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.qtyConfirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 306,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rx.detail",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 310,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rx.items",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 318,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.validate",
+   "perms": [
+    "rx.validate"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 318,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.reject",
+   "perms": [
+    "rx.validate"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 322,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.plan",
+   "perms": [
+    "dispense.create"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 328,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "disp.start",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 348,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 66,
+   "component": "Workflow",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "disp.safety",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxDetail.tsx",
+   "line": 78,
+   "component": "Workflow",
+   "route": null,
+   "kind": "button",
+   "labelKey": "disp.override",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 113,
+   "component": "NewRx",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rx.verified",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 115,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.review",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 125,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 132,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.remind",
+   "perms": [
+    "rx.refill"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 162,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.addPrescriber",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 165,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.unverify",
+   "perms": [
+    "prescriber.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 165,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.verifyLicence",
+   "perms": [
+    "prescriber.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 180,
+   "component": "NewRx",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rx.title",
+   "perms": [
+    "rx.intake"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 49,
+   "component": "NewRx",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rx.newManual",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 72,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rx.create",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 89,
+   "component": "NewRx",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rx.transferIn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxQueue.tsx",
+   "line": 98,
+   "component": "NewRx",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 30,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "rxReview.resolveTitle",
+   "perms": [
+    "rx.validate"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 41,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rxReview.release",
+   "perms": [
+    "dispense.create"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 51,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 52,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rxReview.resolve",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 79,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rxReview.filterOpen",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 80,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rxReview.filterResolved",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 92,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rxReview.openRx",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/RxReview.tsx",
+   "line": 92,
+   "component": "ReviewResolveModal",
+   "route": null,
+   "kind": "button",
+   "labelKey": "rxReview.review",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Safety.tsx",
+   "line": 27,
+   "component": "Safety",
+   "route": "safety",
+   "kind": "button",
+   "labelKey": "saf.addRule",
+   "perms": [
+    "safety.kb.manage"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Safety.tsx",
+   "line": 39,
+   "component": "Safety",
+   "route": "safety",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Safety.tsx",
+   "line": 52,
+   "component": "Safety",
+   "route": "safety",
+   "kind": "dialog",
+   "labelKey": "saf.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 103,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "dialog",
+   "labelKey": "ops.outbox.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 106,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "button",
+   "labelKey": "ops.outbox.replay",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 119,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "dialog",
+   "labelKey": "set.flags",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 123,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "dialog",
+   "labelKey": "set.inbox",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 128,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "dialog",
+   "labelKey": "set.outbox",
+   "perms": [
+    "inbox.replay"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 143,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "dialog",
+   "labelKey": "set.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 35,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "dialog",
+   "labelKey": "set.branches",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 37,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "button",
+   "labelKey": "set.addBranch",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 44,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 69,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "button",
+   "labelKey": "set.discard",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/Settings.tsx",
+   "line": 84,
+   "component": "Settings",
+   "route": "settings",
+   "kind": "dialog",
+   "labelKey": "set.marketplace",
+   "perms": [],
+   "flags": [
+    "pharmacy.kiorly_orders"
+   ],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 110,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.taxRates",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 114,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.addTaxRate",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 117,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.rules",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 123,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.loyaltyTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 146,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.imp.title",
+   "perms": [
+    "data.import"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 151,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.imp.template",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 151,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.imp.check",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 151,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.imp.apply",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 156,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.exp.title",
+   "perms": [
+    "data.export"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 156,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.exp.bundle",
+   "perms": [
+    "data.export"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 156,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.exp.csv",
+   "perms": [
+    "data.export"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 25,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.rolesTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 31,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.rolesReset",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 54,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.modeTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 56,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.modeSwitchTo",
+   "perms": [
+    "settings.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 56,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.modeIntegrated",
+   "perms": [
+    "settings.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 56,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.modeStandalone",
+   "perms": [
+    "settings.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 74,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.tabReceipt",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 79,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 84,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.printers",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 87,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.addPrinter",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SettingsMore.tsx",
+   "line": 89,
+   "component": "RolesMatrixTab",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.previewReceipt",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/SignInDefaultCard.tsx",
+   "line": 39,
+   "component": "SignInDefaultCard",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/StaffManagement.tsx",
+   "line": 103,
+   "component": "StaffManagement",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/StaffManagement.tsx",
+   "line": 103,
+   "component": "StaffManagement",
+   "route": null,
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/StaffManagement.tsx",
+   "line": 53,
+   "component": "StaffManagement",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "set.staff",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/StaffManagement.tsx",
+   "line": 53,
+   "component": "StaffManagement",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.addStaff",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/StaffManagement.tsx",
+   "line": 72,
+   "component": "StaffManagement",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.editBtn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/StaffManagement.tsx",
+   "line": 73,
+   "component": "StaffManagement",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.deactivate",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/settings/StaffManagement.tsx",
+   "line": 73,
+   "component": "StaffManagement",
+   "route": null,
+   "kind": "button",
+   "labelKey": "set.activate",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/SupplierOrder.tsx",
+   "line": 42,
+   "component": "SupplierOrder",
+   "route": "/supplier-orders/:token",
+   "kind": "dialog",
+   "labelKey": "supLink.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/SupplierOrder.tsx",
+   "line": 52,
+   "component": "SupplierOrder",
+   "route": "/supplier-orders/:token",
+   "kind": "dialog",
+   "labelKey": "supLink.items",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/SupplierOrder.tsx",
+   "line": 63,
+   "component": "SupplierOrder",
+   "route": "/supplier-orders/:token",
+   "kind": "dialog",
+   "labelKey": "supLink.answered",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/SupplierOrder.tsx",
+   "line": 69,
+   "component": "SupplierOrder",
+   "route": "/supplier-orders/:token",
+   "kind": "dialog",
+   "labelKey": "supLink.yourAnswer",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/SupplierOrder.tsx",
+   "line": 77,
+   "component": "SupplierOrder",
+   "route": "/supplier-orders/:token",
+   "kind": "button",
+   "labelKey": "supLink.send",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Analytics.tsx",
+   "line": 26,
+   "component": "Analytics",
+   "route": "analytics",
+   "kind": "dialog",
+   "labelKey": "wc.ana.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Analytics.tsx",
+   "line": 30,
+   "component": "Analytics",
+   "route": "analytics",
+   "kind": "button",
+   "labelKey": "wc.ana.lastDays",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Analytics.tsx",
+   "line": 52,
+   "component": "Analytics",
+   "route": "analytics",
+   "kind": "dialog",
+   "labelKey": "wc.ana.schedules",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Analytics.tsx",
+   "line": 58,
+   "component": "Analytics",
+   "route": "analytics",
+   "kind": "button",
+   "labelKey": "wc.ana.addSchedule",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Analytics.tsx",
+   "line": 69,
+   "component": "Analytics",
+   "route": "analytics",
+   "kind": "dialog",
+   "labelKey": "wc.ana.ledger",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 115,
+   "component": "Care",
+   "route": "care",
+   "kind": "dialog",
+   "labelKey": "wc.care.record",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 19,
+   "component": "Care",
+   "route": "care",
+   "kind": "dialog",
+   "labelKey": "wc.care.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 34,
+   "component": "Care",
+   "route": "care",
+   "kind": "button",
+   "labelKey": "wc.care.addRequest",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 36,
+   "component": "Care",
+   "route": "care",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 47,
+   "component": "Care",
+   "route": "care",
+   "kind": "dialog",
+   "labelKey": "wc.care.plans",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 47,
+   "component": "Care",
+   "route": "care",
+   "kind": "button",
+   "labelKey": "wc.care.newPlan",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 51,
+   "component": "Care",
+   "route": "care",
+   "kind": "dialog",
+   "labelKey": "wc.care.adherence",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 72,
+   "component": "Care",
+   "route": "care",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 88,
+   "component": "Care",
+   "route": "care",
+   "kind": "button",
+   "labelKey": "wc.care.stop",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 88,
+   "component": "Care",
+   "route": "care",
+   "kind": "button",
+   "labelKey": "wc.care.collected",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Care.tsx",
+   "line": 99,
+   "component": "Care",
+   "route": "care",
+   "kind": "button",
+   "labelKey": "wc.care.sendDue",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/CommandCenter.tsx",
+   "line": 113,
+   "component": "CommandCenter",
+   "route": "command-center",
+   "kind": "button",
+   "labelKey": "cc.prev",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/CommandCenter.tsx",
+   "line": 115,
+   "component": "CommandCenter",
+   "route": "command-center",
+   "kind": "button",
+   "labelKey": "cc.next",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/CommandCenter.tsx",
+   "line": 156,
+   "component": "CommandCenter",
+   "route": "command-center",
+   "kind": "button",
+   "labelKey": "cc.checkNow",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/CommandCenter.tsx",
+   "line": 181,
+   "component": "CommandCenter",
+   "route": "command-center",
+   "kind": "link",
+   "labelKey": "cc.goDoIt",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/CommandCenter.tsx",
+   "line": 183,
+   "component": "CommandCenter",
+   "route": "command-center",
+   "kind": "button",
+   "labelKey": "cc.cmd.dismiss",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/CommandCenter.tsx",
+   "line": 256,
+   "component": "CommandCenter",
+   "route": "command-center",
+   "kind": "dialog",
+   "labelKey": "cc.title",
+   "perms": [
+    "forecast.read"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/CommandCenter.tsx",
+   "line": 52,
+   "component": "CommandCenter",
+   "route": "command-center",
+   "kind": "button",
+   "labelKey": "cc.details",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Credentials.tsx",
+   "line": 28,
+   "component": "Credentials",
+   "route": "credentials",
+   "kind": "dialog",
+   "labelKey": "wc.crd.title",
+   "perms": [],
+   "flags": [
+    "pharmacy.credential_alerts"
+   ],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Credentials.tsx",
+   "line": 28,
+   "component": "Credentials",
+   "route": "credentials",
+   "kind": "button",
+   "labelKey": "wc.crd.scan",
+   "perms": [],
+   "flags": [
+    "pharmacy.credential_alerts"
+   ],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Credentials.tsx",
+   "line": 31,
+   "component": "Credentials",
+   "route": "credentials",
+   "kind": "button",
+   "labelKey": "wc.crd.add",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Credentials.tsx",
+   "line": 32,
+   "component": "Credentials",
+   "route": "credentials",
+   "kind": "button",
+   "labelKey": "wc.crd.verify",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Credentials.tsx",
+   "line": 42,
+   "component": "Credentials",
+   "route": "credentials",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Credentials.tsx",
+   "line": 42,
+   "component": "Credentials",
+   "route": "credentials",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 100,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "wc.dlv.reconcile",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 106,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 125,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "wc.dlv.start",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 131,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "link",
+   "labelKey": "wc.dlv.call",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 132,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "link",
+   "labelKey": "wc.dlv.map",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 133,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "wc.dlv.delivered",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 133,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "wc.dlv.failed",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 23,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "dialog",
+   "labelKey": "wc.dlv.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 43,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "wc.dlv.new",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 50,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 50,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "wc.dlv.retry",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 65,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 82,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "dialog",
+   "labelKey": "wc.dlv.buildRun",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 91,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "button",
+   "labelKey": "wc.dlv.createRun",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Delivery.tsx",
+   "line": 94,
+   "component": "Delivery",
+   "route": "delivery",
+   "kind": "dialog",
+   "labelKey": "wc.dlv.tabRuns",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 24,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "dialog",
+   "labelKey": "wc.fb.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 24,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "button",
+   "labelKey": "wc.fb.invite",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 29,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "dialog",
+   "labelKey": "wc.fb.publicTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 31,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "dialog",
+   "labelKey": "wc.fb.complaints",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 35,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "button",
+   "labelKey": "wc.fb.ack",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 36,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "button",
+   "labelKey": "wc.fb.resolve",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 37,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "button",
+   "labelKey": "wc.fb.close",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 37,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "button",
+   "labelKey": "wc.fb.reopen",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Feedback.tsx",
+   "line": 38,
+   "component": "Feedback",
+   "route": "feedback",
+   "kind": "dialog",
+   "labelKey": "wc.fb.comments",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 100,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.new",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 104,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.publish",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 104,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.retire",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 142,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.addField",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 144,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.saveDraft",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 25,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "dialog",
+   "labelKey": "wc.frm.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 42,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.handTablet",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 72,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.clear",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 76,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 76,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.submit",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Forms.tsx",
+   "line": 87,
+   "component": "Forms",
+   "route": "forms",
+   "kind": "button",
+   "labelKey": "wc.frm.markReviewed",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 127,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "dialog",
+   "labelKey": "wc.ins.newBatch",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 132,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.submitBatch",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 136,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "dialog",
+   "labelKey": "wc.ins.batches",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 136,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.file",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 136,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.mockAnswer",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 142,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.appeals",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 142,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.recordAnswer",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 142,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.correct",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 148,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.fileAppeal",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 25,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "dialog",
+   "labelKey": "wc.ins.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 52,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.newPayer",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 54,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.addPlan",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 54,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "wc.ins.formulary",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 64,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 64,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Insurance.tsx",
+   "line": 91,
+   "component": "Insurance",
+   "route": "insurance",
+   "kind": "button",
+   "labelKey": "common.change",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Planning.tsx",
+   "line": 35,
+   "component": "Planning",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "cc.plan.briefing",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Planning.tsx",
+   "line": 41,
+   "component": "Planning",
+   "route": null,
+   "kind": "dialog",
+   "labelKey": "cc.plan.whatIf",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Planning.tsx",
+   "line": 47,
+   "component": "Planning",
+   "route": null,
+   "kind": "button",
+   "labelKey": "cc.plan.run",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 23,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "dialog",
+   "labelKey": "wc.prv.title",
+   "perms": [],
+   "flags": [
+    "pharmacy.data_requests"
+   ],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 42,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "dialog",
+   "labelKey": "wc.prv.new",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 44,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.record",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 50,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.verifyId",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 51,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.export",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 52,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.plan",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 53,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.fulfilled",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 54,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.extend",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 55,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.withdrawn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 62,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 62,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 69,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.execute",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 83,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "dialog",
+   "labelKey": "wc.prv.rules",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 90,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "common.save",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 94,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "dialog",
+   "labelKey": "wc.prv.holds",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 95,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.placeHold",
+   "perms": [
+    "settings.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Privacy.tsx",
+   "line": 96,
+   "component": "Privacy",
+   "route": "privacy",
+   "kind": "button",
+   "labelKey": "wc.prv.release",
+   "perms": [
+    "settings.write"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 29,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "dialog",
+   "labelKey": "wc.rec.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 30,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "dialog",
+   "labelKey": "wc.rec.import",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 33,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.importBtn",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 39,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 62,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "dialog",
+   "labelKey": "wc.rec.statement",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 63,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.back",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 72,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.auto",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 74,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.approve",
+   "perms": [
+    "finance.reconcile.approve"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 85,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.match",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 85,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.ignore",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 86,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "wc.rec.reopen",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 90,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "dialog",
+   "labelKey": "wc.rec.matchTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 95,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Reconciliation.tsx",
+   "line": 98,
+   "component": "Reconciliation",
+   "route": "reconciliation",
+   "kind": "dialog",
+   "labelKey": "wc.rec.ignoreTitle",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Serials.tsx",
+   "line": 35,
+   "component": "Serials",
+   "route": "serials",
+   "kind": "dialog",
+   "labelKey": "wc.ser.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Serials.tsx",
+   "line": 39,
+   "component": "Serials",
+   "route": "serials",
+   "kind": "button",
+   "labelKey": "wc.ser.record",
+   "perms": [
+    "inventory.receive",
+    "dispense.create"
+   ],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Serials.tsx",
+   "line": 68,
+   "component": "Serials",
+   "route": "serials",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Serials.tsx",
+   "line": 68,
+   "component": "Serials",
+   "route": "serials",
+   "kind": "button",
+   "labelKey": "common.confirm",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Storefront.tsx",
+   "line": 18,
+   "component": "StorefrontOrders",
+   "route": "storefront",
+   "kind": "dialog",
+   "labelKey": "wc.shop.title",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Storefront.tsx",
+   "line": 20,
+   "component": "StorefrontOrders",
+   "route": "storefront",
+   "kind": "button",
+   "labelKey": "common.cancel",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Storefront.tsx",
+   "line": 39,
+   "component": "StorefrontOrders",
+   "route": "storefront",
+   "kind": "dialog",
+   "labelKey": "wc.shop.yourOrder",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/pages/wc/Storefront.tsx",
+   "line": 42,
+   "component": "StorefrontOrders",
+   "route": "storefront",
+   "kind": "button",
+   "labelKey": "wc.shop.place",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 125,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.expand",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 125,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.collapse",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 135,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.dismiss",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 161,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.skip",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 162,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.hideEntities",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 162,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.showEntities",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 163,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "link",
+   "labelKey": "setup.start",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 163,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "link",
+   "labelKey": "setup.open",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 271,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.bar.back",
+   "perms": [],
+   "flags": [],
+   "api": []
+  },
+  {
+   "file": "apps/web/src/setup/setup-core.tsx",
+   "line": 272,
+   "component": "SetupChecklist",
+   "route": null,
+   "kind": "button",
+   "labelKey": "setup.bar.skipForNow",
+   "perms": [],
+   "flags": [],
+   "api": []
+  }
+ ]
+}

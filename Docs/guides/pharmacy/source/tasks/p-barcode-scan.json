@@ -1,0 +1,183 @@
+{
+ "taskId": "p-barcode-scan",
+ "module": "stock",
+ "riskTier": "OPERATIONAL",
+ "personas": [
+  "cashier",
+  "assistant",
+  "pharmacist"
+ ],
+ "basePerm": "pos.sell",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/Pos.tsx",
+  "apps/web/src/pages/Receiving.tsx",
+  "apps/web/src/pages/Catalogue.tsx"
+ ],
+ "title": {
+  "en": "Scan a barcode at the till, at receiving and in the catalogue",
+  "ar": "مسح الباركود عند الكاشير وعند الاستلام وفي الكتالوج",
+  "fr": "Scanner un code-barres en caisse, à la réception et dans le catalogue",
+  "es": "Escanear un código de barras en caja, en recepción y en el catálogo"
+ },
+ "who": {
+  "en": "Anyone selling or receiving stock.",
+  "ar": "كل من يبيع أو يستلم مخزونًا.",
+  "fr": "Toute personne qui vend ou réceptionne du stock.",
+  "es": "Cualquiera que venda o reciba stock."
+ },
+ "result": {
+  "en": "The product is found; at receiving, a GS1 barcode also fills lot and expiry for you to check.",
+  "ar": "يُعثر على المنتج؛ وعند الاستلام يملأ باركود GS1 التشغيلة وتاريخ الانتهاء لتراجعهما.",
+  "fr": "Le produit est trouvé ; à la réception, un code GS1 renseigne aussi lot et péremption à vérifier.",
+  "es": "Se encuentra el producto; en recepción, un código GS1 también completa lote y caducidad para que los revise."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.pos"
+  ],
+  "shortcut": "/pos  ·  /receiving  ·  /catalogue",
+  "mobile": {
+   "en": "A hardware scanner that types like a keyboard works in the scan box on any device. On a phone you can type the number instead.",
+   "ar": "الماسح الضوئي الذي يكتب كلوحة المفاتيح يعمل في خانة المسح على أي جهاز. على الموبايل يمكنك كتابة الرقم بدلًا من ذلك.",
+   "fr": "Un lecteur qui se comporte comme un clavier fonctionne dans le champ de scan sur tout appareil. Sur téléphone, vous pouvez saisir le numéro.",
+   "es": "Un lector que escribe como teclado funciona en el campo de escaneo en cualquier dispositivo. En el teléfono puede teclear el número."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Click or tap in the scan box first so the scanner types into it. The box is focused automatically on the till.",
+   "ar": "اضغط داخل خانة المسح أولًا ليكتب فيها الماسح. الخانة تكون مفعّلة تلقائيًا في الكاشير.",
+   "fr": "Cliquez d'abord dans le champ de scan pour que le lecteur y écrive. Il est actif automatiquement en caisse.",
+   "es": "Haga clic primero en el campo de escaneo para que el lector escriba allí. En caja está activo automáticamente."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "enter",
+   "k": "pos.scan",
+   "n": {
+    "en": "At the till: scan or type the barcode; the item is added to the cart.",
+    "ar": "عند الكاشير: امسح أو اكتب الباركود فيُضاف الصنف إلى السلة.",
+    "fr": "En caisse : scannez ou saisissez le code-barres ; l'article est ajouté au panier.",
+    "es": "En caja: escanee o teclee el código; el artículo se añade al carrito."
+   },
+   "w": [
+    "perm:pos.sell"
+   ]
+  },
+  {
+   "id": "s2",
+   "a": "enter",
+   "k": "rcv.scan",
+   "n": {
+    "en": "At receiving: scan the GS1 barcode on the pack. {rcv.scanHint}. Always compare lot and expiry with the pack.",
+    "ar": "عند الاستلام: امسح باركود GS1 على العبوة. {rcv.scanHint}. قارن دائمًا التشغيلة وتاريخ الانتهاء بما على العبوة.",
+    "fr": "À la réception : scannez le code GS1 du conditionnement. {rcv.scanHint}. Comparez toujours lot et péremption avec la boîte.",
+    "es": "En recepción: escanee el código GS1 del envase. {rcv.scanHint}. Compare siempre lote y caducidad con el envase."
+   },
+   "w": [
+    "perm:inventory.receive"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "enter",
+   "k": "common.search",
+   "n": {
+    "en": "In the catalogue: the search box accepts a brand, an ingredient or a barcode ({cat.searchHint}).",
+    "ar": "في الكتالوج: خانة البحث تقبل الاسم التجاري أو المادة الفعالة أو الباركود ({cat.searchHint}).",
+    "fr": "Dans le catalogue : le champ de recherche accepte une marque, une substance ou un code-barres ({cat.searchHint}).",
+    "es": "En el catálogo: el cuadro de búsqueda acepta marca, principio activo o código de barras ({cat.searchHint})."
+   },
+   "w": [
+    "perm:catalogue.read"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Offline",
+    "ar": "بدون إنترنت",
+    "fr": "Hors ligne",
+    "es": "Sin conexión"
+   },
+   "when": "state:online=false",
+   "text": {
+    "en": "The till looks the barcode up in the offline catalogue; if absent it shows {pos.notFoundOffline}",
+    "ar": "الكاشير يبحث عن الباركود في الكتالوج المحلي؛ وإن لم يجده يعرض {pos.notFoundOffline}",
+    "fr": "La caisse cherche le code dans le catalogue hors ligne ; s'il est absent : {pos.notFoundOffline}",
+    "es": "La caja busca el código en el catálogo sin conexión; si no está muestra {pos.notFoundOffline}"
+   }
+  },
+  {
+   "label": {
+    "en": "Serial scanning",
+    "ar": "مسح الأرقام التسلسلية",
+    "fr": "Scan de numéros de série",
+    "es": "Escaneo de números de serie"
+   },
+   "when": "flag:pharmacy.serial_scan",
+   "text": {
+    "en": "Serial-number scanning is a separate screen shown only when it is switched on for the pharmacy.",
+    "ar": "مسح الأرقام التسلسلية شاشة منفصلة تظهر فقط عند تفعيلها للصيدلية.",
+    "fr": "Le scan de numéros de série est un écran distinct, affiché seulement s'il est activé pour la pharmacie.",
+    "es": "El escaneo de números de serie es una pantalla aparte, visible solo si está activado para la farmacia."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "At the till the item appears in the cart with its price. At receiving a new line appears with the product, lot and expiry filled in.",
+  "ar": "عند الكاشير يظهر الصنف في السلة بسعره. وعند الاستلام يظهر سطر جديد بالمنتج والتشغيلة وتاريخ الانتهاء مملوءة.",
+  "fr": "En caisse, l'article apparaît au panier avec son prix. À la réception, une ligne apparaît avec produit, lot et péremption renseignés.",
+  "es": "En caja el artículo aparece en el carrito con su precio. En recepción aparece una línea con producto, lote y caducidad rellenos."
+ },
+ "undo": [
+  {
+   "en": "Remove a wrongly scanned item from the cart with the quantity buttons, or from the receiving list with its remove button, before confirming.",
+   "ar": "احذف الصنف الذي مُسح بالخطأ من السلة بأزرار الكمية أو من قائمة الاستلام بزر الحذف قبل التأكيد.",
+   "fr": "Retirez un article scanné par erreur du panier avec les boutons de quantité, ou de la liste de réception avec son bouton de suppression, avant de confirmer.",
+   "es": "Quite un artículo escaneado por error del carrito con los botones de cantidad, o de la lista de recepción con su botón de eliminar, antes de confirmar."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "pos.notFound",
+   "reason": {
+    "en": "The barcode is not in the catalogue.",
+    "ar": "الباركود غير موجود في الكتالوج.",
+    "fr": "Le code-barres n'est pas au catalogue.",
+    "es": "El código no está en el catálogo."
+   },
+   "next": {
+    "en": "Search by name; if the product is new, ask the person who manages the catalogue.",
+    "ar": "ابحث بالاسم؛ وإن كان المنتج جديدًا فاسأل المسؤول عن الكتالوج.",
+    "fr": "Cherchez par nom ; si le produit est nouveau, voyez le responsable du catalogue.",
+    "es": "Busque por nombre; si el producto es nuevo, consulte a quien gestiona el catálogo."
+   }
+  },
+  {
+   "seeKey": "rcv.unknownBarcode",
+   "reason": {
+    "en": "The pack barcode is not matched to a catalogue product.",
+    "ar": "باركود العبوة غير مرتبط بمنتج في الكتالوج.",
+    "fr": "Le code du conditionnement ne correspond à aucun produit.",
+    "es": "El código del envase no coincide con ningún producto."
+   },
+   "next": {
+    "en": "Use the product search below the scan box, then enter lot and expiry by hand.",
+    "ar": "استخدم بحث المنتج أسفل خانة المسح ثم اكتب التشغيلة وتاريخ الانتهاء يدويًا.",
+    "fr": "Utilisez la recherche produit sous le champ de scan, puis saisissez lot et péremption à la main.",
+    "es": "Use la búsqueda de producto bajo el campo de escaneo y escriba lote y caducidad a mano."
+   }
+  }
+ ],
+ "related": [
+  "p-pos-sale",
+  "p-receive-stock"
+ ]
+}

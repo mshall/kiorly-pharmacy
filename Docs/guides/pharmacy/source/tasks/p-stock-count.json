@@ -1,0 +1,202 @@
+{
+ "taskId": "p-stock-count",
+ "module": "stock",
+ "riskTier": "OPERATIONAL_FINANCIAL",
+ "personas": [
+  "assistant",
+  "pharmacist",
+  "manager"
+ ],
+ "basePerm": "inventory.count",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/Inventory.tsx"
+ ],
+ "title": {
+  "en": "Count stock and approve the variances",
+  "ar": "جرد المخزون واعتماد الفروقات",
+  "fr": "Faire l'inventaire et approuver les écarts",
+  "es": "Contar el stock y aprobar las diferencias"
+ },
+ "who": {
+  "en": "Anyone with count permission counts; a person with count-approval permission approves or rejects.",
+  "ar": "من لديه صلاحية الجرد يجرد؛ ومن لديه صلاحية اعتماد الجرد يعتمد أو يرفض.",
+  "fr": "Qui a l'autorisation d'inventaire compte ; qui a l'autorisation d'approbation approuve ou rejette.",
+  "es": "Quien tiene permiso de conteo cuenta; quien tiene permiso de aprobación aprueba o rechaza."
+ },
+ "result": {
+  "en": "Counted quantities are compared with the expected ones; after approval, stock is set to the counted figures and every difference is a recorded movement.",
+  "ar": "تُقارن الكميات المعدودة بالمتوقعة؛ وبعد الاعتماد يُضبط المخزون على الأرقام المعدودة وتُسجَّل كل فروقات كحركة.",
+  "fr": "Les quantités comptées sont comparées aux attendues ; après approbation, le stock est aligné et chaque écart est un mouvement enregistré.",
+  "es": "Las cantidades contadas se comparan con las esperadas; tras aprobar, el stock se ajusta y cada diferencia queda como movimiento registrado."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.inventory",
+   "inv.tabCounts"
+  ],
+  "shortcut": "/inventory",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "Count every lot before submitting: the screen shows how many are still uncounted.",
+   "ar": "عدّ كل تشغيلة قبل الإرسال: تعرض الشاشة كم تبقى غير معدود.",
+   "fr": "Comptez chaque lot avant de soumettre : l'écran indique combien restent à compter.",
+   "es": "Cuente cada lote antes de enviar: la pantalla indica cuántos faltan."
+  },
+  {
+   "en": "Pause sales of the items being counted if possible, so quantities do not move during the count.",
+   "ar": "أوقف بيع الأصناف قيد الجرد إن أمكن حتى لا تتغير الكميات أثناءه.",
+   "fr": "Si possible, suspendez la vente des articles comptés pour que les quantités ne bougent pas.",
+   "es": "Si es posible, pause la venta de los artículos en conteo para que las cantidades no cambien."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.inventory"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "inv.tabCounts",
+   "w": [
+    "perm:inventory.count"
+   ]
+  },
+  {
+   "id": "s3",
+   "a": "click",
+   "k": "inv.startFullCount",
+   "w": [
+    "perm:inventory.count"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "enter",
+   "k": "inv.counted",
+   "n": {
+    "en": "Enter the counted quantity for every lot (a whole number, 0 or more). Progress shows as {inv.countProgress}.",
+    "ar": "اكتب الكمية المعدودة لكل تشغيلة (رقم صحيح 0 أو أكثر). يظهر التقدم بصيغة {inv.countProgress}.",
+    "fr": "Saisissez la quantité comptée pour chaque lot (entier ≥ 0). La progression s'affiche : {inv.countProgress}.",
+    "es": "Indique la cantidad contada de cada lote (entero ≥ 0). El progreso aparece como {inv.countProgress}."
+   },
+   "w": [
+    "perm:inventory.count"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "click",
+   "k": "inv.submitCount",
+   "w": [
+    "perm:inventory.count"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "inv.approveVariance",
+   "n": {
+    "en": "Review {inv.variance} per lot, then confirm {confirm.countApprove.action}. A controlled medicine variance needs a witness.",
+    "ar": "راجع {inv.variance} لكل تشغيلة ثم أكّد {confirm.countApprove.action}. فرق الدواء المراقب يحتاج شاهدًا.",
+    "fr": "Examinez {inv.variance} par lot puis confirmez {confirm.countApprove.action}. Un écart sur contrôlé exige un témoin.",
+    "es": "Revise {inv.variance} por lote y confirme {confirm.countApprove.action}. Una diferencia de controlado requiere testigo."
+   },
+   "w": [
+    "perm:inventory.count.approve"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "click",
+   "k": "inv.rejectCount",
+   "n": {
+    "en": "Alternative: close the count without changing stock.",
+    "ar": "بديل: إغلاق الجرد دون تغيير المخزون.",
+    "fr": "Alternative : clôturer l'inventaire sans modifier le stock.",
+    "es": "Alternativa: cerrar el conteo sin modificar el stock."
+   },
+   "w": [
+    "perm:inventory.count.approve"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Count only",
+    "ar": "جرد فقط",
+    "fr": "Comptage seul",
+    "es": "Solo conteo"
+   },
+   "when": "!perm:inventory.count.approve",
+   "text": {
+    "en": "You count and submit. Approval is done by another person with approval permission.",
+    "ar": "تجرد وترسل. والاعتماد يتم بواسطة شخص آخر لديه صلاحية الاعتماد.",
+    "fr": "Vous comptez et soumettez. L'approbation revient à une autre personne autorisée.",
+    "es": "Usted cuenta y envía. La aprobación la hace otra persona con permiso."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "After approval the count closes, stock matches the counted figures and the journal shows the adjustments with the counter and approver.",
+  "ar": "بعد الاعتماد يُغلق الجرد ويطابق المخزون الأرقام المعدودة ويعرض السجل التسويات مع اسم من جرد ومن اعتمد.",
+  "fr": "Après approbation, l'inventaire se clôt, le stock correspond aux chiffres comptés et le journal montre les ajustements avec compteur et approbateur.",
+  "es": "Tras aprobar, el conteo se cierra, el stock coincide con lo contado y el diario muestra los ajustes con quien contó y quien aprobó."
+ },
+ "undo": [
+  {
+   "en": "Before approval: reject the count with {inv.rejectCount} and start again. After approval the adjustments are permanent records; a wrong one is corrected by another adjustment with a reason.",
+   "ar": "قبل الاعتماد: ارفض الجرد بـ {inv.rejectCount} وابدأ من جديد. بعد الاعتماد تصبح التسويات سجلات دائمة؛ ويُصحَّح الخطأ بتسوية أخرى مع سبب.",
+   "fr": "Avant approbation : rejetez avec {inv.rejectCount} et recommencez. Après, les ajustements sont des enregistrements permanents ; une erreur se corrige par un autre ajustement motivé.",
+   "es": "Antes de aprobar: rechace con {inv.rejectCount} y empiece de nuevo. Después los ajustes son registros permanentes; un error se corrige con otro ajuste con motivo."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "inv.countMissing",
+   "reason": {
+    "en": "Some lots have no counted quantity.",
+    "ar": "بعض التشغيلات بلا كمية معدودة.",
+    "fr": "Certains lots n'ont pas de quantité comptée.",
+    "es": "Algunos lotes no tienen cantidad contada."
+   },
+   "next": {
+    "en": "Count the remaining lots, then submit.",
+    "ar": "عدّ باقي التشغيلات ثم أرسل.",
+    "fr": "Comptez les lots restants puis soumettez.",
+    "es": "Cuente los lotes restantes y envíe."
+   }
+  },
+  {
+   "seeKey": "inv.countQtyInvalid",
+   "reason": {
+    "en": "A quantity is not a whole number of 0 or more.",
+    "ar": "كمية ليست رقمًا صحيحًا 0 أو أكثر.",
+    "fr": "Une quantité n'est pas un entier ≥ 0.",
+    "es": "Una cantidad no es un entero de 0 o más."
+   },
+   "next": {
+    "en": "Correct the highlighted quantity.",
+    "ar": "صحّح الكمية المظللة.",
+    "fr": "Corrigez la quantité signalée.",
+    "es": "Corrija la cantidad señalada."
+   }
+  }
+ ],
+ "related": [
+  "p-stock-alerts",
+  "p-bank-reconciliation"
+ ]
+}

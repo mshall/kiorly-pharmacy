@@ -1,0 +1,313 @@
+{
+ "guideId": "p-pos-sale",
+ "product": "pharmacy",
+ "module": "pos",
+ "personas": [
+  "cashier",
+  "assistant",
+  "pharmacist"
+ ],
+ "riskTier": "FINANCIAL",
+ "start": {
+  "breadcrumb": [
+   "nav.pos"
+  ],
+  "shortcut": "/pos",
+  "mobile": {
+   "en": "The till is a touch-first web app and works on a tablet. Use a desktop or tablet at the counter; a phone is possible but small.",
+   "ar": "شاشة الكاشير ويب مصممة للمس وتعمل على التابلت. استخدم كمبيوتر أو تابلت عند الكاونتر؛ الموبايل ممكن لكنه صغير.",
+   "fr": "La caisse est une application web tactile qui fonctionne sur tablette. Utilisez un ordinateur ou une tablette ; un téléphone reste possible mais petit.",
+   "es": "La caja es una aplicación web táctil que funciona en tableta. Use ordenador o tableta; el teléfono es posible pero pequeño."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.pos",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Point of sale"
+    ],
+    "ar": [
+     "نقطة البيع"
+    ],
+    "fr": [
+     "Point de vente"
+    ],
+    "es": [
+     "Punto de venta"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "pos.openShift",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.shift",
+    "state:shift=NONE"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Open shift"
+    ],
+    "ar": [
+     "فتح وردية"
+    ],
+    "fr": [
+     "Ouvrir la session"
+    ],
+    "es": [
+     "Abrir turno"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "enter",
+   "labelKey": "pos.scan",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Scan barcode or type a name"
+    ],
+    "ar": [
+     "امسح الباركود أو اكتب اسماً"
+    ],
+    "fr": [
+     "Scannez un code-barres ou saisissez un nom"
+    ],
+    "es": [
+     "Escanee un código de barras o escriba un nombre"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "enter",
+   "labelKey": "pos.coupon",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Coupon code"
+    ],
+    "ar": [
+     "كود الخصم"
+    ],
+    "fr": [
+     "Code du bon de réduction"
+    ],
+    "es": [
+     "Código de cupón"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "click",
+   "labelKey": "pos.pay",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Pay"
+    ],
+    "ar": [
+     "دفع"
+    ],
+    "fr": [
+     "Pay"
+    ],
+    "es": [
+     "Pay"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "select",
+   "labelKey": "pos.method",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Payment method"
+    ],
+    "ar": [
+     "طريقة الدفع"
+    ],
+    "fr": [
+     "Mode de paiement"
+    ],
+    "es": [
+     "Forma de pago"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "enter",
+   "labelKey": "pos.amount",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Amount"
+    ],
+    "ar": [
+     "المبلغ"
+    ],
+    "fr": [
+     "Montant"
+    ],
+    "es": [
+     "Importe"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "click",
+   "labelKey": "pos.complete",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Complete sale"
+    ],
+    "ar": [
+     "إتمام البيع"
+    ],
+    "fr": [
+     "Finaliser la vente"
+    ],
+    "es": [
+     "Completar la venta"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "action": "click",
+   "labelKey": "pos.newSale",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "New sale"
+    ],
+    "ar": [
+     "بيع جديد"
+    ],
+    "fr": [
+     "Nouvelle vente"
+    ],
+    "es": [
+     "Nueva venta"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

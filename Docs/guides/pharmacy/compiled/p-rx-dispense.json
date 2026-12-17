@@ -1,0 +1,407 @@
+{
+ "guideId": "p-rx-dispense",
+ "product": "pharmacy",
+ "module": "dispensing",
+ "personas": [
+  "pharmacist",
+  "cashier"
+ ],
+ "riskTier": "CLINICAL_PHARMACIST_ONLY",
+ "start": {
+  "breadcrumb": [
+   "nav.rx",
+   "rx.tabAll"
+  ],
+  "shortcut": "/rx/<prescription id>",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.rx",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Prescriptions"
+    ],
+    "ar": [
+     "الوصفات الطبية"
+    ],
+    "fr": [
+     "Prescriptions"
+    ],
+    "es": [
+     "Prescriptions"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "click",
+   "labelKey": "common.open",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Open"
+    ],
+    "ar": [
+     "فتح"
+    ],
+    "fr": [
+     "Ouvrir"
+    ],
+    "es": [
+     "Abrir"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "select",
+   "labelKey": "rx.chooseProduct",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.create"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Product to dispense"
+    ],
+    "ar": [
+     "المنتج المراد صرفه"
+    ],
+    "fr": [
+     "Product to dispense"
+    ],
+    "es": [
+     "Product to dispense"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "check",
+   "labelKey": "rx.substitutionConsent",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.signoff",
+    "state:substitute=true"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Patient consents to this substitution (pharmacist decision)"
+    ],
+    "ar": [
+     "المريض يوافق على هذا البديل (قرار الصيدلي)"
+    ],
+    "fr": [
+     "Patient consents to this substitution (pharmacist decision)"
+    ],
+    "es": [
+     "Patient consents to this substitution (pharmacist decision)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "enter",
+   "labelKey": "inv.qty",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.create"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Qty"
+    ],
+    "ar": [
+     "الكمية"
+    ],
+    "fr": [
+     "Qté"
+    ],
+    "es": [
+     "Cant."
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "click",
+   "labelKey": "disp.start",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.create"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Run safety checks and reserve stock"
+    ],
+    "ar": [
+     "تشغيل فحوصات السلامة وحجز المخزون"
+    ],
+    "fr": [
+     "Run safety checks and reserve stock"
+    ],
+    "es": [
+     "Run safety checks and reserve stock"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "read",
+   "labelKey": "disp.safety",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Safety checks"
+    ],
+    "ar": [
+     "فحوصات السلامة"
+    ],
+    "fr": [
+     "Safety checks"
+    ],
+    "es": [
+     "Safety checks"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "action": "click",
+   "labelKey": "disp.recipient.save",
+   "labelKeys": null,
+   "when": [
+    "state:controlled=true"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Save recipient"
+    ],
+    "ar": [
+     "حفظ المستلم"
+    ],
+    "fr": [
+     "Save recipient"
+    ],
+    "es": [
+     "Save recipient"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "action": "click",
+   "labelKey": "disp.signoff",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.signoff"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Sign off as pharmacist"
+    ],
+    "ar": [
+     "التوقيع كصيدلي"
+    ],
+    "fr": [
+     "Sign off as pharmacist"
+    ],
+    "es": [
+     "Sign off as pharmacist"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "action": "select",
+   "labelKey": "pos.method",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.complete",
+    "state:dispensing=SIGNED_OFF"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Payment method"
+    ],
+    "ar": [
+     "طريقة الدفع"
+    ],
+    "fr": [
+     "Mode de paiement"
+    ],
+    "es": [
+     "Forma de pago"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s11",
+   "action": "click",
+   "labelKey": "disp.complete",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.complete",
+    "state:dispensing=SIGNED_OFF"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Dispense"
+    ],
+    "ar": [
+     "صرف"
+    ],
+    "fr": [
+     "Dispense"
+    ],
+    "es": [
+     "Dispense"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s12",
+   "action": "click",
+   "labelKey": "rx.printLabels",
+   "labelKeys": null,
+   "when": [
+    "perm:dispense.complete"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Print labels"
+    ],
+    "ar": [
+     "طباعة الملصقات"
+    ],
+    "fr": [
+     "Print labels"
+    ],
+    "es": [
+     "Print labels"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

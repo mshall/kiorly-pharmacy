@@ -1,0 +1,796 @@
+{
+ "product": "pharmacy",
+ "sourceVersion": "origin/main@879d419",
+ "denominator": {
+  "inventoryActionRows": 575,
+  "navEntries": 33,
+  "apiRoutes": null
+ },
+ "controlRowsInGuides": 103,
+ "distinctControlLabels": 89,
+ "tasks": 14,
+ "byDisposition": {
+  "NOT_YET_AUTHORED": 312,
+  "ADMIN_PERSONA_LATER": 123,
+  "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 79,
+  "COVERED": 61
+ },
+ "perFile": {
+  "confirm.tsx": {
+   "NOT_YET_AUTHORED": 2
+  },
+  "find-medicine.tsx": {
+   "NOT_YET_AUTHORED": 3
+  },
+  "Layout.tsx": {
+   "NOT_YET_AUTHORED": 5
+  },
+  "org-identity-bar.tsx": {
+   "NOT_YET_AUTHORED": 1
+  },
+  "passport-scan-panel.tsx": {
+   "NOT_YET_AUTHORED": 7
+  },
+  "pickers.tsx": {
+   "NOT_YET_AUTHORED": 1
+  },
+  "possible-existing-customers.tsx": {
+   "NOT_YET_AUTHORED": 1
+  },
+  "switch-product-link.tsx": {
+   "NOT_YET_AUTHORED": 1
+  },
+  "ui.tsx": {
+   "NOT_YET_AUTHORED": 1
+  },
+  "ImportCatalogueWizard.tsx": {
+   "ADMIN_PERSONA_LATER": 8
+  },
+  "ResetCatalogueDialog.tsx": {
+   "ADMIN_PERSONA_LATER": 6
+  },
+  "CommissionRateCard.tsx": {
+   "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 3
+  },
+  "GrowthPage.tsx": {
+   "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 20
+  },
+  "NationalList.tsx": {
+   "ADMIN_PERSONA_LATER": 12
+  },
+  "Audit.tsx": {
+   "ADMIN_PERSONA_LATER": 4
+  },
+  "AuthCallback.tsx": {
+   "NOT_YET_AUTHORED": 1
+  },
+  "Catalogue.tsx": {
+   "NOT_YET_AUTHORED": 13
+  },
+  "Controlled.tsx": {
+   "NOT_YET_AUTHORED": 6
+  },
+  "Customers.tsx": {
+   "NOT_YET_AUTHORED": 20
+  },
+  "Dashboard.tsx": {
+   "NOT_YET_AUTHORED": 12,
+   "COVERED": 1
+  },
+  "ErxWorkstation.tsx": {
+   "NOT_YET_AUTHORED": 5
+  },
+  "Finance.tsx": {
+   "NOT_YET_AUTHORED": 15
+  },
+  "Inventory.tsx": {
+   "COVERED": 10,
+   "NOT_YET_AUTHORED": 6
+  },
+  "InventoryMore.tsx": {
+   "NOT_YET_AUTHORED": 12,
+   "COVERED": 5
+  },
+  "KiorlyConnect.tsx": {
+   "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 13
+  },
+  "KiorlyFrontDoor.tsx": {
+   "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 12
+  },
+  "Login.tsx": {
+   "NOT_YET_AUTHORED": 2
+  },
+  "MfaRequired.tsx": {
+   "NOT_YET_AUTHORED": 2
+  },
+  "Notifications.tsx": {
+   "NOT_YET_AUTHORED": 4
+  },
+  "Onboarding.tsx": {
+   "ADMIN_PERSONA_LATER": 6
+  },
+  "Orders.tsx": {
+   "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 12
+  },
+  "Plan.tsx": {
+   "ADMIN_PERSONA_LATER": 13
+  },
+  "Pos.tsx": {
+   "NOT_YET_AUTHORED": 15,
+   "COVERED": 16
+  },
+  "InsuranceTender.tsx": {
+   "NOT_YET_AUTHORED": 2
+  },
+  "PosExtras.tsx": {
+   "NOT_YET_AUTHORED": 5,
+   "COVERED": 2
+  },
+  "ReturnModal.tsx": {
+   "NOT_YET_AUTHORED": 2
+  },
+  "Promotions.tsx": {
+   "NOT_YET_AUTHORED": 5
+  },
+  "Purchasing.tsx": {
+   "COVERED": 6,
+   "NOT_YET_AUTHORED": 20
+  },
+  "PurchasingMore.tsx": {
+   "NOT_YET_AUTHORED": 13,
+   "COVERED": 1
+  },
+  "Receiving.tsx": {
+   "NOT_YET_AUTHORED": 3,
+   "COVERED": 1
+  },
+  "Reports.tsx": {
+   "NOT_YET_AUTHORED": 8
+  },
+  "RxDetail.tsx": {
+   "NOT_YET_AUTHORED": 19,
+   "COVERED": 11
+  },
+  "RxQueue.tsx": {
+   "NOT_YET_AUTHORED": 9,
+   "COVERED": 3
+  },
+  "RxReview.tsx": {
+   "NOT_YET_AUTHORED": 8
+  },
+  "Safety.tsx": {
+   "NOT_YET_AUTHORED": 3
+  },
+  "Settings.tsx": {
+   "ADMIN_PERSONA_LATER": 11
+  },
+  "SettingsMore.tsx": {
+   "ADMIN_PERSONA_LATER": 22
+  },
+  "SignInDefaultCard.tsx": {
+   "ADMIN_PERSONA_LATER": 1
+  },
+  "StaffManagement.tsx": {
+   "ADMIN_PERSONA_LATER": 7
+  },
+  "SupplierOrder.tsx": {
+   "NOT_YET_AUTHORED": 5
+  },
+  "Analytics.tsx": {
+   "NOT_YET_AUTHORED": 5
+  },
+  "Care.tsx": {
+   "NOT_YET_AUTHORED": 11
+  },
+  "CommandCenter.tsx": {
+   "NOT_YET_AUTHORED": 7
+  },
+  "Credentials.tsx": {
+   "ADMIN_PERSONA_LATER": 6
+  },
+  "Delivery.tsx": {
+   "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 15
+  },
+  "Feedback.tsx": {
+   "NOT_YET_AUTHORED": 9
+  },
+  "Forms.tsx": {
+   "NOT_YET_AUTHORED": 11
+  },
+  "Insurance.tsx": {
+   "NOT_YET_AUTHORED": 16
+  },
+  "Planning.tsx": {
+   "NOT_YET_AUTHORED": 3
+  },
+  "Privacy.tsx": {
+   "ADMIN_PERSONA_LATER": 17
+  },
+  "Reconciliation.tsx": {
+   "NOT_YET_AUTHORED": 9,
+   "COVERED": 5
+  },
+  "Serials.tsx": {
+   "NOT_YET_AUTHORED": 4
+  },
+  "Storefront.tsx": {
+   "OUT_OF_PROGRAMME_SCOPE_MARKETPLACE": 4
+  },
+  "setup-core.tsx": {
+   "ADMIN_PERSONA_LATER": 10
+  }
+ },
+ "perLocale": {
+  "en": {
+   "articles": 14,
+   "total": 89,
+   "served": 89,
+   "fb": 0,
+   "status": "SOURCE_AUTHORED"
+  },
+  "ar": {
+   "articles": 14,
+   "total": 89,
+   "served": 89,
+   "fb": 0,
+   "status": "SOURCE_AUTHORED"
+  },
+  "fr": {
+   "articles": 14,
+   "total": 89,
+   "served": 64,
+   "fb": 25,
+   "status": "MACHINE_DRAFT"
+  },
+  "es": {
+   "articles": 14,
+   "total": 89,
+   "served": 64,
+   "fb": 25,
+   "status": "MACHINE_DRAFT"
+  }
+ },
+ "perSurface": [
+  {
+   "surface": "Cashier and back-office web app, desktop browser (ar, en, fr, es)",
+   "result": "COVERED",
+   "note": "Guides and matrix built from code; labels verified against shipped locale resources"
+  },
+  {
+   "surface": "Web app on tablet/phone (touch-first PWA)",
+   "result": "COVERED_STATIC",
+   "note": "Same screens; no separate touch capture in this pass"
+  },
+  {
+   "surface": "Native mobile apps",
+   "result": "JUSTIFIED_NA_IN_THIS_REPO",
+   "note": "This repository ships the web app and API only; native apps are owned by KFB-ACCOUNT-MOBILE"
+  },
+  {
+   "surface": "Card terminals, Tap to Pay, NearPay, receipt-printer setup, POS device selection",
+   "result": "GAP_NO_SHIPPED_UI",
+   "note": "No cashier control or code found; recorded in gap-register.md, no instructions written"
+  },
+  {
+   "surface": "Local capture (Playwright, synthetic data)",
+   "result": "SEE_CAPTURE_REPORT",
+   "note": "See capture/REPORT.md"
+  }
+ ],
+ "uncovered": [
+  "apps/web/src/components/confirm.tsx:23 common.keep [NOT_YET_AUTHORED]",
+  "apps/web/src/components/confirm.tsx:24 common.confirm [NOT_YET_AUTHORED]",
+  "apps/web/src/components/find-medicine.tsx:37 topbar.shortcut [NOT_YET_AUTHORED]",
+  "apps/web/src/components/find-medicine.tsx:40 topbar.dialogTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/components/find-medicine.tsx:63 topbar.openCatalogue [NOT_YET_AUTHORED]",
+  "apps/web/src/components/Layout.tsx:132 nav.notifications [NOT_YET_AUTHORED]",
+  "apps/web/src/components/Layout.tsx:138 auth.switchWorkspace [NOT_YET_AUTHORED]",
+  "apps/web/src/components/Layout.tsx:139 auth.logout [NOT_YET_AUTHORED]",
+  "apps/web/src/components/Layout.tsx:149 nav.dashboard [NOT_YET_AUTHORED]",
+  "apps/web/src/components/Layout.tsx:97 common.skip [NOT_YET_AUTHORED]",
+  "apps/web/src/components/org-identity-bar.tsx:20 topbar.planHint [NOT_YET_AUTHORED]",
+  "apps/web/src/components/passport-scan-panel.tsx:103 cus.passport.link [NOT_YET_AUTHORED]",
+  "apps/web/src/components/passport-scan-panel.tsx:104 cus.useExisting [NOT_YET_AUTHORED]",
+  "apps/web/src/components/passport-scan-panel.tsx:109 cus.passport.create [NOT_YET_AUTHORED]",
+  "apps/web/src/components/passport-scan-panel.tsx:70 cus.passport.open [NOT_YET_AUTHORED]",
+  "apps/web/src/components/passport-scan-panel.tsx:74 cus.passport.close [NOT_YET_AUTHORED]",
+  "apps/web/src/components/passport-scan-panel.tsx:79 cus.passport.start [NOT_YET_AUTHORED]",
+  "apps/web/src/components/passport-scan-panel.tsx:80 cus.passport.camera [NOT_YET_AUTHORED]",
+  "apps/web/src/components/pickers.tsx:45 rx.clearCustomer [NOT_YET_AUTHORED]",
+  "apps/web/src/components/possible-existing-customers.tsx:32 cus.useExisting [NOT_YET_AUTHORED]",
+  "apps/web/src/components/switch-product-link.tsx:12 auth.switchProduct [NOT_YET_AUTHORED]",
+  "apps/web/src/components/ui.tsx:221 common.retry [NOT_YET_AUTHORED]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:105 common.cancel [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:105 catm.imp.next [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:123 catm.imp.back [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:123 catm.imp.review [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:138 catm.imp.errorReport [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:153 catm.imp.apply [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:19 catm.imp.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx:72 common.close [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx:103 catm.undo.action [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx:30 catm.reset.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx:78 catm.reset.backup [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx:89 common.cancel [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx:90 catm.reset.working [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/catalogue-maintenance/ResetCatalogueDialog.tsx:90 catm.reset.submit [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/growth/CommissionRateCard.tsx:62 growth.stmt.export [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/CommissionRateCard.tsx:63 growth.stmt.print [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/CommissionRateCard.tsx:94 growth.statementTitle [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:102 growth.qr [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:103 growth.copy [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:104 growth.printAr [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:105 growth.printEn [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:106 growth.pause [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:107 growth.resume [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:108 growth.revoke [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:116 growth.qrTitle [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:120 growth.close [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:132 growth.formTitle [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:138 growth.submit [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:26 growth.recOpen [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:49 growth.title [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:54 growth.connectCta [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:61 growth.create [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:66 growth.linksTitle [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:82 growth.recsTitle [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:87 growth.revokeTitle [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:89 growth.cancel [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/growth/GrowthPage.tsx:89 growth.confirmRevoke [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/features/reference/NationalList.tsx:101 ref.changes.accept [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:127 ref.edaSearch [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:153 ref.loadMore [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:36 ref.sync.now [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:43 ref.adoptTitle [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:70 common.cancel [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:70 ref.adopt [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:81 ref.matches.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:81 ref.matches.scan [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:86 ref.matches.confirm [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:86 ref.matches.dismiss [ADMIN_PERSONA_LATER]",
+  "apps/web/src/features/reference/NationalList.tsx:97 ref.changes.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Audit.tsx:25 aud.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Audit.tsx:25 aud.export [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Audit.tsx:35 common.prev [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Audit.tsx:35 common.next [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/AuthCallback.tsx:32 auth.signIn [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:100 cat.addUnit [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:119 common.prev [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:119 common.next [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:135 cat.addDrug [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:167 cat.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:168 catm.reset.open [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:169 catm.imp.open [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:181 cat.printLabels [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:189 cat.resetFilters [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:197 cat.priceAndSubs [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:203 cat.deselectPage [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:203 cat.selectPage [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Catalogue.tsx:65 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Controlled.tsx:25 ctl.tabRegister [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Controlled.tsx:34 ctl.exportCsv [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Controlled.tsx:53 ctl.newAudit [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Controlled.tsx:56 ctl.resolve [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Controlled.tsx:60 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Controlled.tsx:71 ctl.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:100 cus.edit [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:100 cus.deactivate [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:100 cus.activate [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:114 common.remove [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:118 cus.linkFamily [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:121 cus.addNote [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:126 cus.adjustPoints [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:130 cus.credit [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:134 cus.receivePay [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:136 cus.openCredit [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:137 cus.consent [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:153 cus.mergeTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:155 cus.mergeKeep [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:170 cus.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:170 cus.merge [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:170 cus.new [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:183 common.prev [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:183 common.next [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:59 cus.createAnyway [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Customers.tsx:61 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:38 dash.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:40 dash.newSale [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:49 dash.attnExpired [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:50 dash.attnConflicts [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:51 dash.attnBlocked [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:56 dash.layoutDone [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:56 dash.layoutCustomize [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:61 dash.layoutShow [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:61 dash.layoutHide [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:62 dash.layoutRestore [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:73 dash.trend7 [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Dashboard.tsx:74 dash.topSellers [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/ErxWorkstation.tsx:117 erx.clarifySend [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/ErxWorkstation.tsx:124 erx.openDispense [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/ErxWorkstation.tsx:45 erx.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/ErxWorkstation.tsx:49 erx.scanBtn [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/ErxWorkstation.tsx:50 erx.scanCamera [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:100 fin.claimApprove [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:100 fin.claimReject [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:100 fin.claimPay [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:107 common.confirm [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:117 fin.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:30 fin.dailyTrend [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:32 fin.byMethod [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:33 fin.expByCategory [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:53 fin.newExpense [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:57 fin.expVoid [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:64 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:94 fin.claimRecon [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:96 fin.tabClaims [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:96 fin.claimBatch [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Finance.tsx:96 fin.claimNew [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Inventory.tsx:101 inv.logTemp [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Inventory.tsx:114 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Inventory.tsx:182 inv.counts [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Inventory.tsx:215 inv.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Inventory.tsx:51 common.confirm [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Inventory.tsx:99 inv.release [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:104 inv.tabCold [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:108 inv.logTemp [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:135 inv.adjustTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:141 common.confirm [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:29 inv.tabLocations [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:29 inv.newLocation [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:34 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:37 inv.assign [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:53 inv.autoReorder [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:53 inv.autoOverwrite [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:87 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/inventory/InventoryMore.tsx:93 inv.addLot [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/KiorlyConnect.tsx:100 kiorexConnect.request [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:104 kiorexConnect.licenceUpload.choose [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:105 kiorexConnect.payout.save [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:106 kiorexConnect.terms.accept [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:109 kiorexConnect.passport.title [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:109 kiorexConnect.passport.set [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:109 kiorexConnect.passport.invite [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:109 kiorexConnect.rotate [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:110 kiorexConnect.rotated [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:110 kiorexConnect.dismiss [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:111 kiorexConnect.refresh [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:48 kiorexConnect.branch.save [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyConnect.tsx:99 kiorexConnect.fix [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:103 kiorexConnect.fix [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:105 kiorexDoor.progress.open [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:120 kiorexDoor.live.settings [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:123 kiorexDoor.live.resumeListing [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:123 kiorexDoor.live.pauseListing [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:126 kiorexDoor.live.pause [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:126 kiorexDoor.live.resume [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:157 kiorexMarketing.homeCard.open [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:52 kiorexMarketing.form.send [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:52 kiorexMarketing.form.cancel [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:68 kiorexMarketing.start [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/KiorlyFrontDoor.tsx:68 kiorexMarketing.talk [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Login.tsx:81 auth.signIn [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Login.tsx:90 auth.signUp [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/MfaRequired.tsx:24 auth.mfaRequired.openPassport [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/MfaRequired.tsx:25 auth.mfaRequired.signOutAgain [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Notifications.tsx:25 ntf.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Notifications.tsx:25 ntf.scan [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Notifications.tsx:25 ntf.markAll [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Notifications.tsx:34 ntf.open [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Onboarding.tsx:43 onb.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Onboarding.tsx:46 onb.stepBranch [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Onboarding.tsx:51 common.save [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Onboarding.tsx:54 onb.stepCatalogue [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Onboarding.tsx:57 onb.stepSafety [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Onboarding.tsx:60 onb.finish [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Orders.tsx:104 ord.openRx [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:107 ord.accept [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:107 ord.reject [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:108 ord.openDispensing [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:108 ord.outForDelivery [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:108 ord.readyDelivery [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:108 ord.ready [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:126 ord.acceptTitle [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:144 common.cancel [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:144 ord.acceptPartial [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:172 ord.title [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Orders.tsx:186 ord.showMore [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/Plan.tsx:100 sub.reactivate [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:100 sub.upgrade [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:108 sub.payment [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:111 sub.addCard [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:114 sub.invoices [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:121 sub.cancel [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:121 sub.confirm [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:50 sub.offTitle [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:55 sub.keep [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:55 sub.offConfirm [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:68 sub.retry [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:78 sub.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Plan.tsx:89 sub.compare [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Pos.tsx:160 pos.held [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:169 common.retry [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:196 pos.clear [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:216 pos.applyCoupon [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:221 pos.hold [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:226 pos.payment [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:238 pos.addPayment [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:240 pos.exact [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:264 pos.managerApproval [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:269 common.confirm [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:279 pos.saleDone [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:296 pos.printA4 [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:320 common.close [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:376 pos.discard [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Pos.tsx:376 pos.forceApply [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/InsuranceTender.tsx:28 wc.ins.calculate [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/InsuranceTender.tsx:34 wc.ins.addShare [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/PosExtras.tsx:21 pos.held [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/PosExtras.tsx:24 pos.resume [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/PosExtras.tsx:39 pos.cashDrawer [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/PosExtras.tsx:45 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/PosExtras.tsx:80 pos.exchangeTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/ReturnModal.tsx:65 pos.ret.all [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/pos/ReturnModal.tsx:78 pos.ret.submit [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Promotions.tsx:27 promo.new [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Promotions.tsx:42 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Promotions.tsx:54 promo.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Promotions.tsx:58 promo.turnOff [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Promotions.tsx:58 promo.turnOn [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:129 supLink.reject [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:132 supLink.reissueWa [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:132 supLink.reissueEmail [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:133 supLink.revoke [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:158 pur.match.accept [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:188 sup.setPolicy [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:206 common.change [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:228 sup.recalls [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:232 sup.lift [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:241 sup.blockNow [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:260 sup.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:30 sup.suppliers [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:30 sup.add [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:39 sup.ledger [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:45 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:51 sup.pay [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:93 supLink.manage [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:93 sup.sendWhatsapp [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:93 sup.sendEmail [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Purchasing.tsx:93 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:111 pur.creditNoteAdd [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:34 pur.rfqSend [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:34 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:39 pur.rfqRecord [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:39 pur.rfqDecline [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:40 pur.rfqAward [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:40 pur.rfqAwardCheapest [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:40 pur.rfqAwardSupplier [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:44 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:59 pur.tabRfq [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:59 pur.rfqFromSugg [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:59 pur.rfqNew [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/purchasing/PurchasingMore.tsx:86 pur.statement [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Receiving.tsx:50 rcv.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Receiving.tsx:52 rcv.header [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Receiving.tsx:82 rcv.lines [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:107 rep.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:107 rep.csv [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:107 rep.pdf [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:39 rep.cSalesDaily [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:46 rep.cTop [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:51 rep.cStock [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:59 rep.cExpiry [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Reports.tsx:64 rep.cBalances [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:122 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:128 disp.repick [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:132 disp.controlledId [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:137 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:144 disp.recipient.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:166 disp.signoffTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:178 disp.payTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:185 common.remove [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:194 disp.dispensed [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:220 rx.balance [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:224 rx.refill [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:225 rx.transferOut [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:226 rx.normal [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:226 rx.markUrgent [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:306 rx.detail [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:310 rx.items [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:322 disp.plan [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:348 disp.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxDetail.tsx:78 disp.override [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:113 rx.verified [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:115 rx.review [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:132 rx.remind [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:162 rx.addPrescriber [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:165 rx.unverify [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:165 rx.verifyLicence [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:180 rx.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:89 rx.transferIn [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxQueue.tsx:98 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:30 rxReview.resolveTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:41 rxReview.release [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:51 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:52 rxReview.resolve [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:79 rxReview.filterOpen [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:80 rxReview.filterResolved [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:92 rxReview.openRx [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/RxReview.tsx:92 rxReview.review [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Safety.tsx:27 saf.addRule [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Safety.tsx:39 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Safety.tsx:52 saf.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/Settings.tsx:103 ops.outbox.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:106 ops.outbox.replay [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:119 set.flags [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:123 set.inbox [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:128 set.outbox [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:143 set.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:35 set.branches [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:37 set.addBranch [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:44 common.save [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:69 set.discard [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/Settings.tsx:84 set.marketplace [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:110 set.taxRates [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:114 set.addTaxRate [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:117 set.rules [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:123 set.loyaltyTitle [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:146 set.imp.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:151 set.imp.template [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:151 set.imp.check [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:151 set.imp.apply [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:156 set.exp.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:156 set.exp.bundle [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:156 set.exp.csv [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:25 set.rolesTitle [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:31 set.rolesReset [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:54 set.modeTitle [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:56 set.modeSwitchTo [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:56 set.modeIntegrated [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:56 set.modeStandalone [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:74 set.tabReceipt [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:79 common.save [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:84 set.printers [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:87 set.addPrinter [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SettingsMore.tsx:89 set.previewReceipt [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/SignInDefaultCard.tsx:39 common.save [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/StaffManagement.tsx:103 common.cancel [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/StaffManagement.tsx:103 common.save [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/StaffManagement.tsx:53 set.staff [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/StaffManagement.tsx:53 set.addStaff [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/StaffManagement.tsx:72 set.editBtn [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/StaffManagement.tsx:73 set.deactivate [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/settings/StaffManagement.tsx:73 set.activate [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/SupplierOrder.tsx:42 supLink.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/SupplierOrder.tsx:52 supLink.items [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/SupplierOrder.tsx:63 supLink.answered [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/SupplierOrder.tsx:69 supLink.yourAnswer [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/SupplierOrder.tsx:77 supLink.send [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Analytics.tsx:26 wc.ana.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Analytics.tsx:30 wc.ana.lastDays [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Analytics.tsx:52 wc.ana.schedules [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Analytics.tsx:58 wc.ana.addSchedule [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Analytics.tsx:69 wc.ana.ledger [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:115 wc.care.record [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:19 wc.care.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:34 wc.care.addRequest [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:36 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:47 wc.care.plans [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:47 wc.care.newPlan [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:51 wc.care.adherence [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:72 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:88 wc.care.stop [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:88 wc.care.collected [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Care.tsx:99 wc.care.sendDue [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/CommandCenter.tsx:113 cc.prev [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/CommandCenter.tsx:115 cc.next [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/CommandCenter.tsx:156 cc.checkNow [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/CommandCenter.tsx:181 cc.goDoIt [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/CommandCenter.tsx:183 cc.cmd.dismiss [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/CommandCenter.tsx:256 cc.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/CommandCenter.tsx:52 cc.details [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Credentials.tsx:28 wc.crd.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Credentials.tsx:28 wc.crd.scan [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Credentials.tsx:31 wc.crd.add [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Credentials.tsx:32 wc.crd.verify [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Credentials.tsx:42 common.cancel [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Credentials.tsx:42 common.save [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Delivery.tsx:100 wc.dlv.reconcile [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:106 common.confirm [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:125 wc.dlv.start [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:131 wc.dlv.call [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:132 wc.dlv.map [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:133 wc.dlv.delivered [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:133 wc.dlv.failed [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:23 wc.dlv.title [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:43 wc.dlv.new [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:50 common.cancel [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:50 wc.dlv.retry [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:65 common.save [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:82 wc.dlv.buildRun [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:91 wc.dlv.createRun [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Delivery.tsx:94 wc.dlv.tabRuns [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Feedback.tsx:24 wc.fb.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:24 wc.fb.invite [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:29 wc.fb.publicTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:31 wc.fb.complaints [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:35 wc.fb.ack [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:36 wc.fb.resolve [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:37 wc.fb.close [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:37 wc.fb.reopen [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Feedback.tsx:38 wc.fb.comments [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:100 wc.frm.new [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:104 wc.frm.publish [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:104 wc.frm.retire [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:142 wc.frm.addField [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:144 wc.frm.saveDraft [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:25 wc.frm.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:42 wc.frm.handTablet [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:72 wc.frm.clear [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:76 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:76 wc.frm.submit [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Forms.tsx:87 wc.frm.markReviewed [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:127 wc.ins.newBatch [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:132 wc.ins.submitBatch [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:136 wc.ins.batches [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:136 wc.ins.file [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:136 wc.ins.mockAnswer [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:142 wc.ins.appeals [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:142 wc.ins.recordAnswer [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:142 wc.ins.correct [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:148 wc.ins.fileAppeal [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:25 wc.ins.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:52 wc.ins.newPayer [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:54 wc.ins.addPlan [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:54 wc.ins.formulary [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:64 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:64 common.save [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Insurance.tsx:91 common.change [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Planning.tsx:35 cc.plan.briefing [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Planning.tsx:41 cc.plan.whatIf [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Planning.tsx:47 cc.plan.run [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Privacy.tsx:23 wc.prv.title [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:42 wc.prv.new [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:44 wc.prv.record [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:50 wc.prv.verifyId [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:51 wc.prv.export [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:52 wc.prv.plan [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:53 wc.prv.fulfilled [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:54 wc.prv.extend [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:55 wc.prv.withdrawn [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:62 common.cancel [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:62 common.confirm [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:69 wc.prv.execute [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:83 wc.prv.rules [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:90 common.save [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:94 wc.prv.holds [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:95 wc.prv.placeHold [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Privacy.tsx:96 wc.prv.release [ADMIN_PERSONA_LATER]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:29 wc.rec.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:30 wc.rec.import [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:62 wc.rec.statement [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:63 wc.rec.back [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:85 wc.rec.ignore [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:86 wc.rec.reopen [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:90 wc.rec.matchTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:95 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Reconciliation.tsx:98 wc.rec.ignoreTitle [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Serials.tsx:35 wc.ser.title [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Serials.tsx:39 wc.ser.record [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Serials.tsx:68 common.cancel [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Serials.tsx:68 common.confirm [NOT_YET_AUTHORED]",
+  "apps/web/src/pages/wc/Storefront.tsx:18 wc.shop.title [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Storefront.tsx:20 common.cancel [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Storefront.tsx:39 wc.shop.yourOrder [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/pages/wc/Storefront.tsx:42 wc.shop.place [OUT_OF_PROGRAMME_SCOPE_MARKETPLACE]",
+  "apps/web/src/setup/setup-core.tsx:125 setup.expand [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:125 setup.collapse [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:135 setup.dismiss [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:161 setup.skip [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:162 setup.hideEntities [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:162 setup.showEntities [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:163 setup.start [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:163 setup.open [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:271 setup.bar.back [ADMIN_PERSONA_LATER]",
+  "apps/web/src/setup/setup-core.tsx:272 setup.bar.skipForNow [ADMIN_PERSONA_LATER]"
+ ]
+}

@@ -1,0 +1,249 @@
+{
+ "guideId": "p-receive-stock",
+ "product": "pharmacy",
+ "module": "stock",
+ "personas": [
+  "assistant",
+  "pharmacist",
+  "manager"
+ ],
+ "riskTier": "OPERATIONAL",
+ "start": {
+  "breadcrumb": [
+   "nav.receiving"
+  ],
+  "shortcut": "/receiving",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "click",
+   "labelKey": "nav.receiving",
+   "labelKeys": null,
+   "when": [],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Receiving"
+    ],
+    "ar": [
+     "الاستلام"
+    ],
+    "fr": [
+     "Réception"
+    ],
+    "es": [
+     "Recepción"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "select",
+   "labelKey": "rcv.supplier",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.receive"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Supplier"
+    ],
+    "ar": [
+     "المورد"
+    ],
+    "fr": [
+     "Fournisseur"
+    ],
+    "es": [
+     "Proveedor"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "enter",
+   "labelKey": "rcv.invoiceNo",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.receive"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Supplier invoice no."
+    ],
+    "ar": [
+     "رقم فاتورة المورد"
+    ],
+    "fr": [
+     "Supplier invoice no."
+    ],
+    "es": [
+     "Supplier invoice no."
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "SERVED_ENGLISH_FALLBACK"
+    ],
+    "es": [
+     "SERVED_ENGLISH_FALLBACK"
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "action": "enter",
+   "labelKey": "rcv.scan",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.receive"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Scan barcode (GS1)"
+    ],
+    "ar": [
+     "مسح الباركود (GS1)"
+    ],
+    "fr": [
+     "Scanner le code-barres (GS1)"
+    ],
+    "es": [
+     "Escanear código de barras (GS1)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "action": "enter",
+   "labelKey": "inv.lot",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.receive"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Lot"
+    ],
+    "ar": [
+     "التشغيلة"
+    ],
+    "fr": [
+     "Lot"
+    ],
+    "es": [
+     "Lote"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "action": "enter",
+   "labelKey": "inv.tempC",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.receive",
+    "state:line=COLD_CHAIN"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Temperature (°C)"
+    ],
+    "ar": [
+     "درجة الحرارة (°م)"
+    ],
+    "fr": [
+     "Température (°C)"
+    ],
+    "es": [
+     "Temperatura (°C)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "action": "click",
+   "labelKey": "rcv.submit",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.receive"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Confirm receipt"
+    ],
+    "ar": [
+     "تأكيد الاستلام"
+    ],
+    "fr": [
+     "Confirmer la réception"
+    ],
+    "es": [
+     "Confirmar la recepción"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

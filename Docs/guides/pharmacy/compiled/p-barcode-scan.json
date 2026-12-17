@@ -1,0 +1,122 @@
+{
+ "guideId": "p-barcode-scan",
+ "product": "pharmacy",
+ "module": "stock",
+ "personas": [
+  "cashier",
+  "assistant",
+  "pharmacist"
+ ],
+ "riskTier": "OPERATIONAL",
+ "start": {
+  "breadcrumb": [
+   "nav.pos"
+  ],
+  "shortcut": "/pos  ·  /receiving  ·  /catalogue",
+  "mobile": {
+   "en": "A hardware scanner that types like a keyboard works in the scan box on any device. On a phone you can type the number instead.",
+   "ar": "الماسح الضوئي الذي يكتب كلوحة المفاتيح يعمل في خانة المسح على أي جهاز. على الموبايل يمكنك كتابة الرقم بدلًا من ذلك.",
+   "fr": "Un lecteur qui se comporte comme un clavier fonctionne dans le champ de scan sur tout appareil. Sur téléphone, vous pouvez saisir le numéro.",
+   "es": "Un lector que escribe como teclado funciona en el campo de escaneo en cualquier dispositivo. En el teléfono puede teclear el número."
+  }
+ },
+ "steps": [
+  {
+   "id": "s1",
+   "action": "enter",
+   "labelKey": "pos.scan",
+   "labelKeys": null,
+   "when": [
+    "perm:pos.sell"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Scan barcode or type a name"
+    ],
+    "ar": [
+     "امسح الباركود أو اكتب اسماً"
+    ],
+    "fr": [
+     "Scannez un code-barres ou saisissez un nom"
+    ],
+    "es": [
+     "Escanee un código de barras o escriba un nombre"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "action": "enter",
+   "labelKey": "rcv.scan",
+   "labelKeys": null,
+   "when": [
+    "perm:inventory.receive"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Scan barcode (GS1)"
+    ],
+    "ar": [
+     "مسح الباركود (GS1)"
+    ],
+    "fr": [
+     "Scanner le code-barres (GS1)"
+    ],
+    "es": [
+     "Escanear código de barras (GS1)"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "action": "enter",
+   "labelKey": "common.search",
+   "labelKeys": null,
+   "when": [
+    "perm:catalogue.read"
+   ],
+   "whenAny": [],
+   "labels": {
+    "en": [
+     "Search"
+    ],
+    "ar": [
+     "بحث"
+    ],
+    "fr": [
+     "Rechercher"
+    ],
+    "es": [
+     "Buscar"
+    ]
+   },
+   "labelState": {
+    "fr": [
+     "MACHINE_DRAFT"
+    ],
+    "es": [
+     "MACHINE_DRAFT"
+    ]
+   }
+  }
+ ],
+ "screenshots": {}
+}

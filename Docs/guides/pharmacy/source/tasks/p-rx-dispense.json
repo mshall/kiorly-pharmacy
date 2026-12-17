@@ -1,0 +1,315 @@
+{
+ "taskId": "p-rx-dispense",
+ "module": "dispensing",
+ "riskTier": "CLINICAL_PHARMACIST_ONLY",
+ "personas": [
+  "pharmacist",
+  "cashier"
+ ],
+ "basePerm": "dispense.create",
+ "plan": "all plans",
+ "device": "WEB_DESKTOP_AND_TOUCH",
+ "sources": [
+  "apps/web/src/components/Layout.tsx",
+  "apps/web/src/pages/RxQueue.tsx",
+  "apps/web/src/pages/RxDetail.tsx",
+  "apps/web/src/pages/settings/SettingsMore.tsx"
+ ],
+ "title": {
+  "en": "Dispense a validated prescription: substitution, partial fill, sign-off and hand-over",
+  "ar": "صرف وصفة معتمدة: البدائل والصرف الجزئي والتوقيع والتسليم",
+  "fr": "Délivrer une ordonnance validée : substitution, délivrance partielle, validation et remise",
+  "es": "Dispensar una receta validada: sustitución, entrega parcial, visto bueno y entrega"
+ },
+ "who": {
+  "en": "Cashier or assistant can reserve stock and complete after sign-off; only a pharmacist decides substitutions and signs off.",
+  "ar": "يمكن للكاشير أو المساعد حجز المخزون والإتمام بعد التوقيع؛ والصيدلي وحده يقرر البدائل ويوقّع.",
+  "fr": "Le caissier ou l'assistant peut réserver le stock et finaliser après validation ; seul un pharmacien décide des substitutions et valide.",
+  "es": "El cajero o asistente puede reservar stock y completar tras el visto bueno; solo un farmacéutico decide sustituciones y da el visto bueno."
+ },
+ "result": {
+  "en": "Stock is reserved, safety checks are recorded, a pharmacist signs off, and the medicine is handed over with labels printed.",
+  "ar": "يُحجز المخزون وتُسجَّل فحوص السلامة ويوقّع الصيدلي ويُسلَّم الدواء مع طباعة الملصقات.",
+  "fr": "Le stock est réservé, les contrôles de sécurité sont enregistrés, un pharmacien valide et le médicament est remis avec étiquettes imprimées.",
+  "es": "Se reserva el stock, se registran las comprobaciones de seguridad, un farmacéutico da el visto bueno y se entrega el medicamento con etiquetas impresas."
+ },
+ "start": {
+  "breadcrumb": [
+   "nav.rx",
+   "rx.tabAll"
+  ],
+  "shortcut": "/rx/<prescription id>",
+  "mobile": {
+   "en": "The app is a touch-friendly web app: open the same screen in a phone or tablet browser.",
+   "ar": "التطبيق ويب مناسب للمس: افتح نفس الشاشة من متصفح الموبايل أو التابلت.",
+   "fr": "L'application est une application web tactile : ouvrez le même écran dans un navigateur de téléphone ou de tablette.",
+   "es": "La aplicación es web y táctil: abra la misma pantalla en el navegador de un teléfono o tableta."
+  }
+ },
+ "prerequisites": [
+  {
+   "en": "The prescription is validated (or partly dispensed). A shift is not needed for dispensing.",
+   "ar": "الوصفة معتمدة (أو مصروفة جزئيًا). لا تحتاج وردية مفتوحة للصرف.",
+   "fr": "L'ordonnance est validée (ou partiellement délivrée). Aucune session de caisse n'est requise.",
+   "es": "La receta está validada (o dispensada parcialmente). No se necesita turno abierto."
+  },
+  {
+   "en": "Controlled medicines need the collector's ID recorded before sign-off and hand-over.",
+   "ar": "الأدوية المراقبة تحتاج تسجيل هوية المستلم قبل التوقيع والتسليم.",
+   "fr": "Les médicaments contrôlés exigent l'identité du retireur avant validation et remise.",
+   "es": "Los medicamentos controlados requieren registrar la identificación de quien retira antes del visto bueno y la entrega."
+  }
+ ],
+ "steps": [
+  {
+   "id": "s1",
+   "a": "click",
+   "k": "nav.rx"
+  },
+  {
+   "id": "s2",
+   "a": "click",
+   "k": "common.open",
+   "n": {
+    "en": "Open the validated prescription from the list.",
+    "ar": "افتح الوصفة المعتمدة من القائمة.",
+    "fr": "Ouvrez l'ordonnance validée depuis la liste.",
+    "es": "Abra la receta validada desde la lista."
+   }
+  },
+  {
+   "id": "s3",
+   "a": "select",
+   "k": "rx.chooseProduct",
+   "n": {
+    "en": "Keep the prescribed product, or pick another listed product. A substitute needs the tick below and a pharmacist's decision.",
+    "ar": "أبقِ المنتج الموصوف أو اختر منتجًا آخر من القائمة. البديل يحتاج العلامة أدناه وقرار الصيدلي.",
+    "fr": "Gardez le produit prescrit ou choisissez un autre produit listé. Un substitut exige la case ci-dessous et la décision d'un pharmacien.",
+    "es": "Mantenga el producto recetado u otro de la lista. Un sustituto requiere la casilla inferior y decisión de un farmacéutico."
+   },
+   "w": [
+    "perm:dispense.create"
+   ]
+  },
+  {
+   "id": "s4",
+   "a": "check",
+   "k": "rx.substitutionConsent",
+   "n": {
+    "en": "Tick only after the patient has agreed. This is a pharmacist decision.",
+    "ar": "علّم فقط بعد موافقة المريض. هذا قرار الصيدلي.",
+    "fr": "Cochez seulement après l'accord du patient. C'est une décision du pharmacien.",
+    "es": "Marque solo tras el acuerdo del paciente. Es una decisión del farmacéutico."
+   },
+   "w": [
+    "perm:dispense.signoff",
+    "state:substitute=true"
+   ]
+  },
+  {
+   "id": "s5",
+   "a": "enter",
+   "k": "inv.qty",
+   "n": {
+    "en": "For a partial fill, enter less than the remaining quantity and fill in {rx.partialReason}.",
+    "ar": "للصرف الجزئي اكتب كمية أقل من المتبقي واملأ {rx.partialReason}.",
+    "fr": "Pour une délivrance partielle, saisissez moins que le reste et renseignez {rx.partialReason}.",
+    "es": "Para entrega parcial, indique menos que lo restante y complete {rx.partialReason}."
+   },
+   "w": [
+    "perm:dispense.create"
+   ]
+  },
+  {
+   "id": "s6",
+   "a": "click",
+   "k": "disp.start",
+   "w": [
+    "perm:dispense.create"
+   ]
+  },
+  {
+   "id": "s7",
+   "a": "read",
+   "k": "disp.safety",
+   "n": {
+    "en": "Read every check. A blocking result must be resolved before sign-off. A pharmacist can use {disp.override} on checks that allow it, with a reason that is recorded under their name.",
+    "ar": "اقرأ كل فحص. النتيجة المانعة يجب حلها قبل التوقيع. يستطيع الصيدلي استخدام {disp.override} على الفحوص التي تسمح به مع سبب يُسجَّل باسمه.",
+    "fr": "Lisez chaque contrôle. Un résultat bloquant doit être résolu avant validation. Un pharmacien peut utiliser {disp.override} sur les contrôles qui l'autorisent, avec un motif enregistré à son nom.",
+    "es": "Lea cada comprobación. Un resultado bloqueante debe resolverse antes del visto bueno. Un farmacéutico puede usar {disp.override} en las que lo permiten, con un motivo registrado a su nombre."
+   }
+  },
+  {
+   "id": "s8",
+   "a": "click",
+   "k": "disp.recipient.save",
+   "n": {
+    "en": "For controlled medicines: choose who receives the medicine, the collector's name and ID, then save. Only the last 4 characters of the ID are kept.",
+    "ar": "للأدوية المراقبة: اختر من سيستلم الدواء واسم المستلم وهويته ثم احفظ. يُحفظ آخر 4 أحرف فقط من الهوية.",
+    "fr": "Pour les contrôlés : choisissez qui reçoit, nom et pièce d'identité du retireur, puis enregistrez. Seuls les 4 derniers caractères sont conservés.",
+    "es": "Para controlados: elija quién recibe, nombre e identificación de quien retira y guarde. Solo se guardan los últimos 4 caracteres."
+   },
+   "w": [
+    "state:controlled=true"
+   ]
+  },
+  {
+   "id": "s9",
+   "a": "click",
+   "k": "disp.signoff",
+   "w": [
+    "perm:dispense.signoff"
+   ]
+  },
+  {
+   "id": "s10",
+   "a": "select",
+   "k": "pos.method",
+   "n": {
+    "en": "Record how the customer paid for the pharmacy's records.",
+    "ar": "سجّل طريقة دفع العميل لسجلات الصيدلية.",
+    "fr": "Enregistrez le mode de paiement du client pour les registres de la pharmacie.",
+    "es": "Registre cómo pagó el cliente para los registros de la farmacia."
+   },
+   "w": [
+    "perm:dispense.complete",
+    "state:dispensing=SIGNED_OFF"
+   ]
+  },
+  {
+   "id": "s11",
+   "a": "click",
+   "k": "disp.complete",
+   "w": [
+    "perm:dispense.complete",
+    "state:dispensing=SIGNED_OFF"
+   ]
+  },
+  {
+   "id": "s12",
+   "a": "click",
+   "k": "rx.printLabels",
+   "w": [
+    "perm:dispense.complete"
+   ]
+  }
+ ],
+ "branches": [
+  {
+   "label": {
+    "en": "Not a pharmacist",
+    "ar": "لست صيدليًا",
+    "fr": "Pas pharmacien",
+    "es": "No es farmacéutico"
+   },
+   "when": "!perm:dispense.signoff",
+   "text": {
+    "en": "The sign-off card says {disp.pharmacistOnly}. A pharmacist must sign before you can complete.",
+    "ar": "تعرض بطاقة التوقيع {disp.pharmacistOnly}. يجب أن يوقّع صيدلي قبل أن تتمكن من الإتمام.",
+    "fr": "La carte de validation indique {disp.pharmacistOnly}. Un pharmacien doit valider avant que vous finalisiez.",
+    "es": "La tarjeta indica {disp.pharmacistOnly}. Un farmacéutico debe dar el visto bueno antes de completar."
+   }
+  },
+  {
+   "label": {
+    "en": "Partly dispensed",
+    "ar": "مصروفة جزئيًا",
+    "fr": "Partiellement délivrée",
+    "es": "Dispensada parcialmente"
+   },
+   "when": "state:rx=PARTIALLY_DISPENSED",
+   "text": {
+    "en": "The prescription status is {rxStatus.PARTIALLY_DISPENSED}. It appears under {rx.tabPartial}. Open it later to dispense what is owed with the same steps.",
+    "ar": "حالة الوصفة {rxStatus.PARTIALLY_DISPENSED} وتظهر تحت {rx.tabPartial}. افتحها لاحقًا لصرف المتبقي بنفس الخطوات.",
+    "fr": "Le statut est {rxStatus.PARTIALLY_DISPENSED} ; elle figure sous {rx.tabPartial}. Rouvrez-la plus tard pour délivrer le reste avec les mêmes étapes.",
+    "es": "El estado es {rxStatus.PARTIALLY_DISPENSED} y aparece en {rx.tabPartial}. Ábrala luego para dispensar el resto con los mismos pasos."
+   }
+  },
+  {
+   "label": {
+    "en": "E-prescriptions",
+    "ar": "الوصفات الإلكترونية",
+    "fr": "Ordonnances électroniques",
+    "es": "Recetas electrónicas"
+   },
+   "when": "flag:pharmacy.inbound_inbox_erx",
+   "text": {
+    "en": "Whether partial fills are allowed for e-prescriptions is a pharmacy setting ({set.erxPartialFill}): allowed, allowed with a reason, or not allowed.",
+    "ar": "السماح بالصرف الجزئي للوصفات الإلكترونية إعداد في الصيدلية ({set.erxPartialFill}): مسموح أو مسموح مع سبب أو غير مسموح.",
+    "fr": "L'autorisation de délivrance partielle des ordonnances électroniques est un réglage de la pharmacie ({set.erxPartialFill}) : autorisée, autorisée avec motif ou interdite.",
+    "es": "Permitir entregas parciales de recetas electrónicas es un ajuste de la farmacia ({set.erxPartialFill}): permitido, permitido con motivo o no permitido."
+   }
+  }
+ ],
+ "confirmation": {
+  "en": "A \"Dispensed\" card appears with the receipt and the stepper reaches its last stage; the prescription status becomes Dispensed (or Partly dispensed).",
+  "ar": "تظهر بطاقة \"تم الصرف\" مع الإيصال ويصل المؤشر لآخر مرحلة؛ وتصبح حالة الوصفة تم الصرف (أو مصروفة جزئيًا).",
+  "fr": "Une carte « Délivrée » apparaît avec le reçu et l'indicateur atteint la dernière étape ; le statut devient Délivrée (ou Partiellement délivrée).",
+  "es": "Aparece la tarjeta «Dispensada» con el recibo y el indicador llega a la última fase; el estado pasa a Dispensada (o Parcial)."
+ },
+ "undo": [
+  {
+   "en": "Before hand-over, use {confirm.dispCancel.action} on the dispensing: reserved stock is released and the prescription returns to the queue. If a reserved lot was blocked (recall, quarantine, expiry), use {disp.repick}.",
+   "ar": "قبل التسليم استخدم {confirm.dispCancel.action} على عملية الصرف: يُفرَج عن المخزون المحجوز وتعود الوصفة إلى القائمة. إذا حُجبت تشغيلة محجوزة (سحب أو حجر أو انتهاء) فاستخدم {disp.repick}.",
+   "fr": "Avant la remise, utilisez {confirm.dispCancel.action} : le stock réservé est libéré et l'ordonnance retourne dans la file. Si un lot réservé a été bloqué (rappel, quarantaine, péremption), utilisez {disp.repick}.",
+   "es": "Antes de la entrega, use {confirm.dispCancel.action}: se libera el stock reservado y la receta vuelve a la cola. Si un lote reservado se bloqueó (retirada, cuarentena, caducidad), use {disp.repick}."
+  },
+  {
+   "en": "After hand-over there is no undo here. Returns are handled through the sales history (see the receipt guide).",
+   "ar": "بعد التسليم لا يوجد تراجع هنا. المرتجعات تتم عبر سجل المبيعات (راجع دليل الإيصال).",
+   "fr": "Après la remise, pas d'annulation ici. Les retours passent par l'historique des ventes (voir le guide du reçu).",
+   "es": "Tras la entrega no hay deshacer aquí. Las devoluciones se gestionan desde el historial de ventas (vea la guía del recibo)."
+  }
+ ],
+ "errors": [
+  {
+   "seeKey": "errors.codes.SUBSTITUTION_CONSENT_REQUIRED",
+   "reason": {
+    "en": "A substitute was chosen without the patient's consent recorded.",
+    "ar": "اختير بديل دون تسجيل موافقة المريض.",
+    "fr": "Un substitut a été choisi sans consentement du patient enregistré.",
+    "es": "Se eligió un sustituto sin consentimiento registrado del paciente."
+   },
+   "next": {
+    "en": "Ask the patient; tick the consent only if they agree, or go back to the prescribed product.",
+    "ar": "اسأل المريض؛ علّم الموافقة فقط إن وافق، أو ارجع للمنتج الموصوف.",
+    "fr": "Demandez au patient ; cochez seulement s'il accepte, ou revenez au produit prescrit.",
+    "es": "Pregunte al paciente; marque solo si acepta, o vuelva al producto recetado."
+   }
+  },
+  {
+   "seeKey": "errors.codes.SUBSTITUTION_REQUIRES_PHARMACIST",
+   "reason": {
+    "en": "Only a pharmacist can decide a substitution.",
+    "ar": "الصيدلي وحده يقرر البديل.",
+    "fr": "Seul un pharmacien peut décider d'une substitution.",
+    "es": "Solo un farmacéutico puede decidir una sustitución."
+   },
+   "next": {
+    "en": "Ask the pharmacist on duty to continue.",
+    "ar": "اطلب من الصيدلي المناوب المتابعة.",
+    "fr": "Demandez au pharmacien de garde de poursuivre.",
+    "es": "Pida al farmacéutico de turno que continúe."
+   }
+  },
+  {
+   "seeKey": "disp.lotBlocked",
+   "reason": {
+    "en": "A reserved lot was blocked after reservation.",
+    "ar": "حُجبت تشغيلة محجوزة بعد الحجز.",
+    "fr": "Un lot réservé a été bloqué après la réservation.",
+    "es": "Un lote reservado se bloqueó después de reservar."
+   },
+   "next": {
+    "en": "Select the re-pick button and choose other lots.",
+    "ar": "اضغط زر إعادة الاختيار واختر تشغيلات أخرى.",
+    "fr": "Utilisez le bouton de nouvelle sélection et choisissez d'autres lots.",
+    "es": "Use el botón de volver a elegir y seleccione otros lotes."
+   }
+  }
+ ],
+ "related": [
+  "p-rx-verify",
+  "p-pos-receipt-return"
+ ]
+}
