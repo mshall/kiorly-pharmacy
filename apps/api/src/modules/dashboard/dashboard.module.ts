@@ -40,7 +40,10 @@ export class DashboardService {
         COALESCE((SELECT SUM(l."qtyOnHand" - l."qtyReserved") FROM "StockLot" l WHERE l."branchId" = p."branchId" AND l."drugId" = p."drugId" AND l.status IN ('AVAILABLE','RESERVED') AND l."expiryDate" >= kx_today()),0) <= p."minQty"`,
     ]);
     const [trend, top, refills, rxWaiting, discrepancies, can] = await Promise.all([
-      this.prisma.$queryRaw<Array<{ day: Date; total: string }>>`SELECT date_trunc('day', s."soldAt" AT TIME ZONE 'Africa/Cairo')::date AS day, SUM(s.total) AS total FROM "Sale" s WHERE s."orgId" = ${u.orgId} AND s."branchId" = ${branchId} AND s.status <> 'VOIDED' AND s."soldAt" >= ${new Date(start.getTime() - 6 * 86_400_000)} GROUP BY 1 ORDER BY 1`,
+      // "soldAt" is a `timestamp without time zone` holding UTC (Prisma): tag it UTC first, then convert to Cairo's wall
+      // clock before taking the calendar day (same form as trend() below). A single AT TIME ZONE would re-interpret the
+      // stored UTC wall time as if it were already Cairo time and shift the day the wrong way.
+      this.prisma.$queryRaw<Array<{ day: Date; total: string }>>`SELECT date_trunc('day', (s."soldAt" AT TIME ZONE 'UTC') AT TIME ZONE ${MARKET_TZ})::date AS day, SUM(s.total) AS total FROM "Sale" s WHERE s."orgId" = ${u.orgId} AND s."branchId" = ${branchId} AND s.status <> 'VOIDED' AND s."soldAt" >= ${new Date(start.getTime() - 6 * 86_400_000)} GROUP BY 1 ORDER BY 1`,
       this.prisma.$queryRaw<Array<{ brandName: string; qty: bigint }>>`SELECT d."brandName", SUM(sl.quantity) AS qty FROM "SaleLine" sl JOIN "Sale" s ON s.id = sl."saleId" JOIN "Drug" d ON d.id = sl."drugId" WHERE s."orgId" = ${u.orgId} AND s."branchId" = ${branchId} AND s.status <> 'VOIDED' AND s."soldAt" >= ${new Date(start.getTime() - 6 * 86_400_000)} GROUP BY 1 ORDER BY 2 DESC LIMIT 5`,
       this.prisma.prescription.count({ where: { orgId: u.orgId, branchId, status: "DISPENSED", nextRefillDueAt: { not: null, lte: new Date(Date.now() + 3 * 86_400_000) } } }),
       this.prisma.prescription.count({ where: { orgId: u.orgId, branchId, status: { in: ["RECEIVED", "VALIDATING"] } } }),
