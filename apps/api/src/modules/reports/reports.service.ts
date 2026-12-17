@@ -9,6 +9,15 @@ export interface ReportColumn { key: string; label: string }
 export interface Report { name: string; title: string; note?: string; columns: ReportColumn[]; rows: Array<Record<string, string | number | null>> }
 export interface ReportParams { orgId: string; branchId?: string; from: Date; to: Date }
 
+/**
+ * Format a calendar day that the query already resolved in market-local time as YYYY-MM-DD.
+ * Prisma's pg adapter returns a Postgres `date` as a Date at 00:00 UTC (and some driver versions hand back the raw
+ * `YYYY-MM-DD` text), so read only the UTC/text calendar part and never the server-local timezone.
+ */
+export function reportDay(value: Date | string): string {
+  return (typeof value === "string" ? value : value.toISOString()).slice(0, 10);
+}
+
 const BASE_REPORTS = ["sales-daily", "top-sellers", "stock-valuation", "expiry", "controlled-register", "supplier-balances", "vat-lines", "dispensing-log"] as const;
 export const REPORT_NAMES = REPORT_CATALOGUE.map((r) => r.name);
 export { REPORT_CATALOGUE };
@@ -35,13 +44,17 @@ export class ReportsService {
   }
 
   private async salesDaily(p: ReportParams): Promise<Report> {
-    const rows = await this.prisma.$queryRaw<Array<{ day: Date; sales: bigint; gross: string; vat: string; discount: string; cash: string }>>`
-      SELECT date_trunc('day', s."soldAt")::date AS day, COUNT(*) AS sales, SUM(s.total) AS gross, SUM(s."vatTotal") AS vat, SUM(s."discountTotal") AS discount,
+    // "soldAt" is a `timestamp without time zone` holding UTC (Prisma), so tag it UTC first and then convert to Cairo's
+    // wall clock before taking the calendar day. A sale at 23:30Z (Cairo 01:30 next day) must land on the Cairo day,
+    // and a single AT TIME ZONE would re-interpret the stored UTC wall time as if it were already Cairo time.
+    // The from/to filter stays on the stored instant (unchanged).
+    const rows = await this.prisma.$queryRaw<Array<{ day: Date | string; sales: bigint; gross: string; vat: string; discount: string; cash: string }>>`
+      SELECT ((s."soldAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Africa/Cairo')::date AS day, COUNT(*) AS sales, SUM(s.total) AS gross, SUM(s."vatTotal") AS vat, SUM(s."discountTotal") AS discount,
              COALESCE(SUM((SELECT SUM(amount) FROM "SalePayment" sp WHERE sp."saleId" = s.id AND sp.method = 'CASH')),0) AS cash
       FROM "Sale" s WHERE s."orgId" = ${p.orgId} AND s.status <> 'VOIDED' AND s."soldAt" >= ${p.from} AND s."soldAt" <= ${p.to} AND (${p.branchId ?? null}::text IS NULL OR s."branchId" = ${p.branchId ?? null})
       GROUP BY 1 ORDER BY 1`;
     return { name: "sales-daily", title: "Daily sales", columns: [{ key: "day", label: "Day" }, { key: "sales", label: "Sales" }, { key: "gross", label: "Gross" }, { key: "vat", label: "VAT (incl.)" }, { key: "discount", label: "Discount" }, { key: "cash", label: "Cash" }],
-      rows: rows.map((r) => ({ day: new Date(r.day).toISOString().slice(0, 10), sales: Number(r.sales), gross: money(r.gross), vat: money(r.vat), discount: money(r.discount), cash: money(r.cash) })) };
+      rows: rows.map((r) => ({ day: reportDay(r.day), sales: Number(r.sales), gross: money(r.gross), vat: money(r.vat), discount: money(r.discount), cash: money(r.cash) })) };
   }
 
   private async topSellers(p: ReportParams): Promise<Report> {
