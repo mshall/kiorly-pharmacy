@@ -15625,6 +15625,136 @@
         ]
       }
     },
+    "/api/v1/passport-portal": {
+      "get": {
+        "operationId": "PassportPortalController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "passport-portal"
+        ]
+      },
+      "put": {
+        "operationId": "PassportPortalController_put",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "passport-portal"
+        ]
+      }
+    },
+    "/api/v1/passport-portal/publish": {
+      "post": {
+        "operationId": "PassportPortalController_publish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "passport-portal"
+        ]
+      }
+    },
+    "/api/v1/passport-portal/unpublish": {
+      "post": {
+        "operationId": "PassportPortalController_unpublish",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "passport-portal"
+        ]
+      }
+    },
+    "/api/v1/public/portal/{slug}": {
+      "get": {
+        "operationId": "PublicPassportPortalController_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "passport-portal"
+        ]
+      }
+    },
+    "/api/v1/public/portal/{slug}/qr.svg": {
+      "get": {
+        "operationId": "PublicPassportPortalController_qr",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "passport-portal"
+        ]
+      }
+    },
     "/api/v1/reconciliation/statements": {
       "get": {
         "operationId": "ReconciliationController_list",
@@ -17361,6 +17491,10 @@
         "properties": {}
       },
       "OrderDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "PortalDto": {
         "type": "object",
         "properties": {}
       },

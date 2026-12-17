@@ -59,6 +59,7 @@ const PAGES = {
   Plan: () => import("@/pages/Plan").then((x) => ({ default: x.Plan })),
 } as const;
 const SupplierOrder = lazy(PAGES.SupplierOrder);
+const PassportPortalPage = lazy(() => import("@/features/passport-portal/PassportPortalPage").then((m) => ({ default: m.PassportPortalPage })));
 const Catalogue = lazy(PAGES.Catalogue);
 const Inventory = lazy(PAGES.Inventory);
 const Receiving = lazy(PAGES.Receiving);
@@ -121,6 +122,7 @@ export function App() {
               <Route path="/verify/:code" element={<Verify />} />
               <Route path="/feedback/:token" element={<FeedbackPublic />} />
               <Route path="/shop/:branchId" element={<Shop />} />
+              <Route path="/p/:slug" element={<PassportPortalPage />} />
               <Route path="/onboarding" element={<Onboarding />} />
               <Route element={<Guard><Layout /></Guard>}>
                 <Route index element={<Dashboard />} />

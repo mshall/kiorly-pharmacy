@@ -58,6 +58,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   /** KIORLY_I18N_FR_ES (W2-PH): French and Spanish for the staff app and receipts. MACHINE_DRAFT catalogues; fiscal and clinical wording stays English/Arabic until native review (T3). Launch-locked OFF. */
   { key: "pharmacy.i18n_fr", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "French is not offered; receipts and pages stay Arabic or English" },
   { key: "pharmacy.i18n_es", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Spanish is not offered; receipts and pages stay Arabic or English" },
+  /** PASSPORT_SCALE_01 ps-09: branded public page /p/:slug. Launch-locked, OFF until the control plane marks the gate satisfied (never by migration). TODO(contracts): add to shared catalogue. */
+  { key: "pharmacy.passport_portal", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "The staff routes answer 403 FEATURE_DISABLED and every public page answers the same 404 as an unknown slug; the storefront and the rest of the pharmacy work as today" },
   { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorly marketplace invitation eligibility evaluate after local customer create; registration never blocked" },
 ];
 
