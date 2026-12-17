@@ -1,4 +1,4 @@
-import { marketToday } from "../../common/dates";
+import { MARKET_TZ, marketDay, marketDayStart, marketToday } from "../../common/dates";
 import { BadRequestException, Body, Controller, Get, Inject, Injectable, Module, Put, Query } from "@nestjs/common";
 import { IsArray, IsOptional, IsString } from "class-validator";
 import { applyLayout, toLayout } from "./layout";
@@ -54,6 +54,22 @@ export class DashboardService {
       today: { salesCount: sales._count, salesTotal: money(sales._sum.total) }, rxQueue, awaitingSignoff: pendingDisp, blockedLots: blocked, expiring30: expiring, expiredInStock: expired, lowStock: Number(lowRows[0]?.n ?? 0),
       openShift: shift ? { id: shift.id, openedAt: shift.openedAt } : null, kiorexOrdersPending: orders, syncConflicts: conflicts,
     };
+  }
+
+  /**
+   * Sales per market day for the last `days` days and the same number before (the dashboard chart). A read of existing sales only: voided sales
+   * are not counted, nothing is estimated, and a day without sales is a real zero. Same branch scope as the summary.
+   */
+  async trend(u: AuthUser, branchId: string, q: { days?: string } = {}) {
+    const days = Math.min(30, Math.max(7, Math.round(Number(q.days) || 14)));
+    const today = marketDay(new Date()), DAY = 86_400_000;
+    const at = (back: number) => new Date(new Date(`${today}T00:00:00.000Z`).getTime() - back * DAY).toISOString().slice(0, 10);
+    const first = at(2 * days - 1);
+    const rows = await this.prisma.$queryRaw<Array<{ day: Date; total: string; n: bigint }>>`SELECT date_trunc('day', (s."soldAt" AT TIME ZONE 'UTC') AT TIME ZONE ${MARKET_TZ})::date AS day, SUM(s.total) AS total, COUNT(*) AS n FROM "Sale" s WHERE s."orgId" = ${u.orgId} AND s."branchId" = ${branchId} AND s.status <> 'VOIDED' AND s."soldAt" >= ${marketDayStart(first)} GROUP BY 1`;
+    const by = new Map(rows.map((r) => [r.day.toISOString().slice(0, 10), { total: Number(r.total), n: Number(r.n) }]));
+    const all = Array.from({ length: 2 * days }, (_, i) => at(2 * days - 1 - i));
+    const total = all.map((d) => by.get(d)?.total ?? 0), count = all.map((d) => by.get(d)?.n ?? 0);
+    return { days, labels: all.slice(days), sales: total.slice(days), previous: total.slice(0, days), counts: count.slice(days) };
   }
 
   /** Operational command center: what needs a person at this branch now. Counts only (no patient data), each linked to its source. */
@@ -136,6 +152,9 @@ export class DashboardController {
   constructor(@Inject(DashboardService) private readonly svc: DashboardService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
   @Get() @Perm("catalogue.read")
   async get(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.svc.summary(u, await resolveBranchId(this.prisma, u, branchId)); }
+
+  @Get("trend") @Perm("catalogue.read")
+  async trend(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string, @Query("days") days?: string) { return this.svc.trend(u, await resolveBranchId(this.prisma, u, branchId), { days }); }
 
   @Get("command-center") @Perm("catalogue.read")
   async commandCenter(@CurrentUser() u: AuthUser, @Query("branchId") branchId?: string) { return this.svc.commandCenter(u, await resolveBranchId(this.prisma, u, branchId)); }

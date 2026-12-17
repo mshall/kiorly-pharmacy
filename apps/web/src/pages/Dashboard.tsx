@@ -11,6 +11,7 @@ import { StatCard } from "@/brand/ui-kit";
 import { fmtMoney, fmtNum } from "@/lib/format";
 import type { Dashboard as D } from "@/lib/types";
 import { ChartCard, Columns, HBars } from "@/components/charts";
+import { TwinlitPanel } from "@/features/dashboard/TwinlitPanel";
 
 function Tile({ to, label, value, tone }: { to: string; label: string; value: string | number; tone?: "bad" | "warn" | "good" }) {
   return (
@@ -62,6 +63,7 @@ export function Dashboard() {
               <li className="py-1"><button type="button" className={buttonClass({ variant: "outline" })} onClick={() => save([], [])}>{t("dash.layoutRestore")}</button></li>
             </ul>}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{waiting.map((i) => <Tile key={i.id} to={i.route} label={opsLabel(i.id)} value={fmtNum(i.count)} tone={i.severity === "CRITICAL" ? "bad" : i.severity === "HIGH" ? "warn" : undefined} />)}</div></section>}
+          <TwinlitPanel snap={d} />
           <section aria-labelledby="dash-sales"><h2 id="dash-sales" className="mb-3 text-sm font-semibold text-muted-foreground">{t("dash.grpSales")}</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <Tile to="/pos" label={t("dash.todaySales")} value={fmtMoney(d.today.salesTotal)} tone="good" />
