@@ -75,4 +75,4 @@ Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fi
 | [Docs/TESTING.md](Docs/TESTING.md), [Docs/TEST_DATA.md](Docs/TEST_DATA.md) | Testing and synthetic data |
 | [Docs/API.md](Docs/API.md) | API |
 | [Docs/NEEDS_HUMAN.md](Docs/NEEDS_HUMAN.md) | Items only a human can close |
-| [Workspace handbook](https://github.com/mshall/kiorex-workspace/blob/main/_docs/README.md) | Ecosystem documentation: 12-document handbook with diagrams, five PDFs, Phase 0 verdict |
+| [Workspace handbook](https://github.com/mshall/kiorly-workspace/blob/main/_docs/README.md) | Ecosystem documentation: 12-document handbook with diagrams, five PDFs, Phase 0 verdict |
