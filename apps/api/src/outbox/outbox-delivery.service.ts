@@ -5,6 +5,7 @@ import { outboxRunner } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 import { PrismaOutboxStore } from "./prisma-outbox.store";
 import { kiorlyEnv } from "../common/env-compat";
+import { breaker, guardedFetch } from "../common/outbound-breaker";
 
 const MAX_ATTEMPTS = 8;
 export type MarketplaceMode = "mock" | "real";
@@ -55,6 +56,12 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
 
   /** Claim lease, backoff, FAILED after MAX_ATTEMPTS: the shared engine (@kiorly/engines outboxRunner, G-P1-04). This service only signs and sends. */
   async deliverDue(limit = 50): Promise<{ sent: number; failed: number }> {
+    // Marketplace down: while its breaker is open nothing is attempted (rows keep their attempt budget); at the trial a single row probes the host.
+    if (marketplaceMode() === "real") {
+      const b = breaker("marketplace.outbox");
+      if (b.isOpen()) return { sent: 0, failed: 0 };
+      if (b.state() === "half-open") limit = 1;
+    }
     const claim = (process.env.OUTBOX_CLAIM_LEASE ?? "").trim().toLowerCase() !== "off"; // E39-G1: OUTBOX_CLAIM_LEASE=off restores the old behaviour
     const r = await outboxRunner.deliverDue(this.store, (ev) => this.send(ev), { limit, policy: { maxAttempts: MAX_ATTEMPTS, claim } });
     return { sent: r.sent, failed: r.failed };
@@ -70,7 +77,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
       this.mockInbox.push({ eventId: ev.id, type: ev.type, body });
       if (this.mockInbox.length > 500) this.mockInbox.shift();
     } else {
-      const res = await fetch(t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
+      const res = await guardedFetch("marketplace.outbox", t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(`Kiorly responded ${res.status}`);
     }
   }

@@ -7,6 +7,7 @@ import { ErxSignatureService } from "../prescriptions/erx-signature.service";
 import { decideLifecycle } from "../prescriptions/erx-lifecycle.core";
 import { decideRecheck, needsRecheck, type MarketplaceVerdict, type RecheckStage, type TrustCheck } from "./kiorly-rx-recheck.core";
 import { kiorlyEnv } from "../../common/env-compat";
+import { guardedFetch } from "../../common/outbound-breaker";
 
 /**
  * eRx P3-2: claim-before-dispense for marketplace orders, first half. The Kiorly verification token that arrived with the order is kept (sealed) and presented to Kiorly again at
@@ -72,7 +73,7 @@ export class MarketplaceRxRecheck {
       const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
       const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
       const base = (client?.kiorexBaseUrl ?? kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000").replace(/\/+$/, "");
-      const res = await fetch(`${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(tenant.externalOrgId ?? tenant.id)}`, { signal: AbortSignal.timeout(5000) });
+      const res = await guardedFetch("marketplace.rx-verify", `${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(tenant.externalOrgId ?? tenant.id)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as MarketplaceVerdict) : null;
     } catch {
       return null;
