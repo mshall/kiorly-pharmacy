@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from "@nestjs/common";
 import { evaluateFlag, verifySnapshot, type FlagReason } from "@kiorly/contracts";
 import { PrismaService } from "../prisma/prisma.service";
-import { FLAG_DEFINITIONS, isKnownFlagKey, resolveFlagKey } from "./feature-flag-keys";
+import { FLAG_DEFINITIONS, isKnownFlagKey } from "./feature-flag-keys";
 import { type FlagSnapshot, signSnapshotRequest } from "./flag-snapshot";
 import { SafetyControlNotAFlagError, isSafetyControlKey } from "./safety-controls";
 
@@ -95,7 +95,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
   }
 
   evaluate(requestedKey: string, ctx: FlagContext = {}): FlagDecision {
-    const key = resolveFlagKey(requestedKey);
+    const key = requestedKey;
     if (isSafetyControlKey(key)) throw new SafetyControlNotAFlagError(key);
     if (!isKnownFlagKey(key)) throw new Error(`Unknown flag key "${key}"`);
     const d = evaluateFlag(this.snapshot, key, { orgId: ctx.orgId, market: ctx.market, entitled: ctx.entitled }, CODE_DEFAULTS);

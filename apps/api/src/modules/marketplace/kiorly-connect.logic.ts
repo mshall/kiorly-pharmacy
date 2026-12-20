@@ -1,4 +1,3 @@
-import { OPERATING_MODE_MARKETPLACE, OPERATING_MODE_STANDALONE } from "../../common/contract-wire";
 import { providerOnboarding, providerPolicyPacks } from "@kiorly/engines";
 import type { ConnectStatus, ConnectStep, StepStatus } from "./kiorly-connect.core";
 
@@ -104,7 +103,7 @@ export function pharmacyProviderAdvice(input: { marketCode?: string | null; conn
     if (input.payoutLabel) tasks.bank_proof = "SUBMITTED";
     return providerOnboarding.adviceFor({
       verticals: ["PHARMACY"], market: input.marketCode ?? "EG", organizationType: "SINGLE_BRANCH",
-      operatingMode: marketplaceIntent ? OPERATING_MODE_MARKETPLACE : OPERATING_MODE_STANDALONE, status: "CONFIGURATION_IN_PROGRESS",
+      operatingMode: marketplaceIntent ? "KIORLY_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
       verification: {
         tasks,
         agreementsSigned: Boolean(input.agreementsSigned), subscriptionReady: true, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent,
