@@ -699,7 +699,7 @@ model PatientRef {
   /// Egyptian national ID captured for controlled dispensing (KPRX05): store hash + last4 only.
   nationalIdHash  String?
   nationalIdLast4 String?
-  /// Kiorly Digital Health Passport: the per-provider pseudonymous kiorexPatientRef (kxpr_...) of the person this customer was linked to by a patient-approved scan. Never a name, phone or id; unique per tenant. Separate from `externalId` (the Kiorly order identity) so the two never collide.
+  /// Kiorly Digital Health Passport: the per-provider pseudonymous kiorlyPatientRef (kxpr_...) of the person this customer was linked to by a patient-approved scan. Never a name, phone or id; unique per tenant. Separate from `externalId` (the Kiorly order identity) so the two never collide.
   kiorexPassportRef String?
   /// Active ingredients the patient is allergic to (KPRX03). Captured at the counter or from consented Rx context.
   allergies       String[]

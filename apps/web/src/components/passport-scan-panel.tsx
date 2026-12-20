@@ -63,7 +63,7 @@ export function PassportScanPanel({ onCreate, onLinked }: { onCreate: (draft: Pa
 
   const link = async (g: PassportGranted, customerId: string) => {
     setBusy(true); setError(null);
-    try { await api("/customers/identity/passport/confirm", { body: { action: "LINK", kiorexPatientRef: g.kiorexPatientRef, customerId } }); onLinked(customerId); }
+    try { await api("/customers/identity/passport/confirm", { body: { action: "LINK", kiorlyPatientRef: g.kiorlyPatientRef, customerId } }); onLinked(customerId); }
     catch (e) { setError(e); } finally { setBusy(false); }
   };
 
@@ -106,7 +106,7 @@ export function PassportScanPanel({ onCreate, onLinked }: { onCreate: (draft: Pa
               ))}
             </ul>
           )}
-          {g.draft && !g.linkedCustomerId && <Button type="button" onClick={() => { onCreate(g.draft!, g.kiorexPatientRef); setOpen(false); }}>{t("cus.passport.create")}</Button>}
+          {g.draft && !g.linkedCustomerId && <Button type="button" onClick={() => { onCreate(g.draft!, g.kiorlyPatientRef); setOpen(false); }}>{t("cus.passport.create")}</Button>}
           <p className="text-xs text-muted-foreground">{t("cus.passport.never")}</p>
         </div>
       )}

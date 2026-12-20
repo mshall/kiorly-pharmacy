@@ -30,7 +30,7 @@ class DraftDto {
 }
 class ConfirmDto {
   @IsIn(["LINK", "CREATE"]) action!: "LINK" | "CREATE";
-  @IsString() @Matches(/^kxpr_[A-Za-z0-9_-]{8,64}$/) kiorexPatientRef!: string;
+  @IsString() @Matches(/^kxpr_[A-Za-z0-9_-]{8,64}$/) kiorlyPatientRef!: string;
   @IsOptional() @IsString() customerId?: string;
   @IsOptional() @ValidateNested() @Type(() => DraftDto) draft?: DraftDto;
   @IsOptional() @IsBoolean() force?: boolean;
