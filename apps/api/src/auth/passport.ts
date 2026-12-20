@@ -14,7 +14,7 @@ import { kiorlyEnv } from "../common/env-compat";
 export interface PassportConfig {
   issuer: string;
   jwksUrl: string;
-  /** Accepted `aud` of Passport access tokens (Passport issues `kiorex-api`; a product audience is accepted too). */
+  /** Accepted `aud` of Passport access tokens (Passport issues `kiorly-api`; a product audience is accepted too). */
   audiences: string[];
   /** Accepted OAuth clients (`client_id` claim): the staff app and this product's web client. */
   allowedClients: string[];
@@ -55,7 +55,7 @@ export function passportConfig(env: NodeJS.ProcessEnv = process.env): PassportCo
   return {
     issuer,
     jwksUrl: env.OIDC_JWKS_URL?.trim() || `${issuer}/jwks`,
-    audiences: list(env.OIDC_AUDIENCE, ["kiorex-api", "kiorly-pharmacy"]),
+    audiences: list(env.OIDC_AUDIENCE, ["kiorly-api", "kiorly-pharmacy"]),
     allowedClients: list(env.OIDC_ALLOWED_CLIENTS, ["kiorly", "kiorly", webClientId]),
     webClientId,
     phoneLink: env.OIDC_PHONE_LINK ? env.OIDC_PHONE_LINK === "true" : !prod,

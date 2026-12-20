@@ -29,7 +29,7 @@ before(async () => {
       if (p.get("code") !== "good-code") { res.statusCode = 400; return void res.end(JSON.stringify({ error: "invalid_grant" })); }
       // the nonce is bound to the code verifier in this fake only so the test can control it
       const nonce = createHash("sha256").update(p.get("code_verifier") ?? "").digest("base64url").slice(0, 8);
-      return void res.end(JSON.stringify({ access_token: await sign(claimsFor(), "kiorex-api"), id_token: await sign({ nonce, ...claimsFor() }, "kiorly-pharmacy-web"), token_type: "Bearer" }));
+      return void res.end(JSON.stringify({ access_token: await sign(claimsFor(), "kiorly-api"), id_token: await sign({ nonce, ...claimsFor() }, "kiorly-pharmacy-web"), token_type: "Bearer" }));
     }
     res.statusCode = 404; res.end("{}");
   });
@@ -58,18 +58,18 @@ describe("TokenVerifier with Passport", () => {
   it("accepts a Passport access token from an allowed client and refuses other clients, audiences and issuers", async () => {
     dual();
     const v = new TokenVerifier();
-    const ok = await v.verify(await sign(claimsFor({ client_id: "kiorly" }), "kiorex-api"));
+    const ok = await v.verify(await sign(claimsFor({ client_id: "kiorly" }), "kiorly-api"));
     assert.equal(ok.passport, true); assert.equal(ok.sub, "SUB-1"); assert.equal(ok.mfa, false);
-    assert.equal((await v.verify(await sign(claimsFor({ acr: "urn:kiorex:acr:mfa" }), "kiorex-api"))).mfa, true);
-    await assert.rejects(v.verify(await sign(claimsFor({ client_id: "kiorex-web" }), "kiorex-api")));
+    assert.equal((await v.verify(await sign(claimsFor({ acr: "urn:kiorex:acr:mfa" }), "kiorly-api"))).mfa, true);
+    await assert.rejects(v.verify(await sign(claimsFor({ client_id: "kiorly-web" }), "kiorly-api")));
     await assert.rejects(v.verify(await sign(claimsFor(), "someone-else")));
-    await assert.rejects(v.verify(await sign(claimsFor(), "kiorex-api", { iss: "http://evil" })));
+    await assert.rejects(v.verify(await sign(claimsFor(), "kiorly-api", { iss: "http://evil" })));
   });
   it("without Passport configured only product tokens verify", async () => {
     process.env.NODE_ENV = "test"; process.env.AUTH_MODE = "local"; delete process.env.OIDC_ISSUER;
     const v = new TokenVerifier();
     assert.equal((await v.verify(await v.issueLocal("staff-1"))).staffId, "staff-1");
-    await assert.rejects(v.verify(await sign(claimsFor(), "kiorex-api")));
+    await assert.rejects(v.verify(await sign(claimsFor(), "kiorly-api")));
   });
   it("AUTH_MODE=oidc: password-login tokens are refused, the Passport web session is accepted", async () => {
     process.env.NODE_ENV = "test"; process.env.AUTH_MODE = "oidc"; process.env.OIDC_ISSUER = issuer;
