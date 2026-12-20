@@ -6,7 +6,6 @@ import { DomainError, conflict, notFound } from "../../common/errors";
 import { open } from "../../common/secret-box";
 import { CustomerRegistryService } from "./customer-registry.service";
 import { PatientIdentityService, PASSPORT_SYSTEM, type IdentityMatchResponse } from "./patient-identity";
-import { kiorlyEnv } from "../../common/env-compat";
 import {
   MockMarketplacePassportClient, PASSPORT_REQUEST_FIELDS, PassportClientError, RealMarketplacePassportClient, passportMode,
   type MarketplacePassportClient, type PassportConn, type PassportFields, type PassportResult,
@@ -55,7 +54,7 @@ export class PassportScanService {
     if (passportMode() === "mock") return null;
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
     if (!c?.webhookSecretEnc) return null;
-    return { baseUrl: c.kiorexBaseUrl ?? kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
+    return { baseUrl: c.kiorlyBaseUrl ?? process.env.KIORLY_BASE_URL ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
   }
 
   private async providerName(orgId: string): Promise<string | undefined> {
@@ -71,7 +70,7 @@ export class PassportScanService {
       gender: f.sex?.toUpperCase().startsWith("F") ? "F" : f.sex?.toUpperCase().startsWith("M") ? "M" : null, workflow: "prescription_dispense",
     });
     void draft;
-    const linked = await this.prisma.patientRef.findFirst({ where: { orgId, kiorexPassportRef: ref, active: true, mergedIntoId: null }, select: { id: true } });
+    const linked = await this.prisma.patientRef.findFirst({ where: { orgId, kiorlyPassportRef: ref, active: true, mergedIntoId: null }, select: { id: true } });
     return { match, linkedCustomerId: linked?.id ?? null };
   }
 
@@ -104,15 +103,15 @@ export class PassportScanService {
   /** Staff decision after reviewing the candidates: LINK a customer or CREATE a new one. Never automatic, never a merge. */
   async confirm(u: AuthUser, d: { action: "LINK" | "CREATE"; kiorlyPatientRef: string; customerId?: string; draft?: Parameters<CustomerRegistryService["create"]>[1]; force?: boolean }) {
     if (!PASSPORT_REF_RE.test(d.kiorlyPatientRef)) throw new DomainError("PASSPORT_REF_INVALID", "kiorlyPatientRef is not valid", 400);
-    const taken = await this.prisma.patientRef.findFirst({ where: { orgId: u.orgId, kiorexPassportRef: d.kiorlyPatientRef }, select: { id: true } });
+    const taken = await this.prisma.patientRef.findFirst({ where: { orgId: u.orgId, kiorlyPassportRef: d.kiorlyPatientRef }, select: { id: true } });
     if (d.action === "LINK") {
       if (!d.customerId) throw new DomainError("CUSTOMER_REQUIRED", "customerId is required to link", 400);
       const c = await this.prisma.patientRef.findFirst({ where: { id: d.customerId, orgId: u.orgId, active: true, mergedIntoId: null } });
       if (!c) throw notFound("Customer", d.customerId);
       if (taken && taken.id !== c.id) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorly marketplace patient is already linked to another customer", { customerId: taken.id });
-      if (c.kiorexPassportRef && c.kiorexPassportRef !== d.kiorlyPatientRef) throw conflict("CUSTOMER_LINKED_TO_OTHER_PASSPORT", "This customer is already linked to a different Kiorly marketplace patient");
-      if (!c.kiorexPassportRef) { await this.prisma.$transaction(async (tx) => { await tx.patientRef.update({ where: { id: c.id }, data: { kiorexPassportRef: d.kiorlyPatientRef } }); await this.audit(u, "customer.passport_link", c.id, { via: "passport" }); }); }
-      return { action: "LINK", customerId: c.id, customerNo: c.customerNo, alreadyLinked: !!c.kiorexPassportRef };
+      if (c.kiorlyPassportRef && c.kiorlyPassportRef !== d.kiorlyPatientRef) throw conflict("CUSTOMER_LINKED_TO_OTHER_PASSPORT", "This customer is already linked to a different Kiorly marketplace patient");
+      if (!c.kiorlyPassportRef) { await this.prisma.$transaction(async (tx) => { await tx.patientRef.update({ where: { id: c.id }, data: { kiorlyPassportRef: d.kiorlyPatientRef } }); await this.audit(u, "customer.passport_link", c.id, { via: "passport" }); }); }
+      return { action: "LINK", customerId: c.id, customerNo: c.customerNo, alreadyLinked: !!c.kiorlyPassportRef };
     }
     if (taken) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorly marketplace patient is already a customer here: open the existing record", { customerId: taken.id });
     if (!d.draft?.displayName) throw new DomainError("DRAFT_REQUIRED", "A name is required to create a customer", 400);

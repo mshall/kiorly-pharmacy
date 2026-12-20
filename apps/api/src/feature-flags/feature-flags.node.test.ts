@@ -1,3 +1,4 @@
+import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { FeatureFlagsService } from "./feature-flags.service";
@@ -18,23 +19,23 @@ describe("feature flag evaluator (stub)", () => {
     const s = new FeatureFlagsService();
     s.setSnapshot(snap([{ key: "pharmacy.module", values: { global: "OFF" } }]));
     assert.deepEqual({ ...s.evaluate("pharmacy.module"), reason: undefined }, { key: "pharmacy.module", enabled: false, scope: "global", reason: undefined });
-    assert.equal(s.evaluate("pharmacy.kiorex_orders").scope, "dependency");
+    assert.equal(s.evaluate("pharmacy.kiorly_orders").scope, "dependency");
   });
 
   it("market and org OFF only affect that context", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot(snap([{ key: "pharmacy.kiorex_orders", values: { markets: { EG: "OFF" }, orgs: { o1: "OFF" } } }]));
-    assert.equal(s.evaluate("pharmacy.kiorex_orders", { market: "EG" }).scope, "market");
-    assert.equal(s.evaluate("pharmacy.kiorex_orders", { orgId: "o1" }).scope, "org");
-    assert.equal(s.isEnabled("pharmacy.kiorex_orders", { market: "SA", orgId: "o2" }), true);
+    s.setSnapshot(snap([{ key: ORDERS_FLAG_STORED_KEY, values: { markets: { EG: "OFF" }, orgs: { o1: "OFF" } } }]));
+    assert.equal(s.evaluate("pharmacy.kiorly_orders", { market: "EG" }).scope, "market");
+    assert.equal(s.evaluate("pharmacy.kiorly_orders", { orgId: "o1" }).scope, "org");
+    assert.equal(s.isEnabled("pharmacy.kiorly_orders", { market: "SA", orgId: "o2" }), true);
   });
 
   it("launch-locked flag is OFF without gate evidence, ON with it", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot(snap([{ key: "pharmacy.kiorex_orders", launchLocked: true, gateSatisfied: false }]));
-    assert.equal(s.evaluate("pharmacy.kiorex_orders").scope, "launch-locked");
-    s.setSnapshot(snap([{ key: "pharmacy.kiorex_orders", launchLocked: true, gateSatisfied: true }]));
-    assert.equal(s.isEnabled("pharmacy.kiorex_orders"), true);
+    s.setSnapshot(snap([{ key: ORDERS_FLAG_STORED_KEY, launchLocked: true, gateSatisfied: false }]));
+    assert.equal(s.evaluate("pharmacy.kiorly_orders").scope, "launch-locked");
+    s.setSnapshot(snap([{ key: ORDERS_FLAG_STORED_KEY, launchLocked: true, gateSatisfied: true }]));
+    assert.equal(s.isEnabled("pharmacy.kiorly_orders"), true);
   });
 
   it("safety controls can never be evaluated as flags (ADR-025)", () => {
@@ -80,10 +81,10 @@ describe("feature flag evaluator (stub)", () => {
 describe("Kiorly flag aliases", () => {
   it("pharmacy.kiorly_orders resolves to the stored key and reports it", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot({ ...snap([{ key: "pharmacy.kiorex_orders", values: { orgs: { o1: "OFF" } } }]) });
+    s.setSnapshot({ ...snap([{ key: ORDERS_FLAG_STORED_KEY, values: { orgs: { o1: "OFF" } } }]) });
     const d = s.evaluate("pharmacy.kiorly_orders", { orgId: "o1" });
     assert.equal(d.enabled, false);
-    assert.equal(d.key, "pharmacy.kiorex_orders", "the OFF body keeps the stored key");
+    assert.equal(d.key, ORDERS_FLAG_STORED_KEY, "the OFF body keeps the stored key");
     assert.equal(s.isEnabled("pharmacy.kiorly_orders", { orgId: "o2" }), true);
   });
 });

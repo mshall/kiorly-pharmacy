@@ -15,7 +15,7 @@ import { InboxService } from "../outbox/inbox.service";
 import { ErxWorkstationService } from "../modules/dispensing/erx-workstation.service";
 
 /** The inbox consumer name for inbound eRx events (one consumer: the three event types share the eventId space of the issuing clinic). */
-export const ERX_CONSUMER = "kiorex.erx";
+export const ERX_CONSUMER = "kiorly.erx";
 type ErxType = "PrescriptionIssued" | "PrescriptionCancelled" | "PrescriptionSuperseded";
 /** What the inbox stores to re-apply a dead-lettered eRx event (branch chosen at receipt; the envelope as received). No secrets. */
 interface ErxInboxPayload { type: ErxType; branchId: string | null; envelope: Record<string, unknown> }
@@ -23,9 +23,9 @@ interface ErxInboxPayload { type: ErxType; branchId: string | null; envelope: Re
 /**
  * Inbound Kiorly events (Kiorly -> pharmacy), signed with the webhook scheme (X-Kiorly-Timestamp seconds + X-Kiorly-Signature sha256=HMAC(ts.body)).
  * Handles PrescriptionIssued (KPRX01) and, from contracts 1.16.0, PrescriptionCancelled and PrescriptionSuperseded (eRx P3-1). At-least-once delivery: de-duplicated on eventId. Unknown types are acknowledged (forward compatibility).
- * Addressing (NH-PH-024 resolved, kiorex-contracts 1.4.0): Kiorly sends X-Kiorly-Client-Key (the tenant's integration client key), which
+ * Addressing (NH-PH-024 resolved, kiorly-contracts 1.4.0): Kiorly sends X-Kiorly-Client-Key (the tenant's integration client key), which
  * selects the tenant AND the per-tenant webhook secret; the branch is optional via X-Kiorly-Branch-Id, legacy X-Kiorly-Branch-Id accepted (default: first active branch).
- * E46 (G-P1-05): with `pharmacy.inbound_inbox_erx` ON the three eRx types go through the shared inbox runner (consumer `kiorex.erx`): a business rejection (4xx)
+ * E46 (G-P1-05): with `pharmacy.inbound_inbox_erx` ON the three eRx types go through the shared inbox runner (consumer `kiorly.erx`): a business rejection (4xx)
  * passes through untouched and leaves no trace, a transient failure (5xx, e.g. consent registry down) is recorded with backoff and answers 503, after the
  * maximum attempts it is dead-lettered (409 EVENT_DEAD_LETTERED) and only an org-scoped, permissioned, audited replay (`POST /ops/inbox/replay`) re-applies it.
  */
@@ -64,7 +64,7 @@ export class KiorlyWebhookController implements OnModuleInit {
     return { accepted: true, ...r };
   }
 
-  @Post("kiorex")
+  @Post("kiorly")
   @HttpCode(200)
   @UseGuards(RequiresFlagGuard)
   @RequiresFlag("pharmacy.module")
@@ -89,7 +89,7 @@ export class KiorlyWebhookController implements OnModuleInit {
     const tenant = await this.prisma.tenant.findUnique({ where: { id: client.orgId }, select: { id: true, marketCode: true } });
     if (!tenant) throw new DomainError("UNKNOWN_ORG", "client key is not bound to a pharmacy tenant", 404);
     // a branch header naming another organisation's branch is refused (cross-tenant addressing), never silently used
-    const headerBranch = h["x-kiorly-branch-id"] ?? h["x-kiorex-branch-id"];
+    const headerBranch = h["x-kiorly-branch-id"] ?? h["x-kiorly-branch-id"];
     if (headerBranch && !(await this.prisma.branch.findFirst({ where: { id: headerBranch, orgId: tenant.id }, select: { id: true } }))) throw new DomainError("UNKNOWN_BRANCH", "branch is not part of this pharmacy", 404);
     const branchId = type === "PrescriptionIssued" ? headerBranch ?? (await this.defaultBranch(tenant.id)) : null;
 

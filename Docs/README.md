@@ -26,8 +26,8 @@ Kiorly Pharmacy is a **complete pharmacy management system on its own** (custome
 | | STANDALONE | INTEGRATED |
 |---|---|---|
 | Set by | `Tenant.settings.mode = "STANDALONE"` (signup default) | `mode = "INTEGRATED"`, or unset on a tenant that has an active `IntegrationClient` |
-| Kiorly orders, machine API (`/marketplace/v1`), inbound webhook, outbox events | Off: `403 STANDALONE_MODE` | On (still gated by `pharmacy.kiorex_orders`) |
-| `/auth/me` | `tenant.mode = "STANDALONE"`, the `pharmacy.kiorex_orders` flag is hidden, the UI hides Kiorly orders | `tenant.mode = "INTEGRATED"` |
+| Kiorly orders, machine API (`/marketplace/v1`), inbound webhook, outbox events | Off: `403 STANDALONE_MODE` | On (still gated by `pharmacy.kiorly_orders`) |
+| `/auth/me` | `tenant.mode = "STANDALONE"`, the `pharmacy.kiorly_orders` flag is hidden, the UI hides Kiorly orders | `tenant.mode = "INTEGRATED"` |
 | Everything else (all ten areas, e-Rx optional intake, loyalty, claims, reports) | Works | Works |
 
 Switch the mode in Settings > General (owner only) or `PATCH /api/v1/settings {mode}`; read it at `GET /api/v1/admin/mode`. Safety controls (ADR-025) are identical in both modes. Third-party providers (PSP, messaging, AI, storage) stay mock unless their `*_MODE=real` adapter is configured.

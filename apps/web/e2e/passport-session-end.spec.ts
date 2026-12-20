@@ -23,11 +23,11 @@ async function passportPages(page: Page) {
   if (await skip.isVisible({ timeout: 3000 }).catch(() => false)) await skip.click();
 }
 
-/** The Passport account page signs in as the public client kiorex-passport-web (code + PKCE) and calls /api with that access token: do the same over HTTP. */
+/** The Passport account page signs in as the public client kiorly-passport-web (code + PKCE) and calls /api with that access token: do the same over HTTP. */
 async function passportAccountToken(api: APIRequestContext): Promise<string> {
   const verifier = randomBytes(32).toString("base64url");
   const redirectUri = `${PASSPORT}/account/callback`;
-  const q = new URLSearchParams({ client_id: "kiorex-passport-web", redirect_uri: redirectUri, response_type: "code", scope: "openid profile phone kx offline_access", state: "s", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", prompt: "login" });
+  const q = new URLSearchParams({ client_id: "kiorly-passport-web", redirect_uri: redirectUri, response_type: "code", scope: "openid profile phone kx offline_access", state: "s", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", prompt: "login" });
   const follow = async (start: string) => {
     let url = start; let res = await api.get(url, { maxRedirects: 0 });
     while (res.status() >= 300 && res.status() < 400) { url = new URL(res.headers().location!, url).toString(); if (url.startsWith(redirectUri)) return url; res = await api.get(url, { maxRedirects: 0 }); }
@@ -42,7 +42,7 @@ async function passportAccountToken(api: APIRequestContext): Promise<string> {
   let url = new URL(r.headers().location!, PASSPORT).toString();
   if (!url.startsWith(redirectUri)) url = await follow(url);
   const code = new URL(url).searchParams.get("code")!;
-  const t = await api.post(`${PASSPORT}/token`, { form: { grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: verifier, client_id: "kiorex-passport-web" } });
+  const t = await api.post(`${PASSPORT}/token`, { form: { grant_type: "authorization_code", code, redirect_uri: redirectUri, code_verifier: verifier, client_id: "kiorly-passport-web" } });
   expect(t.ok(), await t.text()).toBeTruthy();
   return ((await t.json()) as { access_token: string }).access_token;
 }

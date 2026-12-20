@@ -1,3 +1,4 @@
+import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 /** Flag catalogue for Kiorly Pharmacy (KX-08 §09). All ship ON; OFF => 403 FEATURE_DISABLED {key,scope}. */
 export type FlagClass = "Module" | "AI" | "Integration" | "Launch-locked";
 
@@ -12,7 +13,7 @@ export interface FlagDefinition {
 
 export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.module", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new sign-ups; existing tenants read-only with export" },
-  { key: "pharmacy.kiorex_orders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly" },
+  { key: ORDERS_FLAG_STORED_KEY, cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly" },
   /** V5.1: draft-only reorder and supplier recommendations from the shared procurement engine. Launch-locked, OFF. It never submits an order: no supplier adapter is qualified. */
   { key: "pharmacy.rx_clarification", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "The pharmacy cannot request a clarification; no clarification event is sent or accepted" },
   { key: "pharmacy.procurement_draft", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No procurement recommendations; min/max suggestions and manual purchase orders work as before" },
@@ -24,7 +25,7 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   /** GRW-P4-B1: new provider links, QR and counter cards. OFF: nothing new can be created; existing links keep resolving and counting and a revoke still reaches Kiorly. Ships ON. */
   { key: "growth.provider_links", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new links, QR codes or counter cards; existing links keep resolving and counting" },
   /** E46: Kiorly order intake records retry state and dead-letters through the inbox. Launch-locked: OFF until enabled; OFF = the order route behaves exactly as before. */
-  { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorex_orders"], launchLocked: true, offBehaviour: "Kiorly order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
+  { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: [ORDERS_FLAG_STORED_KEY], launchLocked: true, offBehaviour: "Kiorly order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
   /** E46 (G-P1-05): inbound eRx events (PrescriptionIssued, PrescriptionCancelled, PrescriptionSuperseded) record retry state and dead-letter through the shared inbox runner, with org-scoped audited replay. Launch-locked: OFF = the webhook behaves exactly as before (durable dedupe on eventId, no retry bookkeeping). */
   { key: "pharmacy.inbound_inbox_erx", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "eRx webhook works as before (de-duplicated on eventId); transient failures answer 5xx with no retry bookkeeping or dead-letter queue" },
   /** ADR-101: messages to customers and staff go through the Kiorly MessagingHub (shadow by default per organisation, primary when chosen). Launch-locked: OFF = the existing senders, unchanged. */
@@ -71,7 +72,7 @@ export const isKnownFlagKey = (key: string): boolean => FLAG_KEYS.includes(key);
  * Kiorly-named aliases of stored flag keys (additive; pattern of kiorly-marketplace PR #109). Per-organisation decisions, gates and the control-plane
  * snapshot stay keyed on the stored key; the alias resolves to it before evaluation, and the FEATURE_DISABLED body still reports the stored key.
  */
-export const FLAG_ALIASES: Readonly<Record<string, string>> = { "pharmacy.kiorly_orders": "pharmacy.kiorex_orders" };
+export const FLAG_ALIASES: Readonly<Record<string, string>> = { "pharmacy.kiorly_orders": ORDERS_FLAG_STORED_KEY };
 export const resolveFlagKey = (key: string): string => FLAG_ALIASES[key] ?? key;
 /** Adds each alias next to its stored key in a flag map (client bootstrap). */
 export const withFlagAliases = (flags: Record<string, boolean>): Record<string, boolean> => ({ ...flags, ...Object.fromEntries(Object.entries(FLAG_ALIASES).map(([alias, stored]) => [alias, flags[stored]!])) });

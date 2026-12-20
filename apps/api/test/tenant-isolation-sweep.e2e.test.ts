@@ -34,7 +34,7 @@ describe("E03 cross-tenant isolation sweep (every route class)", () => {
   before(async () => {
     t = await bootApp(); a = await seedTenant(t); b = await seedTenant(t);
     await openShift(t, a);
-    await t.http.put(`/api/v1/kiorex-orders/settings/${a.branchId}`).set(auth(a.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${a.branchId}`).set(auth(a.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
     const rxDrug = await seedDrug(t, a, { brandName: "ZZ-ISO-DRUG-RX", rxOnly: true, price: "10.00" });
     const otc = await seedDrug(t, a, { brandName: "ZZ-ISO-DRUG-OTC", price: "10.00" });
     const lot = await receive(t, a, { drugId: rxDrug.id });
@@ -51,7 +51,7 @@ describe("E03 cross-tenant isolation sweep (every route class)", () => {
     const raw = JSON.stringify({ orderId: orderExt, branchId: a.branchId, lines: [{ sku: otc.id, quantity: 1, unitPrice: "10.00" }] });
     const s = signKiorlyRequest({ clientKey: a.client.key, clientSecret: a.client.secret, method: "POST", path: "/marketplace/v1/orders", body: raw });
     const o = await t.http.post("/marketplace/v1/orders").set({ ...s.headers, "content-type": "application/json" }).send(raw);
-    assert.ok(o.status < 300, `tenant A kiorex order seeded ${o.status} ${JSON.stringify(o.body)}`);
+    assert.ok(o.status < 300, `tenant A kiorly order seeded ${o.status} ${JSON.stringify(o.body)}`);
 
     // every id of tenant A in every table that carries orgId
     const tables = await t.prisma.$queryRawUnsafe<Array<{ table_name: string }>>(`select c.table_name from information_schema.columns c join information_schema.columns i on i.table_name = c.table_name and i.table_schema = c.table_schema and i.column_name = 'id' where c.column_name = 'orgId' and c.table_schema = 'public'`);
@@ -115,12 +115,12 @@ describe("E03 cross-tenant isolation sweep (every route class)", () => {
     }
     const cancel = await machine(b, "POST", `/marketplace/v1/orders/${orderExt}/cancel`, {});
     assert.ok(cancel.status >= 400 && cancel.status < 500, `B cancelling A's Kiorly order -> ${cancel.status}`);
-    const order = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: a.orgId, externalOrderId: orderExt } });
+    const order = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: a.orgId, externalOrderId: orderExt } });
     assert.ok(!/CANCEL/i.test(String(order.status)), "A's order was not cancelled by B");
     const hand = await machine(b, "POST", "/marketplace/v1/erx/handoff-state", { prescriptionIds: [randomUUID()] });
     assert.deepEqual(cfg.leaks(hand.body, ""), []);
     // B's staff routes for the same order
-    const asB = await t.http.get(`/api/v1/kiorex-orders/${order.id}`).set(auth(b.users.owner.token));
+    const asB = await t.http.get(`/api/v1/kiorly-orders/${order.id}`).set(auth(b.users.owner.token));
     assert.ok(asB.status >= 400, `B reading A's Kiorly order via the staff route -> ${asB.status}`);
     // a request signed with A's key is A's, never B's: availability lists A's branch only
     const mine = await machine(a, "GET", "/marketplace/v1/availability");
@@ -129,7 +129,7 @@ describe("E03 cross-tenant isolation sweep (every route class)", () => {
   });
 
   it("unauthenticated requests are refused on every staff route (public routes are an explicit allow-list)", async () => {
-    const PUBLIC = /^\/api\/v1\/(auth|health|public|webhooks|dev|onboarding|feature-flags\/kiorex\/changed|integration\/v1\/kiorly-pay\/events|integration\/v1\/refill-requests|verify)\b|^\/marketplace\/v1\b|^\/vertical\/v1\b|\/docs/;
+    const PUBLIC = /^\/api\/v1\/(auth|health|public|webhooks|dev|onboarding|feature-flags\/kiorly\/changed|integration\/v1\/kiorly-pay\/events|integration\/v1\/refill-requests|verify)\b|^\/marketplace\/v1\b|^\/vertical\/v1\b|\/docs/;
     const open = await ts.unauthenticatedSweep(cfg, anonymous, PUBLIC);
     assert.deepEqual(open, [], `routes reachable without a token:\n${open.join("\n")}`);
   });

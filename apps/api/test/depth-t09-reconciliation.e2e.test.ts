@@ -18,9 +18,9 @@ describe("T09 pharmacy reconciliation and 06.06 clarification", () => {
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
-  const envelope = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: `ev_${randomUUID()}`, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data });
+  const envelope = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: `ev_${randomUUID()}`, type, aggregateType: "Prescription", aggregateId: id, target: "KIORLY", occurredAt: new Date().toISOString(), data });
   const issued = (rxRef: string, ing: string, quantity: number) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: `pat_${rxRef}`, prescriberId: "doc_1", consentToken: `rsc_${randomUUID()}`, issuedAt: new Date().toISOString(), items: [{ drugName: "Test drug", activeIngredient: ing, strength: "400 mg", quantity, directions: "1 daily" }], aggregateType: "Prescription", aggregateId: rxRef });
   const cancelled = (rxRef: string) => envelope("PrescriptionCancelled", rxRef, { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: `pat_${rxRef}`, version: 1, reasonCode: "CLINICAL_CHANGE", cancelledAt: new Date().toISOString(), cancelledBy: { id: "doc_1" }, aggregateType: "Prescription", aggregateId: rxRef });
   const ref = () => `enc_${randomUUID().slice(0, 8)}`;

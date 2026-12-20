@@ -27,7 +27,7 @@ npm run seed:demo -- --reset   # best-effort removal of demo sales/Rx/POs/Kiorly
 
 ## 3. Personas (web `/login`: e-mail + password; API `POST :3100/api/v1/auth/login`)
 
-Password for all: **`Demo@12345`** (DEV ONLY). All nine base-tenant logins and the solo / Lite ones below were verified with curl on 21 Nov 2026. A Passport persona exists for the pharmacy org: `+201000002004` Mostafa Reda (pharmacist member of "Delta Pharmacy Group (DEMO)", OTP `000000`, see [../kiorex-account/DEMO_DATA.md](../kiorex-account/DEMO_DATA.md)).
+Password for all: **`Demo@12345`** (DEV ONLY). All nine base-tenant logins and the solo / Lite ones below were verified with curl on 21 Nov 2026. A Passport persona exists for the pharmacy org: `+201000002004` Mostafa Reda (pharmacist member of "Delta Pharmacy Group (DEMO)", OTP `000000`, see [../kiorly-account/DEMO_DATA.md](../kiorly-account/DEMO_DATA.md)).
 
 | Login | Name | Role | Tenant (edition, plan, mode) | Branch | Permissions |
 |---|---|---|---|---|---|
@@ -69,13 +69,13 @@ Password for all: **`Demo@12345`** (DEV ONLY). All nine base-tenant logins and t
 
 **PH4. Purchasing and receiving.** 1) `manager@` -> Purchasing: list shows DRAFT / SENT / PARTIALLY_RECEIVED / RECEIVED / CANCELLED. 2) Send the draft PO. 3) Receiving: receive the SENT PO with a lot number and expiry. *Expected:* PO becomes RECEIVED (or PARTIALLY_RECEIVED), new lot visible in Inventory. 4) `chain@` can create a PO but not receive.
 
-**PH5. Kiorly orders.** 1) Kiorly patient web as Nourhan (`+201000001004`, order `kx_ph_demo_4` is READY) or place a new order (see ../kiorex-platform/DEMO_DATA.md K6). 2) `pharmacist@` -> Orders: accept, mark READY, then dispense (DISPENSED) or reject with a reason. *Expected:* the patient sees each state; `kx_ph_demo_4` is READY, `5`/`6` DISPENSED, `7` REJECTED, `3` EXPIRED.
+**PH5. Kiorly orders.** 1) Kiorly patient web as Nourhan (`+201000001004`, order `kx_ph_demo_4` is READY) or place a new order (see ../kiorly-marketplace/DEMO_DATA.md K6). 2) `pharmacist@` -> Orders: accept, mark READY, then dispense (DISPENSED) or reject with a reason. *Expected:* the patient sees each state; `kx_ph_demo_4` is READY, `5`/`6` DISPENSED, `7` REJECTED, `3` EXPIRED.
 
 **PH6. Controlled discrepancy with a witness.** 1) `pharmacist@` -> Controlled: the Morphicure discrepancy (expected 40 counted 38) is OPEN. 2) The reporter cannot countersign their own report. 3) Log in as `manager@` (or `pharmacist2@`) and countersign. *Expected:* discrepancy closes with a witness and an audit entry. (Mobile route: Kiorly -> Controlled -> countersign.)
 
 **PH7. Edition walkthroughs.** 1) `solo.owner@`: STANDALONE tenant, no Kiorly client (the mobile bootstrap also reports the orders module OFF); Rx, POS, inventory and purchasing all work without Kiorly. 2) `owner.basic@`: the web app works but Kiorly shows the upgrade screen and only the safety-alert inbox (see [../kiorly/DEMO_DATA.md](../kiorly/DEMO_DATA.md)). 3) `chain@`: switch between Maadi and Nasr City, transfers between branches.
 
-**PH8. Outage / flag.** In the Kiorly ops console switch `pharmacy.kiorex_orders` OFF (super admin) -> the Orders list shows 403 FEATURE_DISABLED within about 2 s (fast flag polling in the demo stack); safety alerts keep working.
+**PH8. Outage / flag.** In the Kiorly ops console switch `pharmacy.kiorly_orders` OFF (super admin) -> the Orders list shows 403 FEATURE_DISABLED within about 2 s (fast flag polling in the demo stack); safety alerts keep working.
 
 ## 6. What each role should and should not see
 

@@ -4,7 +4,6 @@ import { PrismaService } from "../prisma/prisma.service";
 import { FLAG_DEFINITIONS, isKnownFlagKey, resolveFlagKey } from "./feature-flag-keys";
 import { type FlagSnapshot, signSnapshotRequest } from "./flag-snapshot";
 import { SafetyControlNotAFlagError, isSafetyControlKey } from "./safety-controls";
-import { kiorlyEnv } from "../common/env-compat";
 
 export interface FlagContext {
   orgId?: string;
@@ -71,9 +70,9 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
 
   /** Poll once with If-None-Match. Failures keep the last good snapshot. */
   async refresh(fetchImpl: typeof fetch = fetch): Promise<"updated" | "not-modified" | "failed"> {
-    const base = kiorlyEnv(process.env, "FLAGS_URL");
-    const key = kiorlyEnv(process.env, "PRODUCT_KEY");
-    const secret = kiorlyEnv(process.env, "PRODUCT_SECRET");
+    const base = process.env.KIORLY_FLAGS_URL;
+    const key = process.env.KIORLY_PRODUCT_KEY;
+    const secret = process.env.KIORLY_PRODUCT_SECRET;
     if (!base || !key || !secret) return "failed";
     try {
       const url = new URL(base);

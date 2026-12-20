@@ -7,7 +7,6 @@ import { COMMS_PURPOSES, checkTemplateVariables, templateKeyFor, validateCommuni
 export const purposeChain = (purpose: string): string[] => [...((COMMS_PURPOSES as ReadonlyArray<{ code: string; chain: readonly string[] }>).find((p) => p.code === purpose)?.chain ?? [])];
 import { PrismaService } from "../../prisma/prisma.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
-import { kiorlyEnv } from "../../common/env-compat";
 
 /**
  * ADR-101 single communication layer, Pharmacy side (E38/E39). The Kiorly MessagingHub becomes the only sender of SMS, WhatsApp, e-mail and push; Pharmacy keeps
@@ -115,10 +114,10 @@ export class CommsHubService implements OnModuleInit, OnModuleDestroy {
 
   /** Hub connection from the environment (secrets by reference in deployment; the dev secret only outside production). Null = not configured (fail closed to legacy). */
   config(env: NodeJS.ProcessEnv = process.env): HubConfig | null {
-    const baseUrl = kiorlyEnv(env, "COMMS_BASE_URL")?.trim();
-    const secret = kiorlyEnv(env, "COMMS_SECRET")?.trim() || (env.NODE_ENV === "production" ? "" : DEV_SECRET);
+    const baseUrl = env.KIORLY_COMMS_BASE_URL?.trim();
+    const secret = env.KIORLY_COMMS_SECRET?.trim() || (env.NODE_ENV === "production" ? "" : DEV_SECRET);
     if (!baseUrl || !secret) return null;
-    return { baseUrl, productKey: kiorlyEnv(env, "COMMS_PRODUCT_KEY")?.trim() || PRODUCT_KEY_DEFAULT, secret, previousSecret: kiorlyEnv(env, "COMMS_SECRET_PREVIOUS")?.trim() || undefined };
+    return { baseUrl, productKey: env.KIORLY_COMMS_PRODUCT_KEY?.trim() || PRODUCT_KEY_DEFAULT, secret, previousSecret: env.KIORLY_COMMS_SECRET_PREVIOUS?.trim() || undefined };
   }
   private ensure() {
     const c = this.config(); if (!c) return null;

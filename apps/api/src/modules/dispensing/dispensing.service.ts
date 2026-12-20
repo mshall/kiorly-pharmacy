@@ -44,7 +44,7 @@ export interface DispenseItemInput {
 export interface CreateDispensingInput {
   branchId: string;
   prescriptionId?: string;
-  kiorexOrderId?: string;
+  kiorlyOrderId?: string;
   patientId?: string;
   /** Why less than the prescribed quantity is being dispensed (partial fill). */
   partialReason?: string;
@@ -187,7 +187,7 @@ export class DispensingService {
     return this.prisma.$transaction(async (tx) => {
       // P0-3: re-check the remaining balance under a row lock on the Rx lines, summed per line (two items bound to one line count together)
       await this.assertBalanceLocked(tx, bound.filter((b) => b.line).map((b) => ({ lineId: b.line!.id, quantity: b.it.quantity })));
-      const disp = await tx.dispensing.create({ data: { orgId, branchId: input.branchId, entitlementReservationId: ent?.reservationId, prescriptionId: rx?.id, patientId: patient?.id, status: "VALIDATED", createdBy: user.userId, kiorexOrderRef: input.kiorexOrderId, safetyChecksRunAt: at, partialReason: input.partialReason } });
+      const disp = await tx.dispensing.create({ data: { orgId, branchId: input.branchId, entitlementReservationId: ent?.reservationId, prescriptionId: rx?.id, patientId: patient?.id, status: "VALIDATED", createdBy: user.userId, kiorlyOrderRef: input.kiorlyOrderId, safetyChecksRunAt: at, partialReason: input.partialReason } });
       await tx.safetyCheckResult.createMany({ data: results.map((r) => ({ dispensingId: disp.id, kind: r.kind, outcome: r.outcome, detail: r.detail, overridable: r.overridable })) });
       // KPINV02 FEFO reservation across lots (all-or-nothing)
       const takenByLot = new Map<string, number>();
@@ -406,10 +406,10 @@ export class DispensingService {
     await beforeMoney(d);
     const priced: PricedLine[] = d.lines.map((l) => ({ drugId: l.drugId, lotId: l.lotId, quantity: l.quantity, unitPrice: l.unitPrice, discount: D(0), vatRate: l.vatRate, vatAmount: this.vat(l.unitPrice.mul(l.quantity), l.vatRate), negative: false }));
     const totals = this.sales.totals(priced);
-    const prepaid = !!input.prepaid || !!d.kiorexOrderRef;
+    const prepaid = !!input.prepaid || !!d.kiorlyOrderRef;
     let payments: Array<{ method: PaymentMethod; amount: Prisma.Decimal; reference?: string; status: string }>;
     let change = D(0);
-    if (prepaid) payments = [{ method: "KIOREX_PREPAID", amount: totals.total, status: "CAPTURED" }];
+    if (prepaid) payments = [{ method: "KIORLY_PREPAID", amount: totals.total, status: "CAPTURED" }];
     else {
       if (!input.payments?.length) throw new DomainError("PAYMENT_REQUIRED", "Payment is required to complete a dispensing", 402);
       const cap = await this.sales.capturePayments(user, `${input.idempotencyKey}`, totals.total, input.payments, input.customerAccountId, false, d.patientId ?? undefined);
@@ -437,7 +437,7 @@ export class DispensingService {
           const [acct] = await tx.$queryRaw<Array<{ balance: Prisma.Decimal; creditLimit: Prisma.Decimal }>>`SELECT balance, "creditLimit" FROM "CustomerAccount" WHERE id = ${input.customerAccountId} AND "orgId" = ${user.orgId} FOR UPDATE`;
           if (!acct || D(acct.balance).plus(credit).gt(acct.creditLimit)) throw new DomainError("CREDIT_LIMIT_EXCEEDED", "Customer credit limit would be exceeded", 402);
         }
-        const sale = await this.sales.persist(tx, { user, branchId: d.branchId, shiftId: shift?.id ?? null, idempotencyKey: `rx:${id}`, lines: priced, payments, customerAccountId: input.customerAccountId, patientId: d.patientId ?? undefined, dispensingId: id, stockAlreadyPosted: true, channel: d.kiorexOrderRef ? "KIOREX_ORDER" : "POS" });
+        const sale = await this.sales.persist(tx, { user, branchId: d.branchId, shiftId: shift?.id ?? null, idempotencyKey: `rx:${id}`, lines: priced, payments, customerAccountId: input.customerAccountId, patientId: d.patientId ?? undefined, dispensingId: id, stockAlreadyPosted: true, channel: d.kiorlyOrderRef ? "KIORLY_ORDER" : "POS" });
         if (credit.gt(0)) {
           await tx.customerCreditEntry.create({ data: { orgId: user.orgId, accountId: input.customerAccountId!, kind: "CHARGE", amount: credit, saleId: sale.id, createdBy: user.userId } });
           await tx.customerAccount.update({ where: { id: input.customerAccountId! }, data: { balance: { increment: credit } } });
@@ -469,7 +469,7 @@ export class DispensingService {
         }
         const dispensedAt = new Date();
         await tx.dispensing.update({ where: { id }, data: { status: "DISPENSED", dispensedAt, saleId: sale.id } });
-        await this.hooks.run(tx, { orgId: user.orgId, branchId: d.branchId, dispensingId: id, kiorexOrderRef: d.kiorexOrderRef, pharmacistId: d.pharmacistId!, signedOffAt: d.signedOffAt!, dispensedAt, saleId: sale.id, saleTotal: money(totals.total) });
+        await this.hooks.run(tx, { orgId: user.orgId, branchId: d.branchId, dispensingId: id, kiorlyOrderRef: d.kiorlyOrderRef, pharmacistId: d.pharmacistId!, signedOffAt: d.signedOffAt!, dispensedAt, saleId: sale.id, saleTotal: money(totals.total) });
         await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "dispense.complete", entityType: "Dispensing", entityId: id, meta: { saleId: sale.id, controlled: controlledLines.length, total: money(totals.total) } } });
         return sale.id;
       }, { timeout: 30_000 });

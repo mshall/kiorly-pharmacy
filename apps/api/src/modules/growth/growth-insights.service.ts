@@ -22,7 +22,7 @@ export class GrowthInsightsService {
     const orderWhere = { orgId, createdAt: { gte: since }, ...(user.branchId ? { branchId: user.branchId } : {}) };
     const linkWhere = { orgId, date: { gte: since }, ...(user.branchId ? { link: { OR: [{ ownerScope: "ORG" as const }, { branchRef: user.branchId }] } } : {}) };
     const [byStatus, daily] = await Promise.all([
-      this.prisma.kiorexOrder.groupBy({ by: ["status"], where: orderWhere, _count: { _all: true } }),
+      this.prisma.kiorlyOrder.groupBy({ by: ["status"], where: orderWhere, _count: { _all: true } }),
       this.prisma.providerReferralLinkDaily.aggregate({ where: linkWhere, _sum: { visits: true, orders: true, completed: true } }),
     ]);
     const n = (...s: string[]) => byStatus.filter((r) => s.includes(r.status)).reduce((a, r) => a + r._count._all, 0);
@@ -44,7 +44,7 @@ export class GrowthInsightsService {
       this.prisma.providerReferralLink.findMany({ where: { ...{ orgId, status: "ACTIVE" as const }, ...(user.branchId ? { OR: [{ ownerScope: "ORG" as const }, { branchRef: user.branchId }] } : {}) }, select: { id: true, ownerScope: true, createdAt: true } }),
       this.prisma.branch.count({ where: { orgId, active: true, ...branchFilter, NOT: { id: { in: (await this.prisma.branchMarketplaceSetting.findMany({ where: { orgId, optedIn: true }, select: { branchId: true } })).map((s) => s.branchId) } } } }),
       this.prisma.providerReferralLinkDaily.groupBy({ by: ["linkId"], where: { orgId, date: { gte: utcDay(since30) } }, _sum: { visits: true } }),
-      this.prisma.kiorexOrder.groupBy({ by: ["status"], where: { orgId, createdAt: { gte: since30 }, ...(user.branchId ? { branchId: user.branchId } : {}) }, _count: { _all: true } }),
+      this.prisma.kiorlyOrder.groupBy({ by: ["status"], where: { orgId, createdAt: { gte: since30 }, ...(user.branchId ? { branchId: user.branchId } : {}) }, _count: { _all: true } }),
     ]);
     const visited = new Set(visits.filter((v) => (v._sum.visits ?? 0) > 0).map((v) => v.linkId));
     const total = byStatus.reduce((a, r) => a + r._count._all, 0);
@@ -54,7 +54,7 @@ export class GrowthInsightsService {
       hasDeskLink: active.some((l) => l.ownerScope === "DESK"),
       branchesNotListed: notListed,
       unusedLinks: active.filter((l) => l.createdAt < stale && !visited.has(l.id)).length,
-      kiorexOrders30d: total,
+      kiorlyOrders30d: total,
       rejectedOrCancelled30d: bad,
     });
     return { items, guardrail: "Recommendations never suggest extra purchases, price pressure on customers or review tactics, and never use what a customer ordered." };

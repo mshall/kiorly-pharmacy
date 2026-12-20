@@ -7,7 +7,6 @@ import { NotificationsService } from "../../platform/adapters/notifications.serv
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
-import { kiorlyEnv } from "../../common/env-compat";
 
 const SLA: feedback.TicketSla = { ackHours: 24, resolveHours: 72 };
 const H = 3_600_000;
@@ -35,8 +34,8 @@ export class FeedbackService {
     catch { return this.prisma.feedbackSurvey.findFirstOrThrow({ where: { orgId, active: true }, orderBy: { version: "desc" } }); }
   }
   private engineSurvey(s: { id: string; version: number; orgId: string; questions: unknown; lowNps: number; lowRating: number }): feedback.Survey { return { surveyId: s.id, version: s.version, orgRef: s.orgId, questions: s.questions as feedback.SurveyQuestion[], lowScore: { nps: s.lowNps, rating: s.lowRating } }; }
-  /** Kiorly's survey page base (e.g. https://<kiorex marketplace>/survey/); without it the Pharmacy sender has no link to give, so nothing is sent. */
-  private base() { const b = kiorlyEnv(process.env, "SURVEY_BASE_URL")?.trim(); return b ? (b.endsWith("/") ? b : `${b}/`) : null; }
+  /** Kiorly's survey page base (e.g. https://<kiorly marketplace>/survey/); without it the Pharmacy sender has no link to give, so nothing is sent. */
+  private base() { const b = process.env.KIORLY_SURVEY_BASE_URL?.trim(); return b ? (b.endsWith("/") ? b : `${b}/`) : null; }
 
   /**
    * Invites the customers of recent sales (2 to 48 hours ago) who consented and have a phone: one invitation per sale, never twice. The link is a signed
@@ -45,7 +44,7 @@ export class FeedbackService {
   async inviteRecent(orgId: string, now = new Date()) {
     const base = this.base();
     const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true, webhookSecretEnc: { not: null } } });
-    if (!client || !base) return { sales: 0, sent: 0, skipped: !client ? "NOT_CONNECTED_TO_KIOREX" : "KIOREX_SURVEY_BASE_URL_NOT_SET" };
+    if (!client || !base) return { sales: 0, sent: 0, skipped: !client ? "NOT_CONNECTED_TO_KIORLY" : "KIORLY_SURVEY_BASE_URL_NOT_SET" };
     const sales = await this.prisma.sale.findMany({ where: { orgId, patientId: { not: null }, status: { in: ["COMPLETED", "PARTIALLY_RETURNED"] }, soldAt: { gte: new Date(now.getTime() - 48 * H), lte: new Date(now.getTime() - 2 * H) } }, select: { id: true, patientId: true, soldAt: true, branchId: true }, take: 500 });
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { name: true, settings: true } });
     const locale = ((tenant.settings ?? {}) as { defaultLocale?: "ar" | "en" }).defaultLocale ?? "ar";
@@ -80,7 +79,7 @@ export class FeedbackService {
     const prior = await this.prisma.feedbackResponse.findUnique({ where: { invitationId: inv.id } });
     if (prior) { if (prior.responseRef === responseId) return { recorded: true, replayed: true }; throw new DomainError("ALREADY_ANSWERED", "Another response was recorded for this survey", 409); }
     const extra = Object.fromEntries(Object.entries(b).filter(([k, v]) => !["responseId", "nps", "comment", "answeredAt"].includes(k) && JSON.stringify(v ?? null).length <= 2000).slice(0, 20));
-    const answers: Record<string, unknown> = { nps, ...(typeof b.comment === "string" && b.comment.trim() ? { comment: b.comment } : {}), ...(Object.keys(extra).length ? { kiorex: extra } : {}) };
+    const answers: Record<string, unknown> = { nps, ...(typeof b.comment === "string" && b.comment.trim() ? { comment: b.comment } : {}), ...(Object.keys(extra).length ? { kiorly: extra } : {}) };
     const s = await this.survey(orgId);
     const low = feedback.isLowScore(this.engineSurvey(s), { responseId, surveyId: s.id, surveyVersion: s.version, orgRef: orgId, visitRef: inv.saleId, subjectRef: inv.patientId, answers: { nps }, submittedAt: b.answeredAt });
     try {
@@ -89,7 +88,7 @@ export class FeedbackService {
         await tx.feedbackResponse.create({ data: { orgId, surveyId: s.id, surveyVersion: s.version, invitationId: inv.id, responseRef: responseId, patientId: inv.patientId, answers: answers as never, npsScore: nps, lowScore: low, submittedAt: new Date(b.answeredAt as string) } });
         if (low) {
           const now = new Date();
-          await tx.complaintTicket.createMany({ data: [{ orgId, visitRef: inv.saleId, patientId: inv.patientId, source: "LOW_SCORE", summary: typeof b.comment === "string" ? b.comment.slice(0, 500) : null, ackDueAt: new Date(now.getTime() + SLA.ackHours * H), resolveDueAt: new Date(now.getTime() + SLA.resolveHours * H), history: [{ state: "OPEN", at: now.toISOString(), byRef: "kiorex-survey" }] as never }], skipDuplicates: true });
+          await tx.complaintTicket.createMany({ data: [{ orgId, visitRef: inv.saleId, patientId: inv.patientId, source: "LOW_SCORE", summary: typeof b.comment === "string" ? b.comment.slice(0, 500) : null, ackDueAt: new Date(now.getTime() + SLA.ackHours * H), resolveDueAt: new Date(now.getTime() + SLA.resolveHours * H), history: [{ state: "OPEN", at: now.toISOString(), byRef: "kiorly-survey" }] as never }], skipDuplicates: true });
           await tx.alert.createMany({ data: [{ orgId, kind: "COMPLAINT_OPENED", severity: "WARN", title: "Low score from a customer", link: "/feedback", refType: "Sale", refId: inv.saleId, dedupeKey: `complaint:${inv.saleId}` }], skipDuplicates: true });
         }
       });
@@ -124,7 +123,7 @@ export class FeedbackService {
           const data = { providerRef: b.providerRef as string, average: (b.average as number).toFixed(2), count: b.count as number, distribution: dist as never, dimensions: b.dimensions as never, updatedAt, lastEventId: eventId };
           await tx.providerRating.upsert({ where: { orgId_ratingId: { orgId, ratingId } }, create: { orgId, ratingId, ...data }, update: data });
         }
-        if (typeof b.lowScoreReviewRef === "string") await tx.alert.createMany({ data: [{ orgId, kind: "PUBLIC_LOW_RATING", severity: "WARN", title: "New 1 or 2 star review on Kiorly", link: "/feedback", refType: "KiorlyReview", refId: b.lowScoreReviewRef, dedupeKey: `kiorex-review:${b.lowScoreReviewRef}` }], skipDuplicates: true });
+        if (typeof b.lowScoreReviewRef === "string") await tx.alert.createMany({ data: [{ orgId, kind: "PUBLIC_LOW_RATING", severity: "WARN", title: "New 1 or 2 star review on Kiorly", link: "/feedback", refType: "KiorlyReview", refId: b.lowScoreReviewRef, dedupeKey: `kiorly-review:${b.lowScoreReviewRef}` }], skipDuplicates: true });
       });
     } catch (e) { if ((e as { code?: string }).code === "P2002") return { recorded: true, replayed: true }; throw e; }
     return { recorded: true, replayed: false, stale };

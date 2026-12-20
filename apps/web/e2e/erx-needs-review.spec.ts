@@ -9,10 +9,10 @@ const KX = PARTNER_DEV_DEFAULTS.pharmacy;
 
 async function cancelEvent(request: APIRequestContext, rxRef: string) {
   const eventId = `ev_e2e_${randomUUID()}`;
-  const body = JSON.stringify({ eventId, type: "PrescriptionCancelled", aggregateType: "Prescription", aggregateId: rxRef, target: "KIOREX", occurredAt: new Date().toISOString(),
+  const body = JSON.stringify({ eventId, type: "PrescriptionCancelled", aggregateType: "Prescription", aggregateId: rxRef, target: "KIORLY", occurredAt: new Date().toISOString(),
     data: { prescriptionId: rxRef, encounterId: "enc_e2e", clinicId: "clinic_e2e", patientRef: "pat_e2e_nr", version: 1, reasonCode: "SAFETY", cancelledAt: new Date().toISOString(), cancelledBy: { id: "clin_e2e_001" } } });
   const s = signWebhook({ secret: KX.webhookSecret, body, eventType: "PrescriptionCancelled", eventId });
-  const r = await request.post(`${API}/api/v1/webhooks/kiorex`, { headers: { ...s.headers, [WEBHOOK_HEADERS.clientKey]: KX.clientKey, "content-type": "application/json" }, data: body });
+  const r = await request.post(`${API}/api/v1/webhooks/kiorly`, { headers: { ...s.headers, [WEBHOOK_HEADERS.clientKey]: KX.clientKey, "content-type": "application/json" }, data: body });
   expect(r.ok(), await r.text()).toBeTruthy();
 }
 

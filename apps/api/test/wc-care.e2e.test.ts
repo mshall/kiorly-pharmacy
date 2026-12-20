@@ -9,7 +9,7 @@ describe("P03 medication sync, S07 follow-up reminders, P04 refill requests", ()
   let t: TestApp, f: Fixture, other: Fixture, patientId: string, planId: string;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); other = await seedTenant(t);
-    patientId = (await t.prisma.patientRef.create({ data: { orgId: f.orgId, displayName: "Chronic Customer", phone: "+201000000321", consentMarketing: true, kiorexPassportRef: `pp_${randomUUID().slice(0, 8)}` } })).id;
+    patientId = (await t.prisma.patientRef.create({ data: { orgId: f.orgId, displayName: "Chronic Customer", phone: "+201000000321", consentMarketing: true, kiorlyPassportRef: `pp_${randomUUID().slice(0, 8)}` } })).id;
   });
   after(async () => { t.flags.setSnapshot(null); await t.close(); });
   const ph = () => auth(f.users.pharmacist.token);
@@ -49,7 +49,7 @@ describe("P03 medication sync, S07 follow-up reminders, P04 refill requests", ()
   it("refill requests: staff queue, signed patient-app and WhatsApp-reply ingress (reply words only, idempotent, unknown patients ignored)", async () => {
     assert.equal((await t.http.post("/api/v1/refill-requests").set(auth(f.users.cashier.token)).send({ patientId, source: "PHONE" })).status, 201);
     const send = (body: object) => { const raw = JSON.stringify(body); const s = signWebhook({ secret: f.client.webhookSecret, body: raw, clientKey: f.client.key }); return t.http.post("/api/v1/integration/v1/refill-requests").set({ ...s.headers, "content-type": "application/json" }).send(raw); };
-    const pp = (await t.prisma.patientRef.findUniqueOrThrow({ where: { id: patientId } })).kiorexPassportRef!;
+    const pp = (await t.prisma.patientRef.findUniqueOrThrow({ where: { id: patientId } })).kiorlyPassportRef!;
     const ev = `ev_${randomUUID()}`;
     const a = await send({ eventId: ev, source: "PATIENT_APP", passportRef: pp });
     assert.deepEqual([a.status, a.body.queued], [202, true]);

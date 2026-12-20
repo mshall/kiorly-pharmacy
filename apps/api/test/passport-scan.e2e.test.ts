@@ -34,7 +34,7 @@ describe("Passport scan (mock) and collector at dispensing", () => {
       const c = await confirm({ action: "CREATE", kiorlyPatientRef: r.kiorlyPatientRef, draft: { displayName: r.draft.displayName, phone: r.draft.phone, dateOfBirth: r.draft.dateOfBirth, gender: r.draft.gender } });
       assert.equal(c.status, 201, JSON.stringify(c.body)); assert.equal(c.body.action, "CREATE");
       const row = await t.prisma.patientRef.findUniqueOrThrow({ where: { id: c.body.customerId } });
-      assert.equal(row.kiorexPassportRef, r.kiorlyPatientRef); assert.equal(row.orgId, f.orgId);
+      assert.equal(row.kiorlyPassportRef, r.kiorlyPatientRef); assert.equal(row.orgId, f.orgId);
       const again = (await redeem(tok("granted", "p1"))).body;
       assert.equal(again.status, "GRANTED"); assert.equal(again.linkedCustomerId, c.body.customerId);
       assert.equal(again.match.candidates[0].id, c.body.customerId); assert.equal(again.match.candidates[0].outcome, "VERIFIED_EXISTING");
@@ -49,9 +49,9 @@ describe("Passport scan (mock) and collector at dispensing", () => {
       const r = await redeem(tok("granted", "p3"));
       assert.equal(r.body.linkedCustomerId, null); assert.equal(r.body.match.candidates[0].id, existing.body.id);
       assert.notEqual(r.body.match.candidates[0].outcome, "NO_MATCH");
-      assert.equal((await t.prisma.patientRef.findUniqueOrThrow({ where: { id: existing.body.id } })).kiorexPassportRef, null, "never linked automatically");
+      assert.equal((await t.prisma.patientRef.findUniqueOrThrow({ where: { id: existing.body.id } })).kiorlyPassportRef, null, "never linked automatically");
       const l = await confirm({ action: "LINK", kiorlyPatientRef: r.body.kiorlyPatientRef, customerId: existing.body.id });
-      assert.equal(l.status, 201, JSON.stringify(l.body)); assert.equal((await t.prisma.patientRef.findUniqueOrThrow({ where: { id: existing.body.id } })).kiorexPassportRef, r.body.kiorlyPatientRef);
+      assert.equal(l.status, 201, JSON.stringify(l.body)); assert.equal((await t.prisma.patientRef.findUniqueOrThrow({ where: { id: existing.body.id } })).kiorlyPassportRef, r.body.kiorlyPatientRef);
       assert.equal((await t.prisma.patientRef.count({ where: { orgId: f.orgId, displayName: "ليلى خالد فتحي" } })), 1, "link never creates or merges");
     });
     it("LINK refuses another customer already linked, a customer linked to a different person and a customer of another organisation", async () => {

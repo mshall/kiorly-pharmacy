@@ -54,9 +54,9 @@ export class MobileController {
       this.prisma.staffUser.findUniqueOrThrow({ where: { id: u.userId } }), this.modes.mode(u.orgId), this.perms.forRole(u.orgId, u.role), this.devices.peek(u, hdr(req, "x-kiorly-device")),
     ]);
     const settings = (tenant.settings ?? {}) as { defaultLocale?: string };
-    const kiorexOrders = mode === "INTEGRATED" && this.flags.isEnabled("pharmacy.kiorly_orders", { orgId: u.orgId, market: u.market });
+    const kiorlyOrders = mode === "INTEGRATED" && this.flags.isEnabled("pharmacy.kiorly_orders", { orgId: u.orgId, market: u.market });
     const { plan, rawPlan, ...entitlement } = e;
-    const roleModules = modulesFor(perms, kiorexOrders, growthLevel(u.role));
+    const roleModules = modulesFor(perms, kiorlyOrders, growthLevel(u.role));
     return {
       apiVersion: 1, product: "pharmacy" as const, serverTime: new Date().toISOString(),
       user: { id: u.userId, name: u.displayName, email: staff.email, role: u.role, roles: [u.role], locale: settings.defaultLocale ?? "ar", branchId: u.branchId, isPharmacist: !!u.pharmacistLicenceNo },

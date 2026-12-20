@@ -10,7 +10,7 @@ describe("E25 idempotency under concurrent duplicates (Kiorly orders, offline PO
   const onHand = async () => (await t.prisma.stockLot.aggregate({ where: { orgId: f.orgId, drugId }, _sum: { qtyOnHand: true, qtyReserved: true } }))._sum;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);
-    await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
     drugId = (await seedDrug(t, f, { price: "10.00" })).id; await receive(t, f, { drugId, quantity: 500 });
   });
   after(async () => { await t.close(); });
@@ -24,8 +24,8 @@ describe("E25 idempotency under concurrent duplicates (Kiorly orders, offline PO
     const rs = await Promise.all(Array.from({ length: 25 }, () => { const s = signKiorlyRequest({ clientKey: f.client.key, clientSecret: f.client.secret, method: "POST", path: "/marketplace/v1/orders", body }); return t.http.post("/marketplace/v1/orders").set({ ...s.headers, "content-type": "application/json" }).send(body); }));
     assert.ok(rs.every((r) => r.status < 500), rs.map((r) => r.status).join(","));
     assert.equal(rs.filter((r) => r.status < 300 && r.body.replayed === false).length, 1, "exactly one creator");
-    assert.equal(await t.prisma.kiorexOrder.count({ where: { orgId: f.orgId, externalOrderId: orderId } }), 1);
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId }, include: { lines: true } });
+    assert.equal(await t.prisma.kiorlyOrder.count({ where: { orgId: f.orgId, externalOrderId: orderId } }), 1);
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId }, include: { lines: true } });
     assert.equal(o.lines.length, 1);
     const after_ = await onHand();
     assert.deepEqual({ r: (after_.qtyReserved ?? 0) - (before_.qtyReserved ?? 0), h: (after_.qtyOnHand ?? 0) - (before_.qtyOnHand ?? 0) }, control, "25 deliveries move stock exactly as one delivery does");

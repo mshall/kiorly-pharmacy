@@ -10,7 +10,7 @@ describe("Product acquisition block (pharmacy)", () => {
   const hash = "a".repeat(64);
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); other = await seedTenant(t);
-    for (const fx of [f, other]) assert.equal((await t.http.put(`/api/v1/kiorex-orders/settings/${fx.branchId}`).set(auth(fx.users.owner.token)).send({ optedIn: true, prepMinutes: 25, slaMinutes: 10 })).status, 200);
+    for (const fx of [f, other]) assert.equal((await t.http.put(`/api/v1/kiorly-orders/settings/${fx.branchId}`).set(auth(fx.users.owner.token)).send({ optedIn: true, prepMinutes: 25, slaMinutes: 10 })).status, 200);
   });
   after(async () => { await t.close(); });
   const post = (fx: Fixture, body: object) => {
@@ -29,13 +29,13 @@ describe("Product acquisition block (pharmacy)", () => {
     const body = { orderId, branchId: f.branchId, prepaid: true, lines: [{ sku: drug.id, quantity: 2, unitPrice: "100.00" }], acquisition: block(l.code) };
     const a = await post(f, body); assert.equal(a.status, 201, JSON.stringify(a.body));
     assert.equal((await post(f, body)).body.replayed, true);
-    const row = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const row = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     assert.deepEqual([row.acquisitionOrigin, row.acquisitionLinkId, row.acquisitionReason], ["PROVIDER_LED", l.id, "PRIOR_PROVIDER_TOUCH"]);
     assert.deepEqual(await daily(l.id), { orders: 1, completed: 0 });
     const ph = auth(f.users.pharmacist.token);
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${row.id}/accept`).set(ph).send({});
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${row.id}/accept`).set(ph).send({});
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(ph).send({});
-    await t.http.post(`/api/v1/kiorex-orders/${row.id}/ready`).set(ph);
+    await t.http.post(`/api/v1/kiorly-orders/${row.id}/ready`).set(ph);
     const done = await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(ph).send({ idempotencyKey: `idem-${randomUUID()}` });
     assert.equal(done.status, 201, JSON.stringify(done.body));
     assert.deepEqual(await daily(l.id), { orders: 1, completed: 1 });
@@ -56,10 +56,10 @@ describe("Product acquisition block (pharmacy)", () => {
     const drug = await seedDrug(t, f, { price: "10.00" }); await receive(t, f, { drugId: drug.id, quantity: 5 });
     const orderId = `ord-${randomUUID()}`;
     assert.equal((await post(f, { orderId, branchId: f.branchId, lines: [{ sku: drug.id, quantity: 1, unitPrice: "10.00" }], acquisition: block(theirs.code) })).status, 201);
-    const row = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const row = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     assert.equal(row.acquisitionLinkId, null); assert.equal(row.acquisitionOrigin, "PROVIDER_LED");
     assert.deepEqual(await daily(theirs.id), { orders: 0, completed: 0 }); assert.deepEqual(await daily(mine.id), { orders: 0, completed: 0 });
-    assert.equal(await t.prisma.$queryRaw`SELECT 1 FROM "KiorexOrder" WHERE "acquisitionOrigin" = 'BOGUS'`.then((r) => (r as unknown[]).length), 0);
-    await assert.rejects(t.prisma.$executeRaw`UPDATE "KiorexOrder" SET "acquisitionOrigin" = 'BOGUS' WHERE id = ${row.id}`);
+    assert.equal(await t.prisma.$queryRaw`SELECT 1 FROM "KiorlyOrder" WHERE "acquisitionOrigin" = 'BOGUS'`.then((r) => (r as unknown[]).length), 0);
+    await assert.rejects(t.prisma.$executeRaw`UPDATE "KiorlyOrder" SET "acquisitionOrigin" = 'BOGUS' WHERE id = ${row.id}`);
   });
 });

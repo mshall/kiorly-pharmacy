@@ -9,12 +9,12 @@ import { CommsHubService } from "./comms-hub.service";
 
 /**
  * ADR-101 status callbacks from the Kiorly MessagingHub (CommunicationDelivered / Read / Failed / OptOutRecorded). HMAC-verified on the raw body with the current
- * and previous secret, contract-validated, de-duplicated on eventId through the shared inbox runner (consumer kiorex.comms), never logged with contact data.
+ * and previous secret, contract-validated, de-duplicated on eventId through the shared inbox runner (consumer kiorly.comms), never logged with contact data.
  * Unknown event types are acknowledged and ignored (forward compatible). Works whatever the flag state: it only ever updates rows the hub was asked to send.
  */
 @ApiTags("webhooks")
 @Public()
-@Controller("webhooks/kiorex/communications")
+@Controller("webhooks/kiorly/communications")
 export class CommsCallbackController {
   constructor(@Inject(CommsHubService) private readonly hub: CommsHubService, @Inject(InboxService) private readonly inbox: InboxService) {}
 
@@ -29,7 +29,7 @@ export class CommsCallbackController {
     const check = validateEvent(e.type, JSON.parse(raw));
     if (!check.valid) throw new DomainError("EVENT_CONTRACT_VIOLATION", `${e.type} does not match @kiorly/contracts`, 422, check.errors);
     const orgId = String((e.data as { orgId?: string }).orgId ?? "unknown");
-    const r = await this.inbox.run({ orgId, consumer: "kiorex.comms", eventId: `${orgId}:${e.eventId}`, eventType: e.type, payload: { type: e.type } }, () => this.hub.applyStatus(e), { permanent: (x) => x instanceof DomainError && x.getStatus() < 500 });
+    const r = await this.inbox.run({ orgId, consumer: "kiorly.comms", eventId: `${orgId}:${e.eventId}`, eventType: e.type, payload: { type: e.type } }, () => this.hub.applyStatus(e), { permanent: (x) => x instanceof DomainError && x.getStatus() < 500 });
     if (r.outcome === "APPLIED") return { accepted: true, ...r.value };
     if (r.outcome === "DUPLICATE_IGNORED") return { accepted: true, duplicate: true };
     throw new DomainError("INBOX_RETRY_LATER", "Temporary failure; retry the same eventId", 503);

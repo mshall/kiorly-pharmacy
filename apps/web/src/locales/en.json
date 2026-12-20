@@ -83,7 +83,7 @@
     "finance": "Finance",
     "audit": "Audit log",
     "notifications": "Notifications",
-    "kiorexConnect": "Connect to Kiorly",
+    "kiorlyConnect": "Connect to Kiorly",
     "serials": "Track & trace",
     "delivery": "Delivery",
     "insurance": "Insurance",
@@ -386,7 +386,7 @@
     "expiring30": "Expiring in 30 days",
     "expiredInStock": "Expired lots still in stock",
     "lowStock": "Below minimum stock",
-    "kiorexOrders": "New Kiorly orders",
+    "kiorlyOrders": "New Kiorly orders",
     "syncConflicts": "Offline sales to resolve",
     "shift": "Cash shift",
     "shiftOpen": "A shift is open.",
@@ -962,7 +962,7 @@
   "rxSource": {
     "PAPER_SCAN": "Paper",
     "KIORLY_E_RX": "Kiorly e-Rx",
-    "KIOREX_UPLOAD": "Kiorly upload",
+    "KIORLY_UPLOAD": "Kiorly upload",
     "MANUAL_ENTRY": "Manual entry",
     "TRANSFER_IN": "Transferred in"
   },
@@ -1203,7 +1203,7 @@
     "FAWRY": "Fawry",
     "WALLET": "Wallet",
     "CUSTOMER_CREDIT": "Customer credit",
-    "KIOREX_PREPAID": "Prepaid (Kiorly)",
+    "KIORLY_PREPAID": "Prepaid (Kiorly)",
     "LOYALTY_POINTS": "Loyalty points",
     "INSURANCE": "Insurance"
   },
@@ -2414,7 +2414,7 @@
     "english": "English",
     "arabic": "Arabic"
   },
-  "kiorexConnect": {
+  "kiorlyConnect": {
     "title": "Connect to Kiorly",
     "subtitle": "Kiorly Pharmacy works fully on its own. When you are ready, finish these steps and ask Kiorly marketplace to register your pharmacy so patients can order from you.",
     "policy": {
@@ -2440,7 +2440,7 @@
     "state": {
       "done": "Done",
       "action_needed": "Action needed",
-      "waiting_kiorex": "Waiting on Kiorly",
+      "waiting_kiorly": "Waiting on Kiorly",
       "blocked": "Blocked"
     },
     "step": {
@@ -2540,17 +2540,17 @@
     },
     "err": {
       "CONNECT_NOT_READY": "Finish every required step first",
-      "KIOREX_UNREACHABLE": "Kiorly could not be reached. Nothing was sent. Try again.",
+      "KIORLY_UNREACHABLE": "Kiorly could not be reached. Nothing was sent. Try again.",
       "ENROLMENT_CODE_REQUIRED": "Enter the enrolment code Kiorly gave you.",
       "ENROLMENT_CODE_INVALID": "That enrolment code is not valid. Copy it exactly as Kiorly gave it to you.",
       "ENROLMENT_CODE_REJECTED": "Kiorly did not accept the enrolment code. Check it, or ask Kiorly for a new one.",
-      "KIOREX_BUSY": "Kiorly is busy right now. Try again shortly.",
+      "KIORLY_BUSY": "Kiorly is busy right now. Try again shortly.",
       "PAYOUT_LOOKS_LIKE_ACCOUNT_NUMBER": "Enter a short label only. Bank details are never stored here",
       "PAYOUT_LABEL_INVALID": "Enter a short label (2 to 40 characters)",
       "TERMS_VERSION_MISMATCH": "The terms changed: reload the page"
     }
   },
-  "kiorexMarketing": {
+  "kiorlyMarketing": {
     "headline": "Reach more customers with Kiorly",
     "intro": "Your pharmacy keeps working exactly as it does today. Kiorly is an optional way for people nearby to find you and order.",
     "benefitsTitle": "What you get",
@@ -2638,10 +2638,10 @@
       "CONSENT_REQUIRED": "Please agree to be contacted.",
       "CONTACT_REQUIRED": "Give a phone number or an e-mail.",
       "INVALID_FIELD": "Please check the highlighted field.",
-      "KIOREX_UNREACHABLE": "Kiorly could not be reached. Nothing was sent. Try again.",
-      "KIOREX_BUSY": "Too many requests. Try again in a few minutes.",
-      "KIOREX_REJECTED_REQUEST": "Kiorly could not accept the request. Try again later.",
-      "KIOREX_NOT_CONFIGURED": "This installation is not connected to Kiorly.",
+      "KIORLY_UNREACHABLE": "Kiorly could not be reached. Nothing was sent. Try again.",
+      "KIORLY_BUSY": "Too many requests. Try again in a few minutes.",
+      "KIORLY_REJECTED_REQUEST": "Kiorly could not accept the request. Try again later.",
+      "KIORLY_NOT_CONFIGURED": "This installation is not connected to Kiorly.",
       "generic": "Something went wrong. Nothing was sent."
     },
     "homeCard": {
@@ -2650,7 +2650,7 @@
       "open": "Learn more"
     }
   },
-  "kiorexDoor": {
+  "kiorlyDoor": {
     "state": {
       "NOT_CONNECTED": "Not connected",
       "IN_PROGRESS": "Connecting",

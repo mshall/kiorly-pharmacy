@@ -59,7 +59,7 @@ export class PharmacyFiAdapter {
       // a batch received without a cost has an unknown cost, not a zero one
       () => db.$queryRaw<Array<{ n: bigint; unknown: bigint }>>`SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE l."unitCost" <= 0) AS unknown FROM "Sale" s JOIN "SaleLine" sl ON sl."saleId" = s.id JOIN "StockLot" l ON l.id = sl."lotId" WHERE ${sale}`,
       () => db.$queryRaw<Array<{ n: bigint }>>`SELECT COUNT(*) AS n FROM "SaleReturn" rt JOIN "Sale" s ON s.id = rt."saleId" WHERE ${returned} AND s."soldAt" < ${from}`,
-      () => db.$queryRaw<Flow[]>`SELECT p.id, s."branchId", p."paidAt" AS on, p.amount FROM "SalePayment" p JOIN "Sale" s ON s.id = p."saleId" WHERE s."orgId" = ${org} AND s.status <> 'VOIDED' AND p.status = 'CAPTURED' AND p.method NOT IN ('CUSTOMER_CREDIT','LOYALTY_POINTS','INSURANCE','KIOREX_PREPAID') AND p."paidAt" >= ${from} AND p."paidAt" < ${until} ${branch(Prisma.sql`s."branchId"`)}`,
+      () => db.$queryRaw<Flow[]>`SELECT p.id, s."branchId", p."paidAt" AS on, p.amount FROM "SalePayment" p JOIN "Sale" s ON s.id = p."saleId" WHERE s."orgId" = ${org} AND s.status <> 'VOIDED' AND p.status = 'CAPTURED' AND p.method NOT IN ('CUSTOMER_CREDIT','LOYALTY_POINTS','INSURANCE','KIORLY_PREPAID') AND p."paidAt" >= ${from} AND p."paidAt" < ${until} ${branch(Prisma.sql`s."branchId"`)}`,
       () => db.$queryRaw<Flow[]>`SELECT id, "branchId", ("expenseDate" + TIME '12:00') AS on, amount FROM "Expense" WHERE "orgId" = ${org} AND "voidedAt" IS NULL AND "expenseDate" >= ${scope.from}::date AND "expenseDate" <= ${scope.to}::date ${branch(Prisma.sql`"branchId"`)}`,
     ] as const;
     // one after another: they share the transaction's single connection

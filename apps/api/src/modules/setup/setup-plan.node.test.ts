@@ -37,8 +37,8 @@ describe("pharmacy quick setup rules", () => {
     assert.equal(step(p, "branch_licence").canPerform, false);
     assert.ok(step(p, "branch_licence").whoCan.includes("OWNER"));
     assert.equal(step(p, "first_sale").canPerform, true);
-    assert.equal(p.steps.some((s) => s.key === "connect_kiorex"), false);
-    assert.equal(buildPlan(snap(), {}, { role: "OWNER" }).steps.some((s) => s.key === "connect_kiorex"), true);
+    assert.equal(p.steps.some((s) => s.key === "connect_kiorly"), false);
+    assert.equal(buildPlan(snap(), {}, { role: "OWNER" }).steps.some((s) => s.key === "connect_kiorly"), true);
   });
   it("all done only when every unit is done/skipped; dismissal only counts then", () => {
     const done = snap({ branches: [branch("a", { licenceNo: "L", address: "A", stockLots: 1, sales: 1 })], pharmacistLicensed: true, pricedDrugs: 5, otherStaff: 1, receiptConfigured: true, connectStatus: "APPROVED" });

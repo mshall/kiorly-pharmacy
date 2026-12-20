@@ -31,7 +31,7 @@ export class OutboxService {
   async enqueue(input: EnqueueInput, db: PrismaClient | Prisma.TransactionClient = this.prisma): Promise<{ id: string; created: boolean }> {
     const tx = db === this.prisma ? undefined : (db as Prisma.TransactionClient);
     try {
-      return await outboxRunner.enqueueOnce(this.store, { orgId: input.orgId, type: input.type, aggregateType: input.aggregateType ?? "PharmacyOrder", aggregateId: input.aggregateId, target: "KIOREX", dedupeKey: input.dedupeKey, data: input.data },
+      return await outboxRunner.enqueueOnce(this.store, { orgId: input.orgId, type: input.type, aggregateType: input.aggregateType ?? "PharmacyOrder", aggregateId: input.aggregateId, target: "KIORLY", dedupeKey: input.dedupeKey, data: input.data },
         { validate: (type, envelope) => validateEvent(type, envelope), newId: createId }, tx);
     } catch (e) {
       if (e instanceof outboxRunner.OutboxContractViolation) throw new DomainError("EVENT_CONTRACT_VIOLATION", `Outbound ${input.type} does not match @kiorly/contracts`, 500, e.errors);

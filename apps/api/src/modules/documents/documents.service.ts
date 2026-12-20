@@ -118,4 +118,4 @@ export class DocumentsService {
   private async audit(u: AuthUser, action: string, id: string, code: string) { await this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType: "DocumentSeal", entityId: id, meta: { code } } }); }
 }
 
-const PAY_AR: Record<string, string> = { CASH: "نقدي", CARD: "بطاقة", INSTAPAY: "إنستاباي", FAWRY: "فوري", WALLET: "محفظة", CUSTOMER_CREDIT: "آجل", LOYALTY_POINTS: "نقاط", INSURANCE: "تأمين", KIOREX_PREPAID: "مدفوع مسبقًا" };
+const PAY_AR: Record<string, string> = { CASH: "نقدي", CARD: "بطاقة", INSTAPAY: "إنستاباي", FAWRY: "فوري", WALLET: "محفظة", CUSTOMER_CREDIT: "آجل", LOYALTY_POINTS: "نقاط", INSURANCE: "تأمين", KIORLY_PREPAID: "مدفوع مسبقًا" };

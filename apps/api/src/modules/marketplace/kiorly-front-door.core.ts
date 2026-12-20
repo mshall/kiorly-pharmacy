@@ -1,6 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import type { ConnectStatus } from "./kiorly-connect.core";
-import { kiorlyEnv } from "../../common/env-compat";
 
 /**
  * The state-aware Kiorly tab (ADR-040 front door). Pure helpers, unit tested without a database.
@@ -49,7 +48,7 @@ export function cleanTalkToUs(i: TalkToUsInput): TalkToUsClean {
 
 /** Lead and funnel requests are signed like the intake: sha256=HMAC(sha256hex(secret), "<ts>.<rawBody>"). Dev default only outside production. */
 export function leadSigningSecret(env: Record<string, string | undefined> = process.env): string | null {
-  const s = kiorlyEnv(env, "LEAD_SIGNING_SECRET")?.trim() || (env.NODE_ENV === "production" ? "" : "kiorex-dev-lead-signing-secret");
+  const s = env.KIORLY_LEAD_SIGNING_SECRET?.trim() || (env.NODE_ENV === "production" ? "" : "kiorly-dev-lead-signing-secret");
   return s || null;
 }
 export function leadHeaders(secret: string, ts: number, body: string): Record<string, string> {
@@ -60,10 +59,10 @@ export const newLeadNonce = (): string => randomBytes(18).toString("base64url");
 
 /**
  * The partner's own "pause my whole Kiorly listing" switch (separate from Kiorly ops pausing a partner and from the per-branch opt-out).
- * Stored in Tenant.settings.kiorexListing; while set, the catalogue/pharmacy lists are empty and new Kiorly orders are refused with 409 LISTING_PAUSED.
+ * Stored in Tenant.settings.kiorlyListing; while set, the catalogue/pharmacy lists are empty and new Kiorly orders are refused with 409 LISTING_PAUSED.
  */
 export interface ListingPause { pausedAt: string; by: string; reason?: string }
-export const LISTING_KEY = "kiorexListing";
+export const LISTING_KEY = "kiorlyListing";
 export function listingPause(settings: unknown): ListingPause | null {
   const v = (settings as Record<string, unknown> | null | undefined)?.[LISTING_KEY] as { paused?: boolean; pausedAt?: string; by?: string; reason?: string } | undefined;
   return v?.paused && v.pausedAt ? { pausedAt: v.pausedAt, by: v.by ?? "", ...(v.reason ? { reason: v.reason } : {}) } : null;

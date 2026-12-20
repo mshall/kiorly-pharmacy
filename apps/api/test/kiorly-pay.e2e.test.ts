@@ -9,13 +9,13 @@ import { SubscriptionService } from "../src/subscription/subscription.service";
 
 /**
  * Kiorly Pay WS5: the Pharmacy as a thin client of the Kiorly product payment API, end to end on a private synthetic database, against an in-process fake
- * of the API (the real one is kiorex-platform WS2; no provider, no network). Status comes only from signed product callbacks; the till waits for Kiorly
+ * of the API (the real one is kiorly-marketplace WS2; no provider, no network). Status comes only from signed product callbacks; the till waits for Kiorly
  * Pay's own answer and gives up (cancel, decline, refund a late success) when it is not final in time.
  */
 const RUN = Date.now().toString(36);
 const SECRET = "kp_callback_secret_test";
 const SAAS = "kiorly-saas-tenant";
-const ENV: Record<string, string> = { PAYMENT_MODE: "real", BILLING_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorex.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: SECRET, KIORLY_PAY_SAAS_ORG_ID: SAAS, PUBLIC_BASE_URL: "https://pharmacy.example", KIORLY_PAY_TILL_WAIT_MS: "600" };
+const ENV: Record<string, string> = { PAYMENT_MODE: "real", BILLING_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorly.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: SECRET, KIORLY_PAY_SAAS_ORG_ID: SAAS, PUBLIC_BASE_URL: "https://pharmacy.example", KIORLY_PAY_TILL_WAIT_MS: "600" };
 const DAY = 86_400_000;
 let apiSeq = 0;
 
@@ -33,12 +33,12 @@ function fakeApi() {
     if (path === "/payment-intents" && init.method === "POST") {
       status = 201;
       const pos = body.channel === "pos";
-      out = { id: `pay_${id}`, status: pos ? till : "REQUIRES_ACTION", amount: body.amount, refundedMinor: 0, captureMode: "AUTO", subject: body.subject, nextAction: pos ? (till === "PROCESSING" ? { type: "pending", pollAfterMs: 500 } : { type: "none" }) : { type: "redirect", url: `https://checkout.kiorex.example/p/${id}`, method: "GET" }, createdAt: new Date().toISOString(), ...(till === "FAILED" && pos ? { lastFailure: { failureClass: "DECLINED_BY_ISSUER" } } : {}) };
+      out = { id: `pay_${id}`, status: pos ? till : "REQUIRES_ACTION", amount: body.amount, refundedMinor: 0, captureMode: "AUTO", subject: body.subject, nextAction: pos ? (till === "PROCESSING" ? { type: "pending", pollAfterMs: 500 } : { type: "none" }) : { type: "redirect", url: `https://checkout.kiorly.example/p/${id}`, method: "GET" }, createdAt: new Date().toISOString(), ...(till === "FAILED" && pos ? { lastFailure: { failureClass: "DECLINED_BY_ISSUER" } } : {}) };
       intents.set((out as { id: string }).id, out);
     } else if (/^\/payment-intents\/[^/]+$/.test(path) && init.method === "GET") { const x = intents.get(path.split("/")[2]!); if (x) { status = 200; out = x; } }
     else if (/^\/payment-intents\/[^/]+\/cancel$/.test(path)) { const x = intents.get(path.split("/")[2]!); if (x) { x.status = "CANCELED"; status = 200; out = x; } }
     else if (/^\/payment-intents\/[^/]+\/refunds$/.test(path)) { status = 201; out = { id: `rfd_${id}`, paymentId: path.split("/")[2], amountMinor: body.amountMinor, status: "REQUESTED" }; }
-    else if (path === "/payment-links" && init.method === "POST") { status = 201; out = links.get(String(init.headers["Idempotency-Key"])) ?? { id: `lnk_${id}`, url: `https://pay.kiorex.example/pay/l/tok_${id}`, qr: `https://pay.kiorex.example/pay/l/tok_${id}`, expiresAt: new Date(Date.now() + body.expiresInSec * 1000).toISOString(), status: "ACTIVE", amount: body.amount, subject: body.subject, paymentId: null }; links.set(String(init.headers["Idempotency-Key"]), out); }
+    else if (path === "/payment-links" && init.method === "POST") { status = 201; out = links.get(String(init.headers["Idempotency-Key"])) ?? { id: `lnk_${id}`, url: `https://pay.kiorly.example/pay/l/tok_${id}`, qr: `https://pay.kiorly.example/pay/l/tok_${id}`, expiresAt: new Date(Date.now() + body.expiresInSec * 1000).toISOString(), status: "ACTIVE", amount: body.amount, subject: body.subject, paymentId: null }; links.set(String(init.headers["Idempotency-Key"]), out); }
     else if (/^\/saved-methods\/[^/]+\/charges$/.test(path)) { status = 201; out = { id: `pay_${id}`, status: "PROCESSING", amount: body.amount, refundedMinor: 0, captureMode: "AUTO", subject: body.subject, nextAction: null, createdAt: new Date().toISOString() }; }
     return { status, text: async () => JSON.stringify(out) };
   };
@@ -156,7 +156,7 @@ describe("Kiorly Pay WS5: Pharmacy payments through the product API (flag pharma
     const acc = await creditCustomer(120);
     const a = await t.http.post(`/api/v1/pos/customers/${acc.id}/pay-link`).set(owner()).send({ amount: "70.00" });
     assert.equal(a.status, 201, JSON.stringify(a.body));
-    assert.equal(a.body.link.route, "KIORLY_PAY"); assert.match(a.body.link.payUrl, /^https:\/\/pay\.kiorex\.example\/pay\/l\//);
+    assert.equal(a.body.link.route, "KIORLY_PAY"); assert.match(a.body.link.payUrl, /^https:\/\/pay\.kiorly\.example\/pay\/l\//);
     assert.equal(a.body.link.providerRef, null, "the payment intent is named by the first callback"); assert.match(a.body.link.gatewayLinkId, /^lnk_/);
     const req = api.calls.find((c) => c.path === "/payment-links")!;
     const { expiresInSec, ...body } = req.body;

@@ -12,7 +12,7 @@ import { demo, login } from "./helpers";
 const SHOTS = process.env.UX_SHOTS ?? "";
 const SOFT = process.env.UX_SOFT === "1";
 const found: Array<{ screen: string; id: string; impact: string | null | undefined; n: number; sample: string[] }> = [];
-const ROUTES = ["/", "/pos", "/rx", "/orders", "/customers", "/catalogue", "/inventory", "/receiving", "/purchasing", "/controlled", "/promotions", "/finance", "/reports", "/audit", "/notifications", "/safety", "/settings", "/plan", "/growth", "/kiorly-connect", "/kiorex-connect"];
+const ROUTES = ["/", "/pos", "/rx", "/orders", "/customers", "/catalogue", "/inventory", "/receiving", "/purchasing", "/controlled", "/promotions", "/finance", "/reports", "/audit", "/notifications", "/safety", "/settings", "/plan", "/growth", "/kiorly-connect", "/kiorly-connect"];
 
 async function audit(page: Page, screen: string) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

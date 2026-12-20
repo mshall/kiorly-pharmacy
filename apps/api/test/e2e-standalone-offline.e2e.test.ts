@@ -16,7 +16,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     solo = await seedTenant(t, { edition: "CHAIN", settings: { ownerPhone: "+201000000000", mode: "STANDALONE" } });
     f = await seedTenant(t, { settings: { ownerPhone: "+201000000000", mode: "INTEGRATED" } });
     await openShift(t, solo); await openShift(t, f);
-    await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
   });
   after(async () => { delete process.env.KIORLY_MODE; await t.close(); });
 
@@ -46,7 +46,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     // Kiorly is refused
     const ev = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", data: {} }; const raw = JSON.stringify(ev);
     const s = signWebhook({ secret: solo.client.webhookSecret, body: raw, eventType: ev.type, eventId: ev.eventId, clientKey: solo.client.key });
-    const w = await t.http.post("/api/v1/webhooks/kiorex").set(s.headers).send(raw);
+    const w = await t.http.post("/api/v1/webhooks/kiorly").set(s.headers).send(raw);
     assert.equal(w.status, 403); assert.equal(w.body.code, "STANDALONE_MODE");
     const m = signKiorlyRequest({ clientKey: solo.client.key, clientSecret: solo.client.secret, method: "GET", path: "/marketplace/v1/availability", body: "" });
     assert.ok((await t.http.get("/marketplace/v1/availability").set(m.headers)).status >= 400);
@@ -55,7 +55,7 @@ describe("E2E: standalone and Kiorly offline", () => {
 
   it("INTEGRATED, Kiorly offline: the order completes at the counter, events back off, dead-letter, and an audited replay delivers each exactly once when Kiorly is back", async () => {
     // Kiorly is down: a closed port
-    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: "http://127.0.0.1:9" } });
+    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: "http://127.0.0.1:9" } });
     process.env.KIORLY_MODE = "real";
     const drug = await seedDrug(t, f, { price: "20.00" });
     await receive(t, f, { drugId: drug.id, quantity: 10 });
@@ -63,11 +63,11 @@ describe("E2E: standalone and Kiorly offline", () => {
     const body = JSON.stringify({ orderId, branchId: f.branchId, prepaid: true, lines: [{ sku: drug.id, quantity: 2, unitPrice: "20.00" }] });
     const ms = signKiorlyRequest({ clientKey: f.client.key, clientSecret: f.client.secret, method: "POST", path: "/marketplace/v1/orders", body });
     assert.equal((await t.http.post("/marketplace/v1/orders").set({ ...ms.headers, "content-type": "application/json" }).send(body)).status, 201);
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     const ph = auth(f.users.pharmacist.token);
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(ph).send({});
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(ph).send({});
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(ph).send({});
-    assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(ph)).status, 201);
+    assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(ph)).status, 201);
     const done = await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(ph).send({ idempotencyKey: key() });
     assert.equal(done.status, 201, "the counter never waits for Kiorly");
     const mine = () => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
@@ -84,7 +84,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r()));
     try {
       const port = (srv.address() as { port: number }).port;
-      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: `http://127.0.0.1:${port}` } });
+      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: `http://127.0.0.1:${port}` } });
       const rep = await t.http.post("/api/v1/ops/outbox/replay").set(auth(f.users.owner.token)).send({ eventIds: dead.map((e) => e.id) });
       assert.equal(rep.body.reset, 2);
       await Promise.all([t.outbox.deliverDue(200), t.outbox.deliverDue(200), t.outbox.deliverDue(200)]);

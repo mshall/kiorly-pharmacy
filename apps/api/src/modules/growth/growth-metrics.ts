@@ -16,7 +16,7 @@ export function buildPerformance(marketplace: MarketplaceOrderCounts, links: Lin
     providerOriginated: { orders: linkOrders, completed: linkCompleted, completionRate: rate(linkCompleted, linkOrders) },
     marketplaceOriginated: { orders: market.orders, completed: market.completed, completionRate: rate(market.completed, market.orders) },
     links: { visits: links.visits, orders: links.orders, completed: links.completed, visitToOrder: rate(links.orders, links.visits), orderToCompleted: rate(links.completed, links.orders) },
-    kiorex: { orders: marketplace.total, completed: marketplace.completed, rejectedOrCancelled: marketplace.rejectedOrCancelled },
+    kiorly: { orders: marketplace.total, completed: marketplace.completed, rejectedOrCancelled: marketplace.rejectedOrCancelled },
     acquisitionPending: links.orders === 0,
   };
 }

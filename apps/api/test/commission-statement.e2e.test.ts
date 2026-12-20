@@ -14,7 +14,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     t = await bootApp(); f = await seedTenant(t); other = await seedTenant(t);
     fake = createServer((req, res) => { seen.push({ url: req.url ?? "", headers: req.headers }); const ref = String(req.headers["x-kiorly-org-ref"] ?? ""); const csv = (req.url ?? "").includes("/export"); res.setHeader("content-type", csv ? "text/csv" : "application/json"); res.end(csv ? "item,amount,deducted,bankReference,status\r\nnetPayable,80.00,,,\r\n" : JSON.stringify(statement(ref))); });
     await new Promise<void>((r) => fake.listen(0, "127.0.0.1", r));
-    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: `http://127.0.0.1:${(fake.address() as { port: number }).port}` } });
+    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: `http://127.0.0.1:${(fake.address() as { port: number }).port}` } });
   });
   after(async () => { delete process.env.KIORLY_MODE; await new Promise((r) => fake.close(r)); await t.close(); });
   const push = (fx: Fixture, body: object) => { const path = "/marketplace/v1/commission-rates"; const s = signKiorlyRequest({ clientKey: fx.client.key, clientSecret: fx.client.secret, method: "POST", path, body: JSON.stringify(body) }); return t.http.post(path).set({ ...s.headers, "content-type": "application/json" }).send(JSON.stringify(body)); };
@@ -31,7 +31,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     r = (await rate(f.users.owner.token)).body;
     assert.deepEqual(r.disclosure.rateDisclosure, { en: "TEST text", ar: "نص" }); assert.deepEqual(r.counsel, { status: "APPROVED" });
     assert.doesNotMatch(JSON.stringify(r), /Secret|DOC-9|hidden/);
-    const stored = JSON.stringify((await t.prisma.kiorexCommissionRateView.findUniqueOrThrow({ where: { orgId: f.orgId } })).view); assert.doesNotMatch(stored, /Secret|DOC-9|hidden/);
+    const stored = JSON.stringify((await t.prisma.kiorlyCommissionRateView.findUniqueOrThrow({ where: { orgId: f.orgId } })).view); assert.doesNotMatch(stored, /Secret|DOC-9|hidden/);
     assert.equal((await push(f, view("pr_ref_1", "103", { disclosure: "junk", counsel: 5 }))).status, 200); // malformed extras never break the view
     r = (await rate(f.users.owner.token)).body; assert.deepEqual([r.disclosure, r.counsel, r.state], [null, null, "SET"]);
     assert.equal((await rate(other.users.owner.token)).body.known, false);
@@ -50,7 +50,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
   it("feesMinor: Kiorly figure wins; without one it is the pharmacy's own settlement ledger of the period (nothing invented); printable statement", async () => {
     process.env.KIORLY_MODE = "real";
     const get = (q = "2026-12") => t.http.get(`/api/v1/growth/commission-statement?period=${q}`).set(auth(f.users.owner.token));
-    let r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [100, "KIOREX"]);
+    let r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [100, "KIORLY"]);
     fees = null;
     r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [null, null]); // no ledger rows: not set, never estimated
     await t.prisma.settlementEntry.create({ data: { orgId: f.orgId, orderRef: "T-FEE-IN-1", orderValue: "100.00", feeRate: "0.1234", feeAmount: "12.34", createdAt: new Date("2026-12-10T10:00:00Z") } });
@@ -58,7 +58,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     await t.prisma.settlementEntry.create({ data: { orgId: f.orgId, orderRef: "T-FEE-OUT", orderValue: "50.00", feeRate: "0.1000", feeAmount: "5.00", createdAt: new Date("2027-01-01T00:00:00Z") } });
     await t.prisma.settlementEntry.create({ data: { orgId: other.orgId, orderRef: "T-FEE-OTHER", orderValue: "50.00", feeRate: "0.1000", feeAmount: "99.00", createdAt: new Date("2026-12-10T10:00:00Z") } });
     r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [1334, "PRODUCT_LEDGER"]);
-    fees = 250; r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [250, "KIOREX"]);
+    fees = 250; r = await get(); assert.deepEqual([r.body.deductions.feesMinor, r.body.feesSource], [250, "KIORLY"]);
     fees = null;
     const ar = await t.http.get("/api/v1/growth/commission-statement/2026-12/print").set(auth(f.users.owner.token));
     assert.equal(ar.status, 200); assert.match(ar.headers["content-type"] ?? "", /text\/html/); assert.match(ar.text, /dir="rtl"/); assert.match(ar.text, /كشف التسوية/); assert.match(ar.text, /po1/); assert.doesNotMatch(ar.text, /<script>/);
@@ -66,7 +66,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     assert.match(en.text, /Settlement statement/); assert.match(en.text, /dir="ltr"/); assert.match(en.text, /window\.print/); assert.match(en.text, /13\.34/);
     assert.equal((await t.http.get("/api/v1/growth/commission-statement/2026-12/print").set(auth(f.users.cashier.token))).status, 403);
     assert.equal((await t.http.get("/api/v1/growth/commission-statement/2026-13/print").set(auth(f.users.owner.token))).status, 400);
-    assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "kiorex.commission_statement.printed" } }));
+    assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "kiorly.commission_statement.printed" } }));
     // Kiorly staff app cards (read only): same figures through /mobile/growth, same roles
     const mo = (token: string) => t.http.get("/api/v1/mobile/growth/commission-statement?period=2026-12").set(auth(token)).set("x-kiorly-client", "kiorly/1.0");
     const ms = await mo(f.users.owner.token); assert.equal(ms.status, 200, JSON.stringify(ms.body)); assert.deepEqual([ms.body.connected, ms.body.deductions.feesMinor, ms.body.feesSource, ms.body.netPayableMinor], [true, 1334, "PRODUCT_LEDGER", 8000]);
@@ -80,7 +80,7 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     process.env.KIORLY_MODE = "real";
     const ok = await t.http.get("/api/v1/growth/commission-statement?period=2026-12").set(auth(f.users.owner.token));
     assert.equal(ok.status, 200);
-    assert.deepEqual([ok.body.source, ok.body.orgRef, ok.body.netPayableMinor, ok.body.deductions.feesMinor, ok.body.reconciliation, ok.body.payouts[0].bankReference, ok.body.period.key], ["KIOREX", "pr_ref_1", 8000, 100, "MATCHED", "po1", "2026-12"]);
+    assert.deepEqual([ok.body.source, ok.body.orgRef, ok.body.netPayableMinor, ok.body.deductions.feesMinor, ok.body.reconciliation, ok.body.payouts[0].bankReference, ok.body.period.key], ["KIORLY", "pr_ref_1", 8000, 100, "MATCHED", "po1", "2026-12"]);
     assert.equal("future" in ok.body, false);
     const call = seen.at(-1)!; const h = call.headers; const path = call.url.split("?")[0]!;
     assert.equal(path, "/api/v1/partner/commissions/settlement-statement"); assert.equal(h["x-kiorly-org-ref"], "pr_ref_1"); assert.equal(h["x-kiorly-client-key"], f.client.key);
@@ -94,8 +94,8 @@ describe("COM-3 pharmacy: disclosure, counsel status, settlement statement", () 
     const csv = await t.http.get("/api/v1/growth/commission-statement/2026-12/export.csv").set(auth(f.users.owner.token));
     assert.equal(csv.status, 200); assert.match(csv.headers["content-type"] ?? "", /text\/csv/); assert.match(csv.text, /netPayable,80\.00/);
     assert.equal((await t.http.get("/api/v1/growth/commission-statement/2026-12/export.csv").set(auth(f.users.cashier.token))).status, 403);
-    assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "kiorex.commission_statement.exported" } }));
-    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: "http://127.0.0.1:1" } });
+    assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "kiorly.commission_statement.exported" } }));
+    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: "http://127.0.0.1:1" } });
     const down = await t.http.get("/api/v1/growth/commission-statement?period=2026-12").set(auth(f.users.owner.token));
     assert.equal(down.status, 503); assert.equal(down.body.code ?? down.body.message?.code, "STATEMENT_UNAVAILABLE");
   });
