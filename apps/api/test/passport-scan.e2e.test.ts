@@ -27,20 +27,20 @@ describe("Passport scan (mock) and collector at dispensing", () => {
       assert.equal(r.status, "GRANTED"); assert.deepEqual(r.grantedFields, ["name", "dob"]); assert.deepEqual(r.notGrantedFields, ["sex", "phone", "nationalIdLast4"]);
       assert.equal(r.fields.phone, undefined); assert.equal(r.draft.phone, undefined); assert.equal(r.draft.dateOfBirth, "1984-11-02");
       assert.equal(r.match.candidates.length, 0); assert.equal(r.linkedCustomerId, null);
-      assert.match(r.kiorexPatientRef, /^kxpr_/);
+      assert.match(r.kiorlyPatientRef, /^kxpr_/);
     });
     it("CREATE makes a customer carrying the pseudonym; scanning the same person again finds it as VERIFIED_EXISTING", async () => {
       const r = await scan("approve", "p1");
-      const c = await confirm({ action: "CREATE", kiorexPatientRef: r.kiorexPatientRef, draft: { displayName: r.draft.displayName, phone: r.draft.phone, dateOfBirth: r.draft.dateOfBirth, gender: r.draft.gender } });
+      const c = await confirm({ action: "CREATE", kiorlyPatientRef: r.kiorlyPatientRef, draft: { displayName: r.draft.displayName, phone: r.draft.phone, dateOfBirth: r.draft.dateOfBirth, gender: r.draft.gender } });
       assert.equal(c.status, 201, JSON.stringify(c.body)); assert.equal(c.body.action, "CREATE");
       const row = await t.prisma.patientRef.findUniqueOrThrow({ where: { id: c.body.customerId } });
-      assert.equal(row.kiorexPassportRef, r.kiorexPatientRef); assert.equal(row.orgId, f.orgId);
+      assert.equal(row.kiorexPassportRef, r.kiorlyPatientRef); assert.equal(row.orgId, f.orgId);
       const again = (await redeem(tok("granted", "p1"))).body;
       assert.equal(again.status, "GRANTED"); assert.equal(again.linkedCustomerId, c.body.customerId);
       assert.equal(again.match.candidates[0].id, c.body.customerId); assert.equal(again.match.candidates[0].outcome, "VERIFIED_EXISTING");
       assert.ok(again.match.candidates[0].reasons.some((x: { attribute: string; result: string }) => x.attribute === "externalId" && x.result === "agree"));
       // creating a second record for the same Kiorly person is refused
-      const dup = await confirm({ action: "CREATE", kiorexPatientRef: r.kiorexPatientRef, draft: { displayName: "Someone Else" } });
+      const dup = await confirm({ action: "CREATE", kiorlyPatientRef: r.kiorlyPatientRef, draft: { displayName: "Someone Else" } });
       assert.equal(dup.status, 409); assert.equal(dup.body.code, "PASSPORT_REF_ALREADY_LINKED");
     });
     it("a lookalike (same name and phone, no passport link) is a candidate and LINK is the staff's explicit choice", async () => {
@@ -50,23 +50,23 @@ describe("Passport scan (mock) and collector at dispensing", () => {
       assert.equal(r.body.linkedCustomerId, null); assert.equal(r.body.match.candidates[0].id, existing.body.id);
       assert.notEqual(r.body.match.candidates[0].outcome, "NO_MATCH");
       assert.equal((await t.prisma.patientRef.findUniqueOrThrow({ where: { id: existing.body.id } })).kiorexPassportRef, null, "never linked automatically");
-      const l = await confirm({ action: "LINK", kiorexPatientRef: r.body.kiorexPatientRef, customerId: existing.body.id });
-      assert.equal(l.status, 201, JSON.stringify(l.body)); assert.equal((await t.prisma.patientRef.findUniqueOrThrow({ where: { id: existing.body.id } })).kiorexPassportRef, r.body.kiorexPatientRef);
+      const l = await confirm({ action: "LINK", kiorlyPatientRef: r.body.kiorlyPatientRef, customerId: existing.body.id });
+      assert.equal(l.status, 201, JSON.stringify(l.body)); assert.equal((await t.prisma.patientRef.findUniqueOrThrow({ where: { id: existing.body.id } })).kiorexPassportRef, r.body.kiorlyPatientRef);
       assert.equal((await t.prisma.patientRef.count({ where: { orgId: f.orgId, displayName: "ليلى خالد فتحي" } })), 1, "link never creates or merges");
     });
     it("LINK refuses another customer already linked, a customer linked to a different person and a customer of another organisation", async () => {
       const a = await scan("approve", "p2"); // p2 may already be a candidate; create a fresh customer to link
       const c1 = (await t.http.post("/api/v1/customers").set(owner()).send({ displayName: "Link Target One", phone: "01077770001" })).body;
       const c2 = (await t.http.post("/api/v1/customers").set(owner()).send({ displayName: "Link Target Two", phone: "01077770002" })).body;
-      assert.equal((await confirm({ action: "LINK", kiorexPatientRef: a.kiorexPatientRef, customerId: c1.id })).status, 201);
-      assert.equal((await confirm({ action: "LINK", kiorexPatientRef: a.kiorexPatientRef, customerId: c2.id })).body.code, "PASSPORT_REF_ALREADY_LINKED");
+      assert.equal((await confirm({ action: "LINK", kiorlyPatientRef: a.kiorlyPatientRef, customerId: c1.id })).status, 201);
+      assert.equal((await confirm({ action: "LINK", kiorlyPatientRef: a.kiorlyPatientRef, customerId: c2.id })).body.code, "PASSPORT_REF_ALREADY_LINKED");
       const b = await scan("approve", "p4");
-      assert.equal((await confirm({ action: "LINK", kiorexPatientRef: b.kiorexPatientRef, customerId: c1.id })).body.code, "CUSTOMER_LINKED_TO_OTHER_PASSPORT");
+      assert.equal((await confirm({ action: "LINK", kiorlyPatientRef: b.kiorlyPatientRef, customerId: c1.id })).body.code, "CUSTOMER_LINKED_TO_OTHER_PASSPORT");
       const other = (await t.http.post("/api/v1/customers").set(auth(g.users.owner.token)).send({ displayName: "Other Org Person", phone: "01077770003" })).body;
-      assert.equal((await confirm({ action: "LINK", kiorexPatientRef: b.kiorexPatientRef, customerId: other.id })).status, 404);
+      assert.equal((await confirm({ action: "LINK", kiorlyPatientRef: b.kiorlyPatientRef, customerId: other.id })).status, 404);
     });
     it("bad refs are rejected and a cashier without customer.write cannot scan", async () => {
-      assert.equal((await confirm({ action: "CREATE", kiorexPatientRef: "not-a-ref", draft: { displayName: "X Y" } })).status, 400);
+      assert.equal((await confirm({ action: "CREATE", kiorlyPatientRef: "not-a-ref", draft: { displayName: "X Y" } })).status, 400);
       const roleless = await t.http.post("/api/v1/customers/identity/passport/redeem").send({ token: tok("granted") });
       assert.equal(roleless.status, 401);
     });
@@ -92,7 +92,7 @@ describe("Passport scan (mock) and collector at dispensing", () => {
       assert.equal((await poll(r.body.approvalId, auth(g.users.owner.token))).status, 404);
       const mine = await scan("approve", "p5");
       const theirs = await scan("approve", "p5", auth(g.users.owner.token));
-      assert.notEqual(mine.kiorexPatientRef, theirs.kiorexPatientRef);
+      assert.notEqual(mine.kiorlyPatientRef, theirs.kiorlyPatientRef);
       // org g does not see org f's customers as candidates
       assert.equal(theirs.match.candidates.length, 0);
     });
