@@ -16,7 +16,7 @@ export interface FlagDefinition {
 
 export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.module", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new sign-ups; existing tenants read-only with export" , defaultEnabled: true, owner: "pharmacy" },
-  { key: ORDERS_FLAG_STORED_KEY, cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly" },
+  { key: ORDERS_FLAG_STORED_KEY, cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly", defaultEnabled: true, owner: "pharmacy" },
   /** V5.1: draft-only reorder and supplier recommendations from the shared procurement engine. Launch-locked, OFF. It never submits an order: no supplier adapter is qualified. */
   { key: "pharmacy.rx_clarification", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "The pharmacy cannot request a clarification; no clarification event is sent or accepted" , defaultEnabled: true, owner: "pharmacy" },
   { key: "pharmacy.procurement_draft", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No procurement recommendations; min/max suggestions and manual purchase orders work as before" , defaultEnabled: true, owner: "pharmacy" },
