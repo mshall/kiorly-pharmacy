@@ -1,4 +1,3 @@
-import { OPERATING_MODE_MARKETPLACE, OPERATING_MODE_STANDALONE } from "../../common/contract-wire";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { providerOnboarding } from "@kiorly/engines";

@@ -1,4 +1,3 @@
-import { OPERATING_MODE_MARKETPLACE, OPERATING_MODE_STANDALONE } from "../../common/contract-wire";
 import { providerOnboarding, providerPolicyPacks } from "@kiorly/engines";
 import type { ConnectStatus, ConnectStep, StepStatus } from "./kiorly-connect.core";
 

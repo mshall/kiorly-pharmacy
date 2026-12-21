@@ -1,4 +1,3 @@
-import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Query, Req, Res, UnauthorizedException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";

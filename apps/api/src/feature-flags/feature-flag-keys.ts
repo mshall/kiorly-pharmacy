@@ -1,4 +1,3 @@
-import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 /** Flag catalogue for Kiorly Pharmacy (KX-08 §09). All ship ON; OFF => 403 FEATURE_DISABLED {key,scope}. */
 export type FlagClass = "Module" | "AI" | "Integration" | "Launch-locked";
 
@@ -15,8 +14,8 @@ export interface FlagDefinition {
 }
 
 export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
-  { key: "pharmacy.module", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new sign-ups; existing tenants read-only with export" },
-  { key: "pharmacy.kiorly_orders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly" },
+  { key: "pharmacy.module", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new sign-ups; existing tenants read-only with export" , defaultEnabled: true, owner: "pharmacy" },
+  { key: "pharmacy.kiorly_orders", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Order inbox hidden; stock not exposed to Kiorly", defaultEnabled: true, owner: "pharmacy" },
   /** V5.1: draft-only reorder and supplier recommendations from the shared procurement engine. Launch-locked, OFF. It never submits an order: no supplier adapter is qualified. */
   { key: "pharmacy.rx_clarification", cls: "Launch-locked", dependsOn: [], launchLocked: true, offBehaviour: "The pharmacy cannot request a clarification; no clarification event is sent or accepted" , defaultEnabled: true, owner: "pharmacy" },
   { key: "pharmacy.procurement_draft", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No procurement recommendations; min/max suggestions and manual purchase orders work as before" , defaultEnabled: true, owner: "pharmacy" },
@@ -28,7 +27,7 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   /** GRW-P4-B1: new provider links, QR and counter cards. OFF: nothing new can be created; existing links keep resolving and counting and a revoke still reaches Kiorly. Ships ON. */
   { key: "growth.provider_links", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No new links, QR codes or counter cards; existing links keep resolving and counting" , defaultEnabled: true, owner: "pharmacy" },
   /** E46: Kiorly order intake records retry state and dead-letters through the inbox. Launch-locked: OFF until enabled; OFF = the order route behaves exactly as before. */
-  { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorly_orders"], launchLocked: true, offBehaviour: "Kiorly order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" },
+  { key: "pharmacy.inbound_inbox", cls: "Integration", dependsOn: ["pharmacy.kiorly_orders"], launchLocked: true, offBehaviour: "Kiorly order intake works as before (idempotent by order id); no retry bookkeeping or dead-letter queue" , defaultEnabled: true, owner: "pharmacy" },
   /** E46 (G-P1-05): inbound eRx events (PrescriptionIssued, PrescriptionCancelled, PrescriptionSuperseded) record retry state and dead-letter through the shared inbox runner, with org-scoped audited replay. Launch-locked: OFF = the webhook behaves exactly as before (durable dedupe on eventId, no retry bookkeeping). */
   { key: "pharmacy.inbound_inbox_erx", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "eRx webhook works as before (de-duplicated on eventId); transient failures answer 5xx with no retry bookkeeping or dead-letter queue" , defaultEnabled: true, owner: "pharmacy" },
   /** ADR-101: messages to customers and staff go through the Kiorly MessagingHub (shadow by default per organisation, primary when chosen). Launch-locked: OFF = the existing senders, unchanged. */

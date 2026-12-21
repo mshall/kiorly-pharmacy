@@ -1,4 +1,3 @@
-import { REFERENCE_FEED_CONTRACT } from "../src/common/contract-wire";
 import { createServer, type Server } from "node:http";
 import { CONTROL_PLANE_PRODUCT_KEY_HEADER, signReferenceFeedPage, verifyControlPlaneRequest, verifyKiorlyRequest, type ReferenceCatalogueKind, type ReferenceFeedItem, type ReferenceFeedPage } from "@kiorly/contracts";
 const PK = CONTROL_PLANE_PRODUCT_KEY_HEADER.toLowerCase();
