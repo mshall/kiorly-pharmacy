@@ -1,4 +1,3 @@
-import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { FeatureFlagsService } from "./feature-flags.service";
@@ -24,7 +23,7 @@ describe("feature flag evaluator (stub)", () => {
 
   it("market and org OFF only affect that context", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot(snap([{ key: ORDERS_FLAG_STORED_KEY, values: { markets: { EG: "OFF" }, orgs: { o1: "OFF" } } }]));
+    s.setSnapshot(snap([{ key: "pharmacy.kiorly_orders", values: { markets: { EG: "OFF" }, orgs: { o1: "OFF" } } }]));
     assert.equal(s.evaluate("pharmacy.kiorly_orders", { market: "EG" }).scope, "market");
     assert.equal(s.evaluate("pharmacy.kiorly_orders", { orgId: "o1" }).scope, "org");
     assert.equal(s.isEnabled("pharmacy.kiorly_orders", { market: "SA", orgId: "o2" }), true);
@@ -32,9 +31,9 @@ describe("feature flag evaluator (stub)", () => {
 
   it("launch-locked flag is OFF without gate evidence, ON with it", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot(snap([{ key: ORDERS_FLAG_STORED_KEY, launchLocked: true, gateSatisfied: false }]));
+    s.setSnapshot(snap([{ key: "pharmacy.kiorly_orders", launchLocked: true, gateSatisfied: false }]));
     assert.equal(s.evaluate("pharmacy.kiorly_orders").scope, "launch-locked");
-    s.setSnapshot(snap([{ key: ORDERS_FLAG_STORED_KEY, launchLocked: true, gateSatisfied: true }]));
+    s.setSnapshot(snap([{ key: "pharmacy.kiorly_orders", launchLocked: true, gateSatisfied: true }]));
     assert.equal(s.isEnabled("pharmacy.kiorly_orders"), true);
   });
 
@@ -81,10 +80,10 @@ describe("feature flag evaluator (stub)", () => {
 describe("Kiorly flag aliases", () => {
   it("pharmacy.kiorly_orders resolves to the stored key and reports it", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot({ ...snap([{ key: ORDERS_FLAG_STORED_KEY, values: { orgs: { o1: "OFF" } } }]) });
+    s.setSnapshot({ ...snap([{ key: "pharmacy.kiorly_orders", values: { orgs: { o1: "OFF" } } }]) });
     const d = s.evaluate("pharmacy.kiorly_orders", { orgId: "o1" });
     assert.equal(d.enabled, false);
-    assert.equal(d.key, ORDERS_FLAG_STORED_KEY, "the OFF body keeps the stored key");
+    assert.equal(d.key, "pharmacy.kiorly_orders", "the OFF body keeps the stored key");
     assert.equal(s.isEnabled("pharmacy.kiorly_orders", { orgId: "o2" }), true);
   });
 });
