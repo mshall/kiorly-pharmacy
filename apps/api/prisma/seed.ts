@@ -27,7 +27,6 @@ import { PARTNER_DEV_DEFAULTS } from "@kiorly/contracts";
 import { marketToday } from "../src/common/dates";
 import { tagDemoRows } from "../src/common/demo-data-tag";
 import type { AuthUser } from "../src/auth/auth-user";
-import { kiorlyEnv } from "../src/common/env-compat";
 
 export const DEMO_PASSWORD = "Demo@12345";
 
@@ -65,7 +64,7 @@ const BASES: Base[] = [
 
 const gtin = (n: number) => `622${String(n).padStart(10, "0")}${n % 10}`;
 
-/** Passport demo persona (phone +20100000<n>, sub 01HZKXD...<n>) -> staff e-mail. Keep in sync with kiorex-account/config/seed-users.json and TEST_DATA.md. */
+/** Passport demo persona (phone +20100000<n>, sub 01HZKXD...<n>) -> staff e-mail. Keep in sync with kiorly-account/config/seed-users.json and TEST_DATA.md. */
 export const PASSPORT_DEMO_STAFF: Record<string, number> = {
   "pharmacist@demo.kiorly.local": 2004, // Mostafa Reda (Passport org member, pharmacist)
   "owner@demo.kiorly.local": 2007,
@@ -108,7 +107,7 @@ export async function seed(): Promise<{ tenantId: string }> {
     const cashier = await mkStaff("cashier", "CASHIER", "Omar Cashier", { branchId: b1.id });
     await mkStaff("manager", "BRANCH_MANAGER", "Mona Manager", { branchId: b1.id });
     await mkStaff("chain", "CHAIN_OPS", "Chain Ops");
-    // DEV: Kiorly Passport demo personas (kiorex-account/config/seed-users.json) are linked to their staff rows, so "Sign in with Kiorly Passport"
+    // DEV: Kiorly Passport demo personas (kiorly-account/config/seed-users.json) are linked to their staff rows, so "Sign in with Kiorly Passport"
     // (OTP 000000) works locally for the web and the Kiorly staff app. subject = the dev IdP sub (AWS staging: DEMO_SUB_MAP_JSON by phone).
     if (process.env.NODE_ENV !== "production") {
       const subMap: Record<string, string> = (() => { try { return JSON.parse(process.env.DEMO_SUB_MAP_JSON || "{}"); } catch { return {}; } })();
@@ -118,12 +117,12 @@ export async function seed(): Promise<{ tenantId: string }> {
       }
     }
 
-    // DEV registration of Kiorly as a machine client of this tenant (kiorex-contracts PARTNER_DEV_DEFAULTS; local only, never in production).
+    // DEV registration of Kiorly as a machine client of this tenant (kiorly-contracts PARTNER_DEV_DEFAULTS; local only, never in production).
     if (process.env.NODE_ENV !== "production") {
       const d = PARTNER_DEV_DEFAULTS.pharmacy;
       await prisma.integrationClient.upsert({
         where: { key: d.clientKey },
-        create: { orgId: org, key: d.clientKey, secretEnc: seal(d.clientSecret), webhookSecretEnc: seal(d.webhookSecret), kiorexBaseUrl: kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000" },
+        create: { orgId: org, key: d.clientKey, secretEnc: seal(d.clientSecret), webhookSecretEnc: seal(d.webhookSecret), kiorlyBaseUrl: process.env.KIORLY_BASE_URL ?? "http://localhost:4000" },
         update: { orgId: org, secretEnc: seal(d.clientSecret), webhookSecretEnc: seal(d.webhookSecret), active: true },
       });
       console.log(`seed: dev Kiorly client ${d.clientKey} registered (secrets in INTEGRATION.md)`);

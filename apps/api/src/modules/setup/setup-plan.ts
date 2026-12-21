@@ -7,7 +7,7 @@ import { ROLE_PERMISSIONS, type Permission } from "../../auth/permissions";
 
 export type SetupStatus = "pending" | "done" | "skipped";
 export type SetupKey =
-  | "branch_licence" | "pharmacist_licence" | "drug_prices" | "first_stock" | "invite_staff" | "receipt_settings" | "first_sale" | "connect_kiorex";
+  | "branch_licence" | "pharmacist_licence" | "drug_prices" | "first_stock" | "invite_staff" | "receipt_settings" | "first_sale" | "connect_kiorly";
 
 export interface BranchSnap { id: string; name: string; licenceNo: string | null; address: string | null; stockLots: number; sales: number }
 export interface SetupSnapshot {
@@ -35,7 +35,7 @@ export const SETUP_DEFS: Def[] = [
   { key: "invite_staff", scope: "org", required: false, perm: "staff.manage", done: (s) => s.otherStaff > 0, href: () => q("/settings?tab=staff", "invite_staff") },
   { key: "receipt_settings", scope: "org", required: false, perm: "settings.write", done: (s) => s.receiptConfigured, href: () => q("/settings?tab=receipt", "receipt_settings") },
   { key: "first_sale", scope: "branch", required: true, perm: "pos.sell", done: (_s, b) => (b?.sales ?? 0) > 0, href: (id) => q("/pos", "first_sale", id) },
-  { key: "connect_kiorex", scope: "org", required: false, perm: "settings.write", hideIfCannot: true, done: (s) => ["REQUESTED", "APPROVED", "PAUSED", "CHANGES_REQUESTED"].includes(s.connectStatus ?? ""), href: () => q("/kiorly-connect", "connect_kiorex") },
+  { key: "connect_kiorly", scope: "org", required: false, perm: "settings.write", hideIfCannot: true, done: (s) => ["REQUESTED", "APPROVED", "PAUSED", "CHANGES_REQUESTED"].includes(s.connectStatus ?? ""), href: () => q("/kiorly-connect", "connect_kiorly") },
 ];
 
 export interface EntityDto { id: string; name: string; status: SetupStatus; href: string }

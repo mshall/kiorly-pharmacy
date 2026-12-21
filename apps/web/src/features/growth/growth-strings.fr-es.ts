@@ -177,7 +177,7 @@ export const GROWTH_FR = {
     "GROWTH_LINK_LIMIT_REACHED": "La limite de liens de votre formule est atteinte. Révoquez un lien que vous n’utilisez plus ou passez à une formule supérieure.",
     "GROWTH_FORBIDDEN": "Votre rôle ne permet pas cette action.",
     "GROWTH_SCOPE_FORBIDDEN": "Votre rôle ne permet de gérer que les liens de votre propre site.",
-    "KIOR\u0045X_NOT_CONNECTED": "Connectez d’abord cette pharmacie à Kiorly",
+    "KIORLY_NOT_CONNECTED": "Connectez d’abord cette pharmacie à Kiorly",
     "GROWTH_LINK_INVALID": "Vérifiez les informations du lien et réessayez.",
     "GROWTH_LINK_REVOKED": "Ce lien a été révoqué.",
     "generic": "Une erreur s’est produite. Réessayez."
@@ -366,7 +366,7 @@ export const GROWTH_ES = {
     "GROWTH_LINK_LIMIT_REACHED": "Se alcanzó el límite de enlaces de su plan. Revoque un enlace que ya no use o mejore su plan.",
     "GROWTH_FORBIDDEN": "Su rol no puede hacer esto.",
     "GROWTH_SCOPE_FORBIDDEN": "Su rol solo puede gestionar los enlaces de su propia sucursal.",
-    "KIOR\u0045X_NOT_CONNECTED": "Primero conecte esta farmacia a Kiorly",
+    "KIORLY_NOT_CONNECTED": "Primero conecte esta farmacia a Kiorly",
     "GROWTH_LINK_INVALID": "Revise los datos del enlace e intente de nuevo.",
     "GROWTH_LINK_REVOKED": "Este enlace fue revocado.",
     "generic": "Algo salió mal. Intente de nuevo."

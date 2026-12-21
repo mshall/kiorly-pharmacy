@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 function eRx(overrides: { eventId?: string; consentToken?: string; items?: object[]; patientRef?: string } = {}) {
   const eventId = overrides.eventId ?? `ev_${randomUUID()}`;
   return {
-    eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIOREX", occurredAt: new Date().toISOString(),
+    eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIORLY", occurredAt: new Date().toISOString(),
     data: {
       prescriptionId: `rx_${eventId}`, encounterId: "enc_1", clinicId: "clinic_1", patientRef: overrides.patientRef ?? "sub_patient_0001", prescriberId: "clin_01JF3Z7AAA",
       consentToken: overrides.consentToken ?? "ct_01JF3ZC111", issuedAt: new Date().toISOString(), items: overrides.items ?? [{ activeIngredient: "amoxicillin", strength: "500 mg", quantity: 1 }],
@@ -23,7 +23,7 @@ describe("e-Rx intake (KPRX01) and golden flow Rx -> dispense -> stock -> event"
   const post = (body: object, clientKey = f.client.key, secret = f.client.webhookSecret, tamper = false) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret, body: raw, eventType: "PrescriptionIssued", eventId: (body as { eventId: string }).eventId, clientKey });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(tamper ? raw.replace("amoxicillin", "warfarin") : raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(tamper ? raw.replace("amoxicillin", "warfarin") : raw);
   };
 
   it("rejects bad signatures, unknown orgs; ignores unknown event types; requires consent (safety.pharmacy.consent_enforcement)", async () => {

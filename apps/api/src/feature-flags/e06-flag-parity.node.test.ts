@@ -1,3 +1,4 @@
+import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 /**
  * E06 flag gate parity (Phase 0 estimate-engine test pass). The flag gate exists three times (Clinic, Pharmacy, Lab). The contract oracle is
  * `evaluateFlag` from @kiorly/contracts (Pharmacy runs it directly). For every combination below the
@@ -11,7 +12,7 @@ import { FeatureFlagsService } from "./feature-flags.service";
 import { FLAG_DEFINITIONS } from "./feature-flag-keys";
 
 const PARENT = "pharmacy.module";
-const CHILD = "pharmacy.kiorex_orders";
+const CHILD = ORDERS_FLAG_STORED_KEY;
 const defaults: CodeDefaults = Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, { launchLocked: f.launchLocked, dependsOn: f.dependsOn }]));
 const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
 const PAST = new Date(Date.now() - 86_400_000).toISOString();

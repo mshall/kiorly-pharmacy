@@ -1,3 +1,4 @@
+import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Query, Req, Res, UnauthorizedException } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
@@ -197,7 +198,7 @@ export class AuthController {
       tenant: { id: tenant.id, name: tenant.name, edition: tenant.edition, market: tenant.marketCode, onboarded: !!tenant.onboardedAt, mode, currency: ((tenant.settings ?? {}) as { currency?: string }).currency ?? "EGP" },
       branches: branches.map((b) => ({ id: b.id, name: b.name, code: b.code })),
       permissions: [...perms],
-      flags: withFlagAliases(Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, this.flags.isEnabled(f.key, { orgId: u.orgId, market: u.market }) && !(mode === "STANDALONE" && f.key === "pharmacy.kiorex_orders")]))),
+      flags: withFlagAliases(Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, this.flags.isEnabled(f.key, { orgId: u.orgId, market: u.market }) && !(mode === "STANDALONE" && f.key === ORDERS_FLAG_STORED_KEY)]))),
     };
   }
 }

@@ -13,9 +13,9 @@ describe("eRx line with no ingredient needs a pharmacist to identify the medicin
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
-  const issued = (rxRef: string, items: Record<string, unknown>[]) => ({ eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: rxRef, target: "KIOREX", occurredAt: new Date().toISOString(), data: { aggregateType: "Prescription", aggregateId: rxRef, prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: "pat_ni", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Free", licenceNo: "EG-MD-9", licenceVerified: true }, items } });
+  const issued = (rxRef: string, items: Record<string, unknown>[]) => ({ eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: rxRef, target: "KIORLY", occurredAt: new Date().toISOString(), data: { aggregateType: "Prescription", aggregateId: rxRef, prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: "pat_ni", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Free", licenceNo: "EG-MD-9", licenceVerified: true }, items } });
 
   it("intake keeps the text, does not guess an ingredient, flags the line; validate and dispensing refuse until identified; only a licensed pharmacist identifies; controlled refused; audited", async () => {
     const d = await seedDrug(t, f, { rxOnly: true, price: "10.00", activeIngredient: "amoxicillin", strength: "500 mg" });

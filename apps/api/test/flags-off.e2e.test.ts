@@ -1,3 +1,4 @@
+import { ORDERS_FLAG_STORED_KEY } from "../src/common/contract-wire";
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { signKiorlyRequest, signWebhook } from "@kiorly/contracts";
@@ -28,9 +29,9 @@ describe("per-flag OFF contract (PH-OFF01..04): 403 FEATURE_DISABLED {key, scope
     assert.deepEqual({ code: signup.body.code, key: signup.body.key, scope: signup.body.scope }, { code: "FEATURE_DISABLED", key: "pharmacy.module", scope: "global" });
     const body = JSON.stringify({ eventId: "e1", type: "PrescriptionIssued" });
     const signed = signWebhook({ secret: f.client.webhookSecret, body, clientKey: f.client.key });
-    const wh = await t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers }).send(body);
+    const wh = await t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers }).send(body);
     assert.equal(wh.body.code, "FEATURE_DISABLED");
-    const dep = await t.http.get("/api/v1/kiorex-orders").set(auth(f.users.pharmacist.token));
+    const dep = await t.http.get("/api/v1/kiorly-orders").set(auth(f.users.pharmacist.token));
     assert.equal(dep.status, 403);
     assert.equal(dep.body.scope, "dependency");
     // OFF never hides data
@@ -42,22 +43,22 @@ describe("per-flag OFF contract (PH-OFF01..04): 403 FEATURE_DISABLED {key, scope
     assert.equal((await t.http.post("/api/v1/onboarding/signup").send({ pharmacyName: "New Pharmacy", ownerName: "Owner", email: `new2.${Date.now()}@test.local`, password: "Passw0rd!x" })).status, 201);
   });
 
-  it("PH-OFF02 pharmacy.kiorex_orders OFF at org scope: inbox + machine API 403 for that org only; stock not exposed; settings readable data intact", async () => {
-    await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true });
-    await t.http.put(`/api/v1/kiorex-orders/settings/${other.branchId}`).set(auth(other.users.owner.token)).send({ optedIn: true });
-    off({ key: "pharmacy.kiorex_orders", values: { orgs: { [f.orgId]: "OFF" } } });
-    const inbox = await t.http.get("/api/v1/kiorex-orders").set(auth(f.users.pharmacist.token));
-    assert.deepEqual({ s: inbox.status, code: inbox.body.code, key: inbox.body.key, scope: inbox.body.scope }, { s: 403, code: "FEATURE_DISABLED", key: "pharmacy.kiorex_orders", scope: "org" });
+  it("PH-OFF02 pharmacy.kiorly_orders OFF at org scope: inbox + machine API 403 for that org only; stock not exposed; settings readable data intact", async () => {
+    await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${other.branchId}`).set(auth(other.users.owner.token)).send({ optedIn: true });
+    off({ key: ORDERS_FLAG_STORED_KEY, values: { orgs: { [f.orgId]: "OFF" } } });
+    const inbox = await t.http.get("/api/v1/kiorly-orders").set(auth(f.users.pharmacist.token));
+    assert.deepEqual({ s: inbox.status, code: inbox.body.code, key: inbox.body.key, scope: inbox.body.scope }, { s: 403, code: "FEATURE_DISABLED", key: ORDERS_FLAG_STORED_KEY, scope: "org" });
     const av = await machine("/marketplace/v1/availability", f);
     assert.equal(av.status, 403);
     assert.equal(av.body.scope, "org");
     assert.equal((await machine("/marketplace/v1/availability", other)).status, 200, "other tenants unaffected");
     assert.equal(await t.prisma.branchMarketplaceSetting.count({ where: { orgId: f.orgId } }), 1, "data not deleted");
-    off({ key: "pharmacy.kiorex_orders", values: { markets: { EG: "OFF" } } });
-    assert.equal((await t.http.get("/api/v1/kiorex-orders").set(auth(other.users.pharmacist.token))).body.scope, "market");
+    off({ key: ORDERS_FLAG_STORED_KEY, values: { markets: { EG: "OFF" } } });
+    assert.equal((await t.http.get("/api/v1/kiorly-orders").set(auth(other.users.pharmacist.token))).body.scope, "market");
     // the dispensing safety path is not affected by the flag
     const dash = await t.http.get("/api/v1/dashboard").set(auth(f.users.pharmacist.token));
-    assert.equal(dash.body.kiorexOrdersPending, null, "dashboard hides the inbox tile, not data");
+    assert.equal(dash.body.kiorlyOrdersPending, null, "dashboard hides the inbox tile, not data");
     reset();
   });
 

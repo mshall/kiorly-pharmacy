@@ -15,11 +15,11 @@ describe("E16 controlled medicines are blocked from eRx", () => {
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
   const issued = (items: Array<Record<string, unknown>>) => {
     const rxRef = `enc_${randomUUID().slice(0, 8)}`;
-    return { rxRef, body: { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: rxRef, target: "KIOREX", occurredAt: new Date().toISOString(),
+    return { rxRef, body: { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: rxRef, target: "KIORLY", occurredAt: new Date().toISOString(),
       data: { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: "pat_ctl", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr C", licenceNo: "EG-MD-1", licenceVerified: true }, items } } };
   };
   const count = (rxRef: string) => t.prisma.prescription.count({ where: { orgId: f.orgId, sourceRxRef: rxRef } });

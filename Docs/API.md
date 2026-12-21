@@ -13,10 +13,10 @@ Base path `/api/v1` (Swagger UI at `/docs`, machine-readable spec in [`openapi.j
 
 ## Kiorly integration
 - **Events out** (transactional outbox, validated against `@kiorly/contracts` before write): `OrderReady`, `DispenseCompleted`, `OrderRejected`. Delivered with the webhook scheme `X-Kiorly-Timestamp` (s) + `X-Kiorly-Signature: sha256=HMAC(secret, "<ts>.<rawBody>")`, `X-Kiorly-Event`, `X-Kiorly-Event-Id`. Every event carries the pharmacist sign-off.
-- **Events in**: `POST /api/v1/webhooks/kiorex` (`PrescriptionIssued`; headers above + `X-Kiorly-Org-Id`, optional `X-Kiorly-Branch-Id`). A valid patient consent token is mandatory; nothing is stored without it.
+- **Events in**: `POST /api/v1/webhooks/kiorly` (`PrescriptionIssued`; headers above + `X-Kiorly-Org-Id`, optional `X-Kiorly-Branch-Id`). A valid patient consent token is mandatory; nothing is stored without it.
 - **eRx P0 (contracts 1.15.0, 29 Nov 2026, see `Docs/PRODUCT_AREAS.md`)**: `PrescriptionIssued` intake stores the issuer's `prescriber` (name, licence, facility, verified flag), `validUntil` / `validityDays` and each item's `quantitySource`; an `UNSPECIFIED` quantity blocks `POST /prescriptions/:id/validate` (`QUANTITY_UNCONFIRMED`) until a pharmacist calls `PUT /prescriptions/:id/lines/:lineId/quantity {quantity}`; `PATCH /prescriptions/:id` also takes `prescriberLicenceNo`. Marketplace `POST /marketplace/v1/orders` `prescription` accepts `lines[]`, `validUntil`, `prescriber`, `source`: the Rx lines come from the signed lines (422 `SKU_NOT_ON_PRESCRIPTION` when an ordered Rx-only SKU is not on them). Token verification calls Kiorly `GET /api/v1/rx/verify?t=&p=<pharmacyId>`. Dispensing: `EXCEEDS_PRESCRIBED` (409) is now raised at draft under a row lock and at completion by an atomic conditional update.
-- **Machine API** (`/marketplace/v1`, request HMAC: `X-Kiorly-Client-Key/Timestamp/Nonce/Signature`, `X-Kiorly-Org-Id`; gated by `pharmacy.kiorex_orders`): `GET /availability` (ATP per opted-in branch; controlled medicines never listed), `POST /orders`, `POST /orders/{orderId}/cancel`.
-- **Flags**: `POST /api/v1/feature-flags/kiorex/changed` (signed push) refreshes the snapshot immediately.
+- **Machine API** (`/marketplace/v1`, request HMAC: `X-Kiorly-Client-Key/Timestamp/Nonce/Signature`, `X-Kiorly-Org-Id`; gated by `pharmacy.kiorly_orders`): `GET /availability` (ATP per opted-in branch; controlled medicines never listed), `POST /orders`, `POST /orders/{orderId}/cancel`.
+- **Flags**: `POST /api/v1/feature-flags/kiorly/changed` (signed push) refreshes the snapshot immediately.
 
 ## Safety paths (never flags, ADR-025)
 `inventory/lot-guard`, `dispensing`, `prescriptions/safety`, `suppliers/recall` must not reference the flag service (CI-enforced). Each rule also exists as a DB trigger/CHECK in migrations 0002/0004: append-only stock ledger/audit/controlled log, sellable-lot check on every outbound movement, sign-off before DISPENSE, Rx-only sale requires a signed dispensing, controlled dispensing requires a log entry, negative stock requires a manager approver.
@@ -25,7 +25,7 @@ Base path `/api/v1` (Swagger UI at `/docs`, machine-readable spec in [`openapi.j
 | Area | Endpoints (prefix) | Notes |
 |---|---|---|
 | Customers | `/customers` (+ `/duplicates`, `/{id}/history|notes|family|consent|credit-account|loyalty|loyalty/adjust|merge`) | search by name/phone/no.; duplicate phone returns 409; merge moves sales, Rx, notes, loyalty, credit |
-| Prescribers and Rx | `/prescribers`, `/prescriptions/manual`, `/verification-queue`, `/partial`, `/refills/due`, `/refills/reminders/run`, `/transfer-in`, `/transfers`, `/{id}/refill|transfer-out|balance`, `/dispensings/{id}/counselling|labels.html` | refill validity default 180 days; partial fills keep a balance; e-Rx intake (`/webhooks/kiorex`) is optional |
+| Prescribers and Rx | `/prescribers`, `/prescriptions/manual`, `/verification-queue`, `/partial`, `/refills/due`, `/refills/reminders/run`, `/transfer-in`, `/transfers`, `/{id}/refill|transfer-out|balance`, `/dispensings/{id}/counselling|labels.html` | refill validity default 180 days; partial fills keep a balance; e-Rx intake (`/webhooks/kiorly`) is optional |
 | Clinical safety | `/clinical/kb`, `/clinical/overrides`; checks run inside dispensing (9 kinds) | overridable checks need reason + audit; hard blocks never overridable |
 | Controlled | `/controlled/register|balances|audits|discrepancies` | witness via `approval`/`witness` credentials |
 | POS and cash | `/pos/promotions`, `/pos/held`, `/pos/cash-movements`, `/pos/shifts/{id}/x-report|z-report`, `/pos/sales/{id}/exchange`, `/receipt.html?format=thermal|a4` | promotions: percent, amount, BOGO, bundle, coupon; VAT is a display line only |
@@ -43,7 +43,7 @@ New permissions: `customers.*`, `rx.refill`, `rx.transfer`, `safety.kb.manage`, 
 ## Growth: provider links (GRW-P4-B1, see [GROWTH.md](./GROWTH.md))
 | Area | Endpoints | Notes |
 |---|---|---|
-| Web | `GET /growth/access|links|summary|performance|recommendations`, `POST /growth/links`, `PATCH /growth/links/:id`, `GET /growth/links/:id/qr.svg|qr.png|poster` | role matrix, 403 `KIOREX_NOT_CONNECTED`, flag `growth.provider_links` on create, QR and print; counts only |
+| Web | `GET /growth/access|links|summary|performance|recommendations`, `POST /growth/links`, `PATCH /growth/links/:id`, `GET /growth/links/:id/qr.svg|qr.png|poster` | role matrix, 403 `KIORLY_NOT_CONNECTED`, flag `growth.provider_links` on create, QR and print; counts only |
 | Staff app | `GET /mobile/growth`, `GET|POST /mobile/growth/links`, `PATCH /mobile/growth/links/:id`, `GET /mobile/growth/qr?linkId=` | plan gate `mobile_staff_app` first; pause and resume only (revoke is web only) |
 | Public | `GET /public/links/q/:code` | 302 to the Kiorly pharmacy page with the signed touch `lt`; no cookies, no visitor data; destination from configuration only |
 | Kiorly machine | `GET /marketplace/v1/referral-links[/:code]` | signed lookup and reconciliation feed of the link registry, one organisation per client key |

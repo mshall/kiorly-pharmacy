@@ -23,18 +23,18 @@ class SettingDto {
   @IsOptional() @IsNumberString() latitude?: string;
   @IsOptional() @IsNumberString() longitude?: string;
 }
-class ClientDto { @IsOptional() @IsString() kiorexBaseUrl?: string; @IsOptional() @IsString() @MinLength(8) webhookSecret?: string; }
+class ClientDto { @IsOptional() @IsString() kiorlyBaseUrl?: string; @IsOptional() @IsString() @MinLength(8) webhookSecret?: string; }
 class AcceptLineDto { @IsString() lineId!: string; @IsInt() @Min(0) qtyAccepted!: number; }
 class AcceptDto { @IsOptional() @IsArray() @ValidateNested({ each: true }) @Type(() => AcceptLineDto) lines?: AcceptLineDto[]; }
 class OutForDeliveryDto { @IsOptional() @IsInt() @Min(1) @Max(1440) estimatedMinutes?: number; }
 class RejectDto { @IsString() @MinLength(3) reason!: string; @IsOptional() @IsString() reasonCode?: string; }
 
 /** Staff-facing order inbox (pharmacy.kiorly_orders: OFF => 403 FEATURE_DISABLED; data is never hidden or deleted). */
-@ApiTags("kiorex-orders")
+@ApiTags("kiorly-orders")
 @ApiBearerAuth()
 @UseGuards(RequiresFlagGuard, RequiresIntegrationGuard)
 @RequiresFlag("pharmacy.kiorly_orders")
-@Controller("kiorex-orders")
+@Controller("kiorly-orders")
 export class KiorlyOrdersController {
   constructor(@Inject(MarketplaceService) private readonly svc: MarketplaceService, @Inject(PrismaService) private readonly prisma: PrismaService) {}
 
@@ -121,7 +121,7 @@ class RxValidateDto { @IsString() orderId!: string; @IsString() prescriptionRef!
 class HandoffStateDto { @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20) @IsString({ each: true }) prescriptionIds!: string[]; }
 class CancelDto { @IsOptional() @IsString() reason?: string; }
 
-/** Kiorly -> pharmacy machine API at /marketplace/v1 (outside the /api/v1 prefix, like Kiorly's marketplace API). HMAC-authenticated; the client key addresses the tenant. Contract: kiorex-contracts openapi/kiorly-pharmacy.v1.openapi.json. */
+/** Kiorly -> pharmacy machine API at /marketplace/v1 (outside the /api/v1 prefix, like Kiorly's marketplace API). HMAC-authenticated; the client key addresses the tenant. Contract: kiorly-contracts openapi/kiorly-pharmacy.v1.openapi.json. */
 @ApiTags("marketplace-v1")
 @Public()
 @UseGuards(MarketplaceHmacGuard, RequiresFlagGuard, RequiresIntegrationGuard)
@@ -151,7 +151,7 @@ export class MarketplaceMachineController {
     const shape = (r: { order: { externalOrderId: string; status: string; slaDueAt: Date | null }; replayed: boolean }) => ({ orderId: r.order.externalOrderId, status: r.order.status, slaDueAt: r.order.slaDueAt, replayed: r.replayed });
     if (!this.flags.evaluate("pharmacy.inbound_inbox", { orgId: req.tenant.id, market: req.tenant.marketCode }).enabled) return shape(await this.svc.ingest(req.tenant.id, d));
     // E46: record retry state and dead-letter transient failures; business rejections (4xx) pass through untouched
-    const r = await this.inbox.run({ orgId: req.tenant.id, consumer: "kiorex.order", eventId: d.orderId, eventType: "OrderPlaced", payload: d }, () => this.svc.ingest(req.tenant.id, d), { passThrough: (e) => e instanceof HttpException });
+    const r = await this.inbox.run({ orgId: req.tenant.id, consumer: "kiorly.order", eventId: d.orderId, eventType: "OrderPlaced", payload: d }, () => this.svc.ingest(req.tenant.id, d), { passThrough: (e) => e instanceof HttpException });
     if (r.outcome === "APPLIED" || r.outcome === "DUPLICATE_IGNORED") return shape(r.value!);
     if (r.outcome === "DEAD_LETTERED") throw new HttpException({ statusCode: 409, code: "EVENT_DEAD_LETTERED", message: "This order event failed repeatedly and waits for an operator replay" }, 409);
     throw new HttpException({ statusCode: 503, code: "INBOX_RETRY_LATER", message: "Temporary failure; retry the same orderId", retryAfterMs: r.retryAfterMs }, 503);
@@ -165,7 +165,7 @@ export class MarketplaceMachineController {
   erxHandoffState(@Req() req: { tenant: { id: string } }, @Body() d: HandoffStateDto) { return this.svc.erxHandoffState(req.tenant.id, d.prescriptionIds); }
 
   /**
-   * E46 (G-P1-05): with `pharmacy.inbound_inbox` ON the cancel goes through the shared inbox runner like the order itself (consumer `kiorex.order.cancel`,
+   * E46 (G-P1-05): with `pharmacy.inbound_inbox` ON the cancel goes through the shared inbox runner like the order itself (consumer `kiorly.order.cancel`,
    * org-qualified key): a duplicate is answered from the inbox, a transient failure is retried and dead-lettered for the org-scoped audited replay,
    * a business answer (4xx, e.g. ALREADY_DISPENSED) passes through untouched. OFF = exactly as before (cancelByKiorly is idempotent on the order state).
    */

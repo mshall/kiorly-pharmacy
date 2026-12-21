@@ -31,7 +31,7 @@ export class SetupService {
       this.prisma.staffUser.count({ where: { orgId, active: true, role: { in: ["OWNER", "PHARMACIST"] }, pharmacistLicenceNo: { not: null } } }),
       this.prisma.staffUser.count({ where: { orgId, active: true, role: { not: "OWNER" } } }),
     ]);
-    const settings = (tenant.settings ?? {}) as { receipt?: { header?: string; footer?: string }; receiptFooter?: string; kiorexConnect?: { status?: string } };
+    const settings = (tenant.settings ?? {}) as { receipt?: { header?: string; footer?: string }; receiptFooter?: string; kiorlyConnect?: { status?: string } };
     const lots = new Map(lotsBy.map((x) => [x.branchId, x._count._all]));
     const sales = new Map(salesBy.map((x) => [x.branchId, x._count._all]));
     return {
@@ -40,7 +40,7 @@ export class SetupService {
       pricedDrugs: drugCount,
       otherStaff,
       receiptConfigured: Boolean(settings.receipt?.header?.trim() || settings.receipt?.footer?.trim() || settings.receiptFooter?.trim()),
-      connectStatus: settings.kiorexConnect?.status ?? null,
+      connectStatus: settings.kiorlyConnect?.status ?? null,
     };
   }
 

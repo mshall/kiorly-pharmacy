@@ -20,9 +20,9 @@ class BranchDto {
 class RequestDto { @IsOptional() @IsBoolean() rotate?: boolean; @IsOptional() @IsEmail() contactEmail?: string; /** One-time code from Kiorly ops; needed for the first request only. Never stored. */ @IsOptional() @IsString() @MaxLength(120) enrolmentCode?: string; }
 
 /** "Connect to Kiorly" for a standalone pharmacy (ADR-040): checklist, terms, licence, payout label placeholder, request registration, rotate credentials. */
-@ApiTags("kiorex-connect")
+@ApiTags("kiorly-connect")
 @ApiBearerAuth()
-@Controller("kiorex-connect")
+@Controller("kiorly-connect")
 export class KiorlyConnectController {
   constructor(@Inject(MarketplaceConnectService) private readonly svc: MarketplaceConnectService) {}
   @Get() @Perm("settings.read") get(@CurrentUser() u: AuthUser) { return this.svc.get(u.orgId); }

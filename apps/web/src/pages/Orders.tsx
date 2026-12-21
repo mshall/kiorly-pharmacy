@@ -152,16 +152,16 @@ function AcceptModal({ order, onClose, onSubmit, busy, error }: { order: Order |
 export function Orders() {
   const { t } = useTranslation();
   const qc = useQueryClient(); const toast = useToast();
-  const res = useQuery({ queryKey: ["orders"], queryFn: () => api<Order[]>("/kiorex-orders"), refetchInterval: 15_000 });
+  const res = useQuery({ queryKey: ["orders"], queryFn: () => api<Order[]>("/kiorly-orders"), refetchInterval: 15_000 });
   const [rej, setRej] = useState<Order | null>(null); const [reason, setReason] = useState(""); const [reasonCode, setReasonCode] = useState("PHARMACY_REJECTED"); const [acc, setAcc] = useState<Order | null>(null);
   const [sp, setSp] = useSearchParams(); const [limit, setLimit] = useState(12);
   const qv = sp.get("view") as View | null; const view: View = qv && ["open", "progress", "closed", "all"].includes(qv) ? qv : "open";
   const setView = (v: View) => setSp({ view: v }, { replace: true });
   const refresh = () => void qc.invalidateQueries({ queryKey: ["orders"] });
-  const accept = useMutation({ mutationFn: (v: { id: string; lines: Array<{ lineId: string; qtyAccepted: number }> }) => api(`/kiorex-orders/${v.id}/accept`, { body: { lines: v.lines } }), onSuccess: () => { toast(t("common.saved")); setAcc(null); refresh(); } });
-  const ready = useMutation({ mutationFn: (id: string) => api(`/kiorex-orders/${id}/ready`, { body: {} }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
-  const outForDelivery = useMutation({ mutationFn: (id: string) => api(`/kiorex-orders/${id}/out-for-delivery`, { body: {} }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
-  const reject = useMutation({ mutationFn: () => api(`/kiorex-orders/${rej!.id}/reject`, { body: { reason, reasonCode } }), onSuccess: () => { setRej(null); setReason(""); setReasonCode("PHARMACY_REJECTED"); refresh(); } });
+  const accept = useMutation({ mutationFn: (v: { id: string; lines: Array<{ lineId: string; qtyAccepted: number }> }) => api(`/kiorly-orders/${v.id}/accept`, { body: { lines: v.lines } }), onSuccess: () => { toast(t("common.saved")); setAcc(null); refresh(); } });
+  const ready = useMutation({ mutationFn: (id: string) => api(`/kiorly-orders/${id}/ready`, { body: {} }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
+  const outForDelivery = useMutation({ mutationFn: (id: string) => api(`/kiorly-orders/${id}/out-for-delivery`, { body: {} }), onSuccess: () => { toast(t("common.saved")); refresh(); } });
+  const reject = useMutation({ mutationFn: () => api(`/kiorly-orders/${rej!.id}/reject`, { body: { reason, reasonCode } }), onSuccess: () => { setRej(null); setReason(""); setReasonCode("PHARMACY_REJECTED"); refresh(); } });
   if (res.error instanceof ApiError && res.error.featureDisabled) return <Card><p>{t("errors.featureDisabled", { key: "pharmacy.kiorly_orders" })}</p></Card>;
   const all = res.data ?? [];
   const counts = { open: all.filter(isOpen).length, progress: all.filter(isProgress).length, closed: all.filter((o) => !isOpen(o) && !isProgress(o)).length };

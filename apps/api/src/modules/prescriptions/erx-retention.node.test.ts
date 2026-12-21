@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
  * no application code deletes them. This guard fails the build if a delete is introduced; a retention job would need its own reviewed policy (10 year floor) and an explicit exemption here.
  */
 const ROOT = join(process.cwd(), "src");
-const FORBIDDEN = /\b(?:prescription|prescriptionLine|erxLifecycleEvent|kiorexRxToken|inboundEvent)\s*\.\s*(?:delete|deleteMany)\s*\(|DELETE\s+FROM\s+"?(?:Prescription|PrescriptionLine|ErxLifecycleEvent)"?/i;
+const FORBIDDEN = /\b(?:prescription|prescriptionLine|erxLifecycleEvent|kiorlyRxToken|inboundEvent)\s*\.\s*(?:delete|deleteMany)\s*\(|DELETE\s+FROM\s+"?(?:Prescription|PrescriptionLine|ErxLifecycleEvent)"?/i;
 function files(dir: string, out: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
     const p = join(dir, n);

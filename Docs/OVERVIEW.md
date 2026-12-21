@@ -60,7 +60,7 @@ Kiorly Pharmacy is operating software for independent pharmacies and small chain
 | | **STANDALONE** | **INTEGRATED** |
 |---|---|---|
 | Set by | `Tenant.settings.mode = "STANDALONE"` (signup default) | `mode = "INTEGRATED"`, or unset on a tenant with an active `IntegrationClient` |
-| Kiorly orders, machine API `/marketplace/v1`, inbound webhook, outbox events | Off: `403 STANDALONE_MODE` | On (still gated by flag `pharmacy.kiorex_orders`) |
+| Kiorly orders, machine API `/marketplace/v1`, inbound webhook, outbox events | Off: `403 STANDALONE_MODE` | On (still gated by flag `pharmacy.kiorly_orders`) |
 | `/auth/me` | `tenant.mode = "STANDALONE"`, Kiorly orders hidden in the UI | `tenant.mode = "INTEGRATED"` |
 | The ten core areas, optional e-Rx intake, loyalty, claims, reports | Work | Work |
 | Safety controls (ADR-025) | Identical | Identical |
@@ -170,7 +170,7 @@ erDiagram
   Supplier ||--o{ PurchaseOrder : receives
   PurchaseOrder ||--o{ GoodsReceipt : delivered
   PatientRef ||--o{ Prescription : has
-  Tenant ||--o{ KiorexOrder : integrated_only
+  Tenant ||--o{ KiorlyOrder : integrated_only
   Tenant ||--o{ OutboxEvent : emits
 ```
 
@@ -222,7 +222,7 @@ From `apps/api/src/kernel-adapter/local/local-kernel.ts` (KX-06 §02). Safety co
 |---|:-:|:-:|:-:|:-:|
 | Users | 2 | 5 | Unlimited | Unlimited |
 | Branches | 1 | Unlimited | Unlimited | Unlimited |
-| Kiorly orders (`kiorex_orders`) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
+| Kiorly orders (`kiorly_orders`) | :white_check_mark: | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | Purchasing | | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | Forecasting | | :white_check_mark: | :white_check_mark: | :white_check_mark: |
 | Insurer claims | | add-on | :white_check_mark: | :white_check_mark: |
@@ -232,7 +232,7 @@ From `apps/api/src/kernel-adapter/local/local-kernel.ts` (KX-06 §02). Safety co
 <details>
 <summary><b>Feature flags and safety controls</b></summary>
 
-Flags are evaluated locally from the Kiorly snapshot with `@kiorly/contracts` (`GET /control/v1/flags/snapshot?product=kiorly-pharmacy`, polled every 30 s when `FLAGS_POLL_ENABLED=true`, cached in `FlagSnapshotCache`, refreshed by the signed `flag.changed` webhook). No snapshot means code defaults: ON, launch-locked OFF. Keys: `pharmacy.module`, `pharmacy.kiorex_orders`, `pharmacy.forecasting`, `pharmacy.insurer_claims`. OFF answers `403 FEATURE_DISABLED {key, scope}` and never hides data.
+Flags are evaluated locally from the Kiorly snapshot with `@kiorly/contracts` (`GET /control/v1/flags/snapshot?product=kiorly-pharmacy`, polled every 30 s when `FLAGS_POLL_ENABLED=true`, cached in `FlagSnapshotCache`, refreshed by the signed `flag.changed` webhook). No snapshot means code defaults: ON, launch-locked OFF. Keys: `pharmacy.module`, `pharmacy.kiorly_orders`, `pharmacy.forecasting`, `pharmacy.insurer_claims`. OFF answers `403 FEATURE_DISABLED {key, scope}` and never hides data.
 
 **Safety controls are never flags** (ADR-025): lot expiry, recall and quarantine blocks; Rx safety checks; pharmacist sign-off; controlled-substance log; consent enforcement; audit; tenant isolation; privileged MFA. A CI test fails if safety-path code references a flag. Table: [Docs/ADR_REFERENCE.md](ADR_REFERENCE.md).
 </details>
@@ -252,7 +252,7 @@ Upgrade log, pinned items and what unblocks them: [Docs/OPERATIONS.md](OPERATION
 
 ## Quick start
 
-Prerequisites: Node 26 LTS (`nvm use`, see `.nvmrc`) and npm 11+, the workspace Postgres on `:5433` (see the workspace [README](https://github.com/mshall/kiorly-workspace)), and the sibling `../kiorex-contracts/dist-pack/kiorex-contracts-1.2.0.tgz`.
+Prerequisites: Node 26 LTS (`nvm use`, see `.nvmrc`) and npm 11+, the workspace Postgres on `:5433` (see the workspace [README](https://github.com/mshall/kiorly-workspace)), and the sibling `../kiorly-contracts/dist-pack/kiorly-contracts-1.2.0.tgz`.
 
 ```bash
 npm install
@@ -379,7 +379,7 @@ Kiorly Pharmacy (NestJS, Prisma, React).
 |---|---|
 | eRx intake, signature verification, trust gate | **BUILT**, **OFF** (`ERX_SIGNATURE_VERIFY`, `ERX_TRUST_ENFORCE`); verifies against `ERX_TRUSTED_JWKS_URLS` or a pinned JWKS; controlled medicines never pass |
 | Validity default 14 days, per-tenant setting | **BUILT** (`ERX_VALIDITY_DAYS_DEFAULT`, `settings.erx_validity`) |
-| Consent registry adapter | **BUILT**, `CONSENT_MODE=real` with `CONSENT_REGISTRY=kiorex`; double is a local HTTP server, **UNVERIFIED** against live Kiorly |
+| Consent registry adapter | **BUILT**, `CONSENT_MODE=real` with `CONSENT_REGISTRY=kiorly`; double is a local HTTP server, **UNVERIFIED** against live Kiorly |
 | Patient identity, passport scan | **BUILT**; shared phone no longer attaches a different person |
 | Purchase-order approval tiers (E27) | **BUILT**, **OFF** by default (per-org policy `PUT /purchasing/po-approval-policy`, permission `po.approve`); when on, a PO cannot be sent before the tier's number of different people approved it, the creator never counts, editing voids approvals; 3 e2e tests |
 | Three-way match (E27) | **BUILT**, read-only and advisory: `GET /purchasing/purchase-orders/:id/match` (ordered vs received vs invoiced) |
@@ -401,4 +401,4 @@ Kiorly Pharmacy (NestJS, Prisma, React).
 
 Run and test: see the sections above.
 
-Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). This service runs on kx-test only (1 Dec 2026); there is no pilot or production deployment. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorex-v2/_docs/handbook/02_Architecture_and_Diagrams.md`. Handoff and remaining work: `kiorex-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorex-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.
+Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). This service runs on kx-test only (1 Dec 2026); there is no pilot or production deployment. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorly-v2/_docs/handbook/02_Architecture_and_Diagrams.md`. Handoff and remaining work: `kiorly-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorly-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.

@@ -22,7 +22,7 @@ describe("K2 pharmacy: reserved and available quantities across branches (T13, 1
     t = await bootApp();
     f = await seedTenant(t, { edition: "CHAIN", settings: { ownerPhone: "+201000000000", mode: "INTEGRATED" } });
     await openShift(t, f);
-    for (const branchId of [f.branchId, f.branch2Id]) await t.http.put(`/api/v1/kiorex-orders/settings/${branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    for (const branchId of [f.branchId, f.branch2Id]) await t.http.put(`/api/v1/kiorly-orders/settings/${branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
     drugId = (await seedDrug(t, f, { price: "10.00" })).id;
     lotA = (await receive(t, f, { drugId, quantity: 10, branchId: f.branchId })).id; // branch 1: 10
     lotB = (await receive(t, f, { drugId, quantity: 6, branchId: f.branch2Id })).id; // branch 2: 6
@@ -58,7 +58,7 @@ describe("K2 pharmacy: reserved and available quantities across branches (T13, 1
     const s = signKiorlyRequest({ clientKey: f.client.key, clientSecret: f.client.secret, method: "POST", path: "/marketplace/v1/orders", body: raw });
     const r = await t.http.post("/marketplace/v1/orders").set({ ...s.headers, "content-type": "application/json" }).send(raw);
     assert.equal(r.status, 201, JSON.stringify(r.body));
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     return { orderId, id: o.id };
   }
   async function cancelFromMarketplace(orderId: string) {
@@ -71,7 +71,7 @@ describe("K2 pharmacy: reserved and available quantities across branches (T13, 1
 
   it("1. a marketplace order reserves 6 of 10 at branch 1: available is 4 there, 6 at branch 2, and the marketplace is told the same", async () => {
     const o1 = ids.o1 = await placeOrder(f.branchId, 6);
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o1.id}/accept`).set(pharm()).send({});
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o1.id}/accept`).set(pharm()).send({});
     assert.equal(acc.status, 201, JSON.stringify(acc.body));
     const a = await lot(lotA);
     assert.deepEqual([a.qtyOnHand, a.qtyReserved], [10, 6]);
@@ -137,24 +137,24 @@ describe("K2 pharmacy: reserved and available quantities across branches (T13, 1
 
   it("5. branch 2 can fill only 6 of 9: a partial fulfilment completes, the marketplace is told 6 of 9, and a third order with no stock is rejected without touching any lot", async () => {
     const o2 = ids.o2 = await placeOrder(f.branch2Id, 9);
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o2.id}/accept`).set(owner()).send({});
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o2.id}/accept`).set(owner()).send({});
     assert.equal(acc.status, 201, JSON.stringify(acc.body));
-    const accepted = await t.prisma.kiorexOrder.findUniqueOrThrow({ where: { id: o2.id }, include: { lines: true } });
+    const accepted = await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: o2.id }, include: { lines: true } });
     assert.equal(accepted.status, "PARTIALLY_ACCEPTED");
     assert.deepEqual([accepted.lines[0]!.qtyRequested, accepted.lines[0]!.qtyAccepted], [9, 6]);
     assert.deepEqual([(await lot(lotB)).qtyOnHand, (await lot(lotB)).qtyReserved], [6, 6]);
     assert.equal(await marketAvailable(f.branch2Id), 0);
     // a further order for the same scarce stock cannot be accepted and must not reserve anything
     const o3 = await placeOrder(f.branch2Id, 3);
-    const none = await t.http.post(`/api/v1/kiorex-orders/${o3.id}/accept`).set(owner()).send({});
+    const none = await t.http.post(`/api/v1/kiorly-orders/${o3.id}/accept`).set(owner()).send({});
     assert.equal(none.status, 409); assert.equal(none.body.code, "NO_STOCK");
-    assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o3.id}/reject`).set(owner()).send({ reason: "out of stock", reasonCode: "OUT_OF_STOCK" })).status, 201);
-    assert.equal((await t.prisma.kiorexOrder.findUniqueOrThrow({ where: { id: o3.id } })).status, "REJECTED");
+    assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o3.id}/reject`).set(owner()).send({ reason: "out of stock", reasonCode: "OUT_OF_STOCK" })).status, 201);
+    assert.equal((await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: o3.id } })).status, "REJECTED");
     assert.equal((await lot(lotB)).qtyReserved, 6, "the rejected order reserved nothing");
     // sign off, mark ready, complete: the lot is consumed once
     const dispensingId = acc.body.dispensing.id as string;
     assert.equal((await t.http.post(`/api/v1/dispensings/${dispensingId}/signoff`).set(owner()).send({})).status, 201);
-    assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o2.id}/ready`).set(owner())).status, 201);
+    assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o2.id}/ready`).set(owner())).status, 201);
     const k = key();
     const done = await t.http.post(`/api/v1/dispensings/${dispensingId}/complete`).set(owner()).send({ idempotencyKey: k });
     assert.equal(done.status, 201, JSON.stringify(done.body));
@@ -175,7 +175,7 @@ describe("K2 pharmacy: reserved and available quantities across branches (T13, 1
     const o1 = ids.o1!;
     const rs = await Promise.all([cancelFromMarketplace(o1.orderId), cancelFromMarketplace(o1.orderId), cancelFromMarketplace(o1.orderId)]);
     assert.ok(rs.every((r) => r.status < 300), rs.map((r) => `${r.status}:${r.body?.code ?? ""}`).join(" "));
-    assert.equal((await t.prisma.kiorexOrder.findUniqueOrThrow({ where: { id: o1.id } })).status, "CANCELLED");
+    assert.equal((await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: o1.id } })).status, "CANCELLED");
     const a = await lot(lotA);
     assert.deepEqual([a.qtyOnHand, a.qtyReserved], [7, 0]);
     assert.equal(await ledgerReserved(t.prisma, lotA), 0, "released exactly once, never below zero");
@@ -214,10 +214,10 @@ describe("K2 pharmacy: reserved and available quantities across branches (T13, 1
     const refunded = sales.reduce((s, x) => s + x.returns.reduce((p, y) => p + Number(y.refund), 0), 0);
     assert.deepEqual([billed, collected, refunded, collected - refunded], [40, 40, 10, 30]);
     // no marketplace order is left holding stock; statuses are the honest ones
-    const orders = await t.prisma.kiorexOrder.findMany({ where: { orgId: f.orgId }, select: { status: true } });
+    const orders = await t.prisma.kiorlyOrder.findMany({ where: { orgId: f.orgId }, select: { status: true } });
     assert.deepEqual(orders.map((o) => o.status).sort(), ["CANCELLED", "DISPENSED", "REJECTED"].sort());
     const actions = (await t.prisma.auditLog.findMany({ where: { orgId: f.orgId }, select: { action: true } })).map((a) => a.action);
-    for (const [a, n] of [["order.accept", 2], ["order.cancel_by_kiorex", 1], ["sale.return", 1], ["pos.sync_conflict", 1], ["pos.sync_conflict_resolve", 1]] as const) assert.equal(actions.filter((x) => x === a).length, n, a);
+    for (const [a, n] of [["order.accept", 2], ["order.cancel_by_kiorly", 1], ["sale.return", 1], ["pos.sync_conflict", 1], ["pos.sync_conflict_resolve", 1]] as const) assert.equal(actions.filter((x) => x === a).length, n, a);
     await assertBooksEqual("end of day");
   });
 });

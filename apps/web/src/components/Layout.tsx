@@ -71,7 +71,7 @@ export function Layout() {
     { to: "/credentials", label: t("nav.credentials"), perm: "staff.manage", icon: BadgeCheck, group: "admin" },
     { to: "/privacy", label: t("nav.privacy"), perm: "settings.read", icon: Lock, group: "admin" },
     { to: "/growth", label: t("nav.growth"), icon: Megaphone, group: "money" },
-    { to: "/kiorly-connect", label: t("kiorexConnect.title", "Connect to Kiorly"), perm: "settings.write", icon: Link2, group: "admin" },
+    { to: "/kiorly-connect", label: t("kiorlyConnect.title", "Connect to Kiorly"), perm: "settings.write", icon: Link2, group: "admin" },
     { to: "/plan", label: t("sub.nav"), perm: "settings.read", icon: Landmark, group: "admin" },
     { to: "/settings", label: t("nav.settings"), perm: "settings.read", icon: Settings, group: "admin" },
   ];

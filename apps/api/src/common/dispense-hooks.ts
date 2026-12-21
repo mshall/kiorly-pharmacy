@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../generated/prisma/client";
 
 export interface DispenseCompletedContext {
-  orgId: string; branchId: string; dispensingId: string; kiorexOrderRef: string | null; pharmacistId: string; signedOffAt: Date; dispensedAt: Date; saleId: string; saleTotal: string;
+  orgId: string; branchId: string; dispensingId: string; kiorlyOrderRef: string | null; pharmacistId: string; signedOffAt: Date; dispensedAt: Date; saleId: string; saleTotal: string;
 }
 export type DispenseHook = (tx: Prisma.TransactionClient, ctx: DispenseCompletedContext) => Promise<void>;
 

@@ -38,7 +38,7 @@ export const SETUP_FR = {
     "invite_staff": "Ajouter un membre de l’équipe",
     "receipt_settings": "Configurer votre reçu",
     "first_sale": "Faire votre première vente",
-    "connect_kiorex": "Se connecter à Kiorly"
+    "connect_kiorly": "Se connecter à Kiorly"
   },
   "why": {
     "branch_licence": "Le numéro de licence et l’adresse sont imprimés sur les reçus et les étiquettes.",
@@ -48,7 +48,7 @@ export const SETUP_FR = {
     "invite_staff": "Ajoutez un caissier, un assistant ou un autre pharmacien.",
     "receipt_settings": "Texte d’en-tête et de pied de page des reçus imprimés.",
     "first_sale": "Enregistrez une vente au comptoir.",
-    "connect_kiorex": "Facultatif. Permettez aux patients de vous trouver et de commander chez vous sur Kiorly."
+    "connect_kiorly": "Facultatif. Permettez aux patients de vous trouver et de commander chez vous sur Kiorly."
   },
   "roles": {
     "OWNER": "Propriétaire",
@@ -99,7 +99,7 @@ export const SETUP_ES = {
     "invite_staff": "Agregar a un miembro del equipo",
     "receipt_settings": "Configurar su recibo",
     "first_sale": "Hacer su primera venta",
-    "connect_kiorex": "Conectar con Kiorly"
+    "connect_kiorly": "Conectar con Kiorly"
   },
   "why": {
     "branch_licence": "El número de licencia y la dirección se imprimen en los recibos y las etiquetas.",
@@ -109,7 +109,7 @@ export const SETUP_ES = {
     "invite_staff": "Agregue a un cajero, un asistente u otro farmacéutico.",
     "receipt_settings": "Texto de encabezado y pie de los recibos impresos.",
     "first_sale": "Registre una venta en el mostrador.",
-    "connect_kiorex": "Opcional. Permita que los pacientes lo encuentren y le hagan pedidos en Kiorly."
+    "connect_kiorly": "Opcional. Permita que los pacientes lo encuentren y le hagan pedidos en Kiorly."
   },
   "roles": {
     "OWNER": "Propietario",

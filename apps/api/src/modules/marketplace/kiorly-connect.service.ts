@@ -11,11 +11,11 @@ import { MarketplaceService } from "./marketplace.service";
 import { MARKETPLACE_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, marketplaceHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorly-connect.core";
 import { computePharmacySteps, pharmacyProviderAdvice } from "./kiorly-connect.logic";
 
-interface Doc { status: ConnectStatus; terms?: { at: string; userId: string; version: string }; payoutLabel?: string; licenceDocument?: { at: string; bytes: number }; request?: { id: string; submittedAt: string; clientKey: string }; intakeKeyEnc?: string; kiorex?: { status: string; at: string }; contactEmail?: string }
+interface Doc { status: ConnectStatus; terms?: { at: string; userId: string; version: string }; payoutLabel?: string; licenceDocument?: { at: string; bytes: number }; request?: { id: string; submittedAt: string; clientKey: string }; intakeKeyEnc?: string; kiorly?: { status: string; at: string }; contactEmail?: string }
 
 const kek = () => process.env.INTEGRATION_KEK ?? "dev-kek-change-me-dev-kek-change-me!";
 
-/** Connect to Kiorly for a standalone pharmacy (ADR-040). State lives in Tenant.settings.kiorexConnect (no schema change); secrets are shown once and never logged. */
+/** Connect to Kiorly for a standalone pharmacy (ADR-040). State lives in Tenant.settings.kiorlyConnect (no schema change); secrets are shown once and never logged. */
 @Injectable()
 export class MarketplaceConnectService {
   constructor(
@@ -25,10 +25,10 @@ export class MarketplaceConnectService {
   ) {}
 
   private async tenant(orgId: string) { return this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } }); }
-  private doc(settings: unknown): Doc | undefined { return (settings as { kiorexConnect?: Doc } | null)?.kiorexConnect; }
+  private doc(settings: unknown): Doc | undefined { return (settings as { kiorlyConnect?: Doc } | null)?.kiorlyConnect; }
   private async save(orgId: string, patch: (d: Doc) => Doc) {
     const t = await this.tenant(orgId); const cur = this.doc(t.settings) ?? { status: "STANDALONE" as ConnectStatus };
-    const settings = { ...((t.settings ?? {}) as Record<string, unknown>), kiorexConnect: patch(cur) };
+    const settings = { ...((t.settings ?? {}) as Record<string, unknown>), kiorlyConnect: patch(cur) };
     await this.prisma.tenant.update({ where: { id: orgId }, data: { settings: settings as unknown as Prisma.InputJsonValue } });
   }
   private async setMode(orgId: string, mode: "STANDALONE" | "INTEGRATED") {
@@ -60,7 +60,7 @@ export class MarketplaceConnectService {
       branchesMissingLicenceNo: branches.filter((b) => !b.licenceNo?.trim()).length, licenceDocument: !!d?.licenceDocument, payoutLabel: !!d?.payoutLabel, termsAccepted: !!d?.terms,
       liveOnKiorly: status === "APPROVED",
     }, providerPolicy);
-    return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorex: d?.kiorex ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: MARKETPLACE_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE"), providerPolicy };
+    return { legacy, status, progress: legacy ? 100 : progressPct(steps), canRequest: !legacy && canRequest(steps, status), steps, kiorly: d?.kiorly ?? null, requestId: d?.request?.id ?? null, clientKey: d?.request?.clientKey ?? null, enrolmentCodeRequired: !d?.intakeKeyEnc, termsVersion: MARKETPLACE_TERMS_VERSION, payoutLabel: d?.payoutLabel ?? null, terms: d?.terms ? { at: d.terms.at, version: d.terms.version } : null, licenceDocument: d?.licenceDocument ?? null, mode: ((t.settings ?? {}) as { mode?: string }).mode ?? (activeClients > 0 ? "INTEGRATED" : "STANDALONE"), providerPolicy };
   }
 
   /** Branch opt-in lives here too: the regular Kiorly-orders settings routes are 403 STANDALONE_MODE for a pharmacy that has not connected yet. */
@@ -77,22 +77,22 @@ export class MarketplaceConnectService {
   async acceptTerms(u: AuthUser, version: string) {
     if (version !== MARKETPLACE_TERMS_VERSION) throw badRequest("TERMS_VERSION_MISMATCH", "Reload the page: the terms changed");
     await this.save(u.orgId, (d) => ({ ...d, status: d.status === "STANDALONE" ? "CONSENTED" : d.status, terms: { at: new Date().toISOString(), userId: u.userId, version } }));
-    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorex_connect.terms_accepted", entityType: "Tenant", entityId: u.orgId, meta: { version } });
+    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorly_connect.terms_accepted", entityType: "Tenant", entityId: u.orgId, meta: { version } });
     return this.get(u.orgId, { pull: false });
   }
   async setPayout(u: AuthUser, label: unknown) {
     const v = validatePayoutLabel(label);
     if (!v.ok) throw badRequest(v.code, v.code === "PAYOUT_LOOKS_LIKE_ACCOUNT_NUMBER" ? "Enter a short label only. Bank details are never stored here" : "Enter a short label (2 to 40 characters)");
     await this.save(u.orgId, (d) => ({ ...d, payoutLabel: v.value }));
-    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorex_connect.payout_label_set", entityType: "Tenant", entityId: u.orgId });
+    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorly_connect.payout_label_set", entityType: "Tenant", entityId: u.orgId });
     return this.get(u.orgId, { pull: false });
   }
   async uploadLicence(u: AuthUser, name: string, contentBase64: string) {
     const bytes = Buffer.from(contentBase64, "base64"); const type = /\.pdf$/i.test(name) ? "application/pdf" : /\.png$/i.test(name) ? "image/png" : "image/jpeg";
     if (this.scanner) await this.scanner.assertClean(u.orgId, name, bytes); // E47: fail closed when scanning is on for this organisation
-    const put = await this.storage.put(`tenants/${u.orgId}/kiorex-connect/licence`, bytes, type);
+    const put = await this.storage.put(`tenants/${u.orgId}/kiorly-connect/licence`, bytes, type);
     await this.save(u.orgId, (d) => ({ ...d, licenceDocument: { at: new Date().toISOString(), bytes: put.bytes } }));
-    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorex_connect.licence_uploaded", entityType: "Tenant", entityId: u.orgId, meta: { bytes: put.bytes } });
+    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: "kiorly_connect.licence_uploaded", entityType: "Tenant", entityId: u.orgId, meta: { bytes: put.bytes } });
     return this.get(u.orgId, { pull: false });
   }
 
@@ -111,7 +111,7 @@ export class MarketplaceConnectService {
     // partner notifications (submitted / changes / live) go to the person who asked, unless a contact was given
     const contact = o.contactEmail ?? d0?.contactEmail ?? (await this.prisma.staffUser.findUnique({ where: { id: u.userId }, select: { email: true } }))?.email ?? undefined;
     const clientKey = newClientKey("kp"); const clientSecret = newSecret(); const webhookSecret = newSecret();
-    await this.prisma.integrationClient.create({ data: { orgId: u.orgId, key: clientKey, secretEnc: seal(clientSecret), webhookSecretEnc: seal(webhookSecret), kiorexBaseUrl: host } });
+    await this.prisma.integrationClient.create({ data: { orgId: u.orgId, key: clientKey, secretEnc: seal(clientSecret), webhookSecretEnc: seal(webhookSecret), kiorlyBaseUrl: host } });
     const body = JSON.stringify({
       nonce: newIntakeNonce(), statusToken: deriveStatusToken(kek(), u.orgId), kind: "PHARMACY", orgRef: u.orgId, name: t.name, market: t.marketCode, locale: "en", contactEmail: contact,
       baseUrl: publicApiBase(), clientKey, clientSecret, webhookSecret,
@@ -120,12 +120,12 @@ export class MarketplaceConnectService {
     const ts = Math.floor(Date.now() / 1000);
     let res: Response;
     try { res = await fetch(intakeUrl(host), { method: "POST", headers: intakeHeaders(code ?? intakeKey!, ts, body, code), body, signal: AbortSignal.timeout(8000) }); }
-    catch { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict("KIOREX_UNREACHABLE", "Kiorly could not be reached. Nothing was sent. Try again."); }
-    if (!res.ok) { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict(res.status === 401 ? "ENROLMENT_CODE_REJECTED" : res.status === 429 ? "KIOREX_BUSY" : "KIOREX_REJECTED_REQUEST", res.status === 401 ? "Kiorly did not accept the enrolment code. Check it, or ask Kiorly for a new one" : "Kiorly did not accept the request", { status: res.status, ...(res.status === 429 ? { retryAfterSec: Number(res.headers.get("retry-after")) || undefined } : {}) }); }
+    catch { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict("KIORLY_UNREACHABLE", "Kiorly could not be reached. Nothing was sent. Try again."); }
+    if (!res.ok) { await this.prisma.integrationClient.updateMany({ where: { orgId: u.orgId, key: clientKey }, data: { active: false } }); throw conflict(res.status === 401 ? "ENROLMENT_CODE_REJECTED" : res.status === 429 ? "KIORLY_BUSY" : "KIORLY_REJECTED_REQUEST", res.status === 401 ? "Kiorly did not accept the enrolment code. Check it, or ask Kiorly for a new one" : "Kiorly did not accept the request", { status: res.status, ...(res.status === 429 ? { retryAfterSec: Number(res.headers.get("retry-after")) || undefined } : {}) }); }
     const sent = (await res.json()) as { id: string; intakeKey?: string };
     await this.save(u.orgId, (d) => ({ ...d, status: rotating ? d.status : "REQUESTED", request: { id: sent.id, submittedAt: new Date().toISOString(), clientKey }, contactEmail: o.contactEmail ?? d.contactEmail, ...(sent.intakeKey ? { intakeKeyEnc: seal(sent.intakeKey) } : {}) }));
     await this.setMode(u.orgId, "INTEGRATED");
-    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: rotating ? "kiorex_connect.credentials_rotated" : "kiorex_connect.requested", entityType: "Tenant", entityId: u.orgId, meta: { requestId: sent.id, clientKey } });
+    await this.audit.record({ orgId: u.orgId, actorId: u.userId, action: rotating ? "kiorly_connect.credentials_rotated" : "kiorly_connect.requested", entityType: "Tenant", entityId: u.orgId, meta: { requestId: sent.id, clientKey } });
     return { ...(await this.get(u.orgId, { pull: false })), ...(rotating ? { credentials: { clientKey, clientSecret, webhookSecret, shownOnce: true } } : {}) };
   }
 
@@ -138,7 +138,7 @@ export class MarketplaceConnectService {
       const s = (await res.json()) as { status: string };
       const map: Record<string, ConnectStatus | undefined> = { LIVE: "APPROVED", PAUSED: "PAUSED", REJECTED: "REJECTED", CHANGES_REQUESTED: "CHANGES_REQUESTED" };
       const next = map[s.status];
-      await this.save(orgId, (cur) => ({ ...cur, kiorex: { status: s.status, at: new Date().toISOString() }, ...(next ? { status: next } : {}) }));
+      await this.save(orgId, (cur) => ({ ...cur, kiorly: { status: s.status, at: new Date().toISOString() }, ...(next ? { status: next } : {}) }));
       if (next === "REJECTED") await this.setMode(orgId, "STANDALONE");
     } catch { /* Kiorly unreachable: keep the last known state */ }
   }

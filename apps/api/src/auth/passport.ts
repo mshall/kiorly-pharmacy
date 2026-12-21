@@ -1,5 +1,4 @@
 import { createRemoteJWKSet, decodeProtectedHeader, jwtVerify, type JWTPayload } from "jose";
-import { kiorlyEnv } from "../common/env-compat";
 
 /**
  * Kiorly Passport (OIDC) relying-party configuration for the Pharmacy API.
@@ -46,7 +45,7 @@ export function sessionIdleMinutes(v: string | undefined): number {
 }
 
 export function passportConfig(env: NodeJS.ProcessEnv = process.env): PassportConfig | null {
-  const issuer = (env.OIDC_ISSUER ?? kiorlyEnv(env, "OIDC_ISSUER"))?.trim().replace(/\/+$/, "");
+  const issuer = (env.OIDC_ISSUER ?? env.KIORLY_OIDC_ISSUER)?.trim().replace(/\/+$/, "");
   if (!issuer) return null;
   const prod = env.NODE_ENV === "production";
   const oidc = env.AUTH_MODE === "oidc" || env.AUTH_MODE === "both";
@@ -101,7 +100,7 @@ export async function verifyPassportAccessToken(token: string, cfg: PassportConf
   return p;
 }
 
-export const hasMfa = (c: PassportClaims) => c.acr === "urn:kiorex:acr:mfa" || (Array.isArray(c.amr) && c.amr.includes("mfa"));
+export const hasMfa = (c: PassportClaims) => c.acr === "urn:kiorly:acr:mfa" || (Array.isArray(c.amr) && c.amr.includes("mfa"));
 
 export async function verifyPassportIdToken(idToken: string, cfg: PassportConfig, nonce: string): Promise<PassportClaims> {
   const { payload } = await jwtVerify(idToken, jwks(cfg.jwksUrl), { algorithms: ["RS256"], issuer: cfg.issuer, audience: cfg.webClientId });

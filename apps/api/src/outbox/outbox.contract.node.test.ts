@@ -35,7 +35,7 @@ describe("event contracts (@kiorly/contracts)", () => {
     assert.deepEqual(Object.keys(env).sort(), ["aggregateId", "aggregateType", "data", "eventId", "occurredAt", "target", "type"]);
     assert.equal(env.eventId, db.rows[0]!.id, "eventId is the outbox row id (consumer de-dup key)");
     assert.equal(env.aggregateType, "PharmacyOrder");
-    assert.equal(env.target, "KIOREX");
+    assert.equal(env.target, "KIORLY");
 
     // DispenseCompleted without pharmacist sign-off can never be emitted
     await assert.rejects(svc().enqueue({ orgId: "o1", type: "DispenseCompleted", aggregateId: "ord_2", dedupeKey: "k2", data: { orderId: "ord_2", pharmacyId: "ph_1", dispensedAt: "2027-03-05T12:30:00.000Z" } }, db as never), (e: unknown) => e instanceof DomainError && e.code === "EVENT_CONTRACT_VIOLATION");

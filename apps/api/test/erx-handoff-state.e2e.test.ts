@@ -9,7 +9,7 @@ describe("eRx hand-off state for Kiorly", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);
-    assert.equal((await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 })).status, 200);
+    assert.equal((await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 })).status, 200);
   });
   after(async () => { await t.close(); });
   const pharm = () => auth(f.users.pharmacist.token);
@@ -19,10 +19,10 @@ describe("eRx hand-off state for Kiorly", () => {
     return t.http.post(path).set({ ...s.headers, "content-type": "application/json" }).send(raw);
   };
   const issue = async (ref: string) => {
-    const body = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: ref, target: "KIOREX", occurredAt: new Date().toISOString(), data: { aggregateType: "Prescription", aggregateId: ref, prescriptionId: ref, encounterId: ref, clinicId: "clinic_1", patientRef: "pat_hs", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr H", licenceNo: "EG-MD-5", licenceVerified: true }, items: [{ activeIngredient: "cefixime", strength: "400 mg", quantity: 10, quantitySource: "PRESCRIBER" }] } };
+    const body = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: ref, target: "KIORLY", occurredAt: new Date().toISOString(), data: { aggregateType: "Prescription", aggregateId: ref, prescriptionId: ref, encounterId: ref, clinicId: "clinic_1", patientRef: "pat_hs", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr H", licenceNo: "EG-MD-5", licenceVerified: true }, items: [{ activeIngredient: "cefixime", strength: "400 mg", quantity: 10, quantitySource: "PRESCRIBER" }] } };
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    const r = await t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
+    const r = await t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
     assert.equal(r.status, 200, JSON.stringify(r.body)); return r.body.prescriptionId as string;
   };
 

@@ -63,7 +63,7 @@ export class CustomerRegistryService {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const created = await this.prisma.$transaction(async (tx) => {
-          const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId, ...(opts.passportRef ? { kiorexPassportRef: opts.passportRef } : {}), ...(mode?.ok ? { registration: mode.registration as object } : {}) }) as Prisma.PatientRefUncheckedCreateInput });
+          const p = await tx.patientRef.create({ data: this.data(u, d, { customerNo: await nextCustomerNo(tx, u.orgId), orgId: u.orgId, ...(opts.passportRef ? { kiorlyPassportRef: opts.passportRef } : {}), ...(mode?.ok ? { registration: mode.registration as object } : {}) }) as Prisma.PatientRefUncheckedCreateInput });
           await this.audit(tx, u, "customer.create", p.id, { customerNo: p.customerNo });
           await this.identity.auditSharedPhone(tx, u.orgId, u.userId, p.id, sharedPhoneWith, "counter");
           return this.view(p);

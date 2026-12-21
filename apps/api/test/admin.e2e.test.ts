@@ -59,18 +59,18 @@ describe("Admin: roles matrix, standalone mode, settings, CSV import, export/bac
   it("standalone mode is a first-class setting: switch it off/on, integration endpoints and flags follow, nothing external is needed", async () => {
     const mode = await t.http.get("/api/v1/admin/mode").set(owner());
     assert.equal(mode.body.mode, "INTEGRATED"); assert.equal(mode.body.integrationClients, 1);
-    assert.equal((await t.http.get("/api/v1/kiorex-orders").set(owner())).status, 200);
+    assert.equal((await t.http.get("/api/v1/kiorly-orders").set(owner())).status, 200);
     assert.equal((await t.http.patch("/api/v1/settings").set(mgr()).send({ mode: "STANDALONE" })).status, 403);
     assert.equal((await t.http.patch("/api/v1/settings").set(owner()).send({ mode: "STANDALONE" })).status, 200);
-    const off = await t.http.get("/api/v1/kiorex-orders").set(owner());
+    const off = await t.http.get("/api/v1/kiorly-orders").set(owner());
     assert.equal(off.status, 403); assert.equal(off.body.code, "STANDALONE_MODE");
-    assert.equal((await t.http.get("/api/v1/auth/me").set(owner())).body.flags["pharmacy.kiorex_orders"], false);
+    assert.equal((await t.http.get("/api/v1/auth/me").set(owner())).body.flags["pharmacy.kiorly_orders"], false);
     assert.equal((await t.http.get("/api/v1/admin/mode").set(owner())).body.mode, "STANDALONE");
     // the whole pharmacy still works
     const d = await seedDrug(t, f, { price: "10.00" }); await receive(t, f, { drugId: d.id, quantity: 5 });
     assert.equal((await t.http.post("/api/v1/pos/sales").set(cash()).send({ idempotencyKey: key(), lines: [{ drugId: d.id, quantity: 1 }], payments: [{ method: "CASH", amount: "10.00" }] })).status, 201);
     await t.http.patch("/api/v1/settings").set(owner()).send({ mode: "INTEGRATED" });
-    assert.equal((await t.http.get("/api/v1/kiorex-orders").set(owner())).status, 200);
+    assert.equal((await t.http.get("/api/v1/kiorly-orders").set(owner())).status, 200);
     // a brand new signup is standalone by default (no integration client)
     const su = await t.http.post("/api/v1/onboarding/signup").send({ pharmacyName: "Solo Pharmacy", ownerName: "Solo", email: `solo.${Date.now()}@test.kiorly.local`, password: "Passw0rd!x" });
     assert.equal(su.status, 201, JSON.stringify(su.body));

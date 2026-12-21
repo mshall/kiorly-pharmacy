@@ -19,7 +19,7 @@ describe("pharmacy Connect to Kiorly (ADR-040)", () => {
     assert.equal(st(ready({ subscriptionStatus: "SUSPENDED" }), "subscription"), "blocked");
   });
   it("waits on Kiorly once requested and is done only when approved and live", () => {
-    assert.equal(st(ready({ status: "REQUESTED" }), "request"), "waiting_kiorex");
+    assert.equal(st(ready({ status: "REQUESTED" }), "request"), "waiting_kiorly");
     assert.equal(canRequest(computePharmacySteps(ready({ status: "REQUESTED" })), "REQUESTED"), false);
     const live = ready({ status: "APPROVED", liveOnKiorly: true });
     assert.equal(progressPct(computePharmacySteps(live)), 100);
@@ -37,7 +37,7 @@ describe("pharmacy Connect to Kiorly (ADR-040)", () => {
     assert.ok(policySteps.every((s) => s.optional === true));
     assert.ok(policySteps.some((s) => s.key === "policy_pharmacists_syndicate"));
     const afterRequest = computePharmacySteps(ready({ status: "REQUESTED" }), advice);
-    assert.equal(afterRequest.find((s) => s.key === "policy_pharmacists_syndicate")!.status, "waiting_kiorex");
+    assert.equal(afterRequest.find((s) => s.key === "policy_pharmacists_syndicate")!.status, "waiting_kiorly");
   });
   it("payout is a label only: account-number-like input is refused", () => {
     assert.deepEqual(validatePayoutLabel("Main settlement account"), { ok: true, value: "Main settlement account" });

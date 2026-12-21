@@ -20,7 +20,7 @@ class ItemDto {
 class CreateDto {
   @IsOptional() @IsString() branchId?: string;
   @IsOptional() @IsString() prescriptionId?: string;
-  @IsOptional() @IsString() kiorexOrderId?: string;
+  @IsOptional() @IsString() kiorlyOrderId?: string;
   @IsOptional() @IsString() patientId?: string;
   @IsOptional() @IsString() @MinLength(3) partialReason?: string;
   @IsArray() @ArrayMinSize(1) @ValidateNested({ each: true }) @Type(() => ItemDto) items!: ItemDto[];

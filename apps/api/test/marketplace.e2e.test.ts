@@ -10,7 +10,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t);
-    const r = await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    const r = await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
     assert.equal(r.status, 200, JSON.stringify(r.body));
   });
   after(async () => { await t.close(); });
@@ -73,22 +73,22 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     assert.equal(a.status, 201, JSON.stringify(a.body));
     const again = await machine("POST", "/marketplace/v1/orders", body);
     assert.equal(again.body.replayed, true);
-    const inbox = await t.http.get("/api/v1/kiorex-orders?status=RECEIVED").set(pharm());
+    const inbox = await t.http.get("/api/v1/kiorly-orders?status=RECEIVED").set(pharm());
     const o = inbox.body.find((x: { externalOrderId: string }) => x.externalOrderId === orderId);
     assert.ok(o.slaRemainingSeconds > 0 && o.slaRemainingSeconds <= 600);
     assert.ok((await t.prisma.notification.count({ where: { orgId: f.orgId, template: "order.inbox", refId: o.id } })) === 1);
 
-    const early = await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(pharm());
+    const early = await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(pharm());
     assert.equal(early.status, 409, "cannot be ready before acceptance");
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({});
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({});
     assert.equal(acc.status, 201, JSON.stringify(acc.body));
     assert.equal(acc.body.order.status, "ACCEPTED");
     assert.equal((await t.prisma.stockLot.findUniqueOrThrow({ where: { id: lot.id } })).qtyReserved, 3, "KPMKT03 lots reserved on accept");
     assert.equal((await t.prisma.branchMarketplaceSetting.findUniqueOrThrow({ where: { branchId: f.branchId } })).optedIn, true);
-    const noSign = await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(pharm());
+    const noSign = await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(pharm());
     assert.equal(noSign.body.code, "SIGNOFF_REQUIRED");
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(pharm()).send({});
-    const ready = await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(pharm());
+    const ready = await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(pharm());
     assert.equal(ready.body.status, "READY");
     const readyMsg = await t.prisma.notification.findMany({ where: { orgId: f.orgId, template: "order.ready", refId: o.id } });
     assert.equal(readyMsg.length, 1, "the customer is told the order is ready");
@@ -96,10 +96,10 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     assert.ok(readyMsg[0]!.body.includes(orderId));
     const done = await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(pharm()).send({ idempotencyKey: `idem-${randomUUID()}` });
     assert.equal(done.status, 201, JSON.stringify(done.body));
-    assert.equal(done.body.sale.payments[0].method, "KIOREX_PREPAID");
-    assert.equal(done.body.sale.channel, "KIOREX_ORDER");
+    assert.equal(done.body.sale.payments[0].method, "KIORLY_PREPAID");
+    assert.equal(done.body.sale.channel, "KIORLY_ORDER");
     assert.equal(await ledgerOnHand(t.prisma, lot.id), 7);
-    assert.equal((await t.prisma.kiorexOrder.findUniqueOrThrow({ where: { id: o.id } })).status, "DISPENSED");
+    assert.equal((await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: o.id } })).status, "DISPENSED");
 
     const events = await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
     assert.deepEqual(events.map((e) => e.type), ["OrderReady", "DispenseCompleted"]);
@@ -130,17 +130,17 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     const orderId = `ord-${randomUUID()}`;
     const r = await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: drug.id, quantity: 1, unitPrice: "50.00" }], prescription: { prescriberName: "Dr Upload", prescriberLicenceNo: "MD-55", issuedAt: new Date().toISOString(), scanRef: "scan_1" }, customer: { name: "Hassan" } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
-    const order = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const order = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     assert.equal(order.hasRx, true);
-    const early = await t.http.post(`/api/v1/kiorex-orders/${order.id}/accept`).set(pharm()).send({});
+    const early = await t.http.post(`/api/v1/kiorly-orders/${order.id}/accept`).set(pharm()).send({});
     assert.equal(early.body.code, "RX_VALIDATION_REQUIRED");
     const rx = await t.prisma.prescription.findUniqueOrThrow({ where: { id: order.prescriptionId! } });
-    assert.equal(rx.source, "KIOREX_UPLOAD");
+    assert.equal(rx.source, "KIORLY_UPLOAD");
     // a cashier cannot validate; the pharmacist can
     assert.equal((await t.http.post(`/api/v1/prescriptions/${rx.id}/validate`).set(auth(f.users.cashier.token))).status, 403);
     const v = await t.http.post(`/api/v1/prescriptions/${rx.id}/validate`).set(pharm());
     assert.equal(v.body.validated, true, JSON.stringify(v.body));
-    const ok = await t.http.post(`/api/v1/kiorex-orders/${order.id}/accept`).set(pharm()).send({});
+    const ok = await t.http.post(`/api/v1/kiorly-orders/${order.id}/accept`).set(pharm()).send({});
     assert.equal(ok.status, 201, JSON.stringify(ok.body));
     assert.equal(ok.body.dispensing.safetyChecks.length, 9, "Rx safety checks run on marketplace orders too");
   });
@@ -150,12 +150,12 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     const lot = await receive(t, f, { drugId: drug.id, quantity: 2 });
     const orderId = `ord-${randomUUID()}`;
     await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: drug.id, quantity: 5, unitPrice: "20.00" }] });
-    const order = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId }, include: { lines: true } });
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${order.id}/accept`).set(pharm()).send({});
+    const order = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId }, include: { lines: true } });
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${order.id}/accept`).set(pharm()).send({});
     assert.equal(acc.body.order.status, "PARTIALLY_ACCEPTED");
     assert.equal(acc.body.order.lines[0].qtyAccepted, 2);
     assert.equal((await t.prisma.stockLot.findUniqueOrThrow({ where: { id: lot.id } })).qtyReserved, 2);
-    const rej = await t.http.post(`/api/v1/kiorex-orders/${order.id}/reject`).set(pharm()).send({ reason: "Customer unreachable", reasonCode: "CUSTOMER_UNREACHABLE" });
+    const rej = await t.http.post(`/api/v1/kiorly-orders/${order.id}/reject`).set(pharm()).send({ reason: "Customer unreachable", reasonCode: "CUSTOMER_UNREACHABLE" });
     assert.equal(rej.body.status, "REJECTED");
     assert.equal((await t.prisma.stockLot.findUniqueOrThrow({ where: { id: lot.id } })).qtyReserved, 0, "reservation released");
     const ev = await t.prisma.outboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, type: "OrderRejected", aggregateId: orderId } });
@@ -168,10 +168,10 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     await receive(t, f, { drugId: drug.id, quantity: 5 });
     const orderId = `ord-${randomUUID()}`;
     await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: drug.id, quantity: 1, unitPrice: "20.00" }] });
-    await t.prisma.kiorexOrder.updateMany({ where: { orgId: f.orgId, externalOrderId: orderId }, data: { slaDueAt: new Date(Date.now() - 1000) } });
-    const r = await t.http.post("/api/v1/kiorex-orders/jobs/expire-overdue").set(pharm());
+    await t.prisma.kiorlyOrder.updateMany({ where: { orgId: f.orgId, externalOrderId: orderId }, data: { slaDueAt: new Date(Date.now() - 1000) } });
+    const r = await t.http.post("/api/v1/kiorly-orders/jobs/expire-overdue").set(pharm());
     assert.equal(r.body.expired >= 1, true);
-    assert.equal((await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } })).status, "EXPIRED");
+    assert.equal((await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } })).status, "EXPIRED");
     const ev = await t.prisma.outboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, aggregateId: orderId } });
     assert.equal((ev.payload as { data: { reasonCode: string } }).data.reasonCode, "SLA_EXPIRED");
 
@@ -179,7 +179,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     await machine("POST", "/marketplace/v1/orders", { orderId: orderId2, branchId: f.branchId, lines: [{ sku: drug.id, quantity: 1, unitPrice: "20.00" }] });
     const c = await machine("POST", `/marketplace/v1/orders/${orderId2}/cancel`, {});
     assert.equal(c.status, 201, JSON.stringify(c.body));
-    assert.equal((await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId2 } })).status, "CANCELLED");
+    assert.equal((await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId2 } })).status, "CANCELLED");
   });
 
   it("1.4.0 contract: pharmacies, catalogue (priced, never controlled) and authoritative quote in minor units", async () => {
@@ -212,7 +212,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     const a = await machine("POST", "/marketplace/v1/orders", body);
     assert.equal(a.status, 201, JSON.stringify(a.body));
     assert.equal(a.body.status, "RECEIVED");
-    const row = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const row = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     assert.deepEqual({ p: row.patientRef, d: row.deliveryMethod, pay: row.paymentRef }, { p: "sub_amira", d: "DELIVERY", pay: "pay_1" });
     assert.equal((await machine("POST", "/marketplace/v1/orders", body)).body.replayed, true);
     const stale = await machine("POST", "/marketplace/v1/orders", { ...body, orderId: `kx_ph_${randomUUID()}`, lines: [{ sku: drug.id, quantity: 1, unitPrice: "1.00" }] });
@@ -221,14 +221,14 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
   });
 
   describe("Rx validation request (KPMKT04) against Kiorly /rx/verify", () => {
-    let kiorex: Server, verdict: object = { valid: true, status: "ACTIVE", clinicId: "clinic_9", signedAt: new Date().toISOString() }, base = "";
+    let kiorly: Server, verdict: object = { valid: true, status: "ACTIVE", clinicId: "clinic_9", signedAt: new Date().toISOString() }, base = "";
     before(async () => {
-      kiorex = createServer((req, res) => { if (req.url?.startsWith("/api/v1/rx/verify")) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(verdict)); } else { res.statusCode = 404; res.end(); } });
-      await new Promise<void>((r) => kiorex.listen(0, "127.0.0.1", r));
-      base = `http://127.0.0.1:${(kiorex.address() as { port: number }).port}`;
-      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: base } });
+      kiorly = createServer((req, res) => { if (req.url?.startsWith("/api/v1/rx/verify")) { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(verdict)); } else { res.statusCode = 404; res.end(); } });
+      await new Promise<void>((r) => kiorly.listen(0, "127.0.0.1", r));
+      base = `http://127.0.0.1:${(kiorly.address() as { port: number }).port}`;
+      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: base } });
     });
-    after(async () => { await new Promise((r) => kiorex.close(r)); });
+    after(async () => { await new Promise((r) => kiorly.close(r)); });
     const rxOrder = async () => {
       const drug = await seedDrug(t, f, { rxOnly: true, price: "50.00", activeIngredient: "azithromycin", strength: "500 mg" });
       await receive(t, f, { drugId: drug.id, quantity: 10 });
@@ -242,15 +242,15 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     it("Kiorly-verified token is PENDING until a pharmacist validates, then VALID; accept is blocked meanwhile", async () => {
       verdict = { valid: true, status: "ACTIVE", clinicId: "clinic_9", signedAt: new Date().toISOString() };
       const orderId = await rxOrder();
-      const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+      const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
       const v1 = await validate(orderId);
       assert.deepEqual(v1.body, { status: "PENDING", reason: "PHARMACIST_VALIDATION_REQUIRED" });
       assert.equal((await t.prisma.prescription.findUniqueOrThrow({ where: { id: o.prescriptionId! } })).clinicRef, "clinic_9");
-      assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({})).body.code, "RX_VALIDATION_REQUIRED");
+      assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({})).body.code, "RX_VALIDATION_REQUIRED");
       const val = await t.http.post(`/api/v1/prescriptions/${o.prescriptionId}/validate`).set(pharm());
       assert.equal(val.body.validated, true, JSON.stringify(val.body));
       assert.deepEqual((await validate(orderId)).body, { status: "VALID" });
-      assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({})).status, 201);
+      assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({})).status, 201);
     });
 
     it("an invalid/revoked token => INVALID, order REJECTED(RX_INVALID) and OrderRejected emitted (Kiorly then refunds in full)", async () => {
@@ -258,7 +258,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
       const orderId = await rxOrder();
       const r = await validate(orderId);
       assert.deepEqual(r.body, { status: "INVALID", reason: "RX_REVOKED" });
-      const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+      const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
       assert.equal(o.status, "REJECTED");
       assert.equal(o.rejectionCode, "RX_INVALID");
       const ev = await t.prisma.outboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, aggregateId: orderId, type: "OrderRejected" } });
@@ -271,9 +271,9 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
 
     it("Kiorly unreachable => PENDING (manual pharmacist verification), never a silent VALID", async () => {
       const orderId = await rxOrder();
-      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: "http://127.0.0.1:1" } });
-      assert.deepEqual((await validate(orderId)).body, { status: "PENDING", reason: "KIOREX_UNREACHABLE" });
-      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: base } });
+      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: "http://127.0.0.1:1" } });
+      assert.deepEqual((await validate(orderId)).body, { status: "PENDING", reason: "KIORLY_UNREACHABLE" });
+      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: base } });
     });
   });
 
@@ -284,14 +284,14 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     const prev = process.env.KIORLY_MODE;
     try {
       process.env.KIORLY_MODE = "real";
-      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: `http://127.0.0.1:${(srv.address() as { port: number }).port}` } });
+      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: `http://127.0.0.1:${(srv.address() as { port: number }).port}` } });
       await t.prisma.outboxEvent.deleteMany({ where: { orgId: f.orgId } });
       const drug = await seedDrug(t, f, { price: "10.00" });
       await receive(t, f, { drugId: drug.id, quantity: 3 });
       const orderId = `kx_ph_${randomUUID()}`;
       await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: drug.id, quantity: 1, unitPrice: "10.00" }] });
-      const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
-      await t.http.post(`/api/v1/kiorex-orders/${o.id}/reject`).set(pharm()).send({ reason: "Out of stock today", reasonCode: "OUT_OF_STOCK" });
+      const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+      await t.http.post(`/api/v1/kiorly-orders/${o.id}/reject`).set(pharm()).send({ reason: "Out of stock today", reasonCode: "OUT_OF_STOCK" });
       assert.deepEqual(await t.outbox.deliverDue(), { sent: 1, failed: 0 });
       assert.equal(seen[0]!.url, "/api/v1/webhooks/pharmacy");
       assert.equal(seen[0]!.headers["content-type"], "application/json", "REGRESSION: a duplicated content-type header made Kiorly skip body parsing (RAW_BODY_REQUIRED)");
@@ -301,7 +301,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     } finally {
       if (prev === undefined) delete process.env.KIORLY_MODE; else process.env.KIORLY_MODE = prev;
       await new Promise((r) => srv.close(r));
-      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: null } });
+      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: null } });
     }
   });
 
@@ -310,11 +310,11 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     await receive(t, f, { drugId: drug.id, quantity: 10 });
     const orderId = `kx_ph_${randomUUID()}`;
     await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: drug.id, quantity: 3, unitPrice: "10.00" }] });
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId }, include: { lines: true } });
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({ lines: [{ lineId: o.lines[0]!.id, qtyAccepted: 1 }] });
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId }, include: { lines: true } });
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({ lines: [{ lineId: o.lines[0]!.id, qtyAccepted: 1 }] });
     assert.equal(acc.body.order.status, "PARTIALLY_ACCEPTED");
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(pharm()).send({});
-    assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(pharm())).body.status, "READY");
+    assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(pharm())).body.status, "READY");
     assert.equal((await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(pharm()).send({ idempotencyKey: `idem-${randomUUID()}` })).status, 201);
     const ev = await t.prisma.outboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, aggregateId: orderId, type: "DispenseCompleted" } });
     assert.equal((ev.payload as { data: { partial: boolean } }).data.partial, true);
@@ -327,16 +327,16 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
       const orderId = `ofd-${randomUUID()}`;
       const r = await machine("POST", "/marketplace/v1/orders", { orderId, branchId: f.branchId, customer: { name: "Mona", phone: "01012345678", address: "Maadi" }, prepaid: true, delivery: { method }, lines: [{ sku: drug.id, quantity: 2, unitPrice: "20.00" }] });
       assert.equal(r.status, 201, JSON.stringify(r.body));
-      const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
-      const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({});
+      const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+      const acc = await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({});
       assert.equal(acc.status, 201, JSON.stringify(acc.body));
       await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(pharm()).send({});
       return { o, orderId, dispId: acc.body.dispensing.id as string };
     };
     const del = await mk("DELIVERY");
-    const out = (id: string, body: object = {}) => t.http.post(`/api/v1/kiorex-orders/${id}/out-for-delivery`).set(pharm()).send(body);
+    const out = (id: string, body: object = {}) => t.http.post(`/api/v1/kiorly-orders/${id}/out-for-delivery`).set(pharm()).send(body);
     assert.equal((await out(del.o.id)).status, 409, "must be READY first");
-    assert.equal((await t.http.post(`/api/v1/kiorex-orders/${del.o.id}/ready`).set(pharm())).body.status, "READY");
+    assert.equal((await t.http.post(`/api/v1/kiorly-orders/${del.o.id}/ready`).set(pharm())).body.status, "READY");
     const sent = await out(del.o.id, { estimatedMinutes: 45 });
     assert.equal(sent.status, 201, JSON.stringify(sent.body));
     assert.equal(sent.body.status, "OUT_FOR_DELIVERY");
@@ -354,7 +354,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     assert.ok(msg[0]!.body.includes(del.orderId));
     const done = await t.http.post(`/api/v1/dispensings/${del.dispId}/complete`).set(pharm()).send({ idempotencyKey: `idem-${randomUUID()}` });
     assert.equal(done.status, 201, JSON.stringify(done.body));
-    assert.equal((await t.prisma.kiorexOrder.findUniqueOrThrow({ where: { id: del.o.id } })).status, "DISPENSED");
+    assert.equal((await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: del.o.id } })).status, "DISPENSED");
     const types = (await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: del.orderId }, orderBy: { occurredAt: "asc" } })).map((e) => e.type);
     assert.deepEqual(types, ["OrderReady", "OrderOutForDelivery", "DispenseCompleted"]);
     const dc = await t.prisma.outboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, aggregateId: del.orderId, type: "DispenseCompleted" } });
@@ -362,7 +362,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
 
     // pickup orders can never go out for delivery
     const pick = await mk("PICKUP");
-    await t.http.post(`/api/v1/kiorex-orders/${pick.o.id}/ready`).set(pharm());
+    await t.http.post(`/api/v1/kiorly-orders/${pick.o.id}/ready`).set(pharm());
     const refused = await out(pick.o.id);
     assert.equal(refused.status, 409);
     assert.equal(refused.body.code, "NOT_A_DELIVERY_ORDER");

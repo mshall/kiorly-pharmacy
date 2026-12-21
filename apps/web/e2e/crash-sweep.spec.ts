@@ -9,7 +9,7 @@ const FATAL = /Maximum update depth|Too many re-renders|Rendered (more|fewer) ho
 const IGNORED = [/Failed to load resource/i, /favicon/i, /ResizeObserver loop/i, /\[vite\]/i, /Download the React DevTools/i];
 
 const ROLES = { owner: "owner", manager: "manager", pharmacist: "pharmacist", cashier: "cashier", assistant: "assistant" } as Record<string, string>;
-const ROUTES: string[] = ["/", "/pos", "/rx", "/rx/:rxId", "/customers", "/controlled", "/promotions", "/finance", "/audit", "/notifications", "/safety", "/orders", "/catalogue", "/inventory", "/receiving", "/purchasing", "/reports", "/settings", "/settings?tab=branches", "/settings?tab=staff", "/settings?tab=receipt", "/kiorly-connect", "/kiorly-connect/steps", "/kiorex-connect", "/kiorex-connect/steps"];
+const ROUTES: string[] = ["/", "/pos", "/rx", "/rx/:rxId", "/customers", "/controlled", "/promotions", "/finance", "/audit", "/notifications", "/safety", "/orders", "/catalogue", "/inventory", "/receiving", "/purchasing", "/reports", "/settings", "/settings?tab=branches", "/settings?tab=staff", "/settings?tab=receipt", "/kiorly-connect", "/kiorly-connect/steps", "/kiorly-connect", "/kiorly-connect/steps"];
 
 const pick = (name: string, all: string[]) => (process.env[name] ? process.env[name]!.split(",") : all);
 const roles = pick("SWEEP_ROLES", Object.keys(ROLES));

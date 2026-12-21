@@ -19,7 +19,7 @@ describe("E26 inventory closure: reservations, expiry, batches under concurrency
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); chain = await seedTenant(t, { edition: "CHAIN" });
     await openShift(t, f); await openShift(t, chain);
-    await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
   });
   after(async () => { await t.close(); });
   const pharm = (fx: Fixture = f) => auth(fx.users.pharmacist.token);
@@ -113,10 +113,10 @@ describe("E26 inventory closure: reservations, expiry, batches under concurrency
     const raw = JSON.stringify({ orderId, branchId: f.branchId, prepaid: true, lines: [{ sku: drug.id, quantity: 3, unitPrice: "20.00" }] });
     const s = signKiorlyRequest({ clientKey: f.client.key, clientSecret: f.client.secret, method: "POST", path: "/marketplace/v1/orders", body: raw });
     assert.equal((await t.http.post("/marketplace/v1/orders").set({ ...s.headers, "content-type": "application/json" }).send(raw)).status, 201);
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
-    const res = await Promise.all(Array.from({ length: 4 }, () => t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({})));
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const res = await Promise.all(Array.from({ length: 4 }, () => t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({})));
     assert.ok(res.some((r) => r.status === 201), res.map((r) => `${r.status}:${r.body?.code ?? ""}`).join(" "));
-    const live = await t.prisma.dispensing.count({ where: { orgId: f.orgId, kiorexOrderRef: o.id, status: { not: "CANCELLED" } } });
+    const live = await t.prisma.dispensing.count({ where: { orgId: f.orgId, kiorlyOrderRef: o.id, status: { not: "CANCELLED" } } });
     assert.equal(live, 1);
     assert.equal((await projection(lot.id)).qtyReserved, 3); assert.equal(await ledgerReserved(t.prisma, lot.id), 3);
   });

@@ -25,7 +25,7 @@ const META = { WHATSAPP_MODE: "real", WHATSAPP_PROVIDER: "meta", WHATSAPP_API_KE
 const SES = { EMAIL_MODE: "real", EMAIL_PROVIDER: "ses", EMAIL_API_URL: "https://email.eu-central-1.amazonaws.com", EMAIL_API_KEY: "AKIAEXAMPLE:secretexample", EMAIL_FROM: "Kiorly <no-reply@kiorly.com>", EMAIL_WEBHOOK_SECRET: "sns_pw_0123456789abc" };
 const TWILIO = { SMS_MODE: "real", SMS_PROVIDER: "twilio", SMS_API_KEY: "ACabc:authtoken0123456789", SMS_SENDER_ID: "KIORLY", SMS_WEBHOOK_PUBLIC_URL: "https://api.kiorly.com/api/v1/webhooks/providers/sms" };
 /** Kiorly Pay WS5: PAYMENT real mode is the Kiorly Pay product API (no provider wire format, URL or key in the Pharmacy). */
-const KPAY = { PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorex.test", KIORLY_PAY_PRODUCT_KEY: "pk_pharmacy", KIORLY_PAY_PRODUCT_SECRET: "pks_test_value", KIORLY_PAY_CALLBACK_SECRET: "cb_test_value" };
+const KPAY = { PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorly.test", KIORLY_PAY_PRODUCT_KEY: "pk_pharmacy", KIORLY_PAY_PRODUCT_SECRET: "pks_test_value", KIORLY_PAY_CALLBACK_SECRET: "cb_test_value" };
 const withEnv = async (e: Record<string, string>, fn: () => Promise<void> | void) => { const prev = { ...process.env }; Object.assign(process.env, e); try { await fn(); } finally { for (const k of Object.keys(e)) { if (prev[k] === undefined) delete process.env[k]; else process.env[k] = prev[k]; } } };
 const req = { to: "+201000000001", templateId: "BOOKING", locale: "en" as const, text: "Hello", idempotencyKey: "idem-1", reference: "ref-1" };
 

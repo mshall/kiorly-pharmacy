@@ -113,7 +113,7 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
   const repick = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/repick`, { method: "POST" }), onSuccess: refresh });
   const cancel = useMutation({ mutationFn: () => api(`/dispensings/${d.id}/cancel`, { body: { reason: "cancelled at counter" } }), onSuccess: refresh });
   const complete = useMutation({
-    mutationFn: () => api<{ sale: Sale }>(`/dispensings/${d.id}/complete`, { body: { idempotencyKey: newKey(), ...(d.kiorexOrderRef ? {} : { payments: ins ? [{ method: "INSURANCE", amount: ins.amount, insurance: ins.insurance }, ...(total - Number(ins.amount) > 0.004 ? [{ method, amount: method === "CASH" && tendered ? tendered : (total - Number(ins.amount)).toFixed(2) }] : [])] : [{ method, amount: method === "CASH" && tendered ? tendered : total.toFixed(2) }] }) } }),
+    mutationFn: () => api<{ sale: Sale }>(`/dispensings/${d.id}/complete`, { body: { idempotencyKey: newKey(), ...(d.kiorlyOrderRef ? {} : { payments: ins ? [{ method: "INSURANCE", amount: ins.amount, insurance: ins.insurance }, ...(total - Number(ins.amount) > 0.004 ? [{ method, amount: method === "CASH" && tendered ? tendered : (total - Number(ins.amount)).toFixed(2) }] : [])] : [{ method, amount: method === "CASH" && tendered ? tendered : total.toFixed(2) }] }) } }),
     onSuccess: (r) => { toast(t("disp.dispensed")); setDone(r.sale); refresh(); },
   });
   return (
@@ -177,7 +177,7 @@ export function Workflow({ d, rx }: { d: Dispensing; rx?: Rx }) {
       {d.status === "SIGNED_OFF" && !done && (
         <Card title={t("disp.payTitle")}>
           <p className="mb-3 text-sm text-muted-foreground">{t("disp.signedBy", { when: new Date(d.signedOffAt ?? "").toLocaleString() })}</p>
-          {d.kiorexOrderRef ? <p className="text-sm">{t("disp.prepaid")}</p> : (
+          {d.kiorlyOrderRef ? <p className="text-sm">{t("disp.prepaid")}</p> : (
             <div className="flex flex-wrap items-end gap-3">
               <Field label={t("pos.method")}>{(id) => <Select id={id} value={method} onChange={(e) => setMethod(e.target.value)}>{["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET"].map((m) => <option key={m} value={m}>{t(`method.${m}`)}</option>)}</Select>}</Field>
               {method === "CASH" && <Field label={t("pos.tendered")}>{(id) => <Input id={id} inputMode="decimal" placeholder={(total - Number(ins?.amount ?? 0)).toFixed(2)} value={tendered} onChange={(e) => setTendered(e.target.value)} />}</Field>}

@@ -10,7 +10,7 @@ import type { ConsentRegistry } from "./consent-provider";
  * signed with this organisation's own integration client, the same credentials that sign the outbox). Everything else (grant, query, revoke) stays local: the local `ConsentRecord` is the truth the
  * pharmacy enforces and Kiorly has no grant API for it.
  *
- * Select with `CONSENT_MODE=real` and `CONSENT_REGISTRY=kiorex`. Fail closed: no integration client, an unreachable Kiorly, a 4xx/5xx or a malformed answer all throw a ProviderError, which the
+ * Select with `CONSENT_MODE=real` and `CONSENT_REGISTRY=kiorly`. Fail closed: no integration client, an unreachable Kiorly, a 4xx/5xx or a malformed answer all throw a ProviderError, which the
  * ConsentVerifier maps to REGISTRY_UNAVAILABLE (503, nothing stored, the Clinic's relay retries).
  */
 export interface MarketplaceConn { baseUrl: string; clientKey: string; clientSecret: string }
@@ -19,12 +19,12 @@ const h = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 1
 
 export class MarketplaceConsentRegistry implements ConsentRegistry {
   readonly mode = "real" as const;
-  readonly name = "kiorex";
+  readonly name = "kiorly";
   /** Test seam (the test double is a real HTTP server standing in for Kiorly, or this fetch). */
   static fetchImpl: typeof fetch | undefined;
   constructor(private readonly connFor: (orgId: string | undefined) => Promise<MarketplaceConn | null>, private readonly timeoutMs = 5000) {}
 
-  async grant(r: ConsentGrantRequest): Promise<ConsentGrantResult> { return { providerRef: `kiorexconsent_${h(r.idempotencyKey)}`, status: "ACTIVE", expiresAt: r.expiresAt }; }
+  async grant(r: ConsentGrantRequest): Promise<ConsentGrantResult> { return { providerRef: `kiorlyconsent_${h(r.idempotencyKey)}`, status: "ACTIVE", expiresAt: r.expiresAt }; }
   async query(subjectRef: string, purpose: ConsentPurpose): Promise<ConsentQueryResult> { return { subjectRef, purpose, consents: [] }; }
   async revoke(r: ConsentRevokeRequest): Promise<ConsentRevokeResult> { return { providerRef: r.providerRef, status: "REVOKED" }; }
   parseWebhook(_json: unknown): CanonicalEvent[] { return []; }

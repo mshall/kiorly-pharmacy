@@ -88,13 +88,13 @@ export class NotificationsService {
       // the hub sends only a notice (org + document number, contracts 1.33.0); the purchase order / RFQ document itself still goes over the existing supplier
       // channel until a signed PO-view link exists in the contract. Two rows: the document (legacy) and the hub notice (tracked by its callbacks).
       const doc = await this.sendLegacy(i, kind, base, locale, vars, body);
-      const notice = await this.prisma.notification.create({ data: { ...base, body: `[hub notice] ${i.template}`, status: "QUEUED", provider: "kiorex-hub" } });
+      const notice = await this.prisma.notification.create({ data: { ...base, body: `[hub notice] ${i.template}`, status: "QUEUED", provider: "kiorly-hub" } });
       await this.hub!.enqueueFor({ id: notice.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale, recipientRef: i.recipientRef, refId: i.refId }, vars, false)
         .catch((e) => this.prisma.notification.update({ where: { id: notice.id }, data: { status: "FAILED", error: String((e as Error).message ?? "COMMS_FAILED").slice(0, 200) } }));
       return doc;
     }
     if (mode === "primary") {
-      const row = await this.prisma.notification.create({ data: { ...base, status: "QUEUED", provider: "kiorex-hub" } });
+      const row = await this.prisma.notification.create({ data: { ...base, status: "QUEUED", provider: "kiorly-hub" } });
       try { await this.hub!.enqueueFor({ id: row.id, orgId: i.orgId, channel: kind, recipient: i.recipient, template: i.template, locale, recipientRef: i.recipientRef, refId: i.refId }, vars, false); return row; }
       catch (e) {
         // the hub request could not be built (contract, template or recipient problem): never lose the message, send it the existing way and keep the reason

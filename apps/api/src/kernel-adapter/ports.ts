@@ -5,7 +5,7 @@
  */
 import type { CreditWalletPort as KernelCreditWalletPort, EntitlementsPort as KernelEntitlementsPort, PlanCatalog, PlanDefinition as KernelPlanDefinition, SettlementPort as KernelSettlementPort } from "@kiorly/commerce-kernel";
 
-export type Capability = "purchasing" | "forecasting" | "transfers" | "central_price_book" | "insurer_claims" | "kiorex_orders";
+export type Capability = "purchasing" | "forecasting" | "transfers" | "central_price_book" | "insurer_claims" | "kiorly_orders";
 export type PlanDefinition = KernelPlanDefinition<Capability>;
 /** The Pharmacy's edition matrix as a kernel catalogue (ranks LITE 0 to ENTERPRISE 3). */
 export type PlansPort = PlanCatalog<Capability>;

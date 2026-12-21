@@ -15,7 +15,7 @@ describe("AUTH_MODE=both", () => {
   let t: TestApp, f: Fixture, server: http.Server, issuer = "", priv: CryptoKey, jwk: JWK;
   const saved = { ...process.env };
   let SUB = "", PHONE = "", VERIFIED = true;
-  /** What the fake Passport answers at /.well-known/kiorex-mfa-policy: null = 404 (unreachable policy). */
+  /** What the fake Passport answers at /.well-known/kiorly-mfa-policy: null = 404 (unreachable policy). */
   let POLICY: unknown = null;
   const policy = (pharmacyMandatory: string[], partial: string[] = []) => { POLICY = { enabled: pharmacyMandatory.length + partial.length > 0, version: 1, types: { pharmacy: { mandatory: pharmacyMandatory, partial } } }; resetMfaPolicyCache(); };
   const sign = (claims: Record<string, unknown>, aud: string) => new SignJWT(claims).setProtectedHeader({ alg: "RS256", kid: "k1" }).setIssuer(issuer).setAudience(aud).setSubject(SUB).setIssuedAt().setExpirationTime("10m").sign(priv);
@@ -28,7 +28,7 @@ describe("AUTH_MODE=both", () => {
       const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer);
       res.setHeader("content-type", "application/json");
       if (req.url === "/.well-known/openid-configuration") return void res.end(JSON.stringify({ issuer, authorization_endpoint: `${issuer}/auth`, token_endpoint: `${issuer}/token`, jwks_uri: `${issuer}/jwks` }));
-      if (req.url === "/.well-known/kiorex-mfa-policy") { if (!POLICY) { res.statusCode = 404; return void res.end("{}"); } return void res.end(JSON.stringify(POLICY)); }
+      if (req.url === "/.well-known/kiorly-mfa-policy") { if (!POLICY) { res.statusCode = 404; return void res.end("{}"); } return void res.end(JSON.stringify(POLICY)); }
       if (req.url === "/jwks") return void res.end(JSON.stringify({ keys: [jwk] }));
       if (req.url === "/token") {
         const p = new URLSearchParams(Buffer.concat(chunks).toString());

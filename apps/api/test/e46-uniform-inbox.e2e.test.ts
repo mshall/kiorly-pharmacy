@@ -20,9 +20,9 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
   const post = (body: { eventId: string; type: string }, fx: Fixture = f, branch?: string) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: fx.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: fx.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, ...(branch ? { "x-kiorly-branch-id": branch } : {}) }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, ...(branch ? { "x-kiorly-branch-id": branch } : {}) }).send(raw);
   };
-  const envelope = (type: string, id: string, data: Record<string, unknown>, eventId = `ev_${randomUUID()}`) => ({ eventId, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
+  const envelope = (type: string, id: string, data: Record<string, unknown>, eventId = `ev_${randomUUID()}`) => ({ eventId, type, aggregateType: "Prescription", aggregateId: id, target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
   const issued = (rxRef: string, eventId?: string) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: "pat_inbox", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Inbox", licenceNo: "EG-MD-1", licenceVerified: true }, items: [{ activeIngredient: "amoxicillin", strength: "500 mg", quantity: 10, quantitySource: "PRESCRIBER" }] }, eventId);
   const cancelled = (rxRef: string) => envelope("PrescriptionCancelled", rxRef, { prescriptionId: rxRef, encounterId: rxRef, clinicId: "clinic_1", patientRef: "pat_inbox", version: 1, reasonCode: "ISSUED_IN_ERROR", cancelledAt: new Date().toISOString(), cancelledBy: { id: "clin_1" } });
   const ref = () => `enc_${randomUUID().slice(0, 8)}`;
@@ -34,7 +34,7 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
     const a = await post(e); assert.equal(a.status, 200, JSON.stringify(a.body)); assert.equal(a.body.status, "created");
     const b = await post(e); assert.equal(b.status, 200); assert.equal(b.body.duplicate, true);
     assert.equal(await rxCount(f, r), 1);
-    assert.equal(await t.prisma.inboxEvent.count({ where: { orgId: f.orgId, consumer: "kiorex.erx" } }), 0);
+    assert.equal(await t.prisma.inboxEvent.count({ where: { orgId: f.orgId, consumer: "kiorly.erx" } }), 0);
   });
 
   it("any flag state: a branch header naming another organisation's branch is refused and nothing is stored", async () => {
@@ -55,10 +55,10 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
     assert.ok(results.some((x) => x.status === 200 && x.body.status === "created"));
     assert.equal((await post(e)).status, 200);
     assert.equal(await rxCount(f, r), 1, "exactly one prescription");
-    assert.equal((await t.prisma.inboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, consumer: "kiorex.erx", eventId: `${f.orgId}:${e.eventId}` } })).state, "PROCESSED");
+    assert.equal((await t.prisma.inboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, consumer: "kiorly.erx", eventId: `${f.orgId}:${e.eventId}` } })).state, "PROCESSED");
     const bad = { ...issued(ref()), data: { prescriptionId: "x" } };
     const rej = await post(bad); assert.equal(rej.status, 422); assert.equal(rej.body.code, "EVENT_CONTRACT_VIOLATION");
-    assert.equal(await t.prisma.inboxEvent.count({ where: { consumer: "kiorex.erx", eventId: `${f.orgId}:${bad.eventId}` } }), 0);
+    assert.equal(await t.prisma.inboxEvent.count({ where: { consumer: "kiorly.erx", eventId: `${f.orgId}:${bad.eventId}` } }), 0);
   });
 
   it("flag ON: out of order (cancel before issue) through the inbox: the prescription is born cancelled", async () => {
@@ -86,7 +86,7 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
     try {
       const r = ref(); const e = issued(r); const stored = `${f.orgId}:${e.eventId}`;
       const first = await post(e); assert.equal(first.status, 503, JSON.stringify(first.body)); assert.equal(first.body.code, "INBOX_RETRY_LATER");
-      let row = await t.prisma.inboxEvent.findFirstOrThrow({ where: { consumer: "kiorex.erx", eventId: stored } });
+      let row = await t.prisma.inboxEvent.findFirstOrThrow({ where: { consumer: "kiorly.erx", eventId: stored } });
       assert.deepEqual([row.state, row.attempts, row.orgId], ["FAILED", 1, f.orgId]);
       assert.equal((await post(e)).status, 503, "not due yet: answered without running the effect");
       for (let i = 2; i <= 5; i++) { await t.prisma.inboxEvent.update({ where: { id: row.id }, data: { nextAttemptAt: new Date(0) } }); await post(e); }
@@ -95,10 +95,10 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
       broken = false;
       const dead = await post(e); assert.equal(dead.status, 409); assert.equal(dead.body.code, "EVENT_DEAD_LETTERED");
       assert.equal(await rxCount(f, r), 0);
-      const foreign = await t.http.post("/api/v1/ops/inbox/replay").set(auth(g.users.owner.token)).send({ consumer: "kiorex.erx", eventIds: [stored] });
+      const foreign = await t.http.post("/api/v1/ops/inbox/replay").set(auth(g.users.owner.token)).send({ consumer: "kiorly.erx", eventIds: [stored] });
       assert.equal(foreign.body.reset, 0, "another organisation cannot replay it");
-      assert.equal((await t.http.post("/api/v1/ops/inbox/replay").set(auth(f.users.cashier.token)).send({ consumer: "kiorex.erx", eventIds: [stored] })).status, 403);
-      const rep = await t.http.post("/api/v1/ops/inbox/replay").set(auth(f.users.owner.token)).send({ consumer: "kiorex.erx", eventIds: [stored] });
+      assert.equal((await t.http.post("/api/v1/ops/inbox/replay").set(auth(f.users.cashier.token)).send({ consumer: "kiorly.erx", eventIds: [stored] })).status, 403);
+      const rep = await t.http.post("/api/v1/ops/inbox/replay").set(auth(f.users.owner.token)).send({ consumer: "kiorly.erx", eventIds: [stored] });
       assert.equal(rep.status, 201, JSON.stringify(rep.body)); assert.deepEqual(rep.body.results, [{ eventId: stored, outcome: "APPLIED" }]);
       assert.equal(await rxCount(f, r), 1, "re-applied exactly once from the stored envelope");
       assert.ok(await t.prisma.auditLog.findFirst({ where: { orgId: f.orgId, action: "inbox.replay", actorId: f.users.owner.id } }));
@@ -108,7 +108,7 @@ describe("E46 uniform inbox for eRx events and outbound dead-letter replay", () 
   });
 
   it("outbound dead letter: only FAILED events of the caller's organisation are reset, the replay is audited and delivery resumes", async () => {
-    const mk = (fx: Fixture) => t.prisma.outboxEvent.create({ data: { orgId: fx.orgId, type: "OrderRejected", aggregateType: "PharmacyOrder", aggregateId: `o-${randomUUID()}`, payload: { eventId: "x", type: "OrderRejected" }, dedupeKey: `t:${randomUUID()}`, target: "KIOREX", status: "FAILED", attempts: 8, lastError: "Kiorly responded 500" } });
+    const mk = (fx: Fixture) => t.prisma.outboxEvent.create({ data: { orgId: fx.orgId, type: "OrderRejected", aggregateType: "PharmacyOrder", aggregateId: `o-${randomUUID()}`, payload: { eventId: "x", type: "OrderRejected" }, dedupeKey: `t:${randomUUID()}`, target: "KIORLY", status: "FAILED", attempts: 8, lastError: "Kiorly responded 500" } });
     const mine = await mk(f), theirs = await mk(g);
     for (const who of [f.users.cashier, f.users.pharmacist]) assert.equal((await t.http.get("/api/v1/ops/outbox").set(auth(who.token))).status, 403);
     const list = await t.http.get("/api/v1/ops/outbox").set(auth(f.users.owner.token));

@@ -9,12 +9,12 @@ export const schemaSmoke = {
     "Supplier", "PurchaseOrder", "Prescription", "PrescriptionLine", "Dispensing", "DispensingLine", "SafetyCheckResult",
     "ControlledSubstanceLogEntry", "Shift", "Sale", "SaleLine", "SalePayment", "SaleReturn", "OutboxEvent", "AuditLog",
     "ReorderPolicy", "SupplierLedgerEntry", "GoodsReceipt", "SupplierReturn", "ExpiryAlert", "StockTransfer", "BranchMarketplaceSetting",
-    "KiorexOrder", "InboundEvent", "Notification", "InsurerClaim", "SyncConflict", "WalletEntry", "SettlementEntry", "CustomerCreditEntry",
+    "KiorlyOrder", "InboundEvent", "Notification", "InsurerClaim", "SyncConflict", "WalletEntry", "SettlementEntry", "CustomerCreditEntry",
   ],
   /** Child/reference tables that inherit tenancy through a parent FK. */
   unscoped: [
     "Tenant", "SubstitutionGroup", "PurchaseOrderLine", "StockCountLine", "PrescriptionLine", "DispensingLine",
-    "SafetyCheckResult", "SaleLine", "SalePayment", "SaleReturn", "FlagSnapshotCache", "RfqLine", "RfqQuote", "RfqQuoteLine", "GoodsReceiptLine", "StockTransferLine", "KiorexOrderLine", "InboundEvent", "ProviderWebhookEvent", "PassportRevocation", "LogoutTokenSeen", "HandoffCode", "RateLimitBucket", "PlanPrice", "DemoMarker",
+    "SafetyCheckResult", "SaleLine", "SalePayment", "SaleReturn", "FlagSnapshotCache", "RfqLine", "RfqQuote", "RfqQuoteLine", "GoodsReceiptLine", "StockTransferLine", "KiorlyOrderLine", "InboundEvent", "ProviderWebhookEvent", "PassportRevocation", "LogoutTokenSeen", "HandoffCode", "RateLimitBucket", "PlanPrice", "DemoMarker",
     "MedSyncItem", // P03 child of MedSyncPlan (orgId on the plan, cascade delete)
     "ReferenceCatalogueState", "ReferenceDrug", "DispensingEntitlement", "DispensingEntitlementLine", "EntitlementReservation", "EntitlementJournal", // WP5: cross-pharmacy ledger, tenant-agnostic by design (pharmacyRef says who holds what)
      // national reference list mirror: tenant-agnostic by design (ADR-063); ReferenceMatch carries orgId

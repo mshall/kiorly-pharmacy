@@ -162,8 +162,6 @@ export function App() {
                 <Route path="growth" element={<GrowthPage />} />
                 <Route path="kiorly-connect" element={<MarketplaceFrontDoor />} />
                 <Route path="kiorly-connect/steps" element={<MarketplaceConnect />} />
-                <Route path="kiorex-connect" element={<MarketplaceFrontDoor />} />
-                <Route path="kiorex-connect/steps" element={<MarketplaceConnect />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>

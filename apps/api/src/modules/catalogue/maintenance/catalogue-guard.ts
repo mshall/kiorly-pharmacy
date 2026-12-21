@@ -15,7 +15,7 @@ export async function protectedDrugs(db: Db, orgId: string): Promise<Map<string,
   const rows = await db.$queryRaw<Array<{ id: string; stock: boolean; orders: boolean; po: boolean; rx: boolean }>>(Prisma.sql`
     SELECT d.id,
       EXISTS (SELECT 1 FROM "StockLot" l WHERE l."drugId" = d.id AND l."orgId" = ${orgId} AND (l."qtyOnHand" > 0 OR l."qtyReserved" > 0)) AS stock,
-      EXISTS (SELECT 1 FROM "KiorexOrderLine" ol JOIN "KiorexOrder" o ON o.id = ol."orderId" WHERE ol."drugId" = d.id AND o."orgId" = ${orgId} AND o.status::text NOT IN ('DISPENSED','CANCELLED','REJECTED','EXPIRED')) AS orders,
+      EXISTS (SELECT 1 FROM "KiorlyOrderLine" ol JOIN "KiorlyOrder" o ON o.id = ol."orderId" WHERE ol."drugId" = d.id AND o."orgId" = ${orgId} AND o.status::text NOT IN ('DISPENSED','CANCELLED','REJECTED','EXPIRED')) AS orders,
       EXISTS (SELECT 1 FROM "PurchaseOrderLine" pl JOIN "PurchaseOrder" p ON p.id = pl."purchaseOrderId" WHERE pl."drugId" = d.id AND p."orgId" = ${orgId} AND p.status::text IN ('DRAFT','SENT','PARTIALLY_RECEIVED')) AS po,
       EXISTS (SELECT 1 FROM "PrescriptionLine" rl JOIN "Prescription" r ON r.id = rl."prescriptionId" WHERE rl."drugId" = d.id AND r."orgId" = ${orgId} AND r.status::text IN ('RECEIVED','VALIDATING','VALIDATED','PARTIALLY_DISPENSED')) AS rx
     FROM "Drug" d WHERE d."orgId" = ${orgId} AND d.active = true AND d."archivedAt" IS NULL`);

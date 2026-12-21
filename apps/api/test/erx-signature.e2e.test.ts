@@ -25,7 +25,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
     served = { keys: [await signer.publicJwk()] };
     jwksServer = createServer((_req, res) => { jwksHits++; if (jwksDown) { res.statusCode = 503; return void res.end("{}"); } res.setHeader("content-type", "application/json"); res.end(JSON.stringify(served)); });
     await new Promise<void>((r) => jwksServer.listen(0, "127.0.0.1", r));
-    jwksUrl = `http://127.0.0.1:${(jwksServer.address() as { port: number }).port}/.well-known/kiorex-erx/jwks.json`;
+    jwksUrl = `http://127.0.0.1:${(jwksServer.address() as { port: number }).port}/.well-known/kiorly-erx/jwks.json`;
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);
   });
   afterEach(() => { for (const k of ENV) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } jwksDown = false; });
@@ -35,7 +35,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const s = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...s.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...s.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
   /** A hand-off exactly as the Clinic builds it, signed with the "managed" key over the content digest. */
   async function handoff(o: { tamper?: (d: Record<string, any>) => void; sign?: boolean; signer?: RxSigner; jwksUrl?: string | null; controlled?: boolean; version?: number; expectRefused?: boolean } = {}): Promise<any> {
@@ -54,7 +54,7 @@ describe("eRx signature: verify at intake, trust gate at sign-off and completion
       data.signature = { jws: detachJws(jws), kid: s.kid, alg: "ES256", digestSha256: digest, contentSha256: content, version: o.version ?? 1, issuer: "clinic_sig", signedAt: data.issuedAt, ...(o.jwksUrl === null ? {} : { jwksUrl: o.jwksUrl ?? jwksUrl }), trustLevel: "L2" };
     }
     o.tamper?.(data);
-    const ev = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: rxRef, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: rxRef } };
+    const ev = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: rxRef, target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: rxRef } };
     const r = await post(ev);
     if (o.expectRefused) return r;
     assert.equal(r.status, 200, JSON.stringify(r.body));

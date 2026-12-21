@@ -40,8 +40,8 @@ export interface IdentityQuery {
   externalId?: string | null; passportRef?: string | null; nameAr?: string | null; nameEn?: string | null; nationalId?: string | null; phone?: string | null; name?: string | null; dateOfBirth?: string | null; birthYear?: number | null; gender?: string | null; customerNo?: string | null;
 }
 
-/** External id system of the per-provider Kiorly Passport pseudonym (stored in PatientRef.kiorexPassportRef). */
-export const PASSPORT_SYSTEM = "kiorex-passport";
+/** External id system of the per-provider Kiorly Passport pseudonym (stored in PatientRef.kiorlyPassportRef). */
+export const PASSPORT_SYSTEM = "kiorly-passport";
 const SENTINEL_NID = "99999999999999"; // century digit 9 can never equal a validated Egyptian National ID: forces a "disagree" for a stored hash that differs
 
 const sexOf = (g?: string | null): PatientRecord["sex"] => (g === "M" ? "male" : g === "F" ? "female" : undefined);
@@ -67,7 +67,7 @@ export function queryRecord(q: IdentityQuery, nid?: { nid: string }): PatientRec
     ...(q.dateOfBirth ? { dob: q.dateOfBirth.slice(0, 10) } : q.birthYear ? { dob: String(q.birthYear) } : {}),
     ...(sexOf(q.gender) ? { sex: sexOf(q.gender) } : {}),
     ...(nid ? { nationalId: nid.nid, nationalIdCountry: "EG" } : {}),
-    ...(q.externalId || q.passportRef ? { externalIds: [...(q.externalId ? [{ system: "kiorex", value: q.externalId }] : []), ...(q.passportRef ? [{ system: PASSPORT_SYSTEM, value: q.passportRef }] : [])] } : {}),
+    ...(q.externalId || q.passportRef ? { externalIds: [...(q.externalId ? [{ system: "kiorly", value: q.externalId }] : []), ...(q.passportRef ? [{ system: PASSPORT_SYSTEM, value: q.passportRef }] : [])] } : {}),
     ...(q.customerNo ? { mrn: q.customerNo.trim().toUpperCase() } : {}),
   };
 }
@@ -82,7 +82,7 @@ export function candidateRecord(p: PatientRef, probe?: { nid: string; hash: stri
     ...(sexOf(p.gender) ? { sex: sexOf(p.gender) } : {}),
     // the registry keeps only a hash: when it equals the hash of the query's number the numbers are equal; otherwise they differ
     ...(p.nationalIdHash ? { nationalId: probe && probe.hash === p.nationalIdHash ? probe.nid : SENTINEL_NID, nationalIdCountry: "EG" } : {}),
-    ...(p.externalId || p.kiorexPassportRef ? { externalIds: [...(p.externalId ? [{ system: "kiorex", value: p.externalId }] : []), ...(p.kiorexPassportRef ? [{ system: PASSPORT_SYSTEM, value: p.kiorexPassportRef }] : [])] } : {}),
+    ...(p.externalId || p.kiorlyPassportRef ? { externalIds: [...(p.externalId ? [{ system: "kiorly", value: p.externalId }] : []), ...(p.kiorlyPassportRef ? [{ system: PASSPORT_SYSTEM, value: p.kiorlyPassportRef }] : [])] } : {}),
     mrn: p.customerNo ?? undefined,
   };
 }
@@ -191,7 +191,7 @@ export class PatientIdentityService {
     if (variants.length) or.push({ phone: { in: variants } });
     if (q.customerNo) or.push({ customerNo: q.customerNo.trim().toUpperCase() });
     if (q.externalId) or.push({ externalId: q.externalId });
-    if (q.passportRef) or.push({ kiorexPassportRef: q.passportRef });
+    if (q.passportRef) or.push({ kiorlyPassportRef: q.passportRef });
     for (const n of new Set([q.name, q.nameAr, q.nameEn])) { const first = n?.trim().split(/\s+/)[0]; if (first && first.length >= 2) or.push({ displayName: { startsWith: first, mode: "insensitive" } }); }
     if (!or.length) return [];
     return this.prisma.patientRef.findMany({ where: { orgId, active: true, mergedIntoId: null, OR: or }, orderBy: { createdAt: "asc" }, take: 50 });
@@ -260,7 +260,7 @@ export class PatientIdentityService {
 /** Written by Kiorly order intake when the order carries no name. It stands for "unknown", so it never counts as a name. */
 export const UNNAMED_ORDER_PATIENT = "Kiorly marketplace patient";
 /** Rows already stored carry the earlier placeholder, so it stays recognised. */
-const UNNAMED = [UNNAMED_ORDER_PATIENT.toLowerCase(), "kiorex patient"];
+const UNNAMED = [UNNAMED_ORDER_PATIENT.toLowerCase(), "kiorly patient"];
 const realName = (name: string | null | undefined): string | undefined => {
   const n = name?.trim();
   return n && !UNNAMED.includes(n.toLowerCase()) ? n : undefined;

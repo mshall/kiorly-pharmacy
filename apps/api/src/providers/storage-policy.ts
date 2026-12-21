@@ -57,7 +57,7 @@ export function signingSecret(env: Record<string, string | undefined> = process.
   const s = env.STORAGE_SIGNING_SECRET?.trim();
   if (s) return s;
   const k = (env.STORAGE_API_KEY ?? env.STORAGE_API_TOKEN)?.trim();
-  if (k) return createHash("sha256").update(`kiorex-storage-url:${k}`).digest("hex");
+  if (k) return createHash("sha256").update(`kiorly-storage-url:${k}`).digest("hex");
   return env.NODE_ENV !== "production" ? MOCK_SIGNING_SECRET : undefined;
 }
 const mac = (secret: string, key: string, exp: number) => createHmac("sha256", secret).update(`${key}\n${exp}`).digest("hex");

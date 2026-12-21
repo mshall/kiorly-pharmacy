@@ -16,16 +16,16 @@ How to run, seed and test. Synthetic data index: TEST_DATA.md.
 _Former file: `Docs/TESTING.md`_
 
 > **DEV ONLY / synthetic.** All names, phones, e-mails, passwords, OTPs and TOTP seeds below are fake values for the local stack; they are refused when `NODE_ENV=production`; the web app shows no test-user panel or demo hints in any build. Providers are mocked (dev inbox / logs, PSP `sandbox-fake`, video `mock`). No tax-authority integration.
-> This guide is the repo's slice of the workspace guide `TESTING.md` (parent folder `kiorex-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
+> This guide is the repo's slice of the workspace guide `TESTING.md` (parent folder `kiorly-v2/`, not part of this repository). Facts verified against the seeds and dev databases on 23 Nov 2026.
 
 ### Run the stack and seed it
 
 ```bash
-# from the workspace root (kiorex-v2/): Postgres :5433 + the five APIs (Passport :4400, Kiorly :3010, Kiorly :4000, Pharmacy :3100, Lab :3200)
+# from the workspace root (kiorly-v2/): Postgres :5433 + the five APIs (Passport :4400, Kiorly :3010, Kiorly :4000, Pharmacy :3100, Lab :3200)
 e2e/scripts/up.sh --build --seed      # first time; later just e2e/scripts/up.sh (stop: e2e/scripts/down.sh)
 scripts/seed-all.sh                   # idempotent demo data in dependency order (--reset re-creates demo rows only)
 ```
-One service only: `e2e/scripts/up.sh --restart --only=passport|kiorly|kiorex|pharmacy|lab > /tmp/up.log 2>&1`. Never touch ports 3000 / 5173 / 5175. Tests you run change data (a cancel stays cancelled): re-seed for the starting state.
+One service only: `e2e/scripts/up.sh --restart --only=passport|kiorly|kiorly|pharmacy|lab > /tmp/up.log 2>&1`. Never touch ports 3000 / 5173 / 5175. Tests you run change data (a cancel stays cancelled): re-seed for the starting state.
 
 ```bash
 cd kiorly-pharmacy
@@ -56,7 +56,7 @@ http://localhost:5192/login.
 4. **Purchasing.** PO list in every state; send the DRAFT, receive the SENT one with lot and expiry (becomes RECEIVED / PARTIALLY_RECEIVED); `chain@` can create but not receive.
 5. **Kiorly orders and delivery.** See workspace guide 4.2 step 10: accept, ready, out for delivery, dispense, or reject with a reason.
 6. **Controlled discrepancy.** `pharmacist@` -> Controlled: Morphicure expected 40 counted 38 is OPEN; the reporter cannot countersign; `manager@` or `pharmacist2@` countersigns and it closes with the witness in the audit.
-7. **Editions.** `solo.owner@` is standalone (no Kiorly orders); `owner.basic@` web works, the staff app shows the upgrade screen; `chain@` switches branches and transfers stock. Turn `pharmacy.kiorex_orders` OFF in ops to see the outage behaviour.
+7. **Editions.** `solo.owner@` is standalone (no Kiorly orders); `owner.basic@` web works, the staff app shows the upgrade screen; `chain@` switches branches and transfers stock. Turn `pharmacy.kiorly_orders` OFF in ops to see the outage behaviour.
 
 8. **Staff, phone and Passport sessions (`owner@`).** Settings > Staff and roles: add a cashier with the mobile number `+20 100 000 3001` (stored `+201000003001`; a duplicate or `0100` is refused with a readable message), edit role/phone, deactivate. Sign in at :5192 with "Sign in with Kiorly Passport" (a seeded persona, OTP `000000`), then on http://localhost:4400/account/security press "Sign out all other sessions": *Expected:* the next click in the Pharmacy web returns to the sign-in page with "Your session ended" (back-channel logout; within a minute even when idle). Automated: `e2e/test/21-staff-web-session-revocation.e2e.ts`, `apps/web/e2e/staff-management.spec.ts`, `passport-session-end.spec.ts`.
 
@@ -104,7 +104,7 @@ Run on a private PostgreSQL 18 cluster (port 55410, synthetic data only), 2026-1
 | G-P1-02 | Every Pharmacy-owned event (DispenseCompleted, OrderReady, OrderRejected, OrderOutForDelivery) already has an emit site and a test; ReferralLinkCreated/Revoked are emitted (growth) | `e16-order-events`, `growth` |
 | G-P1-03 | The contracts index lists Pharmacy among the ReferralLink* producers (`producers`); the workspace traceability build now reads that list | workspace registries |
 | G-P1-04 | The outbox state machine (enqueue-once with the contract check, claim lease, backoff, FAILED after 8, org-scoped replay) is the shared `@kiorly/engines` 0.10.0 `outboxRunner`; Pharmacy keeps a Prisma store adapter (`src/outbox/prisma-outbox.store.ts`) and its signed sender. Audit chain (`auditChain`) and inbox (`inboxRunner`) were already shared; the flag gate evaluates with the contracts oracle `evaluateFlag` (no local copy) | `e39-outbox-claim`, `e46-uniform-inbox` (outbound dead letter), `e2e-standalone-offline` |
-| G-P1-05 | Kiorly order cancel goes through the shared inbox runner like the order (consumer `kiorex.order.cancel`, org-qualified key) under `pharmacy.inbound_inbox` (OFF): duplicate, transient failure, dead letter, org-scoped audited replay, 4xx pass-through | `inbound-inbox` (2 new) |
+| G-P1-05 | Kiorly order cancel goes through the shared inbox runner like the order (consumer `kiorly.order.cancel`, org-qualified key) under `pharmacy.inbound_inbox` (OFF): duplicate, transient failure, dead letter, org-scoped audited replay, 4xx pass-through | `inbound-inbox` (2 new) |
 | G-P1-06 | Failure-path pointers reviewed and recorded with this run in the workspace `platform/traceability/curated/failure-runs.mjs` | that file |
 | G-P1-07 | `pharmacy.identity_events` (launch-locked, OFF): a pharmacist's merge emits PatientIdentityMerged; a new customer sharing a phone emits PatientIdentityConflictDetected (code SHARED_PHONE_NEW_RECORD) for review, never a merge. Opaque ids only; the contracts index (1.38.0) lists Pharmacy among the producers. Merge review = permission customer.merge + audit; there is no unmerge (the source is kept, deactivated) | `g-p1-07-identity-events` (3) |
 | ADR-101 | Staff device push now has the hub seam too (brief C asked for it): business pushes follow `pharmacy.comms_via_hub` as STAFF_ALERT on PUSH (shadow = dryRun, primary = the hub pushes; the in-app inbox row is always written); SAFETY pushes always stay on the existing sender; a CommunicationFailed with deadDeviceRefs revokes those tokens. Only `notifications.service.ts` and `push.service.ts` reach a vendor sender, both behind the seam | `comms-hub` (1 new) |

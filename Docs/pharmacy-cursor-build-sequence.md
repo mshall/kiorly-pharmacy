@@ -49,7 +49,7 @@ Prices/fees/VAT/refund policy; legal, clinical or consent wording; marking a lau
 | Discovery | Q3 2027 (pharmacy product lead + clinical pharmacist advisor by M8) | 15 owner-pharmacists, 3 chains; schema freeze (PH-D02) |
 | Build MVP | M9 → M12 (Q4 2027), on @kiorly/commerce-kernel | Requirement steps in order; stop-ship suite |
 | Pilot | **M13** (Q5, Jan–Mar 2028) | 20 pharmacies, 2 clusters |
-| GA | **M16** (Q6) | Kiorly pharmacy orders follow (KPMKT; launch-locked flag kiorex.pharmacy_orders) |
+| GA | **M16** (Q6) | Kiorly pharmacy orders follow (KPMKT; launch-locked flag kiorly.pharmacy_orders) |
 
 Dates are derived from KX-18 and must be confirmed by the founder; this plan never commits dates externally.
 
@@ -70,7 +70,7 @@ A switch that can disable these is itself a hazard. CI rejects flag keys on safe
 | `safety.pharmacy.tenant_isolation` | Tenant isolation and authorization | KX-08 §09 |
 | `safety.pharmacy.privileged_mfa` | Privileged MFA on production | KX-08 §09 |
 
-Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmacy.module`, `pharmacy.kiorex_orders`, `pharmacy.forecasting`, `pharmacy.insurer_claims`.
+Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmacy.module`, `pharmacy.kiorly_orders`, `pharmacy.forecasting`, `pharmacy.insurer_claims`.
 
 ## 4. Step index
 
@@ -115,7 +115,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 | KPSUP02 | Code + human input | Auto-reorder suggestions from min/max and forecast; one-tap PO via WhatsApp/email. | PH-D02, PH-F07, KPSUP01, KPINV01 |
 | KPSUP03 (safety) | Code | Recall notices: block affected lots across branches within 5 minutes of entry. | PH-D02, PH-F07, KPSUP01, KPINV03 |
 | PH-OFF01 | Code | OFF contract test for pharmacy.module | PH-F10 |
-| PH-OFF02 | Code | OFF contract test for pharmacy.kiorex_orders | PH-F10 |
+| PH-OFF02 | Code | OFF contract test for pharmacy.kiorly_orders | PH-F10 |
 | PH-OFF03 | Code | OFF contract test for pharmacy.forecasting | PH-F10 |
 | PH-OFF04 | Code | OFF contract test for pharmacy.insurer_claims | PH-F10 |
 | PH-SS01 (safety) | Code | Stop-ship: expired / recalled / quarantined lot sale attempt fails | KPINV03, KPSUP03, KPPOS01 |
@@ -177,7 +177,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - [x] **KPSUP02** — Auto-reorder suggestions from min/max and forecast; one-tap PO via WhatsApp/email. (7666cc1 — min/max (+ forecast when flag ON); one-tap PO via MOCK WhatsApp/email)
 - [x] **KPSUP03** — Recall notices: block affected lots across branches within 5 minutes of entry. (7666cc1 — recall blocks all branches in one transaction; lots received later under an active recall arrive RECALLED)
 - [x] **PH-OFF01** — OFF contract test for pharmacy.module (51fabda)
-- [x] **PH-OFF02** — OFF contract test for pharmacy.kiorex_orders (51fabda)
+- [x] **PH-OFF02** — OFF contract test for pharmacy.kiorly_orders (51fabda)
 - [x] **PH-OFF03** — OFF contract test for pharmacy.forecasting (51fabda)
 - [x] **PH-OFF04** — OFF contract test for pharmacy.insurer_claims (51fabda)
 - [x] **PH-SS01** — Stop-ship: expired / recalled / quarantined lot sale attempt fails (d571c0e)
@@ -297,7 +297,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Type:** Code
 - **Depends on:** PH-F08
 - **Acceptance criteria (each needs a test):**
-  - PrescriptionIssued (inbound) and DispenseCompleted / OrderReady / OrderRejected (outbound) validate against kiorex-contracts schemas in contract tests.
+  - PrescriptionIssued (inbound) and DispenseCompleted / OrderReady / OrderRejected (outbound) validate against kiorly-contracts schemas in contract tests.
 
 ### Step KPCAT01 — Drug master seeded from Kiorly's Egyptian drug database (brand ↔ active ingredient, strength, form, pack,...
 
@@ -601,12 +601,12 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Acceptance criteria (each needs a test):**
   - With pharmacy.module OFF: No new sign-ups; existing tenants read-only with export. Responses are 403 FEATURE_DISABLED {key,scope}; no data is hidden; export still works.
 
-### Step PH-OFF02 — OFF contract test for pharmacy.kiorex_orders
+### Step PH-OFF02 — OFF contract test for pharmacy.kiorly_orders
 
 - **Type:** Code
 - **Depends on:** PH-F10
 - **Acceptance criteria (each needs a test):**
-  - With pharmacy.kiorex_orders OFF: Order inbox hidden; stock not exposed to Kiorly. Responses are 403 FEATURE_DISABLED {key,scope}; no data is hidden; export still works.
+  - With pharmacy.kiorly_orders OFF: Order inbox hidden; stock not exposed to Kiorly. Responses are 403 FEATURE_DISABLED {key,scope}; no data is hidden; export still works.
 
 ### Step PH-OFF03 — OFF contract test for pharmacy.forecasting
 
@@ -657,7 +657,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Source:** KX-06 KPINV07 (Inventory): Available-to-promise per SKU and branch exposed to Kiorly (phase 2).
 - **Module:** apps/api/src/modules/inventory
 - **Schema (draft):** StockLot
-- **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
+- **Flag:** `pharmacy.kiorly_orders` (ships ON; OFF contract test required)
 - **Acceptance criteria (each needs a test):**
   - Available-to-promise per SKU and branch = sum(AVAILABLE qty) - reserved, excluding blocked lots and controlled drugs.
   - OFF behaviour: stock is not exposed to Kiorly (contract test).
@@ -669,7 +669,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Source:** KX-06 KPMKT01 (Kiorly orders (phase 2)): Opt-in per branch; delivery radius, hours, prep time.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** Branch
-- **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
+- **Flag:** `pharmacy.kiorly_orders` (ships ON; OFF contract test required)
 - **Needs human:** NH-PH-015 (marketplace launch gate: merchant of record, delivery partner)
 - **Acceptance criteria (each needs a test):**
   - Opt-in per branch with delivery radius, hours and prep time.
@@ -682,7 +682,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Source:** KX-06 KPMKT02 (Kiorly orders (phase 2)): Order inbox with SLA timer; accept / partial / reject with reason.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** Sale
-- **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
+- **Flag:** `pharmacy.kiorly_orders` (ships ON; OFF contract test required)
 - **Acceptance criteria (each needs a test):**
   - Inbox shows an SLA timer; accept, partial and reject all require a reason where applicable.
 
@@ -693,7 +693,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Source:** KX-06 KPMKT03 (Kiorly orders (phase 2)): Reservation of lots on accept; release on cancel.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** StockLot, StockMovement
-- **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
+- **Flag:** `pharmacy.kiorly_orders` (ships ON; OFF contract test required)
 - **Acceptance criteria (each needs a test):**
   - Accept reserves FEFO lots (RESERVE movements); cancel releases them.
 
@@ -704,7 +704,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Source:** KX-06 KPMKT04 (Kiorly orders (phase 2)): Rx orders require pharmacist validation before acceptance.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** Prescription, Dispensing
-- **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
+- **Flag:** `pharmacy.kiorly_orders` (ships ON; OFF contract test required)
 - **Acceptance criteria (each needs a test):**
   - An Rx order cannot be accepted before pharmacist validation and sign-off.
 
@@ -715,9 +715,9 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Source:** KX-06 KPMKT05 (Kiorly orders (phase 2)): DispenseCompleted / OrderReady / OrderRejected events to Kiorly.
 - **Module:** apps/api/src/modules/marketplace
 - **Schema (draft):** OutboxEvent
-- **Flag:** `pharmacy.kiorex_orders` (ships ON; OFF contract test required)
+- **Flag:** `pharmacy.kiorly_orders` (ships ON; OFF contract test required)
 - **Acceptance criteria (each needs a test):**
-  - DispenseCompleted / OrderReady / OrderRejected conform to kiorex-contracts and carry pharmacist sign-off where required.
+  - DispenseCompleted / OrderReady / OrderRejected conform to kiorly-contracts and carry pharmacist sign-off where required.
 
 ### Step PH-H01 — Regulatory review: counsel memo
 
@@ -725,7 +725,7 @@ Flags that DO exist (ship ON; OFF => 403 FEATURE_DISABLED {key,scope}): `pharmac
 - **Depends on:** PH-D01
 - **Needs human:** NH-PH-004
 - **Acceptance criteria (each needs a test):**
-  - Memo on pharmacy software, controlled-medicine logging, e-Rx acceptance and online ordering filed; launch-locked flag kiorex.pharmacy_orders gate evidence recorded by a human.
+  - Memo on pharmacy software, controlled-medicine logging, e-Rx acceptance and online ordering filed; launch-locked flag kiorly.pharmacy_orders gate evidence recorded by a human.
 
 ### Step PH-H02 — Clinical pharmacist sign-off: dispensing and substitution hazard log (KX-16)
 

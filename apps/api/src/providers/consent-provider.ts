@@ -57,11 +57,11 @@ export class HttpConsentRegistry implements ConsentRegistry {
 }
 
 /**
- * CONSENT_MODE=mock (default) | real. In real mode `CONSENT_REGISTRY` picks the adapter: `generic` (default, the gateway shape of mapping/consent.mapping.ts) or `kiorex` (Kiorly itself answers
- * for the tokens it relayed, see kiorly-consent-registry.ts; needs `deps.kiorexConn` to find the organisation's integration client).
+ * CONSENT_MODE=mock (default) | real. In real mode `CONSENT_REGISTRY` picks the adapter: `generic` (default, the gateway shape of mapping/consent.mapping.ts) or `kiorly` (Kiorly itself answers
+ * for the tokens it relayed, see kiorly-consent-registry.ts; needs `deps.kiorlyConn` to find the organisation's integration client).
  */
-export function consentRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: FetchLike, deps: { kiorexConn?: (orgId: string | undefined) => Promise<MarketplaceConn | null> } = {}): ConsentRegistry {
+export function consentRegistry(env: Record<string, string | undefined> = process.env, fetchImpl?: FetchLike, deps: { kiorlyConn?: (orgId: string | undefined) => Promise<MarketplaceConn | null> } = {}): ConsentRegistry {
   const cfg = providerConfig("CONSENT", env);
   if (cfg.mode !== "real") return new MockConsentRegistry();
-  return env.CONSENT_REGISTRY === "kiorex" ? new MarketplaceConsentRegistry(deps.kiorexConn ?? (async () => null)) : new HttpConsentRegistry(cfg, fetchImpl);
+  return env.CONSENT_REGISTRY === "kiorly" ? new MarketplaceConsentRegistry(deps.kiorlyConn ?? (async () => null)) : new HttpConsentRegistry(cfg, fetchImpl);
 }

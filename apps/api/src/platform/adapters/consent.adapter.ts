@@ -4,7 +4,6 @@ import { open } from "../../common/secret-box";
 import type { MarketplaceConn } from "../../providers/kiorly-consent-registry";
 import { ProviderError, type FetchLike } from "../../providers/http";
 import { consentRegistry } from "../../providers/consent-provider";
-import { kiorlyEnv } from "../../common/env-compat";
 
 export interface ConsentCheck { valid: boolean; reason?: "MISSING" | "MALFORMED" | "REVOKED" | "EXPIRED" | "REGISTRY_UNAVAILABLE"; expiresAt?: Date }
 
@@ -19,17 +18,17 @@ export class ConsentVerifier {
   static fetchImpl?: FetchLike;
   constructor(@Optional() @Inject(PrismaService) private readonly prisma?: PrismaService) {}
 
-  /** CONSENT_REGISTRY=kiorex: this organisation's own Kiorly integration client (the credentials that sign the outbox). */
-  private kiorexConn = async (orgId: string | undefined): Promise<MarketplaceConn | null> => {
+  /** CONSENT_REGISTRY=kiorly: this organisation's own Kiorly integration client (the credentials that sign the outbox). */
+  private kiorlyConn = async (orgId: string | undefined): Promise<MarketplaceConn | null> => {
     if (!orgId || !this.prisma) return null;
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
     if (!c?.webhookSecretEnc) return null;
-    return { baseUrl: c.kiorexBaseUrl ?? kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
+    return { baseUrl: c.kiorlyBaseUrl ?? process.env.KIORLY_BASE_URL ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
   };
 
   async verify(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string; orgId?: string }): Promise<ConsentCheck> {
     try {
-      const r = await consentRegistry(process.env, ConsentVerifier.fetchImpl, { kiorexConn: this.kiorexConn }).introspect(token, ctx);
+      const r = await consentRegistry(process.env, ConsentVerifier.fetchImpl, { kiorlyConn: this.kiorlyConn }).introspect(token, ctx);
       return { valid: r.valid, reason: r.reason, expiresAt: r.expiresAt ? new Date(r.expiresAt) : undefined };
     } catch (e) {
       if (e instanceof ProviderError) return { valid: false, reason: "REGISTRY_UNAVAILABLE" };

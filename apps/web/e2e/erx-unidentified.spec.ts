@@ -9,10 +9,10 @@ const KX = PARTNER_DEV_DEFAULTS.pharmacy;
 
 async function sendFreeText(request: APIRequestContext, text: string) {
   const eventId = `ev_e2e_${randomUUID()}`;
-  const body = JSON.stringify({ eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIOREX", occurredAt: new Date().toISOString(),
+  const body = JSON.stringify({ eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIORLY", occurredAt: new Date().toISOString(),
     data: { prescriptionId: `rx_${eventId}`, encounterId: "enc_e2e", clinicId: "clinic_e2e", patientRef: `sub_${eventId.slice(-10)}`, prescriberId: "clin_e2e_001", consentToken: "ct_e2e_consent_1", issuedAt: new Date().toISOString(), items: [{ activeIngredient: "", drugName: text, quantity: 2, quantitySource: "PRESCRIBER", dose: "1 capsule 3 times daily" }] } });
   const s = signWebhook({ secret: KX.webhookSecret, body, eventType: "PrescriptionIssued", eventId });
-  const r = await request.post(`${API}/api/v1/webhooks/kiorex`, { headers: { ...s.headers, [WEBHOOK_HEADERS.clientKey]: KX.clientKey, "content-type": "application/json" }, data: body });
+  const r = await request.post(`${API}/api/v1/webhooks/kiorly`, { headers: { ...s.headers, [WEBHOOK_HEADERS.clientKey]: KX.clientKey, "content-type": "application/json" }, data: body });
   expect(r.ok(), await r.text()).toBeTruthy();
   return ((await r.json()) as { prescriptionId: string }).prescriptionId;
 }

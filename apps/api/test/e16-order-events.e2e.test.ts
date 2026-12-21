@@ -12,7 +12,7 @@ describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);
-    const r = await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    const r = await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
     assert.equal(r.status, 200, JSON.stringify(r.body));
   });
   after(async () => { await t.close(); });
@@ -28,8 +28,8 @@ describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
     const orderId = `ev-${randomUUID()}`;
     const r = await machine("/marketplace/v1/orders", { orderId, branchId: f.branchId, customer: { name: PHI.name, phone: PHI.phone, address: PHI.address }, prepaid: true, delivery: { method }, lines: [{ sku: drugId, quantity, unitPrice: "20.00" }] });
     assert.equal(r.status, 201, JSON.stringify(r.body));
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({});
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({});
     assert.equal(acc.status, 201, JSON.stringify(acc.body));
     return { o, orderId, dispId: acc.body.dispensing.id as string };
   }
@@ -39,12 +39,12 @@ describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
     await receive(t, f, { drugId: drug.id, quantity: 20 });
     const a = await acceptedOrder(drug.id, "DELIVERY");
     await t.http.post(`/api/v1/dispensings/${a.dispId}/signoff`).set(pharm()).send({ counsellingNotes: "Take with food; patient pregnant" });
-    for (let i = 0; i < 3; i++) await t.http.post(`/api/v1/kiorex-orders/${a.o.id}/ready`).set(pharm());
-    await Promise.all([1, 2, 3].map(() => t.http.post(`/api/v1/kiorex-orders/${a.o.id}/out-for-delivery`).set(pharm()).send({})));
+    for (let i = 0; i < 3; i++) await t.http.post(`/api/v1/kiorly-orders/${a.o.id}/ready`).set(pharm());
+    await Promise.all([1, 2, 3].map(() => t.http.post(`/api/v1/kiorly-orders/${a.o.id}/out-for-delivery`).set(pharm()).send({})));
     await Promise.all([1, 2, 3].map(() => t.http.post(`/api/v1/dispensings/${a.dispId}/complete`).set(pharm()).send({ idempotencyKey: key() })));
     const b = await acceptedOrder(drug.id, "PICKUP");
-    await t.http.post(`/api/v1/kiorex-orders/${b.o.id}/reject`).set(pharm()).send({ reason: "Out of stock", reasonCode: "OUT_OF_STOCK" });
-    await t.http.post(`/api/v1/kiorex-orders/${b.o.id}/reject`).set(pharm()).send({ reason: "Out of stock", reasonCode: "OUT_OF_STOCK" });
+    await t.http.post(`/api/v1/kiorly-orders/${b.o.id}/reject`).set(pharm()).send({ reason: "Out of stock", reasonCode: "OUT_OF_STOCK" });
+    await t.http.post(`/api/v1/kiorly-orders/${b.o.id}/reject`).set(pharm()).send({ reason: "Out of stock", reasonCode: "OUT_OF_STOCK" });
 
     const evA = await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: a.orderId }, orderBy: { occurredAt: "asc" } });
     assert.deepEqual(evA.map((e) => e.type), ["OrderReady", "OrderOutForDelivery", "DispenseCompleted"]);
@@ -65,10 +65,10 @@ describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
       const a = await acceptedOrder(drug.id, "PICKUP");
       assert.equal((await t.http.post(`/api/v1/dispensings/${a.dispId}/signoff`).set(pharm()).send({})).status, 201);
       const [ready, cancel] = await Promise.all([
-        t.http.post(`/api/v1/kiorex-orders/${a.o.id}/ready`).set(pharm()),
+        t.http.post(`/api/v1/kiorly-orders/${a.o.id}/ready`).set(pharm()),
         machine(`/marketplace/v1/orders/${a.orderId}/cancel`, {}),
       ]);
-      const o = await t.prisma.kiorexOrder.findUniqueOrThrow({ where: { id: a.o.id } });
+      const o = await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: a.o.id } });
       const readyEvents = await t.prisma.outboxEvent.count({ where: { orgId: f.orgId, aggregateId: a.orderId, type: "OrderReady" } });
       if (cancel.status < 300 && cancel.body.status === "CANCELLED") {
         assert.equal(o.status, "CANCELLED", `ready=${ready.status} ${JSON.stringify(ready.body.code)}`);
@@ -111,7 +111,7 @@ describe("E16 deterministic race windows (paused between read and write)", () =>
   let t: TestApp, f: Fixture;
   before(async () => {
     t = await bootApp(); f = await seedTenant(t); await openShift(t, f);
-    await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
   });
   after(async () => { await t.close(); });
   const pharm = () => auth(f.users.pharmacist.token);
@@ -126,8 +126,8 @@ describe("E16 deterministic race windows (paused between read and write)", () =>
     await receive(t, f, { drugId: drug.id, quantity: 10 });
     const orderId = `det-${randomUUID()}`;
     assert.equal((await machine("/marketplace/v1/orders", { orderId, branchId: f.branchId, prepaid: true, lines: [{ sku: drug.id, quantity: 1, unitPrice: "20.00" }] })).status, 201);
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(pharm()).send({});
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(pharm()).send({});
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(pharm()).send({});
     // pause markReady right after it has read the signed-off dispensing, and let Kiorly cancel in that window
     const delegate = t.prisma.dispensing as unknown as { findUniqueOrThrow: (...a: unknown[]) => Promise<unknown> };
@@ -139,10 +139,10 @@ describe("E16 deterministic race windows (paused between read and write)", () =>
       return r;
     };
     let ready;
-    try { ready = await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(pharm()); } finally { delegate.findUniqueOrThrow = orig; }
+    try { ready = await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(pharm()); } finally { delegate.findUniqueOrThrow = orig; }
     assert.equal(fired, true, "the window was exercised");
     assert.equal(ready.status, 409, JSON.stringify(ready.body));
-    assert.equal((await t.prisma.kiorexOrder.findUniqueOrThrow({ where: { id: o.id } })).status, "CANCELLED");
+    assert.equal((await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: o.id } })).status, "CANCELLED");
     assert.equal(await t.prisma.outboxEvent.count({ where: { orgId: f.orgId, aggregateId: orderId, type: "OrderReady" } }), 0);
   });
 

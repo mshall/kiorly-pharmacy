@@ -154,7 +154,7 @@ export class SalesService {
   /** Persists a sale + lines (+ SALE movements unless stock was already posted by a dispensing) + payments. Call inside a transaction. */
   async persist(tx: Tx, p: {
     user: AuthUser; branchId: string; shiftId: string | null; idempotencyKey: string; lines: PricedLine[]; payments: Array<{ method: PaymentMethod; amount: Prisma.Decimal; reference?: string; status?: string; insurance?: InsuranceTender }>;
-    customerAccountId?: string; patientId?: string; exchangeOfSaleId?: string; dispensingId?: string; stockAlreadyPosted?: boolean; approvedBy?: string; offline?: { clientCreatedAt: string }; channel?: "POS" | "KIOREX_ORDER"; promos?: AppliedPromo[];
+    customerAccountId?: string; patientId?: string; exchangeOfSaleId?: string; dispensingId?: string; stockAlreadyPosted?: boolean; approvedBy?: string; offline?: { clientCreatedAt: string }; channel?: "POS" | "KIORLY_ORDER"; promos?: AppliedPromo[];
   }) {
     const t = this.totals(p.lines);
     const receiptNo = await this.nextReceiptNo(tx, p.branchId);
@@ -183,7 +183,7 @@ export class SalesService {
       if (!ok.count) throw new DomainError("PROMOTION_EXHAUSTED", "A promotion in this sale has reached its usage limit", 409, { promotionId: a.promoId });
       await tx.promotionRedemption.create({ data: { orgId: p.user.orgId, promotionId: a.promoId, saleId: sale.id, patientId, discountAmount: a.amount, couponCode: a.couponCode } });
     }
-    if (patientId && p.channel !== "KIOREX_ORDER") {
+    if (patientId && p.channel !== "KIORLY_ORDER") {
       // loyalty: redeem first (LOYALTY_POINTS tender), then accrue on the money actually paid
       const cfg = loyaltyConfig(await this.modes.settings(p.user.orgId));
       const loyaltyPaid = sum(p.payments.filter((x) => x.method === "LOYALTY_POINTS").map((x) => x.amount));
@@ -212,7 +212,7 @@ export class SalesService {
       let amount = D(p.amount);
       if (amount.lte(0)) throw new DomainError("INVALID_AMOUNT", "Payment amounts must be positive", 400);
       if (p.method === "CASH" && changeLeft.gt(0)) { const cut = Prisma.Decimal.min(changeLeft, amount); amount = amount.minus(cut); changeLeft = changeLeft.minus(cut); if (amount.isZero()) continue; }
-      if (p.method === "KIOREX_PREPAID") throw new DomainError("METHOD_NOT_ALLOWED", "KIOREX_PREPAID is only valid for Kiorly orders", 400);
+      if (p.method === "KIORLY_PREPAID") throw new DomainError("METHOD_NOT_ALLOWED", "KIORLY_PREPAID is only valid for Kiorly orders", 400);
       if (p.method === "INSURANCE") {
         if (offline) throw new DomainError("OFFLINE_METHOD_NOT_SUPPORTED", "Insured sales cannot be taken offline", 409);
         if (!p.insurance) throw new DomainError("INSURANCE_DETAILS_REQUIRED", "Choose the insurer, plan and member number for the insured part", 400);
