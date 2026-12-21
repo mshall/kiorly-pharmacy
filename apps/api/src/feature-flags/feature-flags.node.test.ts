@@ -1,3 +1,4 @@
+import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { FeatureFlagsService } from "./feature-flags.service";

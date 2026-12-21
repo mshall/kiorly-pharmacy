@@ -1,3 +1,4 @@
+import { ORDERS_FLAG_STORED_KEY } from "../common/contract-wire";
 /**
  * E06 flag gate parity (Phase 0 estimate-engine test pass). The flag gate exists three times (Clinic, Pharmacy, Lab). The contract oracle is
  * `evaluateFlag` from @kiorly/contracts (Pharmacy runs it directly). For every combination below the

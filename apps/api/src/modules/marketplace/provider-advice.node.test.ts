@@ -1,3 +1,4 @@
+import { OPERATING_MODE_MARKETPLACE } from "../../common/contract-wire";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { pharmacyProviderAdvice } from "./kiorly-connect.logic";
