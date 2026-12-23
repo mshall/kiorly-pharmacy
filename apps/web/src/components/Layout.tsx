@@ -1,6 +1,7 @@
 import { usePageTitle } from "@/lib/page-title";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import "@/features/my-website/my-website-strings";
 import "@/features/subscription/subscription-strings";
 import { useTranslation } from "react-i18next";
 import { useEffect, useState } from "react";
@@ -17,7 +18,7 @@ import { FindMedicine } from "@/components/find-medicine";
 import { CommandPalette, RailToggle, useDensity, useRail } from "@/brand/cards/ShellKit";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, ThemeToggle } from "@/brand/ui-kit";
-import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, Globe, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -37,6 +38,8 @@ export function Layout() {
   const { me, can, flag, logout, branchId, setBranchId } = useAuth();
   const switchHref = switchWorkspaceHref(homeUrlFromEnv({ VITE_KIORLY_HOME_URL: import.meta.env.VITE_KIORLY_HOME_URL as string | undefined, DEV: import.meta.env.DEV, localDefault: import.meta.env.DEV ? LOCAL_HOME_URL : undefined }));
   const online = useOnline();
+  // the provider website workspace lives in Kiorly; only people who may change settings get the link, and the server checks every action
+  const myWebsiteHref = can("settings.write") ? (import.meta.env.VITE_MY_WEBSITE_URL as string | undefined) : undefined;
   const [moreOpen, setMoreOpen] = useState(false);
   const unreadQ = useQuery({ queryKey: ["alerts-count"], queryFn: () => api<{ unread: number; critical: number }>("/notifications/unread-count"), enabled: can("notifications.read"), refetchInterval: 60_000 });
   const queued = useQuery({ queryKey: ["offline-queue"], queryFn: () => listQueue().then((q) => q.length), refetchInterval: 5000 });
@@ -111,6 +114,9 @@ export function Layout() {
               ))}
             </ul>
           ))}
+          {myWebsiteHref ? (
+            <a href={myWebsiteHref} data-testid="nav-my-website" title={rail.collapsed ? t("myWebsite.nav") : undefined} className="flex min-h-10 items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground"><Globe aria-hidden="true" className="size-[18px] shrink-0" /><span data-kx-hide>{t("myWebsite.nav")}</span></a>
+          ) : null}
         </div>
       </nav>
       <div className="min-w-0 flex-1">
