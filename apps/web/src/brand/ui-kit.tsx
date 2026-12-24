@@ -7,7 +7,7 @@ import { CountUp } from "./cards/Cards";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { useTranslation } from "react-i18next";
-import { KiorlyLogo, REGISTRY, resolveProduct } from "./kiorly-logo";
+import { KiorlyLogo, REGISTRY, resolveProduct } from "@kiorly/ui-components/brand";
 import { PulseLine } from "./PulseLine";
 import { footSegments } from "./components/shared/foot-text";
 import { KxControlPair, KxLanguageToggle, KxThemeToggle, withThemeTransition, type KxLang } from "./components/web/KxControls";
