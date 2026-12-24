@@ -4,6 +4,7 @@ import { signKiorlyRequest, validateEvent, verifyWebhook, signWebhook } from "@k
 import { auth, bootApp, ledgerOnHand, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
+import { OUTBOX_ORDER } from "./outbox-order";
 
 
 describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
@@ -101,7 +102,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     assert.equal(await ledgerOnHand(t.prisma, lot.id), 7);
     assert.equal((await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: o.id } })).status, "DISPENSED");
 
-    const events = await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
+    const events = await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: OUTBOX_ORDER });
     assert.deepEqual(events.map((e) => e.type), ["OrderReady", "DispenseCompleted"]);
     for (const e of events) {
       const v = validateEvent(e.type, e.payload);
@@ -355,7 +356,7 @@ describe("Kiorly orders (KPMKT01-05, KPINV07)", () => {
     const done = await t.http.post(`/api/v1/dispensings/${del.dispId}/complete`).set(pharm()).send({ idempotencyKey: `idem-${randomUUID()}` });
     assert.equal(done.status, 201, JSON.stringify(done.body));
     assert.equal((await t.prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: del.o.id } })).status, "DISPENSED");
-    const types = (await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: del.orderId }, orderBy: { occurredAt: "asc" } })).map((e) => e.type);
+    const types = (await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: del.orderId }, orderBy: OUTBOX_ORDER })).map((e) => e.type);
     assert.deepEqual(types, ["OrderReady", "OrderOutForDelivery", "DispenseCompleted"]);
     const dc = await t.prisma.outboxEvent.findFirstOrThrow({ where: { orgId: f.orgId, aggregateId: del.orderId, type: "DispenseCompleted" } });
     assert.deepEqual((dc.payload as { data: { lines: unknown } }).data.lines, [{ sku: drug.id, quantityRequested: 2, quantityDispensed: 2 }]);

@@ -2,6 +2,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { auth, bootApp, isoDate, seedTenant, type Fixture, type TestApp } from "./helpers";
 import { lockedFlagOn } from "./wc-helpers";
+import { OUTBOX_ORDER } from "./outbox-order";
 
 /**
  * OB-26: ProviderCredentialStatusChanged (contracts 1.76.0) from the pharmacist credential register, through the outbox (contract-validated at
@@ -12,7 +13,7 @@ describe("OB-26 credential events: ProviderCredentialStatusChanged behind pharma
   const own = () => auth(f.users.owner.token);
   before(async () => { t = await bootApp(); f = await seedTenant(t); });
   after(async () => { t.flags.setSnapshot(null); await t.close(); });
-  const events = (aggregateId: string) => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, type: "ProviderCredentialStatusChanged", aggregateId }, orderBy: { occurredAt: "asc" } });
+  const events = (aggregateId: string) => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, type: "ProviderCredentialStatusChanged", aggregateId }, orderBy: OUTBOX_ORDER });
   const record = async (staffId: string, number: string, expiresIn: number) => (await t.http.post("/api/v1/credentials").set(own()).send({ staffId, kind: "PROFESSIONAL_LICENCE", issuer: "Egyptian Pharmacists Syndicate", number, expiresOn: isoDate(expiresIn) })).body.id as string;
   const data = (e: { payload: unknown }) => ((e.payload as { data?: Record<string, unknown> }).data ?? e.payload) as Record<string, unknown>;
 

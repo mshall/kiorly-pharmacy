@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { signKiorlyRequest, signWebhook } from "@kiorly/contracts";
 import { auth, bootApp, isoDate, key, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
+import { OUTBOX_ORDER } from "./outbox-order";
 
 describe("E2E: standalone and Kiorly offline", () => {
   let t: TestApp, solo: Fixture, f: Fixture;
@@ -70,7 +71,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(ph)).status, 201);
     const done = await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(ph).send({ idempotencyKey: key() });
     assert.equal(done.status, 201, "the counter never waits for Kiorly");
-    const mine = () => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
+    const mine = () => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: OUTBOX_ORDER });
     process.env.OUTBOX_BREAKER_THRESHOLD = "1000"; // this test is about the retry mechanics and the dead letter: the F-03 breaker has its own test (f03-outbox-long-outage.e2e.test.ts)
     process.env.KIORLY_MP_BREAKER_THRESHOLD = "100"; // same for the marketplace circuit breaker (outbound-breaker.node.test.ts): eight failing sweeps must each spend an attempt
     for (let i = 0; i < 8; i++) {
