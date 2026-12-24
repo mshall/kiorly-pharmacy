@@ -32,6 +32,8 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
   private snapshot: FlagSnapshot | null = null;
   private etag: string | null = null;
   private timer: NodeJS.Timeout | null = null;
+  /** AH-C4 G3: bodies (fetched or persisted) rejected for a missing or invalid signature since boot. */
+  rejectedSnapshots = 0;
 
   constructor(@Optional() @Inject(PrismaService) private readonly prisma?: PrismaService) {}
 
@@ -50,7 +52,20 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     if (!this.prisma) return;
     try {
       const row = await this.prisma.flagSnapshotCache.findUnique({ where: { product: "kiorly-pharmacy" } });
-      if (row && !this.snapshot) { this.snapshot = row.body as unknown as FlagSnapshot; this.etag = row.etag; }
+      if (row && !this.snapshot) {
+        const body = row.body as unknown as FlagSnapshot;
+        // AH-C4 G3: a persisted copy is trusted only when its signature verifies against the product secret. Unverifiable (missing or
+        // wrong signature) => ignored, so the service starts COLD on code defaults (launch-locked OFF). Without a configured secret the
+        // copy cannot be checked and is kept (unchanged behaviour for deployments that never poll).
+        const secret = process.env.KIORLY_PRODUCT_SECRET;
+        if (secret && !verifySnapshot(secret, body as never)) {
+          this.rejectedSnapshots++;
+          this.log.warn("persisted flag snapshot failed signature verification: ignored (starting cold)");
+          return;
+        }
+        this.snapshot = body;
+        this.etag = row.etag;
+      }
     } catch (e) { this.log.warn(`could not restore flag snapshot: ${(e as Error).message}`); }
   }
 
@@ -83,7 +98,11 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       if (res.status === 304) return "not-modified";
       if (!res.ok) throw new Error(`snapshot HTTP ${res.status}`);
       const body = (await res.json()) as FlagSnapshot;
-      if (body.signature && !verifySnapshot(secret, body as never)) throw new Error("snapshot signature invalid");
+      // AH-C4 G3: an unsigned body is rejected like a badly signed one (the last good snapshot is kept).
+      if (!verifySnapshot(secret, body as never)) {
+        this.rejectedSnapshots++;
+        throw new Error(body.signature ? "snapshot signature invalid" : "snapshot unsigned");
+      }
       this.snapshot = body;
       this.etag = res.headers.get("etag");
       await this.persist().catch((e) => this.log.warn(`persist snapshot failed: ${(e as Error).message}`));

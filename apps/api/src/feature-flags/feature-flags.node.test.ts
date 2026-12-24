@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { FeatureFlagsService } from "./feature-flags.service";
 import { FLAG_DEFINITIONS } from "./feature-flag-keys";
 import { SafetyControlNotAFlagError, SAFETY_CONTROL_IDS } from "./safety-controls";
-import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER, signSnapshot } from "@kiorly/contracts";
 import { signSnapshotRequest } from "./flag-snapshot";
 
+const signed = (flags: object[], secret = "s") => { const b = snap(flags); return { ...b, signature: signSnapshot(secret, b as never) }; };
 const snap = (flags: object[]) => ({ product: "kiorly-pharmacy", version: 1, generatedAt: new Date().toISOString(), flags: flags as never });
 
 describe("feature flag evaluator (stub)", () => {
@@ -52,7 +53,7 @@ describe("feature flag evaluator (stub)", () => {
     process.env.KIORLY_PRODUCT_KEY = "k";
     process.env.KIORLY_PRODUCT_SECRET = "s";
     const s = new FeatureFlagsService();
-    const ok = await s.refresh((async () => new Response(JSON.stringify(snap([])), { status: 200, headers: { etag: '"v1"' } })) as typeof fetch);
+    const ok = await s.refresh((async () => new Response(JSON.stringify(signed([])), { status: 200, headers: { etag: '"v1"' } })) as typeof fetch);
     assert.equal(ok, "updated");
     let sentEtag: string | null = null;
     const nm = await s.refresh((async (_u: unknown, init?: RequestInit) => { sentEtag = (init?.headers as Record<string, string>)["if-none-match"]; return new Response(null, { status: 304 }); }) as typeof fetch);
