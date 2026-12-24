@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER } from "../../common/line-order";
 import { existsSync, readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { pdfDocument } from "@kiorly/engines";
@@ -80,7 +81,7 @@ export class DocumentsService {
 
   /** The patient's medication sheet for a dispensing: medicines, directions and the pharmacist's counselling notes, in the patient's language. */
   async medicationSheet(u: AuthUser, dispensingId: string, lang: Lang) {
-    const d = await this.prisma.dispensing.findFirst({ where: { id: dispensingId, orgId: u.orgId }, include: { lines: true } });
+    const d = await this.prisma.dispensing.findFirst({ where: { id: dispensingId, orgId: u.orgId }, include: { lines: { orderBy: LINE_ORDER } } });
     if (!d) throw notFound("Dispensing", dispensingId);
     if (!["SIGNED_OFF", "DISPENSED"].includes(d.status)) throw new DomainError("SHEET_NOT_READY", "The medication sheet prints after the pharmacist signs off", 409);
     const [tenant, rxLines, drugs, pharmacist] = await Promise.all([

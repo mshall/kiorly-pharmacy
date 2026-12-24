@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER } from "../../common/line-order";
 import { PRESCRIPTION_LINE_ORDER, SALE_LINE_ORDER } from "../../common/sale-line-order";
 import { dataProtection, xlsxWriter } from "@kiorly/engines";
 const dataProtectionZip = xlsxWriter.zipStore;
@@ -72,7 +73,7 @@ export class PrivacyService {
     const [profile, rx, disp, sales, forms, claims, deliveries] = await Promise.all([
       this.prisma.patientRef.findUniqueOrThrow({ where: { id: pid } }),
       this.prisma.prescription.findMany({ where: { orgId: org, patientId: pid }, include: { lines: { orderBy: PRESCRIPTION_LINE_ORDER } }, orderBy: [{ receivedAt: "asc" }, { id: "asc" }] }),
-      this.prisma.dispensing.findMany({ where: { orgId: org, patientId: pid }, include: { lines: true } }),
+      this.prisma.dispensing.findMany({ where: { orgId: org, patientId: pid }, include: { lines: { orderBy: LINE_ORDER } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
       this.prisma.sale.findMany({ where: { orgId: org, patientId: pid }, include: { lines: { orderBy: SALE_LINE_ORDER }, payments: { orderBy: { id: "asc" } } }, orderBy: [{ soldAt: "asc" }, { id: "asc" }] }),
       this.prisma.formSubmission.findMany({ where: { orgId: org, patientId: pid } }),
       this.prisma.insurerClaim.findMany({ where: { orgId: org, patientId: pid } }),
