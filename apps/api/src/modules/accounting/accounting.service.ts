@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { SALE_LINE_ORDER } from "../../common/sale-line-order";
 import { ledgerExport } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
@@ -75,8 +76,8 @@ export class AccountingService {
     if (!categories.some((c) => c.rateBps === 0)) categories.push({ code: "ZERO", label: "Zero rate", rateBps: 0 });
     const cat = (rate: { toString(): string }) => categories.find((c) => c.rateBps === bps(rate))?.code ?? `UNCONFIGURED_${bps(rate)}BPS`;
     const [sales, returns] = await Promise.all([
-      this.prisma.sale.findMany({ where: { orgId: u.orgId, branchId, status: { in: ["COMPLETED", "PARTIALLY_RETURNED", "RETURNED"] }, soldAt: { gte: from, lt: to } }, include: { lines: true, payments: true }, orderBy: { soldAt: "asc" } }),
-      this.prisma.saleReturn.findMany({ where: { createdAt: { gte: from, lt: to }, sale: { orgId: u.orgId, branchId } }, include: { sale: { select: { receiptNo: true, id: true, lines: true } } }, orderBy: { createdAt: "asc" } }),
+      this.prisma.sale.findMany({ where: { orgId: u.orgId, branchId, status: { in: ["COMPLETED", "PARTIALLY_RETURNED", "RETURNED"] }, soldAt: { gte: from, lt: to } }, include: { lines: { orderBy: SALE_LINE_ORDER }, payments: true }, orderBy: [{ soldAt: "asc" }, { id: "asc" }] }),
+      this.prisma.saleReturn.findMany({ where: { createdAt: { gte: from, lt: to }, sale: { orgId: u.orgId, branchId } }, include: { sale: { select: { receiptNo: true, id: true, lines: { orderBy: SALE_LINE_ORDER } } } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] }),
     ]);
     const drugIds = [...new Set([...sales.flatMap((x) => x.lines.map((l) => l.drugId)), ...returns.flatMap((r) => r.sale.lines.map((l) => l.drugId))])];
     const drugs = new Map((await this.prisma.drug.findMany({ where: { id: { in: drugIds } }, select: { id: true, brandName: true, strength: true, gtin: true } })).map((d) => [d.id, d]));
