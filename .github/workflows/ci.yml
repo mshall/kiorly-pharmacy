@@ -75,6 +75,8 @@ jobs:
         run: npm run typecheck
       - name: Lint (web)
         run: npm run lint
+      - name: Shared UI package, no new duplicated file (consumer-check; the allow list in scripts/ui-copies.allow only shrinks)
+        run: npm run check:ui-copies
       - name: OpenAPI document is current (contract drift)
         run: |
           npm run openapi:export -w api
