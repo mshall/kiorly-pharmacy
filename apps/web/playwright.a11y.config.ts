@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /** WCAG 2.2 AA audit against a running stack (API + web, seeded demo tenant). A11Y_BASE_URL defaults to the CI web port 5192. Not started here: the CI web-e2e job already runs both servers. */
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /a11y-wcag22\.spec\.ts/,
+  testMatch: /(a11y-wcag22|rtl-sig-isolation)\.spec\.ts/,
   timeout: 600_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,

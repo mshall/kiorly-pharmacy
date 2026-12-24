@@ -94,7 +94,7 @@ function Detail({ id, lang }: { id: string; lang: string }) {
           <thead><tr className="text-start"><th className="text-start">{t("erx.lines")}</th><th className="text-start">{t("erx.authorised")}</th><th className="text-start">{t("erx.dispensed")}</th><th className="text-start">{t("erx.reserved")}</th><th className="text-start">{t("erx.remaining")}</th><th className="text-start">{t("erx.substitution")}</th></tr></thead>
           <tbody>{v.lines.map((l) => (
             <tr key={l.id} className="border-t">
-              <td>{ar && l.nameAr ? l.nameAr : l.name} {l.strength} {l.controlled && <Badge tone="warn">{t("erx.controlled")}</Badge>}<span className="block text-xs text-muted-foreground">{l.directions}</span></td>
+              <td>{ar && l.nameAr ? l.nameAr : l.name} <bdi>{l.strength}</bdi> {l.controlled && <Badge tone="warn">{t("erx.controlled")}</Badge>}<span className="block text-xs text-muted-foreground"><bdi>{l.directions}</bdi></span></td>
               <td>{l.authorisedQty}</td><td>{l.dispensedQty}</td><td>{l.reservedQty}</td>
               <td><b>{l.remainingQty}</b><span className="block text-xs text-muted-foreground">{l.remainingBasis === "LEDGER" ? t("erx.basisLedger") : t("erx.basisLocal")}</span></td>
               <td>{l.substitutionPermission === "ALLOWED" ? t("erx.subAllowed") : l.substitutionPermission === "NOT_ALLOWED" ? t("erx.subNotAllowed") : t("erx.subUnknown")}</td>
