@@ -14,7 +14,11 @@ import { PdfButton } from "@/components/PdfButton";
 import { ReturnModal } from "@/pages/pos/ReturnModal";
 import { useOnline } from "@/components/Layout";
 import { drugName, fmtDateTime, fmtMoney } from "@/lib/format";
-import { listQueue, loadCatalogue, queueSale, removeQueued, saveCatalogue, searchOffline, type OfflineItem, type QueuedSale } from "@/lib/offline";
+import { loadCatalogue, saveCatalogue, searchOffline, type OfflineItem } from "@/lib/offline";
+import { isOfflineError, offlineMessage } from "@kiorly/offline";
+import { enqueuePosSale, flushPosQueue, type PosSale } from "@/lib/pos-offline-core";
+import { listPosOps, migrateLegacyPosQueue, posQueue, setPosOfflineEnabled } from "@/lib/pos-offline-store";
+import { ParkedSales } from "@/pages/pos/OfflineSales";
 import { printHtml } from "@/lib/print";
 import { useToast } from "@/lib/toast";
 import type { Customer as RegistryCustomer, Sale } from "@/lib/types";
@@ -28,8 +32,9 @@ interface Quote { subtotal: string; discountTotal: string; vatTotal: string; tot
 
 /** Touch-first till. Search + barcode run against a local catalogue copy (IndexedDB) so the till keeps working offline; sales ring up with an idempotency key. */
 export function Pos() {
-  const { t } = useTranslation();
-  const { branchId, can, flag } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { branchId, can, flag, me } = useAuth();
+  const owner = me?.user.id ?? "";
   const online = useOnline();
   const qc = useQueryClient(); const toast = useToast();
   const scanRef = useRef<HTMLInputElement>(null);
@@ -52,7 +57,11 @@ export function Pos() {
 
   const shiftQ = useQuery({ queryKey: ["shift", branchId], queryFn: () => api<Shift | null>("/pos/shifts/current", { query: { branchId } }), enabled: !!branchId && online, retry: false });
   const shift = shiftQ.data ?? null;
-  const queueQ = useQuery({ queryKey: ["offline-queue-full"], queryFn: listQueue, refetchInterval: 4000 });
+  const queueQ = useQuery({ queryKey: ["offline-queue-full", owner], queryFn: () => listPosOps(owner), enabled: !!owner, refetchInterval: 4000 });
+  const pendingCount = (queueQ.data ?? []).filter((o) => o.status === "pending").length;
+  useEffect(() => { setPosOfflineEnabled(flag("kuxf.offline")); }, [flag]);
+  // sales an older build stored in the plain queue move into the durable queue once, before anything else touches it
+  useEffect(() => { if (owner && branchId) void migrateLegacyPosQueue(posQueue(), owner, branchId).then((n) => { if (n) void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); }).catch(() => undefined); }, [owner, branchId, qc]);
   const results = useMemo(() => searchOffline(items, q), [items, q]);
 
   const add = (item: OfflineItem) => setCart((c) => { const i = c.findIndex((x) => x.item.id === item.id); return i >= 0 ? c.map((x, k) => (k === i ? { ...x, qty: x.qty + 1 } : x)) : [...c, { item, qty: 1 }]; });
@@ -89,9 +98,13 @@ export function Pos() {
       try { return await api<{ sale: Sale; change: string }>("/pos/sales", { body: { ...body, branchId } }); }
       catch (e) {
         if (e instanceof ApiError && e.isNetwork) {
-          if (pays.some((p) => !["CASH", "CUSTOMER_CREDIT"].includes(p.method))) throw new ApiError(0, "OFFLINE_METHOD_NOT_SUPPORTED", t("pos.offlineCashOnly"));
-          const q: QueuedSale = { idempotencyKey: vars.key, clientCreatedAt: new Date().toISOString(), lines: body.lines, payments: pays, customerAccountId: customerId || undefined, total: total.toFixed(2), label: cart.map((l) => `${l.qty}× ${l.item.brandName}`).join(", ") };
-          await queueSale(q);
+          const sale: PosSale = { idempotencyKey: vars.key, clientCreatedAt: new Date().toISOString(), branchId: branchId ?? "", lines: body.lines, payments: pays, customerAccountId: customerId || undefined, total: total.toFixed(2), label: cart.map((l) => `${l.qty}× ${l.item.brandName}`).join(", ") };
+          try { await enqueuePosSale(posQueue(), owner, sale, new Set(items.map((i) => i.id))); }
+          catch (err) {
+            // KUXF-05b: anything but a plain cash sale of catalogue items is online-only; say why and keep the cart, never queue it
+            if (isOfflineError(err)) throw new ApiError(409, "OFFLINE_REFUSED", err.code === "OFFLINE_CLASS_E_REFUSED" ? (err.category === "dispensing" ? t("pos.offlineItemOnline") : t("pos.offlineCashOnly")) : offlineMessage(err, i18n.language));
+            throw err;
+          }
           return { queued: true as const };
         }
         throw e;
@@ -122,20 +135,15 @@ export function Pos() {
 
   // --- sync
   const sync = useMutation({
-    mutationFn: async () => {
-      const queue = await listQueue();
-      const r = await api<{ results: Array<{ idempotencyKey: string; status: string; reason?: string }> }>("/pos/sync", { body: { branchId, sales: queue.map((s) => ({ idempotencyKey: s.idempotencyKey, clientCreatedAt: s.clientCreatedAt, lines: s.lines, payments: s.payments, customerAccountId: s.customerAccountId })) } });
-      for (const x of r.results) await removeQueued(x.idempotencyKey);
-      return r.results;
-    },
-    onSuccess: (res) => { const c = res.filter((x) => x.status === "CONFLICT").length; toast(t("pos.synced", { ok: res.length - c, conflicts: c }), c ? "err" : "ok"); void qc.invalidateQueries({ queryKey: ["offline-queue"] }); void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); void qc.invalidateQueries({ queryKey: ["dashboard"] }); void refreshBundle(); },
+    mutationFn: async () => flushPosQueue(posQueue(), owner, (body) => api<{ results: Array<{ idempotencyKey: string; status: string; reason?: string; conflictId?: string; resolved?: boolean }> }>("/pos/sync", { body })),
+    onSuccess: (res) => { toast(t("pos.synced", { ok: res.sent, conflicts: res.conflicts + res.failed }), res.conflicts + res.failed ? "err" : "ok"); void qc.invalidateQueries({ queryKey: ["offline-queue"] }); void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); void qc.invalidateQueries({ queryKey: ["dashboard"] }); void refreshBundle(); },
   });
-  useEffect(() => { if (online && (queueQ.data?.length ?? 0) > 0 && !sync.isPending) sync.mutate(); /* auto-sync when connectivity returns */ // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (online && pendingCount > 0 && !sync.isPending) sync.mutate(); /* auto-sync when connectivity returns */ // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online]);
 
   const needShift = online && !shift && !shiftQ.isLoading && !shiftQ.isError;
   const itemCount = cart.reduce((a, l) => a + l.qty, 0);
-  const queuedCount = queueQ.data?.length ?? 0;
+  const queuedCount = pendingCount;
   // keyboard-first till: "/" or F2 focuses scan, F9 (or Ctrl+Enter) opens payment, Esc clears the scan field
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -166,6 +174,7 @@ export function Pos() {
         </div>
       </div>
       <ErrorNote error={sync.error} />
+      <ParkedSales ops={queueQ.data ?? []} owner={owner} onChanged={() => { void qc.invalidateQueries({ queryKey: ["offline-queue"] }); void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); }} />
       {online && shiftQ.isError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[hsl(var(--danger-text)/0.3)] bg-[hsl(var(--danger-text)/0.08)] p-3 text-sm text-[hsl(var(--danger-text))]"><span>{t("pos.shiftLoadFailed")} {errorMessage(shiftQ.error, t as never)}</span><Button size="sm" variant="outline" onClick={() => void shiftQ.refetch()}>{t("common.retry")}</Button></div>}
       {needShift && <p role="alert" className="rounded-lg border border-[hsl(var(--warning)/0.4)] bg-[hsl(var(--warning)/0.14)] p-3 text-sm">{t("pos.needShift")}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -229,7 +238,7 @@ export function Pos() {
             <div className="rounded-xl bg-muted p-4"><div className="text-xs font-medium text-muted-foreground">{t("pos.total")}</div><div className="mt-1 text-3xl font-bold tabular-nums">{fmtMoney(total)}</div></div>
             <div className={cn("rounded-xl p-4", due > 0 ? "bg-(--kx-coral-50) ring-1 ring-inset ring-(--kx-coral-200) dark:bg-[hsl(var(--warning)/0.14)] dark:ring-0" : "bg-[hsl(var(--success)/0.14)]")} aria-live="polite"><div className="text-xs font-medium text-muted-foreground">{due > 0 ? t("pos.due") : t("pos.change")}</div><div className="mt-1 text-3xl font-bold tabular-nums">{fmtMoney(due > 0 ? due : paid - total)}</div></div>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={t("pos.method")}>{[...METHODS, ...(online && flag("pharmacy.insurer_claims") && can("pos.sell") ? (["INSURANCE"] as const) : [])].filter((m) => m !== "LOYALTY_POINTS" || (!!cust && cust.loyaltyPoints > 0 && online)).map((m) => <Button key={m} size="lg" className="min-h-14" variant={method === m ? "primary" : "outline"} aria-pressed={method === m} disabled={!online && !["CASH", "CUSTOMER_CREDIT"].includes(m)} onClick={() => { setMethod(m); setPayErr({}); }}>{t(`method.${m}`)}</Button>)}</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label={t("pos.method")}>{[...METHODS, ...(online && flag("pharmacy.insurer_claims") && can("pos.sell") ? (["INSURANCE"] as const) : [])].filter((m) => m !== "LOYALTY_POINTS" || (!!cust && cust.loyaltyPoints > 0 && online)).map((m) => <Button key={m} size="lg" className="min-h-14" variant={method === m ? "primary" : "outline"} aria-pressed={method === m} disabled={!online && m !== "CASH"} onClick={() => { setMethod(m); setPayErr({}); }}>{t(`method.${m}`)}</Button>)}</div>
           {method === "INSURANCE" && (cust ? <InsuranceTender patientId={cust.id} lines={cart.map((l) => ({ drugId: l.item.id, quantity: l.qty, unitPrice: Number(l.item.price).toFixed(2) }))} onAdd={(p) => { setPays([...pays.filter((x) => x.method !== "INSURANCE"), { method: "INSURANCE", amount: p.amount, insurance: p.insurance }]); setMethod("CASH"); }} /> : <p role="alert" className="text-sm text-[hsl(var(--danger-text))]">{t("wc.ins.customerFirst")}</p>)}
           {method === "CUSTOMER_CREDIT" && <Field label={t("pos.customer")} error={payErr.customer}>{(id) => <Select id={id} value={customerId} aria-invalid={!!payErr.customer} onChange={(e) => { setCustomerId(e.target.value); setPayErr((x) => ({ ...x, customer: undefined })); }}><option value="">—</option>{customers.data?.map((c) => <option key={c.id} value={c.id}>{c.displayName} ({t("pos.creditAvailable")}: {fmtMoney(c.available)})</option>)}</Select>}</Field>}
           {method !== "INSURANCE" && <div className="space-y-2">

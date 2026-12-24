@@ -1085,7 +1085,7 @@
     "due": "Importe pendiente",
     "change": "Cambio",
     "complete": "Completar la venta",
-    "offlineCashOnly": "Sin conexión solo se acepta efectivo o crédito del cliente.",
+    "offlineCashOnly": "Sin conexión solo se acepta efectivo. Tarjeta, monedero, crédito del cliente y puntos requieren conexión.",
     "managerApproval": "Aprobación del gerente",
     "negativeStock": "Vender más que las existencias disponibles requiere la aprobación de un gerente. Queda registrado.",
     "refundApproval": "Las devoluciones y anulaciones requieren la aprobación de un gerente.",
@@ -1206,7 +1206,18 @@
       "title": "¿Anular la venta {{receipt}}?",
       "body": "Se cancela toda la venta: cada artículo vuelve a las existencias y el pago se revierte en este turno. Esta acción no se puede deshacer.",
       "action": "Anular la venta"
-    }
+    },
+    "offlineItemOnline": "Este artículo no se puede vender sin conexión (los artículos con receta o controlados requieren conexión).",
+    "parkedTitle": "{{count}} venta(s) sin conexión requieren atención",
+    "parkedHelp": "Estas ventas se registraron sin conexión y el servidor aún no las aceptó. Permanecen en este dispositivo hasta resolverse. Un responsable decide en los conflictos de sincronización.",
+    "parkedDiscarded": "Un responsable descartó esta venta",
+    "parkedFailed": "El servidor rechazó esta venta",
+    "parkedWaitingManager": "A la espera de un responsable",
+    "parkedCheck": "Comprobar de nuevo",
+    "parkedRemove": "Quitar de este dispositivo",
+    "parkedRemoveTitle": "¿Quitar esta venta del dispositivo?",
+    "parkedRemoveBody": "Un responsable ya la descartó, el servidor no la aplicará. Quitarla solo borra la copia local.",
+    "parkedRemoved": "Quitada de este dispositivo"
   },
   "method": {
     "CASH": "Efectivo",

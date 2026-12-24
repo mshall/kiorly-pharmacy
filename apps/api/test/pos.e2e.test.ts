@@ -235,6 +235,22 @@ describe("offline POS reconciles (PH-SS03)", () => {
     assert.equal(dup.body.results[0].status, "CONFLICT", "replaying a resolved-but-unapplied sale is re-evaluated, never silently dropped");
   });
 
+  it("a sale the manager DISCARDED is never applied by a later replay, even when stock is available again (KUXF-05b POLICY-01)", async () => {
+    const drug = await seedDrug(t, f, { price: "10.00" });
+    const lot = await receive(t, f, { drugId: drug.id, quantity: 5, lotNumber: "OFFLINE-D" });
+    await t.http.post("/api/v1/recalls").set(auth(f.users.pharmacist.token)).send({ drugId: drug.id, lotNumbers: ["OFFLINE-D"], reason: "recall while the till was offline" });
+    const q = { idempotencyKey: `offline-d-${Math.random().toString(36).slice(2)}`, clientCreatedAt: new Date(Date.now() - 60_000).toISOString(), lines: [{ drugId: drug.id, quantity: 1 }], payments: [{ method: "CASH", amount: "10.00" }] };
+    const first = await t.http.post("/api/v1/pos/sync").set(auth(f.users.cashier.token)).send({ sales: [q] });
+    assert.equal(first.body.results[0].status, "CONFLICT");
+    assert.equal((await t.http.post(`/api/v1/pos/sync/conflicts/${first.body.results[0].conflictId}/resolve`).set(auth(f.users.manager.token)).send({ action: "DISCARD" })).body.resolved, true);
+    await t.prisma.stockLot.update({ where: { id: lot.id }, data: { status: "AVAILABLE" } }); // the lot is sellable again
+    const replay = await t.http.post("/api/v1/pos/sync").set(auth(f.users.cashier.token)).send({ sales: [q] });
+    assert.equal(replay.body.results[0].status, "CONFLICT");
+    assert.equal(replay.body.results[0].resolved, true, "the cashier is told the manager already decided");
+    assert.match(replay.body.results[0].reason, /DISCARDED/);
+    assert.equal(await t.prisma.sale.count({ where: { orgId: f.orgId, idempotencyKey: q.idempotencyKey } }), 0, "a discarded sale is never applied afterwards");
+  });
+
   it("offline sales cannot use PSP tenders and are priced as of when they were rung up", async () => {
     const drug = await seedDrug(t, f, { price: "10.00" });
     await receive(t, f, { drugId: drug.id, quantity: 5 });
