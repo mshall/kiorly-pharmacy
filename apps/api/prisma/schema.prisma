@@ -1195,6 +1195,8 @@ model OutboxEvent {
   nextAttemptAt DateTime?
   occurredAt    DateTime     @default(now())
   sentAt        DateTime?
+  /// F-03: set by an audited operator replay; the dead-letter horizon runs from here instead of occurredAt.
+  horizonStartedAt DateTime?
 
   @@unique([orgId, dedupeKey])
   @@index([status, occurredAt])
