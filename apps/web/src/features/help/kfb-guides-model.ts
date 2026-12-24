@@ -18,12 +18,5 @@ export const ROLE_PERSONAS: Record<Role, readonly string[] | null> = {
 
 export const personasForRole = (role: Role | undefined): readonly string[] | null => (role && role in ROLE_PERSONAS ? ROLE_PERSONAS[role] : []);
 
-/**
- * The library recognises only the English step condition suffix `_(applies when: ...)_`; the ar/fr/es articles carry it translated, which would show as raw
- * `perm:` codes in the step text. Rewrite the translated prefixes so every locale parses the same way (the viewer hides the condition when no `appliesWhen` label is passed).
- */
-const CONDITION_PREFIX = /_\((?:ينطبق عندما|s['’]applique si|se aplica si)\s*:/g;
-export const normaliseArticle = (text: string): string => text.replace(CONDITION_PREFIX, "_(applies when:");
-
 /** Raw article texts in, guides out. Only `articles/<locale>/*.md` are guides; sibling reports are never passed in. */
-export const buildGuides = (texts: readonly string[]): Guide[] => guidesFromMarkdown(texts.map(normaliseArticle));
+export const buildGuides = (texts: readonly string[]): Guide[] => guidesFromMarkdown(texts);
