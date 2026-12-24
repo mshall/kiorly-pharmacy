@@ -55,9 +55,9 @@ export class SalesService {
     @Inject(TenantModeService) private readonly modes: TenantModeService,
   ) {}
 
-  async vatRateFor(orgId: string, drug: { vatRate: Prisma.Decimal | null }): Promise<Prisma.Decimal> {
+  async vatRateFor(orgId: string, drug: { vatRate: Prisma.Decimal | null }, db: Pick<Tx, "tenant"> = this.prisma): Promise<Prisma.Decimal> {
     if (drug.vatRate != null) return drug.vatRate;
-    const t = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
+    const t = await db.tenant.findUniqueOrThrow({ where: { id: orgId } });
     const s = (t.settings ?? {}) as { vatRate?: string };
     return D(s.vatRate ?? this.packs.get(t.marketCode).vat.defaultRate);
   }
@@ -74,7 +74,7 @@ export class SalesService {
       if (drug.rxOnly || drug.controlledSchedule !== "NONE") throw new DomainError("RX_REQUIRED", `${drug.brandName} requires a prescription and pharmacist sign-off; dispense it from the Rx queue`, 409, { drugId: drug.id });
       const price = await this.prices.priceAt(user.orgId, branchId, drug.id, at, db);
       if (!price) throw new DomainError("NO_PRICE", `No price in the price book for ${drug.brandName}`, 409, { drugId: drug.id });
-      const vatRate = await this.vatRateFor(user.orgId, drug);
+      const vatRate = await this.vatRateFor(user.orgId, drug, db);
       const discountTotal = D(cl.discount ?? 0);
       if (discountTotal.isNeg() || discountTotal.gt(price.mul(cl.quantity))) throw new DomainError("INVALID_DISCOUNT", "Discount must be between 0 and the line total", 400);
 
