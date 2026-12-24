@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { signSnapshot } from "@kiorly/contracts";
 import { FeatureFlagsService } from "./feature-flags.service";
-import { holdsFlagOff, parseGateSatisfiedMaxStaleMs, parseMaxStaleMs } from "./flag-stale-bound";
+import { FlagSnapshotConsumer, parseGateSatisfiedMaxStaleMs, parseMaxStaleMs } from "@kiorly/flag-snapshot";
+import { pharmacyFlagConfig } from "./pharmacy-flag-snapshot.factory";
 
 const SECRET = "synthetic-secret";
 const HOUR = 3_600_000;
@@ -100,11 +101,13 @@ describe("AH-C4 G4 Pharmacy stale bound", () => {
     process.env.KIORLY_FLAGS_MAX_STALE_MS = String(24 * HOUR);
     process.env.KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS = String(72 * HOUR);
     const { signature: _s, ...unsigned } = mk();
-    for (const body of [unsigned, { ...mk(), version: 99 }]) {
+    // the shared consumer counts an unsigned persisted copy as a rejected restore, a failed verification also as a rejected signature
+    for (const [body, signatureRejects] of [[unsigned, 0], [{ ...mk(), version: 99 }, 1]] as const) {
       const s = await restored(30, body);
       assert.equal(s.cacheState(), "COLD");
       assert.equal(s.isEnabled(SATISFIED), false);
-      assert.equal(s.rejectedSnapshots, 1);
+      assert.equal(s.rejectedSnapshots, signatureRejects);
+      assert.equal(s.lkgStatus().counters.restoreRejected, 1);
     }
   });
 
@@ -134,15 +137,21 @@ describe("AH-C4 G4 Pharmacy stale bound", () => {
     assert.equal(s.isEnabled(SATISFIED), true);
   });
 
-  it("holdsFlagOff: MFA-gated and unsatisfied are never held open; invalid env values give no bound", () => {
-    const base = { state: "EXPIRED" as const, ageMs: 30 * HOUR, extMs: 72 * HOUR };
-    assert.equal(holdsFlagOff({ ...base, mfaGated: true, gateSatisfied: true }), true);
-    assert.equal(holdsFlagOff({ ...base, mfaGated: false, gateSatisfied: false }), true);
-    assert.equal(holdsFlagOff({ ...base, mfaGated: false, gateSatisfied: true }), false);
-    assert.equal(holdsFlagOff({ ...base, ageMs: 80 * HOUR, mfaGated: false, gateSatisfied: true }), true);
-    assert.equal(holdsFlagOff({ state: "FRESH", ageMs: 1, extMs: null, mfaGated: true, gateSatisfied: false }), false);
-    for (const v of ["abc", "0", "-5", ""]) assert.equal(parseMaxStaleMs(v), null, v);
-    assert.equal(parseMaxStaleMs(undefined), null);
+  it("holdsFlagOff: MFA-gated and unsatisfied are never held open; invalid env values give no bound (shared consumer and parsers)", () => {
+    let t = 0;
+    const cfg = pharmacyFlagConfig({ KIORLY_FLAGS_URL: "http://127.0.0.1:1/x", KIORLY_PRODUCT_KEY: "k", KIORLY_PRODUCT_SECRET: SECRET, KIORLY_FLAGS_MAX_STALE_MS: String(24 * HOUR), KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS: String(72 * HOUR) });
+    const c = new FlagSnapshotConsumer({ store: { load: async () => null, save: async () => {} }, config: cfg, runtime: { now: () => t, log: () => {} } });
+    const ext = new FlagSnapshotConsumer({ store: { load: async () => null, save: async () => {} }, config: { ...cfg, gateSatisfiedMaxStaleMs: null }, runtime: { now: () => t, log: () => {} } });
+    for (const x of [c, ext]) x.setSnapshotForTests({ product: "kiorly-pharmacy", version: 1, generatedAt: "2026-01-01T00:00:00.000Z", signature: "x", flags: [] });
+    t = 30 * HOUR; // EXPIRED, inside the extension
+    assert.equal(c.holdsFlagOff({ gateSatisfied: true }, true, t), true);
+    assert.equal(c.holdsFlagOff({ gateSatisfied: false }, false, t), true);
+    assert.equal(c.holdsFlagOff({ gateSatisfied: true }, false, t), false);
+    assert.equal(ext.holdsFlagOff({ gateSatisfied: true }, false, t), true, "no extension: closed at the base bound");
+    assert.equal(c.holdsFlagOff({ gateSatisfied: true }, false, 80 * HOUR), true);
+    assert.equal(c.holdsFlagOff({ gateSatisfied: false }, true, 1), false, "FRESH never holds");
+    for (const v of ["abc", "0", "-5", ""]) assert.equal(parseMaxStaleMs(v, null), null, v);
+    assert.equal(parseMaxStaleMs(undefined, null), null);
     for (const v of ["abc", "0", String(24 * HOUR), String(HOUR)]) assert.equal(parseGateSatisfiedMaxStaleMs(v, 24 * HOUR), null, v);
     assert.equal(parseGateSatisfiedMaxStaleMs(String(72 * HOUR), null), null);
   });

@@ -30,7 +30,7 @@ export class FlagsController {
     const raw = req.rawBody ?? Buffer.from(JSON.stringify(_body ?? {}));
     const v = verifyWebhook({ secret, body: raw, timestamp: headers["x-kiorly-timestamp"], signature: headers["x-kiorly-signature"] });
     if (!v.ok) throw new UnauthorizedException({ statusCode: 401, code: "BAD_SIGNATURE", message: v.reason });
-    const result = await this.flags.refresh();
+    const result = await this.flags.refresh(undefined, "webhook");
     return { accepted: true, refresh: result };
   }
 }
