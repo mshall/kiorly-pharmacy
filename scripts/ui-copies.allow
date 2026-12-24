@@ -1,0 +1,13 @@
+apps/web/src/brand/cards/Cards.tsx
+apps/web/src/brand/cards/ShellKit.tsx
+apps/web/src/brand/cards/cards.css
+apps/web/src/brand/cards/command-filter.ts
+apps/web/src/brand/cards/paper.css
+apps/web/src/brand/cards/shell.css
+apps/web/src/brand/kiorly-logo/KiorlyLogo.web.tsx
+apps/web/src/components/unified-sign-in.tsx
+apps/web/src/lib/deploy-version.ts
+apps/web/src/lib/page-title.ts
+apps/web/src/lib/western-digits.ts
+apps/web/src/locales/ar.json
+apps/web/src/locales/en.json
