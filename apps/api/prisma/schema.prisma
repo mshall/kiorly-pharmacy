@@ -971,6 +971,8 @@ model DispensingLine {
   substitutionAuthority String[]
   unitPrice             Decimal @default(0) @db.Decimal(14, 2)
   vatRate               Decimal @default(0) @db.Decimal(5, 4)
+  /// Position of the line within the dispensing as written (cart order, FEFO lots in allocation order). Reads order by (lineNo, id), never by physical row order; the sale made on completion is priced in this order. Rows from before this column are 0 and fall back to id.
+  lineNo                Int     @default(0)
 
   dispensing Dispensing @relation(fields: [dispensingId], references: [id], onDelete: Cascade)
   lot        StockLot   @relation(fields: [lotId], references: [id])

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER } from "../../common/line-order";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import type { AuthUser } from "../../auth/auth-user";
@@ -47,7 +48,7 @@ export class ErxWorkstationService {
       source: rx.source, consentVerified: !!rx.consentVerifiedAt && (!rx.consentExpiresAt || rx.consentExpiresAt > now), sigStatus: rx.erxSigStatus, trustLevel: rx.erxTrustLevel, status: rx.status, erxState: rx.erxState, validUntil: rx.validUntil, now,
       controlled: rx.lines.some((l) => l.controlled), policyKnown: !!policyFromEnv(tenant.marketCode), entitlement: entitlement ? { status: entitlement.status, remainingQty: entitlement.totals.remainingQty } : null, localRemainingQty: localRemaining,
     });
-    const dispensings = await this.prisma.dispensing.findMany({ where: { prescriptionId: id, orgId: user.orgId }, orderBy: { createdAt: "desc" }, take: 20, include: { lines: { select: { prescriptionLineId: true, drugId: true, quantity: true, substitutedFromDrugId: true } }, safetyChecks: { select: { id: true, kind: true, outcome: true, detail: true } } } });
+    const dispensings = await this.prisma.dispensing.findMany({ where: { prescriptionId: id, orgId: user.orgId }, orderBy: { createdAt: "desc" }, take: 20, include: { lines: { orderBy: LINE_ORDER, select: { prescriptionLineId: true, drugId: true, quantity: true, substitutedFromDrugId: true } }, safetyChecks: { select: { id: true, kind: true, outcome: true, detail: true } } } });
     const latestOpen = dispensings.find((d) => ["VALIDATED", "RESERVED", "SIGNED_OFF"].includes(d.status)) ?? dispensings[0];
     const clarifications = await this.prisma.rxClarification.findMany({ where: { orgId: user.orgId, prescriptionId: id }, orderBy: { requestedAt: "desc" }, take: 50 });
     const meta = (rx.prescriberMeta ?? {}) as { facility?: unknown; facilityNameAr?: unknown; licenceVerified?: unknown; specialty?: unknown };

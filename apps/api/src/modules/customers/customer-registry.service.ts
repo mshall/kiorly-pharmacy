@@ -154,7 +154,7 @@ export class CustomerRegistryService {
   /** Medication history: everything dispensed on Rx (with Rx link) plus OTC purchases attached to the customer, newest first. */
   async history(orgId: string, id: string, take = 100) {
     await this.mustGet(orgId, id);
-    const lines = await this.prisma.dispensingLine.findMany({ where: { dispensing: { orgId, patientId: id, status: "DISPENSED" } }, include: { dispensing: { select: { id: true, dispensedAt: true, prescriptionId: true } } }, orderBy: { dispensing: { dispensedAt: "desc" } }, take });
+    const lines = await this.prisma.dispensingLine.findMany({ where: { dispensing: { orgId, patientId: id, status: "DISPENSED" } }, include: { dispensing: { select: { id: true, dispensedAt: true, prescriptionId: true } } }, orderBy: [{ dispensing: { dispensedAt: "desc" } }, { dispensingId: "desc" }, { lineNo: "asc" }, { id: "asc" }], take });
     const sl = await this.prisma.saleLine.findMany({ where: { sale: { orgId, status: { not: "VOIDED" }, dispensingId: null, OR: [{ patientId: id }, { customerAccount: { patientId: id } }] } }, include: { sale: { select: { id: true, soldAt: true, receiptNo: true } } }, orderBy: { sale: { soldAt: "desc" } }, take });
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: [...lines.map((l) => l.drugId), ...sl.map((l) => l.drugId)] } }, select: { id: true, brandName: true, brandNameAr: true, strength: true, dosageForm: true, activeIngredient: true, rxOnly: true, controlledSchedule: true } });
     const dm = new Map(drugs.map((d) => [d.id, d]));
