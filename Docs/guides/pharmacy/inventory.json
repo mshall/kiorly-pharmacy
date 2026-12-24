@@ -184,7 +184,7 @@
   },
   {
    "route": "/kiorly-connect",
-   "labelKey": "kiore\u0078Connect.title",
+   "labelKey": "kiorlyConnect.title",
    "perm": "settings.write",
    "flag": null
   },
@@ -2298,7 +2298,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.request",
+   "labelKey": "kiorlyConnect.request",
    "perms": [],
    "flags": [],
    "api": []
@@ -2309,7 +2309,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.licenceUpload.choose",
+   "labelKey": "kiorlyConnect.licenceUpload.choose",
    "perms": [],
    "flags": [],
    "api": []
@@ -2320,7 +2320,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.payout.save",
+   "labelKey": "kiorlyConnect.payout.save",
    "perms": [],
    "flags": [],
    "api": []
@@ -2331,7 +2331,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.terms.accept",
+   "labelKey": "kiorlyConnect.terms.accept",
    "perms": [],
    "flags": [],
    "api": []
@@ -2342,7 +2342,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "dialog",
-   "labelKey": "kiore\u0078Connect.passport.title",
+   "labelKey": "kiorlyConnect.passport.title",
    "perms": [],
    "flags": [],
    "api": []
@@ -2353,7 +2353,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "link",
-   "labelKey": "kiore\u0078Connect.passport.set",
+   "labelKey": "kiorlyConnect.passport.set",
    "perms": [],
    "flags": [],
    "api": []
@@ -2364,7 +2364,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "link",
-   "labelKey": "kiore\u0078Connect.passport.invite",
+   "labelKey": "kiorlyConnect.passport.invite",
    "perms": [],
    "flags": [],
    "api": []
@@ -2375,7 +2375,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.rotate",
+   "labelKey": "kiorlyConnect.rotate",
    "perms": [],
    "flags": [],
    "api": []
@@ -2386,7 +2386,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "dialog",
-   "labelKey": "kiore\u0078Connect.rotated",
+   "labelKey": "kiorlyConnect.rotated",
    "perms": [],
    "flags": [],
    "api": []
@@ -2397,7 +2397,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.dismiss",
+   "labelKey": "kiorlyConnect.dismiss",
    "perms": [],
    "flags": [],
    "api": []
@@ -2408,7 +2408,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.refresh",
+   "labelKey": "kiorlyConnect.refresh",
    "perms": [],
    "flags": [],
    "api": []
@@ -2419,7 +2419,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Connect.branch.save",
+   "labelKey": "kiorlyConnect.branch.save",
    "perms": [],
    "flags": [],
    "api": []
@@ -2430,7 +2430,7 @@
    "component": "KiorlyConnect",
    "route": null,
    "kind": "link",
-   "labelKey": "kiore\u0078Connect.fix",
+   "labelKey": "kiorlyConnect.fix",
    "perms": [],
    "flags": [],
    "api": []
@@ -2441,7 +2441,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "link",
-   "labelKey": "kiore\u0078Connect.fix",
+   "labelKey": "kiorlyConnect.fix",
    "perms": [],
    "flags": [],
    "api": []
@@ -2452,7 +2452,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "link",
-   "labelKey": "kiore\u0078Door.progress.open",
+   "labelKey": "kiorlyDoor.progress.open",
    "perms": [],
    "flags": [],
    "api": []
@@ -2463,7 +2463,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "link",
-   "labelKey": "kiore\u0078Door.live.settings",
+   "labelKey": "kiorlyDoor.live.settings",
    "perms": [],
    "flags": [],
    "api": []
@@ -2474,7 +2474,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Door.live.resumeListing",
+   "labelKey": "kiorlyDoor.live.resumeListing",
    "perms": [],
    "flags": [],
    "api": []
@@ -2485,7 +2485,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Door.live.pauseListing",
+   "labelKey": "kiorlyDoor.live.pauseListing",
    "perms": [],
    "flags": [],
    "api": []
@@ -2496,7 +2496,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Door.live.pause",
+   "labelKey": "kiorlyDoor.live.pause",
    "perms": [],
    "flags": [],
    "api": []
@@ -2507,7 +2507,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Door.live.resume",
+   "labelKey": "kiorlyDoor.live.resume",
    "perms": [],
    "flags": [],
    "api": []
@@ -2518,7 +2518,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "link",
-   "labelKey": "kiore\u0078Marketing.homeCard.open",
+   "labelKey": "kiorlyMarketing.homeCard.open",
    "perms": [],
    "flags": [],
    "api": []
@@ -2529,7 +2529,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Marketing.form.send",
+   "labelKey": "kiorlyMarketing.form.send",
    "perms": [],
    "flags": [],
    "api": []
@@ -2540,7 +2540,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Marketing.form.cancel",
+   "labelKey": "kiorlyMarketing.form.cancel",
    "perms": [],
    "flags": [],
    "api": []
@@ -2551,7 +2551,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Marketing.start",
+   "labelKey": "kiorlyMarketing.start",
    "perms": [],
    "flags": [],
    "api": []
@@ -2562,7 +2562,7 @@
    "component": "KiorlyFrontDoor",
    "route": null,
    "kind": "button",
-   "labelKey": "kiore\u0078Marketing.talk",
+   "labelKey": "kiorlyMarketing.talk",
    "perms": [],
    "flags": [],
    "api": []

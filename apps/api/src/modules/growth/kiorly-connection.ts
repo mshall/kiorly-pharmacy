@@ -8,8 +8,8 @@ import type { PrismaService } from "../../prisma/prisma.service";
 export async function isMarketplaceConnected(prisma: Pick<PrismaService, "tenant" | "integrationClient">, orgId: string): Promise<boolean> {
   const t = await prisma.tenant.findUnique({ where: { id: orgId }, select: { settings: true } });
   if (!t) return false;
-  const s = (t.settings ?? {}) as { mode?: string; kiorexConnect?: { status?: string } };
-  if (s.mode === "STANDALONE" && !s.kiorexConnect) return false;
-  if (s.kiorexConnect) return s.kiorexConnect.status === "APPROVED";
+  const s = (t.settings ?? {}) as { mode?: string; kiorlyConnect?: { status?: string } };
+  if (s.mode === "STANDALONE" && !s.kiorlyConnect) return false;
+  if (s.kiorlyConnect) return s.kiorlyConnect.status === "APPROVED";
   return (await prisma.integrationClient.count({ where: { orgId, active: true } })) > 0 && s.mode !== "STANDALONE";
 }

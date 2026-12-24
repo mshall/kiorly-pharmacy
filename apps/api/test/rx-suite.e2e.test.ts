@@ -198,14 +198,14 @@ describe("Prescription suite: manual entry, prescribers, verification, partial f
 
   it("standalone tenants get 403 STANDALONE_MODE on the Kiorly inbox and e-Rx webhook; integrated tenants keep working", async () => {
     const standalone = await seedTenant(t, { settings: { mode: "STANDALONE" } });
-    const inbox = await t.http.get("/api/v1/kiorex-orders").set(auth(standalone.users.owner.token));
+    const inbox = await t.http.get("/api/v1/kiorly-orders").set(auth(standalone.users.owner.token));
     assert.equal(inbox.status, 403); assert.equal(inbox.body.code, "STANDALONE_MODE");
     const me = await t.http.get("/api/v1/auth/me").set(auth(standalone.users.owner.token));
-    assert.equal(me.body.tenant.mode, "STANDALONE"); assert.equal(me.body.flags["pharmacy.kiorex_orders"], false);
+    assert.equal(me.body.tenant.mode, "STANDALONE"); assert.equal(me.body.flags["pharmacy.kiorly_orders"], false);
     const body = JSON.stringify({ eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued" });
     const signed = signWebhook({ secret: standalone.client.webhookSecret, body, eventType: "PrescriptionIssued", eventId: "x", clientKey: standalone.client.key });
-    assert.equal((await t.http.post("/api/v1/webhooks/kiorex").set(signed.headers).send(body)).body.code, "STANDALONE_MODE");
-    assert.equal((await t.http.get("/api/v1/kiorex-orders").set(auth(f.users.owner.token))).status, 200);
+    assert.equal((await t.http.post("/api/v1/webhooks/kiorly").set(signed.headers).send(body)).body.code, "STANDALONE_MODE");
+    assert.equal((await t.http.get("/api/v1/kiorly-orders").set(auth(f.users.owner.token))).status, 200);
     // everything else works with no integration at all
     assert.equal((await t.http.get("/api/v1/customers").set(auth(standalone.users.owner.token))).status, 200);
   });

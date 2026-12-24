@@ -19,7 +19,8 @@ describe("i18n usage", () => {
     const topbarSrc = readFileSync(join(root, "features/topbar/topbar-strings.ts"), "utf8"); // top bar strings: merged at runtime like SUB-01
     const twinlitSrc = readFileSync(join(root, "features/dashboard/twinlit-strings.ts"), "utf8"); // Twinlit overview strings: merged at runtime like the top bar
     const subSrc = readFileSync(join(root, "features/subscription/subscription-strings.ts"), "utf8"); // SUB-01 strings: merged at runtime like Quick setup
-    for (const f of walk(root)) for (const m of readFileSync(f, "utf8").matchAll(/\bt\("([a-zA-Z0-9_.-]+)"/g)) { if (m[1]!.startsWith("dashtw.") && twinlitSrc.includes(`"${m[1]!.slice(7)}":`)) continue; if (m[1]!.startsWith("growth.") && growthSrc.includes(`"${m[1]!.split(".").pop()}":`)) continue; if (m[1]!.startsWith("topbar.") && topbarSrc.includes(`"${m[1]!.slice(7)}":`)) continue; if (m[1]!.startsWith("sub.") && subSrc.includes(`"${m[1]!.slice(4)}":`)) continue; if (m[1]!.startsWith("setup.") && setupSrc.includes(`"${m[1]!.split(".").pop()}":`)) continue; if (get(m[1]!) === undefined) missing.push(`${f.replace(root, "")}: ${m[1]}`); }
+    const myWebsiteSrc = readFileSync(join(root, "features/my-website/my-website-strings.ts"), "utf8"); // "My Website" menu entry: merged at runtime like the top bar
+    for (const f of walk(root)) for (const m of readFileSync(f, "utf8").matchAll(/\bt\("([a-zA-Z0-9_.-]+)"/g)) { if (m[1]!.startsWith("dashtw.") && twinlitSrc.includes(`"${m[1]!.slice(7)}":`)) continue; if (m[1]!.startsWith("growth.") && growthSrc.includes(`"${m[1]!.split(".").pop()}":`)) continue; if (m[1]!.startsWith("myWebsite.") && myWebsiteSrc.includes(`"${m[1]!.slice(10)}":`)) continue; if (m[1]!.startsWith("topbar.") && topbarSrc.includes(`"${m[1]!.slice(7)}":`)) continue; if (m[1]!.startsWith("sub.") && subSrc.includes(`"${m[1]!.slice(4)}":`)) continue; if (m[1]!.startsWith("setup.") && setupSrc.includes(`"${m[1]!.split(".").pop()}":`)) continue; if (get(m[1]!) === undefined) missing.push(`${f.replace(root, "")}: ${m[1]}`); }
     assert.deepEqual(missing, []);
   });
 
@@ -28,7 +29,7 @@ describe("i18n usage", () => {
       lot: ["AVAILABLE", "RESERVED", "RECEIVED", "QUARANTINE", "RECALLED", "EXPIRED", "DISPENSED"],
       roles: ["OWNER", "PHARMACIST", "CASHIER", "BRANCH_MANAGER", "CHAIN_OPS", "ASSISTANT"],
       rxStatus: ["RECEIVED", "VALIDATING", "VALIDATED", "PARTIALLY_DISPENSED", "DISPENSED", "REJECTED", "CANCELLED", "EXPIRED", "TRANSFERRED_OUT", "SUPERSEDED"],
-      rxSource: ["PAPER_SCAN", "KIORLY_E_RX", "KIOREX_UPLOAD", "MANUAL_ENTRY", "TRANSFER_IN"],
+      rxSource: ["PAPER_SCAN", "KIORLY_E_RX", "KIORLY_UPLOAD", "MANUAL_ENTRY", "TRANSFER_IN"],
       dispStatus: ["DRAFT", "VALIDATED", "RESERVED", "SIGNED_OFF", "DISPENSED", "CANCELLED"],
       check: ["INTERACTION", "ALLERGY", "DUPLICATE_THERAPY", "DOSE_QUANTITY", "PRESCRIBER", "CONTROLLED_LIMIT", "DOSE_RANGE", "PREGNANCY_LACTATION", "RENAL_HEPATIC"],
       "promo.kind": ["PERCENT_OFF", "AMOUNT_OFF", "BUY_X_GET_Y", "BUNDLE_PRICE"], "promo.state": ["LIVE", "SCHEDULED", "ENDED", "EXHAUSTED", "OFF"], "pos.cashCat": ["FLOAT_TOP_UP", "OWNER_DEPOSIT", "OTHER_IN", "DELIVERY_COD", "PETTY_CASH", "BANK_DEPOSIT", "SUPPLIER_PAYMENT", "EXPENSE", "OWNER_WITHDRAWAL", "OTHER_OUT"],
@@ -39,7 +40,7 @@ describe("i18n usage", () => {
       outcome: ["PASS", "WARN", "BLOCK", "OVERRIDDEN_BY_PHARMACIST"],
       "rxReview.reason": ["ERX_CANCELLED_AFTER_DISPENSE", "ERX_SUPERSEDED_AFTER_DISPENSE", "ERX_CANCELLED_AFTER_TRANSFER", "ERX_SUPERSEDED_AFTER_TRANSFER", "ERX_OPEN_DISPENSING_BLOCKED", "UNKNOWN"],
       "rxReview.issuer": ["ISSUED_IN_ERROR", "CLINICAL_CHANGE", "PATIENT_REQUEST", "SAFETY", "OTHER", "AMENDED", "UNKNOWN"],
-      method: ["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET", "CUSTOMER_CREDIT", "KIOREX_PREPAID", "LOYALTY_POINTS"],
+      method: ["CASH", "CARD", "INSTAPAY", "FAWRY", "WALLET", "CUSTOMER_CREDIT", "KIORLY_PREPAID", "LOYALTY_POINTS"],
       saleStatus: ["OPEN", "COMPLETED", "VOIDED", "PARTIALLY_RETURNED", "RETURNED"],
       ordStatus: ["RECEIVED", "ACCEPTED", "PARTIALLY_ACCEPTED", "REJECTED", "READY", "OUT_FOR_DELIVERY", "DISPENSED", "CANCELLED", "EXPIRED"],
       poStatus: ["DRAFT", "SENT", "PARTIALLY_RECEIVED", "RECEIVED", "CANCELLED"],

@@ -172,7 +172,7 @@ describe("provider go-live wiring: messaging + pay-by-link (mock end to end, rea
   });
 
   it("REAL mode payments go through Kiorly Pay only (WS5): the legacy payment webhook is gone and a new link needs pharmacy.kiorly_pay", async () => {
-    await withEnv({ PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorex.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: "kp_cb" }, async () => {
+    await withEnv({ PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorly.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: "kp_cb" }, async () => {
       const acc = await creditCustomer(120);
       const gone = await hook("payment", evt("e_legacy", "payment.succeeded", "anything", { amount: "70.00" }), "whsec_pay");
       assert.deepEqual([gone.status, gone.body.code], [410, "PAYMENT_CALLBACKS_VIA_KIORLY_PAY"]);

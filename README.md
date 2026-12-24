@@ -39,7 +39,7 @@ Kiorly Pharmacy (NestJS, Prisma, React).
 |---|---|
 | eRx intake, signature verification, trust gate | **BUILT**, **OFF** (`ERX_SIGNATURE_VERIFY`, `ERX_TRUST_ENFORCE`); verifies against `ERX_TRUSTED_JWKS_URLS` or a pinned JWKS; controlled medicines never pass |
 | Validity default 14 days, per-tenant setting | **BUILT** (`ERX_VALIDITY_DAYS_DEFAULT`, `settings.erx_validity`) |
-| Consent registry adapter | **BUILT**, `CONSENT_MODE=real` with `CONSENT_REGISTRY=kiorex`; double is a local HTTP server, **UNVERIFIED** against live Kiorly |
+| Consent registry adapter | **BUILT**, `CONSENT_MODE=real` with `CONSENT_REGISTRY=kiorly`; double is a local HTTP server, **UNVERIFIED** against live Kiorly |
 | Patient identity, passport scan | **BUILT**; shared phone no longer attaches a different person |
 | Purchase-order approval tiers (E27) | **BUILT**, **OFF** by default (per-org policy `PUT /purchasing/po-approval-policy`, permission `po.approve`); when on, a PO cannot be sent before the tier's number of different people approved it, the creator never counts, editing voids approvals; 3 e2e tests |
 | Three-way match (E27) | **BUILT**, read-only and advisory: `GET /purchasing/purchase-orders/:id/match` (ordered vs received vs invoiced) |
@@ -62,7 +62,7 @@ Kiorly Pharmacy (NestJS, Prisma, React).
 
 Run and test: see the sections above.
 
-Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). This service runs on kx-test only (1 Dec 2026); there is no pilot or production deployment. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorex-v2/_docs/handbook/02_Architecture_and_Diagrams.md`. Handoff and remaining work: `kiorex-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorex-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.
+Labels: **BUILT** (code and tests pushed), **FIXTURE_TESTED** (local mocks or fixtures only), **SIMULATED** (built-in simulator), **OFF** (flag or mode keeps it disabled), **UNVERIFIED** (needs a human, vendor, regulator or counsel). This service runs on kx-test only (1 Dec 2026); there is no pilot or production deployment. Diagram atlas (system, eRx, Lab, Radiology, provider config, identity, environments): `kiorly-v2/_docs/handbook/02_Architecture_and_Diagrams.md`. Handoff and remaining work: `kiorly-v2/_docs/LLM_HANDOFF.md` (section 12 and later). Go-live checklist: `kiorly-v2/_docs/LAUNCH_PREPARATION_GUIDE.md`.
 
 ## Documentation
 

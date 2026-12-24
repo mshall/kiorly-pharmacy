@@ -16,10 +16,10 @@ Runbook, upgrades and toolchain notes. Deployment: DEPLOYMENT.md.
 _Former file: `Docs/OPERATIONS.md`_
 
 - **Ports**: API 3100 (`/api/v1`; Kiorly machine API `/marketplace/v1`), web 5190. Dev DB `kiorly_pharmacy` on :5433.
-- **Register Kiorly** for a tenant: owner `POST /api/v1/kiorex-orders/integration/clients {kiorexBaseUrl}` -> `{key, secret, webhookSecret}` (shown once); give key/secret to Kiorly ops (`/admin/partners`) and set the webhook secret on the Kiorly registration. Dev: `npm run seed` registers `kx_dev_pharmacy_client` (INTEGRATION.md).
+- **Register Kiorly** for a tenant: owner `POST /api/v1/kiorly-orders/integration/clients {kiorlyBaseUrl}` -> `{key, secret, webhookSecret}` (shown once); give key/secret to Kiorly ops (`/admin/partners`) and set the webhook secret on the Kiorly registration. Dev: `npm run seed` registers `kx_dev_pharmacy_client` (INTEGRATION.md).
 - **Run against Kiorly**: `KIORLY_MODE=real KIORLY_BASE_URL=http://localhost:4000 FLAGS_POLL_ENABLED=true KIORLY_PRODUCT_KEY=ff_kiorly-pharmacy_dev KIORLY_PRODUCT_SECRET=ff_dev_secret_change_me`.
 - **Stuck events**: `OutboxEvent.status=FAILED` after 8 attempts -> fix the cause (Kiorly 4xx/5xx in `lastError`) and set `status=PENDING, nextAttemptAt=now`; Kiorly de-duplicates on eventId.
-- **Common failures**: Kiorly 401 INVALID_CLIENT (wrong key/secret or deactivated client), 400 RAW_BODY_REQUIRED (a proxy or duplicate `content-type` header broke body parsing), 403 FEATURE_DISABLED (`pharmacy.kiorex_orders` OFF for the org; org-scope flags use `Tenant.id`).
+- **Common failures**: Kiorly 401 INVALID_CLIENT (wrong key/secret or deactivated client), 400 RAW_BODY_REQUIRED (a proxy or duplicate `content-type` header broke body parsing), 403 FEATURE_DISABLED (`pharmacy.kiorly_orders` OFF for the org; org-scope flags use `Tenant.id`).
 
 ### Standalone operation
 
@@ -74,7 +74,7 @@ Tests after the upgrade: 78 unit + 160 e2e, 24 web unit, 8 Playwright; `npm audi
 | TypeScript | 6.0.3 (latest is 7.0.2, the native compiler) | `typescript-eslint` 8.73 peers `typescript <6.1`, `@nestjs/swagger` 12 peers `^5.5 \|\| ^6`, `@nestjs/cli` 12 ships `~6.0`; the Prisma generator and Nest decorator metadata path are not validated on 7 | typescript-eslint, Nest CLI/swagger declare TS 7 support; then bump and re-run typecheck + build |
 | Prisma | 7.10.1 (8.0.0 is only a release candidate) | no stable 8 yet | Prisma 8 GA: bump `prisma`, `@prisma/client`, `@prisma/adapter-pg` together and re-read the migration guide |
 | PostgreSQL in CI | `postgres:16-alpine` | binding stack rule (production RDS parity); the suites also pass on the local PostgreSQL 18 cluster | founder/infra decision to move RDS to 18 |
-| `@kiorly/contracts` | 1.6.0 tarball in `vendor/` | vendored on purpose; owned by `kiorex-contracts` | republish from `kiorex-contracts`, replace the tarball, `npm install` |
+| `@kiorly/contracts` | 1.6.0 tarball in `vendor/` | vendored on purpose; owned by `kiorly-contracts` | republish from `kiorly-contracts`, replace the tarball, `npm install` |
 | ESLint / `@eslint/js` | 9.39.x (latest 10.15 / 10.0.1) | `eslint-plugin-jsx-a11y` 6.10.2 (latest) peers `eslint ^3..^9` | jsx-a11y publishes ESLint 10 support, then bump both |
 
 ### What changed in the code (and why)
@@ -99,6 +99,7 @@ Tests after the upgrade: 78 unit + 160 e2e, 24 web unit, 8 Playwright; `npm audi
 
 Last-known-good flag cache (`apps/api/src/feature-flags/flag-lkg.ts`): the last control-plane snapshot is stored in `FlagSnapshotCache` (our own database), verified again on restore (signature and product), and served while the control plane or marketplace is down.
 - `KIORLY_FLAGS_LKG_MAX_AGE_MS` (default 86400000, range 60 s to 30 d): inside this age the cache is served as is. Past it (only when `FLAGS_POLL_ENABLED=true`) every launch-locked flag is forced OFF until a fresh snapshot arrives; other flags keep their cached value and an OFF never turns ON. A time-boxed restriction that lapses while the cache is unconfirmed stays in force.
+- `KIORLY_FLAGS_MAX_STALE_MS` (AH-C4 G4) is the same bound and wins when set (`0` = no bound); `KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS` (opt-in, unset everywhere, founder decision D4) lets an already-satisfied, non-MFA launch-locked flag stay open up to that longer age. One mechanism: the expired view closes held launch-locked flags, never opens anything, and never turns an administrator OFF back ON.
 - No snapshot and no cache: code defaults, launch-locked flags OFF. Never fail open.
 - `KIORLY_FLAGS_FETCH_TIMEOUT_MS` (default 5000) bounds each poll; a failing control plane is retried with backoff (5 s doubling to 5 min). Webhook-triggered refreshes always try.
 - State and counters (versions, ages, counts; no organisation or person data) are in the internal `GET /health/ready` answer under `flagCache`, and state changes are logged.

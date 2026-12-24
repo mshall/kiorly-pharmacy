@@ -81,7 +81,7 @@ export function Dashboard() {
               {(d.refillsDue ?? 0) > 0 && <Tile to="/rx" label={t("dash.refillsDue")} value={fmtNum(d.refillsDue)} />}
               {(d.controlledDiscrepancies ?? 0) > 0 && <Tile to="/controlled" label={t("dash.ctlDisc")} value={fmtNum(d.controlledDiscrepancies)} tone="bad" />}
               <Tile to="/rx" label={t("dash.awaitingSignoff")} value={fmtNum(d.awaitingSignoff)} tone={d.awaitingSignoff ? "warn" : undefined} />
-              {d.kiorexOrdersPending !== null && can("orders.read") && <Tile to="/orders" label={t("dash.kiorexOrders")} value={fmtNum(d.kiorexOrdersPending)} tone={d.kiorexOrdersPending ? "warn" : undefined} />}
+              {d.kiorlyOrdersPending !== null && can("orders.read") && <Tile to="/orders" label={t("dash.kiorlyOrders")} value={fmtNum(d.kiorlyOrdersPending)} tone={d.kiorlyOrdersPending ? "warn" : undefined} />}
             </div></section>
           <section aria-labelledby="dash-stock"><h2 id="dash-stock" className="mb-3 text-sm font-semibold text-muted-foreground">{t("dash.grpStock")}</h2>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

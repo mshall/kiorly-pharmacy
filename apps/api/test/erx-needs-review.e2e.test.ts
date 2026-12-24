@@ -14,9 +14,9 @@ describe("eRx needs-review queue and resolve", () => {
   const post = (body: { eventId: string; type: string }) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: body.type, eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
-  const envelope = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: `ev_${randomUUID()}`, type, aggregateType: "Prescription", aggregateId: id, target: "KIOREX", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
+  const envelope = (type: string, id: string, data: Record<string, unknown>) => ({ eventId: `ev_${randomUUID()}`, type, aggregateType: "Prescription", aggregateId: id, target: "KIORLY", occurredAt: new Date().toISOString(), data: { ...data, aggregateType: "Prescription", aggregateId: id } });
   const issued = (rxRef: string) => envelope("PrescriptionIssued", rxRef, { prescriptionId: rxRef, encounterId: rxRef.split(":v")[0], clinicId: "clinic_1", patientRef: "pat_nr", prescriberId: "clin_1", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), prescriber: { id: "clin_1", name: "Dr Review", licenceNo: "EG-MD-1", licenceVerified: true }, items: [{ activeIngredient: "cefixime", strength: "400 mg", quantity: 10, quantitySource: "PRESCRIBER" }] });
   const cancelled = (rxRef: string) => envelope("PrescriptionCancelled", rxRef, { prescriptionId: rxRef, encounterId: rxRef.split(":v")[0], clinicId: "clinic_1", patientRef: "pat_nr", version: 1, reasonCode: "SAFETY", cancelledAt: new Date().toISOString(), cancelledBy: { id: "clin_1" } });
   const ref = () => `enc_${randomUUID().slice(0, 8)}`;

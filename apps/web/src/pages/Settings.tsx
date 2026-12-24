@@ -77,8 +77,8 @@ function MarketplaceTab() {
   const { t } = useTranslation();
   const { me, flag } = useAuth();
   const toast = useToast(); const qc = useQueryClient();
-  const q = useQuery({ queryKey: ["mkt-settings"], queryFn: () => api<Array<{ branchId: string; optedIn: boolean; deliveryRadiusKm: string; prepMinutes: number; slaMinutes: number }>>("/kiorex-orders/settings"), enabled: flag("pharmacy.kiorly_orders"), retry: false });
-  const save = useMutation({ mutationFn: (v: { branchId: string; optedIn: boolean; deliveryRadiusKm?: string; prepMinutes?: number; slaMinutes?: number }) => api(`/kiorex-orders/settings/${v.branchId}`, { method: "PUT", body: { optedIn: v.optedIn, deliveryRadiusKm: v.deliveryRadiusKm, prepMinutes: v.prepMinutes, slaMinutes: v.slaMinutes } }), onSuccess: () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["mkt-settings"] }); } });
+  const q = useQuery({ queryKey: ["mkt-settings"], queryFn: () => api<Array<{ branchId: string; optedIn: boolean; deliveryRadiusKm: string; prepMinutes: number; slaMinutes: number }>>("/kiorly-orders/settings"), enabled: flag("pharmacy.kiorly_orders"), retry: false });
+  const save = useMutation({ mutationFn: (v: { branchId: string; optedIn: boolean; deliveryRadiusKm?: string; prepMinutes?: number; slaMinutes?: number }) => api(`/kiorly-orders/settings/${v.branchId}`, { method: "PUT", body: { optedIn: v.optedIn, deliveryRadiusKm: v.deliveryRadiusKm, prepMinutes: v.prepMinutes, slaMinutes: v.slaMinutes } }), onSuccess: () => { toast(t("common.saved")); void qc.invalidateQueries({ queryKey: ["mkt-settings"] }); } });
   if (!flag("pharmacy.kiorly_orders")) return <Empty>{t("errors.featureDisabled", { key: "pharmacy.kiorly_orders" })}</Empty>;
   return (
     <Card title={t("set.marketplace")}>

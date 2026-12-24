@@ -6,7 +6,7 @@ import { auth, bootApp, key, openShift, receive, seedDrug, seedTenant, type Fixt
 
 /**
  * Joint run, Kiorly Pay WS5 Pharmacy x WS2 platform (no fake on either side). Skipped unless KIORLY_PAY_JOINT_URL is set. The platform side runs pay-core's
- * fixtures in kiorex-platform (test/joint-pharmacy-ws5.int.spec.ts in a private worktree; recipe in Docs/KIORLY_PAY.md): KX_PAY_ORCHESTRATION=true, a
+ * fixtures in kiorly-marketplace (test/joint-pharmacy-ws5.int.spec.ts in a private worktree; recipe in Docs/KIORLY_PAY.md): KX_PAY_ORCHESTRATION=true, a
  * STANDALONE merchant for this run's pharmacy organisation on the synthetic provider account, and a product callback to this process. The two sides meet
  * through files: this side writes its organisation id, the platform writes when it is ready, this side writes when it is done.
  *

@@ -32,7 +32,7 @@ export class DashboardService {
       this.prisma.stockLot.count({ where: { orgId: u.orgId, branchId, status: { in: ["AVAILABLE", "RESERVED"] }, qtyOnHand: { gt: 0 }, expiryDate: { gte: start, lte: in30 } } }),
       this.prisma.stockLot.count({ where: { orgId: u.orgId, branchId, status: { in: ["AVAILABLE", "RESERVED"] }, qtyOnHand: { gt: 0 }, expiryDate: { lt: start } } }),
       this.prisma.shift.findFirst({ where: { orgId: u.orgId, branchId, status: "OPEN" } }),
-      ordersOn ? this.prisma.kiorexOrder.count({ where: { orgId: u.orgId, branchId, status: "RECEIVED" } }) : Promise.resolve(null),
+      ordersOn ? this.prisma.kiorlyOrder.count({ where: { orgId: u.orgId, branchId, status: "RECEIVED" } }) : Promise.resolve(null),
       this.prisma.dispensing.count({ where: { orgId: u.orgId, branchId, status: { in: ["RESERVED"] } } }),
       this.prisma.syncConflict.count({ where: { orgId: u.orgId, branchId, resolved: false } }),
       this.prisma.$queryRaw<Array<{ n: bigint }>>`
@@ -55,7 +55,7 @@ export class DashboardService {
       salesTrend: trend.map((r) => ({ day: r.day.toISOString().slice(0, 10), total: money(r.total) })), topSellers: top.map((r) => ({ brandName: r.brandName, qty: Number(r.qty) })), refillsDue: refills, rxVerification: rxWaiting, controlledDiscrepancies: discrepancies,
       finance: finance ? { revenueNet: finance.sales.revenueNet, grossMargin: finance.grossMargin, grossMarginPct: finance.grossMarginPct, expenses: finance.expenses.total, receivables: finance.receivables, payables: finance.payables } : null,
       today: { salesCount: sales._count, salesTotal: money(sales._sum.total) }, rxQueue, awaitingSignoff: pendingDisp, blockedLots: blocked, expiring30: expiring, expiredInStock: expired, lowStock: Number(lowRows[0]?.n ?? 0),
-      openShift: shift ? { id: shift.id, openedAt: shift.openedAt } : null, kiorexOrdersPending: orders, syncConflicts: conflicts,
+      openShift: shift ? { id: shift.id, openedAt: shift.openedAt } : null, kiorlyOrdersPending: orders, syncConflicts: conflicts,
     };
   }
 
@@ -84,8 +84,8 @@ export class DashboardService {
     const [rx, pending, market, delivery, { out, low }, expiring, expired, poOpen, poLate, poMatch, transfers, returns, shift, conflicts, controlled] = await Promise.all([
       this.prisma.prescription.count({ where: { ...at, status: { in: ["RECEIVED", "VALIDATING", "VALIDATED", "PARTIALLY_DISPENSED"] } } }),
       this.prisma.dispensing.count({ where: { ...at, status: "RESERVED" } }),
-      this.prisma.kiorexOrder.count({ where: { ...at, status: { in: ["RECEIVED", "ACCEPTED", "PARTIALLY_ACCEPTED"] } } }),
-      this.prisma.kiorexOrder.count({ where: { ...at, status: { in: ["READY", "OUT_FOR_DELIVERY"] } } }),
+      this.prisma.kiorlyOrder.count({ where: { ...at, status: { in: ["RECEIVED", "ACCEPTED", "PARTIALLY_ACCEPTED"] } } }),
+      this.prisma.kiorlyOrder.count({ where: { ...at, status: { in: ["READY", "OUT_FOR_DELIVERY"] } } }),
       this.reorderCounts(u.orgId, branchId),
       this.prisma.stockLot.count({ where: { ...held, expiryDate: { gte: start, lte: in30 } } }),
       this.prisma.stockLot.count({ where: { ...held, expiryDate: { lt: start } } }),
@@ -107,8 +107,8 @@ export class DashboardService {
       item("stock.expiring_30d", "MEDIUM", expiring, "StockLot", "/inventory", "inventory.read"),
       item("rx.queue", "HIGH", rx, "Prescription", "/rx", "rx.read"),
       item("dispensing.pending", "HIGH", pending, "Dispensing", "/rx", "rx.read"),
-      item("marketplace.to_prepare", "HIGH", market, "KiorexOrder", "/orders", "orders.read"),
-      item("marketplace.delivery_pickup", "MEDIUM", delivery, "KiorexOrder", "/orders", "orders.read"),
+      item("marketplace.to_prepare", "HIGH", market, "KiorlyOrder", "/orders", "orders.read"),
+      item("marketplace.delivery_pickup", "MEDIUM", delivery, "KiorlyOrder", "/orders", "orders.read"),
       item("purchasing.incoming", "INFO", poOpen, "PurchaseOrder", "/purchasing", "supplier.read"),
       item("purchasing.late", "HIGH", poLate, "PurchaseOrder", "/purchasing", "supplier.read"),
       item("purchasing.match_discrepancy", "HIGH", poMatch, "PurchaseOrder", "/purchasing", "supplier.read"),

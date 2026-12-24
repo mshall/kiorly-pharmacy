@@ -2,7 +2,7 @@
 // FROZEN-v1 SCHEMA (PH-D02) — discovery interviews (PH-D01) are still a human
 // task, so every discovery-dependent decision is a DEFAULT marked NEEDS_HUMAN
 // (see Docs/NEEDS_HUMAN.md "Schema-freeze defaults"). Designed from KX-06
-// (Kiorly Pharmacy PRD) + KX-09 events. Change only via new named migrations. 2025 kiorex-backend entities were used as DESIGN NOTES only
+// (Kiorly Pharmacy PRD) + KX-09 events. Change only via new named migrations. 2025 kiorly-backend entities were used as DESIGN NOTES only
 // (Docs/DESIGN_NOTES_FROM_2025.md); no code copied (ADR-026).
 //
 // Conventions
@@ -127,7 +127,7 @@ enum StockCountStatus {
 enum RxSource {
   PAPER_SCAN
   KIORLY_E_RX
-  KIOREX_UPLOAD
+  KIORLY_UPLOAD
   /// Walk-in / phone / handwritten Rx keyed in by staff without a scan (standalone-first).
   MANUAL_ENTRY
   /// Transferred in from another pharmacy.
@@ -195,7 +195,7 @@ enum SaleStatus {
 
 enum SaleChannel {
   POS
-  KIOREX_ORDER
+  KIORLY_ORDER
 }
 
 enum PaymentMethod {
@@ -208,7 +208,7 @@ enum PaymentMethod {
   /// Redeemed loyalty points (value per point from tenant settings).
   LOYALTY_POINTS
   /// Kiorly order already paid on Kiorly Pay (settled by the kernel, not at the till).
-  KIOREX_PREPAID
+  KIORLY_PREPAID
   /// P07/S06: the insurer's share of an insured sale; becomes an InsurerClaim (DRAFT) in the same transaction. Not cash.
   INSURANCE
 }
@@ -220,7 +220,7 @@ enum TransferStatus {
   CANCELLED
 }
 
-enum KiorexOrderStatus {
+enum KiorlyOrderStatus {
   RECEIVED
   ACCEPTED
   PARTIALLY_ACCEPTED
@@ -292,7 +292,7 @@ model Tenant {
 
   branches Branch[]
   staff    StaffUser[]
-  kiorexCommissionRateView KiorexCommissionRateView?
+  kiorlyCommissionRateView KiorlyCommissionRateView?
 }
 
 model Branch {
@@ -335,7 +335,7 @@ model StaffUser {
   passwordHash        String?
   branchId            String?
   mfaEnrolled         Boolean   @default(false)
-  /// Home cards this user dismissed (e.g. "kiorex-home"); per user, server-side.
+  /// Home cards this user dismissed (e.g. "kiorly-home"); per user, server-side.
   dismissedCards      Json      @default("[]")
   lastLoginAt         DateTime?
   createdAt           DateTime  @default(now())
@@ -699,8 +699,8 @@ model PatientRef {
   /// Egyptian national ID captured for controlled dispensing (KPRX05): store hash + last4 only.
   nationalIdHash  String?
   nationalIdLast4 String?
-  /// Kiorly Digital Health Passport: the per-provider pseudonymous kiorexPatientRef (kxpr_...) of the person this customer was linked to by a patient-approved scan. Never a name, phone or id; unique per tenant. Separate from `externalId` (the Kiorly order identity) so the two never collide.
-  kiorexPassportRef String?
+  /// Kiorly Digital Health Passport: the per-provider pseudonymous kiorlyPatientRef (kxpr_...) of the person this customer was linked to by a patient-approved scan. Never a name, phone or id; unique per tenant. Separate from `externalId` (the Kiorly order identity) so the two never collide.
+  kiorlyPassportRef String?
   /// Active ingredients the patient is allergic to (KPRX03). Captured at the counter or from consented Rx context.
   allergies       String[]
   /// Chronic conditions (free text, lower-case keys like "diabetes", "hypertension").
@@ -731,7 +731,7 @@ model PatientRef {
   customerAccount CustomerAccount?
 
   @@unique([orgId, customerNo])
-  @@unique([orgId, kiorexPassportRef])
+  @@unique([orgId, kiorlyPassportRef])
   @@index([orgId, phone])
   @@index([orgId, externalId])
   @@index([orgId, displayName])
@@ -851,7 +851,7 @@ model Prescription {
   clinicRef               String?
   validatedBy             String?
   validatedAt             DateTime?
-  kiorexOrderId           String?
+  kiorlyOrderId           String?
   rejectionReason         String?
   receivedBy              String?
   receivedAt              DateTime  @default(now())
@@ -925,7 +925,7 @@ model Dispensing {
   signedOffAt          DateTime?
   counsellingNotes     String?
   /// KPMKT: origin when it fulfils a Kiorly order.
-  kiorexOrderRef       String?
+  kiorlyOrderRef       String?
   /// Controlled substances: ID captured (KPRX05).
   controlledIdCaptured Boolean          @default(false)
   /// Who physically received the medicine: PATIENT (default when null), COLLECTOR (someone collecting at the counter) or DELIVERY_RECIPIENT (someone receiving a delivery). A controlled medicine handed to anyone but the patient needs the collector's name, relationship and ID (last 4 only is stored).
@@ -1186,7 +1186,7 @@ model OutboxEvent {
   aggregateType String
   aggregateId   String
   payload       Json
-  target        String       @default("KIOREX")
+  target        String       @default("KIORLY")
   /// Idempotent enqueue: same (orgId, dedupeKey) is a no-op.
   dedupeKey     String?
   status        OutboxStatus @default(PENDING)
@@ -1195,6 +1195,8 @@ model OutboxEvent {
   nextAttemptAt DateTime?
   occurredAt    DateTime     @default(now())
   sentAt        DateTime?
+  /// F-03: set by an audited operator replay; the dead-letter horizon runs from here instead of occurredAt.
+  horizonStartedAt DateTime?
 
   @@unique([orgId, dedupeKey])
   @@index([status, occurredAt])
@@ -1401,7 +1403,7 @@ model BranchMarketplaceSetting {
 }
 
 /// COM-2: the pharmacy's commission rate as Kiorly reports it (default for pharmacies, this pharmacy's own rate, history). Read-only here: Kiorly super admins set it (maker-checker). One row per tenant, newest `version` wins.
-model KiorexCommissionRateView {
+model KiorlyCommissionRateView {
   id         String   @id @default(cuid())
   orgId      String   @unique
   product    String
@@ -1414,13 +1416,13 @@ model KiorexCommissionRateView {
 }
 
 /// KPMKT02: order received from Kiorly (HMAC REST). Controlled medicines are rejected at ingest (KPRX05).
-model KiorexOrder {
+model KiorlyOrder {
   id              String            @id @default(cuid())
   orgId           String
   branchId        String
   /// Kiorly order id. Idempotent ingest key.
   externalOrderId String
-  status          KiorexOrderStatus @default(RECEIVED)
+  status          KiorlyOrderStatus @default(RECEIVED)
   hasRx           Boolean           @default(false)
   prescriptionId  String?
   customerName    String?
@@ -1452,13 +1454,13 @@ model KiorexOrder {
   acquisitionCompletedCountedAt DateTime?
   createdAt       DateTime          @default(now())
 
-  lines KiorexOrderLine[]
+  lines KiorlyOrderLine[]
 
   @@unique([orgId, externalOrderId])
   @@index([orgId, branchId, status])
 }
 
-model KiorexOrderLine {
+model KiorlyOrderLine {
   id           String  @id @default(cuid())
   orderId      String
   drugId       String
@@ -1466,7 +1468,7 @@ model KiorexOrderLine {
   qtyAccepted  Int     @default(0)
   unitPrice    Decimal @db.Decimal(14, 2)
 
-  order KiorexOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order KiorlyOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   @@index([orderId])
 }
@@ -1478,10 +1480,10 @@ model IntegrationClient {
   orgId            String
   key              String   @unique
   secretEnc        String
-  /// KIOREX (only source today).
-  source           String   @default("KIOREX")
+  /// KIORLY (only source today).
+  source           String   @default("KIORLY")
   /// Kiorly API base for outbox events and Rx token verification, e.g. http://localhost:4000 (paths are fixed by the contract).
-  kiorexBaseUrl    String?
+  kiorlyBaseUrl    String?
   webhookSecretEnc String?
   active           Boolean  @default(true)
   createdAt        DateTime @default(now())
@@ -1509,7 +1511,7 @@ model ErxLifecycleEvent {
 
 /// eRx P3-2: the Kiorly verification token that came with a marketplace order's prescription (sealed, AES-GCM like integration secrets). It lets the pharmacy ask Kiorly again at sign-off and at completion
 /// whether the prescription was withdrawn since the order was validated. One row per prescription; the token is an opaque bearer string bound to this pharmacy, never shown in any API.
-model KiorexRxToken {
+model KiorlyRxToken {
   id             String    @id @default(cuid())
   orgId          String
   prescriptionId String    @unique

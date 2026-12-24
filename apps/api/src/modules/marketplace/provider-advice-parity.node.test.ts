@@ -12,7 +12,7 @@ function legacyAdvice(input: {
 }) {
   const pack = providerOnboarding.EGYPT_POLICY_PACK_V1;
   const marketplaceIntent = ["REQUESTED", "CHANGES_REQUESTED", "APPROVED", "PAUSED", "LIVE"].includes(input.connectStatus.toUpperCase());
-  const operatingMode: providerOnboarding.OperatingMode = marketplaceIntent ? "KIOREX_MARKETPLACE" : "KIORLY_STANDALONE";
+  const operatingMode: providerOnboarding.OperatingMode = marketplaceIntent ? "KIORLY_MARKETPLACE" : "KIORLY_STANDALONE";
   const organizationType: providerOnboarding.OrganizationType = "SINGLE_BRANCH";
   const req = providerOnboarding.requirementsFor(pack, { verticals: ["PHARMACY"], organizationType, operatingMode });
   const draft = providerOnboarding.seedRequiredTasks(

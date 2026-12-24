@@ -98,7 +98,7 @@ async function main() {
     const supNames = ["Giza Wholesale Pharma (DEMO)", "Alex Health Distribution (DEMO)", "Upper Egypt Medical Supplies (DEMO)"];
     const have = await prisma.supplier.findMany({ where: { orgId: org, name: { in: supNames } } });
     const sups = [...have];
-    for (const [i, name] of supNames.entries()) if (!have.find((h) => h.name === name)) sups.push(await suppliers.create(org, { name, phone: `+2010000${String(4100 + i)}`, email: `orders${i}@demo.kiorex.test`, paymentTerms: ["30 days", "45 days", "cash"][i], creditLimit: String(100000 + i * 50000) }));
+    for (const [i, name] of supNames.entries()) if (!have.find((h) => h.name === name)) sups.push(await suppliers.create(org, { name, phone: `+2010000${String(4100 + i)}`, email: `orders${i}@demo.kiorly.test`, paymentTerms: ["30 days", "45 days", "cash"][i], creditLimit: String(100000 + i * 50000) }));
     const today = marketToday(); const iso = (d: number) => new Date(today.getTime() + d * DAY).toISOString().slice(0, 10);
     const exps = [700, 500, 330, 190, 95, 40, 12];
     const hasLots = await prisma.stockLot.count({ where: { orgId: org, lotNumber: { startsWith: "DM" } } });
@@ -193,21 +193,21 @@ async function main() {
       try {
         const lines = await Promise.all(x.map(async (it, k) => ({ sku: it.sku ?? it.drugId, quantity: 1 + ((i - 1) % 2), unitPrice: ((it.priceMinor ?? 0) / 100).toFixed(2) })));
         const r = await market.ingest(org, { orderId: `kx_ph_demo_${i}`, branchId: b1.id, patientRef: SUB_MAP[`+20100000${String(1000 + i)}`] ?? `01HZKXD${String(1000 + i).padStart(19, "0")}`, customer: { name: `Kiorly patient ${1000 + i}`, phone: `+20100000${1000 + i}`, address: "12 Demo Street, Cairo" }, prepaid: true, delivery: { method: i % 2 ? "DELIVERY" : "PICKUP" }, prescription: { patientRef: `01HZKXD${String(1000 + i).padStart(19, "0")}`, prescriberName: "Dr Tamer Shawky (DEMO)", prescriberLicenceNo: "SYN-MD-100", issuedAt: new Date().toISOString(), scanRef: `demo-scan-${i}` }, lines } as any);
-        const cur = async () => (await prisma.kiorexOrder.findUniqueOrThrow({ where: { id: r.order.id } })).status as string;
+        const cur = async () => (await prisma.kiorlyOrder.findUniqueOrThrow({ where: { id: r.order.id } })).status as string;
         if (st === "RECEIVED" || (await cur()) === "DISPENSED" || (st === "REJECTED" && (await cur()) !== "RECEIVED")) continue;
         const rxId = (r.order as any).prescriptionId; if (rxId && st !== "REJECTED") await rxSvc.validate(pharmU, rxId).catch((e: any) => console.warn("order rx validate:", e.message));
         if (st === "REJECTED") { await market.reject(pharmU, r.order.id, "Prescription could not be validated (DEMO)", "RX_INVALID"); continue; }
         if ((await cur()) === "RECEIVED") await market.accept(pharmU, r.order.id);
-        const dsp = await prisma.dispensing.findFirst({ where: { kiorexOrderRef: r.order.id } as any });
+        const dsp = await prisma.dispensing.findFirst({ where: { kiorlyOrderRef: r.order.id } as any });
         if (dsp && dsp.status !== "SIGNED_OFF" && dsp.status !== "DISPENSED") await disp.signOff(pharmU, dsp.id, "Counselled (demo)");
         if ((await cur()) === "ACCEPTED") await market.markReady(pharmU, r.order.id);
         if (st === "DISPENSED" && dsp) await disp.complete(pharmU, dsp.id, { idempotencyKey: `demo-kx-disp-${i}`, prepaid: true } as any).catch((e: any) => console.warn("order dispense:", e.message));
-      } catch (e: any) { console.warn(`kiorex order ${i}:`, e.message); }
+      } catch (e: any) { console.warn(`kiorly order ${i}:`, e.message); }
     }
 
     // never let a running pharmacy API push these demo events to Kiorly (the Kiorly demo seed already holds the matching state)
     const q = await prisma.$executeRawUnsafe(`UPDATE "OutboxEvent" SET status='SENT', "sentAt"=now() WHERE "orgId"='${org}' AND status<>'SENT' AND "occurredAt" >= $1`, started).catch(() => 0);
-    const counts = { drugs: await prisma.drug.count(), lots: await prisma.stockLot.count({ where: { orgId: org } }), suppliers: await prisma.supplier.count({ where: { orgId: org } }), pos: await prisma.purchaseOrder.count({ where: { orgId: org } }), sales: await prisma.sale.count({ where: { orgId: org } }), rx: await prisma.prescription.count({ where: { orgId: org } }), kiorexOrders: await prisma.kiorexOrder.count({ where: { orgId: org } }) };
+    const counts = { drugs: await prisma.drug.count(), lots: await prisma.stockLot.count({ where: { orgId: org } }), suppliers: await prisma.supplier.count({ where: { orgId: org } }), pos: await prisma.purchaseOrder.count({ where: { orgId: org } }), sales: await prisma.sale.count({ where: { orgId: org } }), rx: await prisma.prescription.count({ where: { orgId: org } }), kiorlyOrders: await prisma.kiorlyOrder.count({ where: { orgId: org } }) };
     console.log(`Pharmacy demo seed OK — imported ${imp.created} new drugs; totals ${JSON.stringify(counts)} (muted ${q} outbox events). Logins: *@demo.kiorly.local / Demo@12345 (DEV ONLY)`);
   } finally { await app.close(); await tagDemoRows("seed-demo"); }
 }
@@ -223,8 +223,8 @@ async function reset(prisma: PrismaService, org: string) {
     `DELETE FROM "PrescriptionLine" WHERE "prescriptionId" IN (SELECT id FROM "Prescription" WHERE "patientId" IN (SELECT id FROM "PatientRef" WHERE "orgId"='${org}' AND "displayName" LIKE '%(DEMO)'))`,
     `DELETE FROM "Prescription" WHERE "patientId" IN (SELECT id FROM "PatientRef" WHERE "orgId"='${org}' AND "displayName" LIKE '%(DEMO)')`,
     `DELETE FROM "PatientRef" WHERE "orgId"='${org}' AND "displayName" LIKE '%(DEMO)'`,
-    `DELETE FROM "KiorexOrderLine" WHERE "orderId" IN (SELECT id FROM "KiorexOrder" WHERE "orgId"='${org}' AND "externalOrderId" LIKE 'kx_ph_demo_%')`,
-    `DELETE FROM "KiorexOrder" WHERE "orgId"='${org}' AND "externalOrderId" LIKE 'kx_ph_demo_%'`,
+    `DELETE FROM "KiorlyOrderLine" WHERE "orderId" IN (SELECT id FROM "KiorlyOrder" WHERE "orgId"='${org}' AND "externalOrderId" LIKE 'kx_ph_demo_%')`,
+    `DELETE FROM "KiorlyOrder" WHERE "orgId"='${org}' AND "externalOrderId" LIKE 'kx_ph_demo_%'`,
     `DELETE FROM "ExpiryAlert" WHERE "lotId" IN (SELECT id FROM "StockLot" WHERE "orgId"='${org}' AND "lotNumber" LIKE 'DM%')`,
     `DELETE FROM "StockMovement" WHERE "lotId" IN (SELECT id FROM "StockLot" WHERE "orgId"='${org}' AND "lotNumber" LIKE 'DM%')`,
     `DELETE FROM "GoodsReceiptLine" WHERE "lotId" IN (SELECT id FROM "StockLot" WHERE "orgId"='${org}' AND "lotNumber" LIKE 'DM%')`,

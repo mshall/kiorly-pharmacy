@@ -146,7 +146,7 @@ export class PrivacyService {
   private async dispose(orgId: string, recs: dataProtection.RecordMeta[]) {
     const touched: string[] = [];
     for (const x of recs) {
-      if (x.recordType === "CUSTOMER_PROFILE") await this.prisma.patientRef.update({ where: { id: x.recordId }, data: { displayName: "Erased customer", phone: null, email: null, address: null, dateOfBirth: null, nationalIdHash: null, nationalIdLast4: null, medicalNotes: null, allergies: [], chronicConditions: [], externalId: null, kiorexPassportRef: null, consentMarketing: false, active: false } });
+      if (x.recordType === "CUSTOMER_PROFILE") await this.prisma.patientRef.update({ where: { id: x.recordId }, data: { displayName: "Erased customer", phone: null, email: null, address: null, dateOfBirth: null, nationalIdHash: null, nationalIdLast4: null, medicalNotes: null, allergies: [], chronicConditions: [], externalId: null, kiorlyPassportRef: null, consentMarketing: false, active: false } });
       else if (x.recordType === "FORM_SUBMISSION") await this.prisma.formSubmission.update({ where: { id: x.recordId }, data: { answers: {}, attestation: Prisma.DbNull } });
       else if (x.recordType === "DELIVERY") await this.prisma.deliveryOrder.update({ where: { id: x.recordId }, data: { recipientName: "Erased", phone: "-", address: "erased", lat: null, lng: null, notes: null, podName: null } });
       else continue;

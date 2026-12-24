@@ -53,6 +53,6 @@ describe("V4.1 B3/B4 server-side registration policy (pharmacy)", () => {
 
 it("the Kiorly order placeholder is not a name: no dispensing until the person is named", () => {
   assert.throws(() => assertDispensingPatient({ displayName: UNNAMED_ORDER_PATIENT }, "prescription_dispense"), /missing required details/);
-  assert.throws(() => assertRegistrationName(" kiorex patient "), /needs the person's name/);
+  assert.throws(() => assertRegistrationName(" kiorly patient "), /needs the person's name/);
   assertRegistrationName("Kiorly marketplace Patient Hassan");
 });

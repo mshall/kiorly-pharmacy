@@ -124,7 +124,7 @@ test("Pharmacy journey: every step opens its screen, detects completion, animate
   // optional steps: skip one, open Connect to Kiorly (owner only), then everything required is done
   await row(page, "receipt_settings").getByTestId("setup-skip").click();
   await expect(row(page, "receipt_settings")).toHaveAttribute("data-status", "skipped");
-  await openStep(page, "connect_kiorex", /\/kiorly-connect/);
+  await openStep(page, "connect_kiorly", /\/kiorly-connect/);
   await page.getByTestId("setup-bar-back").click();
   await expect(checklist(page)).toBeVisible();
   expect(await pct(page)).toBeGreaterThanOrEqual(85); // 7 of 8 units: only the optional Kiorly connection is left
@@ -179,7 +179,7 @@ test("Pharmacy role-restricted: a cashier sees who can do owner steps, never a d
   await expect(row(page, "branch_licence").getByTestId("setup-cta-disabled")).toBeDisabled();
   await expect(row(page, "branch_licence").getByTestId("setup-ask-owner")).toContainText("Ask the owner");
   await expect(row(page, "branch_licence").getByTestId("setup-ask-owner")).toContainText("Owner");
-  await expect(row(page, "connect_kiorex")).toHaveCount(0);
+  await expect(row(page, "connect_kiorly")).toHaveCount(0);
   await expect(row(page, "first_sale").getByTestId("setup-cta")).toBeEnabled();
   // the server refuses too (no dead click, no bypass)
   const t = await token(request, cashier);
@@ -199,7 +199,7 @@ test("Pharmacy completion state, dismissal remembered per organisation, Arabic R
   await request.post(`${API}/api/v1/pos/shifts/open`, { headers: H, data: { openingFloat: "100" } });
   await request.post(`${API}/api/v1/pos/sales`, { headers: H, data: { idempotencyKey: `qs-sale-${uniq()}`, lines: [{ drugId: drug, quantity: 1 }], payments: [{ method: "CASH", amount: "25.00" }] } });
   await request.patch(`${API}/api/v1/settings`, { headers: H, data: { receipt: { header: "QS Pharmacy", footer: "Thank you" } } });
-  for (const k of ["invite_staff", "connect_kiorex"]) await request.patch(`${API}/api/v1/setup/steps/${k}`, { headers: H, data: { action: "skip" } });
+  for (const k of ["invite_staff", "connect_kiorly"]) await request.patch(`${API}/api/v1/setup/steps/${k}`, { headers: H, data: { action: "skip" } });
   const plan0 = (await (await request.get(`${API}/api/v1/setup`, { headers: H })).json()) as { allDone: boolean; steps: { key: string; status: string }[] };
   expect(plan0.steps.filter((s) => s.status === "pending").map((s) => s.key), "steps still pending after the data setup").toEqual([]);
   await page.addInitScript(() => { try { localStorage.setItem("kx-theme", "dark"); } catch { /* ignore */ } });

@@ -27,7 +27,7 @@ export class RefillRequestsService {
    */
   async inbound(orgId: string, d: { eventId: string; source: "PATIENT_APP" | "WHATSAPP_REPLY"; passportRef?: string; phone?: string; text?: string }) {
     if (d.source === "WHATSAPP_REPLY" && !isRefillText(d.text)) return { accepted: true, queued: false, reason: "NOT_A_REFILL" };
-    const patient = d.passportRef ? await this.prisma.patientRef.findFirst({ where: { orgId, kiorexPassportRef: d.passportRef, active: true }, select: { id: true } })
+    const patient = d.passportRef ? await this.prisma.patientRef.findFirst({ where: { orgId, kiorlyPassportRef: d.passportRef, active: true }, select: { id: true } })
       : d.phone ? await this.prisma.patientRef.findFirst({ where: { orgId, phone: d.phone, active: true }, orderBy: { updatedAt: "desc" }, select: { id: true } }) : null;
     if (!patient) return { accepted: true, queued: false, reason: "UNKNOWN_PATIENT" };
     const rx = await this.prisma.prescription.findFirst({ where: { orgId, patientId: patient.id, status: "DISPENSED" }, orderBy: { nextRefillDueAt: "asc" }, select: { id: true, refillsAllowed: true, refillsUsed: true } });

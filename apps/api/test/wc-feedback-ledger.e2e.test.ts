@@ -23,8 +23,8 @@ describe("S08 feedback and S18 accountant export", () => {
   it("one invitation per sale with a signed Kiorly survey link; Kiorly posts the answer back signed (idempotent, one answer per survey); a low score opens one complaint; the old public page is gone", async () => {
     const svc = t.app.get(FeedbackService);
     delete process.env.KIORLY_SURVEY_BASE_URL;
-    assert.equal((await svc.inviteRecent(f.orgId)).skipped, "KIOREX_SURVEY_BASE_URL_NOT_SET", "no Kiorly page base: nothing is sent");
-    process.env.KIORLY_SURVEY_BASE_URL = "https://kiorex.example/survey/";
+    assert.equal((await svc.inviteRecent(f.orgId)).skipped, "KIORLY_SURVEY_BASE_URL_NOT_SET", "no Kiorly page base: nothing is sent");
+    process.env.KIORLY_SURVEY_BASE_URL = "https://kiorly.example/survey/";
     await t.prisma.branchMarketplaceSetting.create({ data: { orgId: f.orgId, branchId: f.branchId, optedIn: true } });
     const [a, b] = await Promise.all([svc.inviteRecent(f.orgId), svc.inviteRecent(f.orgId)]);
     assert.equal((a.sent ?? 0) + (b.sent ?? 0), 1);
@@ -35,7 +35,7 @@ describe("S08 feedback and S18 accountant export", () => {
     const pr = v.ok ? (v.claims as { providerRef?: string }).providerRef : undefined;
     assert.equal(pr, f.branchId, "a branch listed on Kiorly is the providerRef (contracts 1.68.0)");
     const msg = await t.prisma.notification.findFirstOrThrow({ where: { orgId: f.orgId, template: "feedback.invite" } });
-    assert.ok(msg.body.includes(`https://kiorex.example/survey/${inv.token}`), msg.body);
+    assert.ok(msg.body.includes(`https://kiorly.example/survey/${inv.token}`), msg.body);
     // the Kiorly answer, signed like the marketplace API with this organisation's client
     const post = (surveyRef: string, body: object, orgRef = f.orgId, client = f.client) => {
       const raw = JSON.stringify(body); const path = `/vertical/v1/surveys/${surveyRef}/responses`;
@@ -54,7 +54,7 @@ describe("S08 feedback and S18 accountant export", () => {
     const r3 = await post(inv.id, { ...answer, responseId: `${rid}-b` });
     assert.deepEqual([r3.status, r3.body.code], [409, "ALREADY_ANSWERED"]);
     const resp = await t.prisma.feedbackResponse.findFirstOrThrow({ where: { invitationId: inv.id } });
-    assert.deepEqual(resp.answers, { nps: 3, comment: "long wait", kiorex: { stars: { service: 2 } } }, "extra fields from Kiorly are kept");
+    assert.deepEqual(resp.answers, { nps: 3, comment: "long wait", kiorly: { stars: { service: 2 } } }, "extra fields from Kiorly are kept");
     assert.equal((await t.http.get(`/api/v1/public/feedback/${inv.token}`)).status, 410);
     const tickets = (await t.http.get("/api/v1/feedback/complaints").set(own())).body;
     assert.equal(tickets.length, 1); assert.equal(tickets[0].source, "LOW_SCORE");

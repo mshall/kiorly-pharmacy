@@ -41,7 +41,7 @@ export class AccountingService {
     const saleOfClaim = new Map(claims.map((c) => [c.id, c.saleId!]));
     const paidClaims = claimPayments.filter((p) => p.paidAt >= range.gte && p.paidAt < range.lt).map((p) => saleOfClaim.get(p.claimId)!);
     const sales = await this.prisma.sale.findMany({ where: { orgId: u.orgId, OR: [{ soldAt: range }, { voidedAt: range }, { returns: { some: { createdAt: range } } }, { id: { in: paidClaims } }] }, include: { payments: true, returns: true } });
-    const noMoneyYet = new Set(["INSURANCE", "CUSTOMER_CREDIT", "LOYALTY_POINTS", "KIOREX_PREPAID"]);
+    const noMoneyYet = new Set(["INSURANCE", "CUSTOMER_CREDIT", "LOYALTY_POINTS", "KIORLY_PREPAID"]);
     const docs: Billed[] = sales.map((s) => {
       const payer = s.payments.filter((p) => p.method === "INSURANCE").reduce((a, p) => a + minorOf(p.amount, currency), 0);
       const account = (method: string) => (method === "CASH" ? ("CASH" as const) : ("BANK" as const));

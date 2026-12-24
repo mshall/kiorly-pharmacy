@@ -6,7 +6,7 @@ describe("Pharmacy Connect provider-policy advice (engines providerOnboarding.ad
   it("fixture mode never grants marketplace activation or straight-through, and always needs a human decision", () => {
     const p = pharmacyProviderAdvice({ marketCode: "EG", connectStatus: "REQUESTED", agreementsSigned: true, licenceDocument: true })!;
     assert.equal(p.vertical, "PHARMACY");
-    assert.equal(p.operatingMode, "KIOREX_MARKETPLACE");
+    assert.equal(p.operatingMode, "KIORLY_MARKETPLACE");
     assert.equal(p.straightThroughEligible, false);
     assert.equal(p.activationGates.marketplaceParticipation, false);
     assert.equal(p.productionVerificationRequired, true);

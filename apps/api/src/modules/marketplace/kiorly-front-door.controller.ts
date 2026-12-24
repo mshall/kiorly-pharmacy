@@ -13,9 +13,9 @@ class TalkDto {
 class PauseDto { @IsOptional() @IsString() @MaxLength(200) reason?: string }
 
 /** State-aware front door of the Connect to Kiorly nav item (ADR-040). Owner / admin only (settings.write, like the wizard). */
-@ApiTags("kiorex-connect")
+@ApiTags("kiorly-connect")
 @ApiBearerAuth()
-@Controller("kiorex-connect/front-door")
+@Controller("kiorly-connect/front-door")
 export class KiorlyFrontDoorController {
   constructor(@Inject(MarketplaceFrontDoorService) private readonly svc: MarketplaceFrontDoorService) {}
   @Get() @Perm("settings.write") get(@CurrentUser() u: AuthUser) { return this.svc.get(u.orgId); }

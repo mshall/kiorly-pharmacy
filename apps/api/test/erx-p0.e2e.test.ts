@@ -85,14 +85,14 @@ describe("eRx P0-5: intake keeps the issuer's identity, quantity and validity", 
   const event = (data: Record<string, unknown>) => {
     const eventId = `ev_${randomUUID()}`;
     return {
-      eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIOREX", occurredAt: new Date().toISOString(),
+      eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIORLY", occurredAt: new Date().toISOString(),
       data: { prescriptionId: `rx_${eventId}`, encounterId: "enc_1", clinicId: "clinic_1", patientRef: "sub_p0_5", prescriberId: "clin_01JF3Z7AAA", consentToken: "ct_01JF3ZC111", issuedAt: new Date().toISOString(), items: [{ activeIngredient: "amoxicillin", strength: "500 mg", quantity: 1 }], ...data },
     };
   };
   const post = (body: { eventId: string }) => {
     const raw = JSON.stringify(body);
     const signed = signWebhook({ secret: f.client.webhookSecret, body: raw, eventType: "PrescriptionIssued", eventId: body.eventId, clientKey: f.client.key });
-    return t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
+    return t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(raw);
   };
 
   it("stores the real prescriber, facility, validUntil and the prescriber's quantity (no placeholders)", async () => {
@@ -176,16 +176,16 @@ describe("eRx P0-5: intake keeps the issuer's identity, quantity and validity", 
 });
 
 describe("eRx P0-6: Kiorly order Rx lines come from the signed prescription; the token is verified with p=<pharmacyId>", () => {
-  let t: TestApp, f: Fixture, kiorex: Server;
+  let t: TestApp, f: Fixture, kiorly: Server;
   const seen: string[] = [];
   before(async () => {
     t = await bootApp(); f = await seedTenant(t);
-    await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
-    kiorex = createServer((req, res) => { seen.push(req.url ?? ""); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ valid: true, status: "ACTIVE", clinicId: "clinic_9", signedAt: new Date().toISOString() })); });
-    await new Promise<void>((r) => kiorex.listen(0, "127.0.0.1", r));
-    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: `http://127.0.0.1:${(kiorex.address() as { port: number }).port}` } });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    kiorly = createServer((req, res) => { seen.push(req.url ?? ""); res.setHeader("content-type", "application/json"); res.end(JSON.stringify({ valid: true, status: "ACTIVE", clinicId: "clinic_9", signedAt: new Date().toISOString() })); });
+    await new Promise<void>((r) => kiorly.listen(0, "127.0.0.1", r));
+    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: `http://127.0.0.1:${(kiorly.address() as { port: number }).port}` } });
   });
-  after(async () => { await new Promise((r) => kiorex.close(r)); await t.close(); });
+  after(async () => { await new Promise((r) => kiorly.close(r)); await t.close(); });
   const pharm = () => auth(f.users.pharmacist.token);
   const machine = (path: string, body: object) => {
     const raw = JSON.stringify(body);
@@ -202,13 +202,13 @@ describe("eRx P0-6: Kiorly order Rx lines come from the signed prescription; the
     const r = await machine("/marketplace/v1/orders", {
       orderId, branchId: f.branchId, patientRef: "sub_hassan", lines: [{ sku: brand.id, quantity: 2, unitPrice: "50.00" }],
       prescription: {
-        recordRef: "kx_rec_1", verificationToken: "kxrx2.kx_rec_1.O.a.b.any.abcdefghijklmnopqrstuvwxyz012345", validUntil, source: "KIOREX_VAULT",
+        recordRef: "kx_rec_1", verificationToken: "kxrx2.kx_rec_1.O.a.b.any.abcdefghijklmnopqrstuvwxyz012345", validUntil, source: "KIORLY_VAULT",
         prescriber: { name: "Dr Samir Fawzy", licenceNo: "EG-MD-1203", licenceVerified: true, facility: { id: "clinic_9", name: "Maadi Clinic" } },
         lines: [{ name: "Zithromax", activeIngredient: "azithromycin", strength: "500 mg", form: "tablet", dose: "1 tab", frequency: "daily", durationDays: 3, quantity: 3, quantitySource: "PRESCRIBER" }],
       },
     });
     assert.equal(r.status, 201, JSON.stringify(r.body));
-    const order = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const order = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     const rx = await t.prisma.prescription.findUniqueOrThrow({ where: { id: order.prescriptionId! }, include: { lines: true } });
     assert.deepEqual([rx.prescriberName, rx.prescriberLicenceNo, rx.prescriberFacility, rx.prescriberVerifiedBadge], ["Dr Samir Fawzy", "EG-MD-1203", "Maadi Clinic", true]);
     assert.equal(rx.validUntil?.toISOString(), validUntil);
@@ -217,11 +217,11 @@ describe("eRx P0-6: Kiorly order Rx lines come from the signed prescription; the
     assert.deepEqual([l.drugName, l.activeIngredient, l.quantity, l.quantitySource, l.drugId, l.directions], ["Zithromax", "azithromycin", 3, "PRESCRIBER", null, "1 tab · daily · 3 d"], "the line is the prescription's, not the ordered SKU's (qty 2, brand name)");
     assert.equal((await t.http.post(`/api/v1/prescriptions/${rx.id}/validate`).set(pharm())).body.validated, true);
     // the order came without a name: nothing is dispensed until staff add it
-    const unnamed = await t.http.post(`/api/v1/kiorex-orders/${order.id}/accept`).set(pharm()).send({});
+    const unnamed = await t.http.post(`/api/v1/kiorly-orders/${order.id}/accept`).set(pharm()).send({});
     assert.equal(unnamed.body.code, "PATIENT_INCOMPLETE_FOR_DISPENSING", JSON.stringify(unnamed.body));
     const named = await t.http.patch(`/api/v1/customers/${rx.patientId}`).set(pharm()).send({ displayName: "Hassan Nabil" });
     assert.equal(named.status, 200, JSON.stringify(named.body));
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${order.id}/accept`).set(pharm()).send({});
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${order.id}/accept`).set(pharm()).send({});
     assert.equal(acc.status, 201, JSON.stringify(acc.body));
     assert.equal((await t.prisma.dispensingLine.findFirstOrThrow({ where: { dispensingId: acc.body.dispensing.id } })).prescriptionLineId, l.id);
   });
@@ -233,7 +233,7 @@ describe("eRx P0-6: Kiorly order Rx lines come from the signed prescription; the
     const r = await machine("/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: other.id, quantity: 1, unitPrice: "20.00" }], prescription: { recordRef: "kx_rec_2", verificationToken: "kxrx2.x", lines: [{ name: "Zithromax", activeIngredient: "azithromycin", strength: "500 mg", quantity: 3 }] } });
     assert.equal(r.status, 422);
     assert.equal(r.body.code, "SKU_NOT_ON_PRESCRIPTION");
-    assert.equal(await t.prisma.kiorexOrder.count({ where: { orgId: f.orgId, externalOrderId: orderId } }), 0);
+    assert.equal(await t.prisma.kiorlyOrder.count({ where: { orgId: f.orgId, externalOrderId: orderId } }), 0);
   });
 
   it("a signed line without a quantity is UNSPECIFIED and blocks validation until confirmed", async () => {
@@ -242,7 +242,7 @@ describe("eRx P0-6: Kiorly order Rx lines come from the signed prescription; the
     const orderId = `kx_ph_${randomUUID()}`;
     const r = await machine("/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: d.id, quantity: 1, unitPrice: "15.00" }], prescription: { recordRef: "kx_rec_3", verificationToken: "kxrx2.y", prescriber: { name: "Dr Z", licenceNo: "L-3" }, lines: [{ name: "Suprax", activeIngredient: "cefixime", strength: "400 mg" }] } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
-    const order = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const order = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     const v = await t.http.post(`/api/v1/prescriptions/${order.prescriptionId}/validate`).set(pharm());
     assert.ok(v.body.issues.some((i: { code: string }) => i.code === "QUANTITY_UNCONFIRMED"));
     const rx = await t.prisma.prescription.findUniqueOrThrow({ where: { id: order.prescriptionId! }, include: { lines: true } });
@@ -256,9 +256,9 @@ describe("eRx P0-6: Kiorly order Rx lines come from the signed prescription; the
     const orderId = `kx_ph_${randomUUID()}`;
     const r = await machine("/marketplace/v1/orders", { orderId, branchId: f.branchId, lines: [{ sku: d.id, quantity: 2, unitPrice: "12.00" }], prescription: { recordRef: "kx_rec_4", verificationToken: "kxrx1.abc.def" } });
     assert.equal(r.status, 201, JSON.stringify(r.body));
-    const order = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const order = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     const rx = await t.prisma.prescription.findUniqueOrThrow({ where: { id: order.prescriptionId! }, include: { lines: true } });
-    assert.equal(rx.prescriberLicenceNo, "KIOREX-ERX");
+    assert.equal(rx.prescriberLicenceNo, "KIORLY-ERX");
     assert.deepEqual([rx.lines.length, rx.lines[0]!.drugId, rx.lines[0]!.quantity], [1, d.id, 2]);
   });
 

@@ -4,7 +4,7 @@ import { ROLE_PERMISSIONS } from "../../auth/permissions";
 import { modulesFor } from "./mobile-plan";
 import { growthLevel } from "../growth/growth-access";
 
-const keys = (role: keyof typeof ROLE_PERMISSIONS, kiorexOrders = true) => modulesFor(ROLE_PERMISSIONS[role], kiorexOrders).filter((m) => m.enabled).map((m) => m.key.replace("pharmacy.", "")).sort();
+const keys = (role: keyof typeof ROLE_PERMISSIONS, kiorlyOrders = true) => modulesFor(ROLE_PERMISSIONS[role], kiorlyOrders).filter((m) => m.enabled).map((m) => m.key.replace("pharmacy.", "")).sort();
 const screens = (role: keyof typeof ROLE_PERMISSIONS) => modulesFor(ROLE_PERMISSIONS[role], true).find((m) => m.key === "pharmacy.rx")!.screens;
 
 /** The module set each built-in role gets in Kiorly (default permissions; tenants can override non-locked ones). Pins the role matrix proven end to end by e2e 17. */

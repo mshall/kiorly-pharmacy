@@ -6,7 +6,6 @@ import { open, seal } from "../../common/secret-box";
 import { ErxSignatureService } from "../prescriptions/erx-signature.service";
 import { decideLifecycle } from "../prescriptions/erx-lifecycle.core";
 import { decideRecheck, needsRecheck, type MarketplaceVerdict, type RecheckStage, type TrustCheck } from "./kiorly-rx-recheck.core";
-import { kiorlyEnv } from "../../common/env-compat";
 import { guardedFetch } from "../../common/outbound-breaker";
 
 /**
@@ -20,10 +19,10 @@ export class MarketplaceRxRecheck {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService, @Inject(ErxSignatureService) private readonly signatures: ErxSignatureService) {}
 
   /** Remember the token of a marketplace prescription (idempotent; keeps the newest token). */
-  async remember(db: Pick<Prisma.TransactionClient, "kiorexRxToken">, orgId: string, prescriptionId: string, token: string | undefined | null) {
+  async remember(db: Pick<Prisma.TransactionClient, "kiorlyRxToken">, orgId: string, prescriptionId: string, token: string | undefined | null) {
     if (!token) return;
     const tokenEnc = seal(token);
-    await db.kiorexRxToken.upsert({ where: { prescriptionId }, create: { orgId, prescriptionId, tokenEnc }, update: { tokenEnc } });
+    await db.kiorlyRxToken.upsert({ where: { prescriptionId }, create: { orgId, prescriptionId, tokenEnc }, update: { tokenEnc } });
   }
 
   /** Throws a DomainError when the step must not proceed. Resolves silently when the Rx is not a marketplace one, has no stored token, or Kiorly says ACTIVE. */
@@ -32,11 +31,11 @@ export class MarketplaceRxRecheck {
     if (!rx) return;
     // ADR-066: an e-Rx hand-off (not a marketplace order) is checked against the signature trust level its intake recorded. Off unless ERX_TRUST_ENFORCE is on.
     await this.signatures.assertTrust(orgId, prescriptionId, stage);
-    const row = await this.prisma.kiorexRxToken.findUnique({ where: { prescriptionId } });
+    const row = await this.prisma.kiorlyRxToken.findUnique({ where: { prescriptionId } });
     if (!needsRecheck(rx, !!row)) return;
     const verdict = await this.ask(orgId, open(row!.tokenEnc));
     const decision = decideRecheck(verdict, await this.trustCheck(orgId));
-    await this.prisma.kiorexRxToken.update({ where: { id: row!.id }, data: { checks: { increment: 1 }, lastStatus: decision.allow ? "ACTIVE" : decision.recordStatus, lastCheckedAt: new Date() } }).catch(() => undefined);
+    await this.prisma.kiorlyRxToken.update({ where: { id: row!.id }, data: { checks: { increment: 1 }, lastStatus: decision.allow ? "ACTIVE" : decision.recordStatus, lastCheckedAt: new Date() } }).catch(() => undefined);
     if (decision.allow) return;
     if (decision.withdrawn) await this.recordWithdrawn(orgId, rx.id, stage);
     throw new DomainError(decision.code, decision.message, decision.httpStatus, { stage });
@@ -63,8 +62,8 @@ export class MarketplaceRxRecheck {
       ]);
       const d = decideLifecycle({ status: rx.status, erxState: rx.erxState, anyDispensed: done > 0 || rx.lines.some((l) => l.qtyDispensed > 0), openDispensings: open_ }, "CANCELLED");
       if (d.action === "NOOP") return;
-      await tx.prescription.update({ where: { id }, data: { erxState: d.erxState, erxStateAt: new Date(), erxStateEventId: `kiorex-recheck:${stage}`, erxReasonCode: "KIOREX_TOKEN_REVOKED", ...(d.status ? { status: d.status } : {}), ...(d.needsReview ? { needsReview: true, reviewReason: d.reviewReason } : { needsReview: true, reviewReason: "ERX_KIOREX_WITHDRAWN_AT_" + stage }) } });
-      await tx.auditLog.create({ data: { orgId, action: "rx.kiorex_recheck_withdrawn", entityType: "Prescription", entityId: id, meta: { stage, openDispensings: open_, statusKept: !d.status } } });
+      await tx.prescription.update({ where: { id }, data: { erxState: d.erxState, erxStateAt: new Date(), erxStateEventId: `kiorly-recheck:${stage}`, erxReasonCode: "KIORLY_TOKEN_REVOKED", ...(d.status ? { status: d.status } : {}), ...(d.needsReview ? { needsReview: true, reviewReason: d.reviewReason } : { needsReview: true, reviewReason: "ERX_KIORLY_WITHDRAWN_AT_" + stage }) } });
+      await tx.auditLog.create({ data: { orgId, action: "rx.kiorly_recheck_withdrawn", entityType: "Prescription", entityId: id, meta: { stage, openDispensings: open_, statusKept: !d.status } } });
     });
   }
 
@@ -72,7 +71,7 @@ export class MarketplaceRxRecheck {
     try {
       const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
       const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
-      const base = (client?.kiorexBaseUrl ?? kiorlyEnv(process.env, "BASE_URL") ?? "http://localhost:4000").replace(/\/+$/, "");
+      const base = (client?.kiorlyBaseUrl ?? process.env.KIORLY_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "");
       const res = await guardedFetch("marketplace.rx-verify", `${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(tenant.externalOrgId ?? tenant.id)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as MarketplaceVerdict) : null;
     } catch {

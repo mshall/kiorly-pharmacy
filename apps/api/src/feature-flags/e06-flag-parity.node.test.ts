@@ -11,7 +11,7 @@ import { FeatureFlagsService } from "./feature-flags.service";
 import { FLAG_DEFINITIONS } from "./feature-flag-keys";
 
 const PARENT = "pharmacy.module";
-const CHILD = "pharmacy.kiorex_orders";
+const CHILD = "pharmacy.kiorly_orders";
 const defaults: CodeDefaults = Object.fromEntries(FLAG_DEFINITIONS.map((f) => [f.key, { launchLocked: f.launchLocked, dependsOn: f.dependsOn }]));
 const FUTURE = new Date(Date.now() + 86_400_000).toISOString();
 const PAST = new Date(Date.now() - 86_400_000).toISOString();

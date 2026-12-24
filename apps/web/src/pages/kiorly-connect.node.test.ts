@@ -4,15 +4,15 @@ import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 const here0 = dirname(fileURLToPath(import.meta.url));
-const en = JSON.parse(readFileSync(join(here0, "../locales/en.json"), "utf8")).kiorexConnect as Record<string, unknown>;
-const ar = JSON.parse(readFileSync(join(here0, "../locales/ar.json"), "utf8")).kiorexConnect as Record<string, unknown>;
+const en = JSON.parse(readFileSync(join(here0, "../locales/en.json"), "utf8")).kiorlyConnect as Record<string, unknown>;
+const ar = JSON.parse(readFileSync(join(here0, "../locales/ar.json"), "utf8")).kiorlyConnect as Record<string, unknown>;
 
 const flat = (o: Record<string, unknown>, p = ""): string[] => Object.entries(o).flatMap(([k, v]) => (typeof v === "object" && v ? flat(v as Record<string, unknown>, `${p}${k}.`) : [`${p}${k}`]));
 describe("pharmacy Connect to Kiorly wizard", () => {
   it("AR and EN bundles match and every static key used by the page exists", () => {
     assert.deepEqual(flat(en).sort(), flat(ar).sort());
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "KiorlyConnect.tsx"), "utf8");
-    const keys = new Set(flat(en)); const used = [...src.matchAll(/\bt\(\s*["'`](kiorexConnect\.[a-zA-Z0-9_.]+)["'`]/g)].map((m) => m[1]!.replace("kiorexConnect.", ""));
+    const keys = new Set(flat(en)); const used = [...src.matchAll(/\bt\(\s*["'`](kiorlyConnect\.[a-zA-Z0-9_.]+)["'`]/g)].map((m) => m[1]!.replace("kiorlyConnect.", ""));
     assert.ok(used.length > 15); assert.deepEqual(used.filter((k) => !keys.has(k)), []);
   });
   it("uses logical layout and brand tokens only", () => {
@@ -23,7 +23,7 @@ describe("pharmacy Connect to Kiorly wizard", () => {
     const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "KiorlyConnect.tsx"), "utf8");
     assert.match(src, /text-amber-700 dark:text-amber-400/); assert.doesNotMatch(src, /text-(emerald|amber|sky)-600/);
     for (const s of ["CHANGES_REQUESTED", "REJECTED", "PAUSED"]) assert.ok((en.decision as Record<string, string>)[s] && (ar.decision as Record<string, string>)[s], s);
-    assert.match(src, /connect-decision/); assert.match(src, /const rotate = /); assert.match(src, /aria-label=\{t\("kiorexConnect\.licenceUpload\.choose"\)\}/);
-    assert.doesNotMatch(src, /<Input aria-label=\{t\("kiorexConnect\.branch\.(licenceNo|radius|lat|lng)"\)\} placeholder/); // visible labels, not placeholder-only
+    assert.match(src, /connect-decision/); assert.match(src, /const rotate = /); assert.match(src, /aria-label=\{t\("kiorlyConnect\.licenceUpload\.choose"\)\}/);
+    assert.doesNotMatch(src, /<Input aria-label=\{t\("kiorlyConnect\.branch\.(licenceNo|radius|lat|lng)"\)\} placeholder/); // visible labels, not placeholder-only
   });
 });

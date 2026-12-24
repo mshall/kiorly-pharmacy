@@ -10,7 +10,7 @@ export interface TrustCheck { enforced: boolean; policy?: unknown; market?: stri
 
 export type RecheckDecision =
   | { allow: true }
-  | { allow: false; code: "RX_CANCELLED" | "RX_EXPIRED_AT_KIOREX" | "RX_NOT_RECOGNISED" | "RX_RECHECK_UNAVAILABLE" | "RX_TRUST_LEVEL_TOO_LOW"; message: string; httpStatus: number; recordStatus: string; withdrawn: boolean };
+  | { allow: false; code: "RX_CANCELLED" | "RX_EXPIRED_AT_KIORLY" | "RX_NOT_RECOGNISED" | "RX_RECHECK_UNAVAILABLE" | "RX_TRUST_LEVEL_TOO_LOW"; message: string; httpStatus: number; recordStatus: string; withdrawn: boolean };
 
 /** `verdict` null = Kiorly could not be asked (network, timeout, non-2xx). */
 export function decideRecheck(verdict: MarketplaceVerdict | null, trust?: TrustCheck): RecheckDecision {
@@ -25,11 +25,11 @@ export function decideRecheck(verdict: MarketplaceVerdict | null, trust?: TrustC
   const status = verdict.status ?? "UNKNOWN";
   // REVOKED = the clinic cancelled or replaced it, or the patient withdrew the share: permanent for THIS token (a re-share is a new record and a new order)
   if (status === "REVOKED") return { allow: false, code: "RX_CANCELLED", message: "Kiorly reports this prescription was withdrawn (cancelled, replaced or un-shared); nothing more can be dispensed from it", httpStatus: 409, recordStatus: "REVOKED", withdrawn: true };
-  if (status === "EXPIRED") return { allow: false, code: "RX_EXPIRED_AT_KIOREX", message: "Kiorly reports this prescription (or its order token) has expired", httpStatus: 409, recordStatus: "EXPIRED", withdrawn: false };
+  if (status === "EXPIRED") return { allow: false, code: "RX_EXPIRED_AT_KIORLY", message: "Kiorly reports this prescription (or its order token) has expired", httpStatus: 409, recordStatus: "EXPIRED", withdrawn: false };
   return { allow: false, code: "RX_NOT_RECOGNISED", message: "Kiorly does not recognise this prescription token", httpStatus: 409, recordStatus: "UNKNOWN", withdrawn: false };
 }
 
 /** A Rx is re-checked only when it came through the marketplace AND the pharmacy still holds its token. Anything else has nothing to ask Kiorly with (e-Rx hand-offs are covered by the signed lifecycle events). */
 export function needsRecheck(rx: { source: string }, hasToken: boolean): boolean {
-  return rx.source === "KIOREX_UPLOAD" && hasToken;
+  return rx.source === "KIORLY_UPLOAD" && hasToken;
 }

@@ -69,7 +69,7 @@ export function computePharmacySteps(f: PharmacyConnectFacts, advice: ProviderPo
   if (advice) {
     const afterRequest = ["REQUESTED", "PAUSED", "CHANGES_REQUESTED", "APPROVED"].includes(f.status);
     for (const c of reqCreds) {
-      const status: StepStatus = f.status === "APPROVED" ? "done" : afterRequest ? "waiting_kiorex" : "action_needed";
+      const status: StepStatus = f.status === "APPROVED" ? "done" : afterRequest ? "waiting_kiorly" : "action_needed";
       s.push({
         key: `policy_${c.key}`,
         optional: true,
@@ -80,7 +80,7 @@ export function computePharmacySteps(f: PharmacyConnectFacts, advice: ProviderPo
   }
 
   const prereq = s.filter((x) => !x.optional).every((x) => x.status === "done");
-  const requested: StepStatus = f.status === "APPROVED" ? "done" : ["REQUESTED", "PAUSED"].includes(f.status) ? "waiting_kiorex" : prereq ? "action_needed" : "blocked";
+  const requested: StepStatus = f.status === "APPROVED" ? "done" : ["REQUESTED", "PAUSED"].includes(f.status) ? "waiting_kiorly" : prereq ? "action_needed" : "blocked";
   s.push({ key: "request", status: f.status === "CHANGES_REQUESTED" || f.status === "REJECTED" ? (prereq ? "action_needed" : "blocked") : requested, detail: { connectStatus: f.status } });
   s.push({ key: "live", status: f.status === "APPROVED" && f.liveOnKiorly ? "done" : "blocked", detail: {} });
   return s;
@@ -103,7 +103,7 @@ export function pharmacyProviderAdvice(input: { marketCode?: string | null; conn
     if (input.payoutLabel) tasks.bank_proof = "SUBMITTED";
     return providerOnboarding.adviceFor({
       verticals: ["PHARMACY"], market: input.marketCode ?? "EG", organizationType: "SINGLE_BRANCH",
-      operatingMode: marketplaceIntent ? "KIOREX_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
+      operatingMode: marketplaceIntent ? "KIORLY_MARKETPLACE" : "KIORLY_STANDALONE", status: "CONFIGURATION_IN_PROGRESS",
       verification: {
         tasks,
         agreementsSigned: Boolean(input.agreementsSigned), subscriptionReady: true, workspaceProvisioned: true, marketplaceEligible: marketplaceIntent,

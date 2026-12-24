@@ -19,7 +19,7 @@ const cat = { fr: flat(load("fr.json")), es: flat(load("es.json")) } as const;
 /** Values that are identical to English on purpose: product names, codes, units, abbreviations and words that are the same in the language. */
 const SAME_ALLOWED = /^(Kiorly[\w ]*|—|[A-Z0-9_\- ]+|InstaPay|Fawry|Total|Subtotal|Lot|Plan|Pro|Lite|Date|Note|Type|Action|Actions|Stock|Min|Max|SMS|WhatsApp)$/;
 /** Same in French/Spanish as in English: units, abbreviations, formulas, the Arabic autonym, an e-mail label. */
-const SAME_KEYS = new Set(["app.lang", "inv.minMax", "inv.inDays", "rx.ageMin", "rx.ageHours", "pos.pointsAvailable", "sup.methodMinMax", "cus.pointsDelta", "kiore\u0078Marketing.form.email", "wc.ana.formula"]);
+const SAME_KEYS = new Set(["app.lang", "inv.minMax", "inv.inDays", "rx.ageMin", "rx.ageHours", "pos.pointsAvailable", "sup.methodMinMax", "cus.pointsDelta", "kiorlyMarketing.form.email", "wc.ana.formula"]);
 
 describe("fr/es catalogue coverage matrix (vs en.json)", () => {
   for (const lang of ["fr", "es"] as const) {

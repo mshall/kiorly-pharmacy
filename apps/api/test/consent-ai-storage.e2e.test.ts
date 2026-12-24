@@ -99,10 +99,10 @@ describe("consent registry, AI gateway and object storage (mock end to end, real
   it("e-Rx consent is recorded; a registry revocation blocks dispensing of that Rx", async () => {
     const eventId = `ev_${randomUUID()}`;
     const token = `ct_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
-    const body = JSON.stringify({ eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIOREX", occurredAt: new Date().toISOString(),
+    const body = JSON.stringify({ eventId, type: "PrescriptionIssued", aggregateType: "Prescription", aggregateId: `rx_${eventId}`, target: "KIORLY", occurredAt: new Date().toISOString(),
       data: { prescriptionId: `rx_${eventId}`, encounterId: "enc_1", clinicId: "clinic_1", patientRef: `sub_${RUN}`, prescriberId: "clin_01JF3Z7AAA", consentToken: token, issuedAt: new Date().toISOString(), items: [{ activeIngredient: "amoxicillin", strength: "500 mg", quantity: 1 }] } });
     const signed = signKiorly({ secret: f.client.webhookSecret, body, eventType: "PrescriptionIssued", eventId, clientKey: f.client.key });
-    const r = await t.http.post("/api/v1/webhooks/kiorex").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(body);
+    const r = await t.http.post("/api/v1/webhooks/kiorly").set({ ...signed.headers, "x-kiorly-branch-id": f.branchId }).send(body);
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const rec = await t.prisma.consentRecord.findFirstOrThrow({ where: { orgId: f.orgId, subjectRef: `sub_${RUN}`, purpose: "ERX_DISPENSE" } });
     assert.equal(rec.status, "ACTIVE");

@@ -32,7 +32,7 @@ describe("MFA policy coverage (pharmacy type)", () => {
   });
   it("reads the policy once per 15 s and follows it", async () => {
     process.env.OIDC_ISSUER = "http://passport.invalid"; let calls = 0; let c = cov([]);
-    setCoverageFetcher(async (url) => { calls++; assert.equal(url, "http://passport.invalid/.well-known/kiorex-mfa-policy"); return c; });
+    setCoverageFetcher(async (url) => { calls++; assert.equal(url, "http://passport.invalid/.well-known/kiorly-mfa-policy"); return c; });
     assert.equal(await mfaMandatoryForRole("OWNER"), false); assert.equal(await mfaMandatoryForRole("PHARMACIST"), false); assert.equal(calls, 1);
     c = cov(["owner"]); resetMfaPolicyCache();
     assert.equal(await mfaMandatoryForRole("OWNER"), true); assert.equal(await mfaMandatoryForRole("PHARMACIST"), false);

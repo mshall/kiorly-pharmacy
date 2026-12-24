@@ -1,7 +1,7 @@
 // Pharmacy E2E: standalone operation and Kiorly offline (2 Dec 2026 closure). The Pharmacy is a system of record that works without Kiorly:
 //  - STANDALONE tenant: walk-in sale, paper prescription dispense and supplier PO to goods receipt all work; Kiorly events and machine calls are refused; no outbox row;
 //  - INTEGRATED tenant with Kiorly unreachable (KIORLY_MODE=real against a closed port): a Kiorly order still completes at the counter, its events wait in
-//    the outbox with backoff, dead-letter after the maximum attempts, and when Kiorly is back an audited replay delivers each event exactly once.
+//    the outbox with backoff, dead-letter after the retry horizon (F-03, was: the maximum attempts), and when Kiorly is back an audited replay delivers each event exactly once.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -16,7 +16,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     solo = await seedTenant(t, { edition: "CHAIN", settings: { ownerPhone: "+201000000000", mode: "STANDALONE" } });
     f = await seedTenant(t, { settings: { ownerPhone: "+201000000000", mode: "INTEGRATED" } });
     await openShift(t, solo); await openShift(t, f);
-    await t.http.put(`/api/v1/kiorex-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
+    await t.http.put(`/api/v1/kiorly-orders/settings/${f.branchId}`).set(auth(f.users.owner.token)).send({ optedIn: true, deliveryRadiusKm: "7.5", prepMinutes: 25, slaMinutes: 10 });
   });
   after(async () => { delete process.env.KIORLY_MODE; await t.close(); });
 
@@ -46,7 +46,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     // Kiorly is refused
     const ev = { eventId: `ev_${randomUUID()}`, type: "PrescriptionIssued", data: {} }; const raw = JSON.stringify(ev);
     const s = signWebhook({ secret: solo.client.webhookSecret, body: raw, eventType: ev.type, eventId: ev.eventId, clientKey: solo.client.key });
-    const w = await t.http.post("/api/v1/webhooks/kiorex").set(s.headers).send(raw);
+    const w = await t.http.post("/api/v1/webhooks/kiorly").set(s.headers).send(raw);
     assert.equal(w.status, 403); assert.equal(w.body.code, "STANDALONE_MODE");
     const m = signKiorlyRequest({ clientKey: solo.client.key, clientSecret: solo.client.secret, method: "GET", path: "/marketplace/v1/availability", body: "" });
     assert.ok((await t.http.get("/marketplace/v1/availability").set(m.headers)).status >= 400);
@@ -55,7 +55,7 @@ describe("E2E: standalone and Kiorly offline", () => {
 
   it("INTEGRATED, Kiorly offline: the order completes at the counter, events back off, dead-letter, and an audited replay delivers each exactly once when Kiorly is back", async () => {
     // Kiorly is down: a closed port
-    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: "http://127.0.0.1:9" } });
+    await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: "http://127.0.0.1:9" } });
     process.env.KIORLY_MODE = "real";
     const drug = await seedDrug(t, f, { price: "20.00" });
     await receive(t, f, { drugId: drug.id, quantity: 10 });
@@ -63,28 +63,39 @@ describe("E2E: standalone and Kiorly offline", () => {
     const body = JSON.stringify({ orderId, branchId: f.branchId, prepaid: true, lines: [{ sku: drug.id, quantity: 2, unitPrice: "20.00" }] });
     const ms = signKiorlyRequest({ clientKey: f.client.key, clientSecret: f.client.secret, method: "POST", path: "/marketplace/v1/orders", body });
     assert.equal((await t.http.post("/marketplace/v1/orders").set({ ...ms.headers, "content-type": "application/json" }).send(body)).status, 201);
-    const o = await t.prisma.kiorexOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
+    const o = await t.prisma.kiorlyOrder.findFirstOrThrow({ where: { orgId: f.orgId, externalOrderId: orderId } });
     const ph = auth(f.users.pharmacist.token);
-    const acc = await t.http.post(`/api/v1/kiorex-orders/${o.id}/accept`).set(ph).send({});
+    const acc = await t.http.post(`/api/v1/kiorly-orders/${o.id}/accept`).set(ph).send({});
     await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/signoff`).set(ph).send({});
-    assert.equal((await t.http.post(`/api/v1/kiorex-orders/${o.id}/ready`).set(ph)).status, 201);
+    assert.equal((await t.http.post(`/api/v1/kiorly-orders/${o.id}/ready`).set(ph)).status, 201);
     const done = await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(ph).send({ idempotencyKey: key() });
     assert.equal(done.status, 201, "the counter never waits for Kiorly");
     const mine = () => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
+    process.env.OUTBOX_BREAKER_THRESHOLD = "1000"; // this test is about the retry mechanics and the dead letter: the F-03 breaker has its own test (f03-outbox-long-outage.e2e.test.ts)
     for (let i = 0; i < 8; i++) {
       await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, status: "PENDING" }, data: { nextAttemptAt: new Date(0) } });
       await t.outbox.deliverDue(200);
     }
+    // F-03: 8 failed attempts no longer dead-letter an event (that was about 4 minutes of outage): the head is parked and still PENDING, its follower waits behind it
+    const parked = await mine();
+    assert.deepEqual(parked.map((e) => [e.type, e.status, e.attempts]), [["OrderReady", "PENDING", 8], ["DispenseCompleted", "PENDING", 0]]);
+    // only the wall-clock horizon (OUTBOX_DEAD_AFTER_MS, default 72 h) dead-letters: here it is shortened to 5 minutes and the events are 2 hours old
+    process.env.OUTBOX_DEAD_AFTER_MS = String(5 * 60_000);
+    const old = Date.now() - 2 * 3_600_000; // keep their order: OrderReady first
+    await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, type: "OrderReady" }, data: { occurredAt: new Date(old), nextAttemptAt: new Date(0) } });
+    await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, type: "DispenseCompleted" }, data: { occurredAt: new Date(old + 1000), nextAttemptAt: new Date(0) } });
+    await t.outbox.deliverDue(200);
+    delete process.env.OUTBOX_DEAD_AFTER_MS; delete process.env.OUTBOX_BREAKER_THRESHOLD;
     const dead = await mine();
     assert.deepEqual(dead.map((e) => [e.type, e.status]), [["OrderReady", "FAILED"], ["DispenseCompleted", "FAILED"]]);
-    assert.ok(dead.every((e) => e.attempts === 8 && !!e.lastError));
+    assert.ok(dead.every((e) => e.attempts >= 1 && !!e.lastError));
     // Kiorly is back: a local receiver that counts deliveries per event id
     const got = new Map<string, number>();
     const srv: Server = createServer((req, res) => { const id = String(req.headers["x-kiorly-event-id"] ?? ""); got.set(id, (got.get(id) ?? 0) + 1); req.resume(); req.on("end", () => { res.writeHead(200); res.end("{}"); }); });
     await new Promise<void>((r) => srv.listen(0, "127.0.0.1", () => r()));
     try {
       const port = (srv.address() as { port: number }).port;
-      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorexBaseUrl: `http://127.0.0.1:${port}` } });
+      await t.prisma.integrationClient.updateMany({ where: { orgId: f.orgId }, data: { kiorlyBaseUrl: `http://127.0.0.1:${port}` } });
       const rep = await t.http.post("/api/v1/ops/outbox/replay").set(auth(f.users.owner.token)).send({ eventIds: dead.map((e) => e.id) });
       assert.equal(rep.body.reset, 2);
       await Promise.all([t.outbox.deliverDue(200), t.outbox.deliverDue(200), t.outbox.deliverDue(200)]);

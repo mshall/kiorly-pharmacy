@@ -83,7 +83,7 @@
     "finance": "المالية",
     "audit": "سجل المراجعة",
     "notifications": "الإشعارات",
-    "kiorexConnect": "الربط بكيورلي",
+    "kiorlyConnect": "الربط بكيورلي",
     "serials": "التتبع والتعقب",
     "delivery": "التوصيل",
     "insurance": "التأمين",
@@ -386,7 +386,7 @@
     "expiring30": "تنتهي خلال 30 يوماً",
     "expiredInStock": "تشغيلات منتهية في المخزون",
     "lowStock": "أقل من الحد الأدنى",
-    "kiorexOrders": "طلبات كيورلي الجديدة",
+    "kiorlyOrders": "طلبات كيورلي الجديدة",
     "syncConflicts": "مبيعات بدون اتصال تحتاج حلاً",
     "shift": "وردية الصندوق",
     "shiftOpen": "الوردية مفتوحة.",
@@ -962,7 +962,7 @@
   "rxSource": {
     "PAPER_SCAN": "ورقية",
     "KIORLY_E_RX": "وصفة إلكترونية من كيورلي",
-    "KIOREX_UPLOAD": "رفع من كيورلي",
+    "KIORLY_UPLOAD": "رفع من كيورلي",
     "MANUAL_ENTRY": "إدخال يدوي",
     "TRANSFER_IN": "محولة من صيدلية"
   },
@@ -1203,7 +1203,7 @@
     "FAWRY": "فوري",
     "WALLET": "محفظة",
     "CUSTOMER_CREDIT": "آجل للعميل",
-    "KIOREX_PREPAID": "مدفوع مسبقاً (كيورلي)",
+    "KIORLY_PREPAID": "مدفوع مسبقاً (كيورلي)",
     "LOYALTY_POINTS": "نقاط الولاء",
     "INSURANCE": "التأمين"
   },
@@ -2414,7 +2414,7 @@
     "english": "الإنجليزية",
     "arabic": "العربية"
   },
-  "kiorexConnect": {
+  "kiorlyConnect": {
     "title": "الربط بكيورلي",
     "subtitle": "كيورلي للصيدليات يعمل بالكامل بشكل مستقل. عندما تكون جاهزا، أكمل هذه الخطوات واطلب من سوق كيورلي تسجيل صيدليتك ليتمكن المرضى من الطلب منك.",
     "policy": {
@@ -2440,7 +2440,7 @@
     "state": {
       "done": "تم",
       "action_needed": "مطلوب إجراء",
-      "waiting_kiorex": "بانتظار كيورلي",
+      "waiting_kiorly": "بانتظار كيورلي",
       "blocked": "متوقف"
     },
     "step": {
@@ -2540,17 +2540,17 @@
     },
     "err": {
       "CONNECT_NOT_READY": "أكمل كل الخطوات المطلوبة أولا",
-      "KIOREX_UNREACHABLE": "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.",
+      "KIORLY_UNREACHABLE": "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.",
       "ENROLMENT_CODE_REQUIRED": "أدخل رمز التسجيل الذي أعطاك إياه كيورلي.",
       "ENROLMENT_CODE_INVALID": "رمز التسجيل غير صالح. انسخه كما أعطاك إياه كيورلي.",
       "ENROLMENT_CODE_REJECTED": "لم يقبل كيورلي رمز التسجيل. تحقق منه أو اطلب رمزا جديدا.",
-      "KIOREX_BUSY": "كيورلي مشغول حاليا. حاول بعد قليل.",
+      "KIORLY_BUSY": "كيورلي مشغول حاليا. حاول بعد قليل.",
       "PAYOUT_LOOKS_LIKE_ACCOUNT_NUMBER": "أدخل وصفا قصيرا فقط. لا تُحفظ بيانات بنكية هنا",
       "PAYOUT_LABEL_INVALID": "أدخل وصفا قصيرا (من 2 إلى 40 حرفا)",
       "TERMS_VERSION_MISMATCH": "تغيّرت الشروط: أعد تحميل الصفحة"
     }
   },
-  "kiorexMarketing": {
+  "kiorlyMarketing": {
     "headline": "اوصل إلى عملاء أكثر مع كيورلي",
     "intro": "تستمر صيدليتك في العمل كما هي اليوم. كيورلي طريقة اختيارية ليجدك القريبون منك ويطلبوا منك.",
     "benefitsTitle": "ماذا تحصل عليه",
@@ -2638,10 +2638,10 @@
       "CONSENT_REQUIRED": "يرجى الموافقة على التواصل معك.",
       "CONTACT_REQUIRED": "اكتب رقم هاتف أو بريدا إلكترونيا.",
       "INVALID_FIELD": "يرجى مراجعة الحقل المحدد.",
-      "KIOREX_UNREACHABLE": "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.",
-      "KIOREX_BUSY": "طلبات كثيرة. حاول بعد دقائق.",
-      "KIOREX_REJECTED_REQUEST": "تعذر على كيورلي قبول الطلب. حاول لاحقا.",
-      "KIOREX_NOT_CONFIGURED": "هذه النسخة غير مرتبطة بكيورلي.",
+      "KIORLY_UNREACHABLE": "تعذر الوصول إلى كيورلي. لم يُرسل شيء. حاول مجددا.",
+      "KIORLY_BUSY": "طلبات كثيرة. حاول بعد دقائق.",
+      "KIORLY_REJECTED_REQUEST": "تعذر على كيورلي قبول الطلب. حاول لاحقا.",
+      "KIORLY_NOT_CONFIGURED": "هذه النسخة غير مرتبطة بكيورلي.",
       "generic": "حدث خطأ. لم يُرسل شيء."
     },
     "homeCard": {
@@ -2650,7 +2650,7 @@
       "open": "اعرف المزيد"
     }
   },
-  "kiorexDoor": {
+  "kiorlyDoor": {
     "state": {
       "NOT_CONNECTED": "غير مرتبط",
       "IN_PROGRESS": "جار الربط",

@@ -2,17 +2,16 @@ import { Inject, Injectable } from "@nestjs/common";
 import { KernelEntitlements, PlanCatalog, orderFee, toDecimal, toMinor, type CreditWalletPort, type EntitlementSubject, type SettlementPort, type WalletEntry } from "@kiorly/commerce-kernel";
 import { PrismaService } from "../../prisma/prisma.service";
 import type { Capability, MarketPack, MarketPackPort } from "../ports";
-import { kiorlyEnv } from "../../common/env-compat";
 
 /**
  * KX-06 §02 capability matrix as a kernel catalogue: Lite / Pro / Chain / Enterprise (ranks 0-3). Safety controls are in EVERY edition and are not
  * capabilities. Limits and add-ons are unchanged from the local kernel.
  */
 export const PHARMACY_CATALOG = new PlanCatalog<Capability>([
-  { edition: "LITE", rank: 0, maxUsers: 2, maxBranches: 1, capabilities: ["kiorex_orders"], addOns: [] },
-  { edition: "PRO", rank: 1, maxUsers: 5, maxBranches: null, capabilities: ["kiorex_orders", "purchasing", "forecasting"], addOns: ["insurer_claims"] },
-  { edition: "CHAIN", rank: 2, maxUsers: null, maxBranches: null, capabilities: ["kiorex_orders", "purchasing", "forecasting", "transfers", "central_price_book", "insurer_claims"], addOns: [] },
-  { edition: "ENTERPRISE", rank: 3, maxUsers: null, maxBranches: null, capabilities: ["kiorex_orders", "purchasing", "forecasting", "transfers", "central_price_book", "insurer_claims"], addOns: [] },
+  { edition: "LITE", rank: 0, maxUsers: 2, maxBranches: 1, capabilities: ["kiorly_orders"], addOns: [] },
+  { edition: "PRO", rank: 1, maxUsers: 5, maxBranches: null, capabilities: ["kiorly_orders", "purchasing", "forecasting"], addOns: ["insurer_claims"] },
+  { edition: "CHAIN", rank: 2, maxUsers: null, maxBranches: null, capabilities: ["kiorly_orders", "purchasing", "forecasting", "transfers", "central_price_book", "insurer_claims"], addOns: [] },
+  { edition: "ENTERPRISE", rank: 3, maxUsers: null, maxBranches: null, capabilities: ["kiorly_orders", "purchasing", "forecasting", "transfers", "central_price_book", "insurer_claims"], addOns: [] },
 ]);
 
 /** What the kernel's entitlement decision reads: the tenant's edition, admin status (SUSPENDED) and bought add-ons, plus the Lite read-only grace. */
@@ -72,7 +71,7 @@ export class PrismaCreditWallet implements CreditWalletPort {
 /** NEEDS_HUMAN default: 4% (400 bps) of the fulfilled order value (KX-06 §05 test point). KIORLY_ORDER_FEE_RATE keeps its decimal form ("0.04"). */
 export const DEFAULT_ORDER_FEE_BPS = 400;
 export function orderFeeBps(env: NodeJS.ProcessEnv = process.env): number {
-  const raw = kiorlyEnv(env, "ORDER_FEE_RATE")?.trim();
+  const raw = env.KIORLY_ORDER_FEE_RATE?.trim();
   if (!raw) return DEFAULT_ORDER_FEE_BPS;
   const m = /^0(?:\.(\d{1,4}))?$|^1(?:\.0{1,4})?$/.exec(raw);
   if (!m) throw new Error("KIORLY_ORDER_FEE_RATE must be a decimal between 0 and 1 with at most 4 places (for example 0.04)");

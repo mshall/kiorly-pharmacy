@@ -11,7 +11,7 @@ import { ProviderError } from "./http";
 import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
 
 /** Kiorly Pay WS5: the Pharmacy as a thin client of the product payment API, against a recorded fake of the API (no network, no provider). */
-const ENV = { PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorex.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: "kp_cb", KIORLY_PAY_SAAS_ORG_ID: "kiorly-saas", PUBLIC_BASE_URL: "https://pharmacy.example" };
+const ENV = { PAYMENT_MODE: "real", KIORLY_PAY_API_URL: "https://api.kiorly.example", KIORLY_PAY_PRODUCT_KEY: "kiorly-pharmacy", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", KIORLY_PAY_CALLBACK_SECRET: "kp_cb", KIORLY_PAY_SAAS_ORG_ID: "kiorly-saas", PUBLIC_BASE_URL: "https://pharmacy.example" };
 interface Call { url: string; method: string; headers: Record<string, string>; body: any }
 function api(...replies: Array<{ status?: number; json?: unknown } | Error>) {
   const calls: Call[] = [];
@@ -23,16 +23,16 @@ function api(...replies: Array<{ status?: number; json?: unknown } | Error>) {
   };
   return { f, calls };
 }
-const intent = (o: Record<string, unknown> = {}) => ({ id: "pay_1", status: "REQUIRES_ACTION", amount: { amountMinor: 15000, currency: "EGP" }, refundedMinor: 0, captureMode: "AUTO", subject: { type: "pharmacy_paylink", id: "pl_1" }, nextAction: { type: "redirect", url: "https://checkout.kiorex.example/p/1", method: "GET" }, createdAt: "2026-12-03T00:00:00Z", ...o });
+const intent = (o: Record<string, unknown> = {}) => ({ id: "pay_1", status: "REQUIRES_ACTION", amount: { amountMinor: 15000, currency: "EGP" }, refundedMinor: 0, captureMode: "AUTO", subject: { type: "pharmacy_paylink", id: "pl_1" }, nextAction: { type: "redirect", url: "https://checkout.kiorly.example/p/1", method: "GET" }, createdAt: "2026-12-03T00:00:00Z", ...o });
 const provider = (f: ClientFetch) => { const cfg = kiorlyPayConfig(ENV); return new KiorlyPayPaymentProvider(kiorlyPayClient(cfg, f), cfg); };
 
 describe("Kiorly Pay product client (model A pay links and refunds)", () => {
   it("a pay link is a signed Kiorly Pay payment link for the pharmacy's organisation with an opaque subject and nothing else about the customer", async () => {
-    const t = api({ status: 201, json: { id: "lnk_1", url: "https://pay.kiorex.example/pay/l/tok1", qr: "https://pay.kiorex.example/pay/l/tok1", expiresAt: "2026-12-07T00:00:00Z", status: "ACTIVE", paymentId: null } });
+    const t = api({ status: 201, json: { id: "lnk_1", url: "https://pay.kiorly.example/pay/l/tok1", qr: "https://pay.kiorly.example/pay/l/tok1", expiresAt: "2026-12-07T00:00:00Z", status: "ACTIVE", paymentId: null } });
     const r = await provider(t.f).createPayLink({ orgId: "org_ph_1", amount: "150.00", currency: "EGP", reference: "pl_1", description: "Account balance Synthetic Patient amoxicillin", idempotencyKey: "paylink:acc_1:3f0e", expiresAt: new Date(Date.now() + 72 * 3600_000).toISOString(), customer: { name: "Synthetic Patient", phone: "+201000000001", email: "p@example.test" } });
-    assert.deepEqual(r, { providerRef: "", payUrl: "https://pay.kiorex.example/pay/l/tok1", status: "PENDING", gatewayLinkId: "lnk_1" });
+    assert.deepEqual(r, { providerRef: "", payUrl: "https://pay.kiorly.example/pay/l/tok1", status: "PENDING", gatewayLinkId: "lnk_1" });
     const c = t.calls[0]!;
-    assert.equal(c.url, "https://api.kiorex.example/api/v1/kiorly-pay/v1/payment-links");
+    assert.equal(c.url, "https://api.kiorly.example/api/v1/kiorly-pay/v1/payment-links");
     assert.equal(c.headers["Idempotency-Key"], "paylink:acc_1:3f0e");
     assert.equal(c.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER] ?? c.headers[CONTROL_PLANE_PRODUCT_KEY_HEADER.toLowerCase()], "kiorly-pharmacy");
     assert.ok(Object.keys(c.headers).some((h) => /signature/i.test(h)), "product-key HMAC signature");
@@ -45,7 +45,7 @@ describe("Kiorly Pay product client (model A pay links and refunds)", () => {
   it("a refund is asked of Kiorly Pay and stays PENDING until the signed callback", async () => {
     const t = api({ status: 201, json: { id: "rfd_1", paymentId: "pay_1", amountMinor: 5000, status: "SUCCEEDED" } });
     assert.deepEqual(await provider(t.f).refund({ orgId: "org_ph_1", providerRef: "pay_1", amount: "50.00", currency: "EGP", reason: "duplicate", idempotencyKey: "refund:pl_1:50" }), { providerRef: "rfd_1", status: "PENDING" });
-    assert.equal(t.calls[0]!.url, "https://api.kiorex.example/api/v1/kiorly-pay/v1/payment-intents/pay_1/refunds");
+    assert.equal(t.calls[0]!.url, "https://api.kiorly.example/api/v1/kiorly-pay/v1/payment-intents/pay_1/refunds");
     assert.deepEqual(t.calls[0]!.body, { orgId: "org_ph_1", amountMinor: 5000, reason: "duplicate" });
   });
   it("API errors keep their code; no hosted checkout is an error; the link provider never charges a card token; mock mode is untouched", async () => {
@@ -68,7 +68,7 @@ describe("Kiorly Pay product client (model A pay links and refunds)", () => {
     const p = kiorlyPayProblems({ PAYMENT_MODE: "real", KIORLY_PAY_PRODUCT_SECRET: "kp_product_secret_test", PAYMENT_API_KEY: "egy_sk_live_x" });
     for (const n of ["KIORLY_PAY_API_URL", "KIORLY_PAY_PRODUCT_KEY", "KIORLY_PAY_CALLBACK_SECRET", "PAYMENT_API_KEY"]) assert.ok(p.some((x) => x.includes(n)), n);
     assert.ok(!p.join("|").includes("kp_product_secret_test") && !p.join("|").includes("egy_sk_live_x"));
-    assert.ok(kiorlyPayProblems({ ...ENV, NODE_ENV: "production", KIORLY_PAY_API_URL: "http://api.kiorex.example" }).some((x) => x.includes("https")));
+    assert.ok(kiorlyPayProblems({ ...ENV, NODE_ENV: "production", KIORLY_PAY_API_URL: "http://api.kiorly.example" }).some((x) => x.includes("https")));
   });
 });
 
@@ -79,7 +79,7 @@ describe("Kiorly Pay renewal charge (model C, SaaS)", () => {
     const t = api({ status: 201, json: intent({ id: "pay_saas_1", status: "PROCESSING", nextAction: null, subject: { type: "pharmacy_subscription_invoice", id: "subinv_1" } }) });
     assert.deepEqual(await charge(t).charge(req), { providerRef: "pay_saas_1", status: "pending" });
     const c = t.calls[0]!;
-    assert.equal(c.url, "https://api.kiorex.example/api/v1/kiorly-pay/v1/saved-methods/pmt_1/charges");
+    assert.equal(c.url, "https://api.kiorly.example/api/v1/kiorly-pay/v1/saved-methods/pmt_1/charges");
     assert.deepEqual(c.body, { orgId: "kiorly-saas", customer: { orgRef: "org_ph_1" }, amount: { amountMinor: 99000, currency: "EGP" }, initiator: "MIT", subject: { type: "pharmacy_subscription_invoice", id: "subinv_1" } });
     assert.equal(c.headers["Idempotency-Key"], "renew:org_ph_1:2026-12-01");
     assert.ok(Object.keys(c.headers).some((h) => /signature/i.test(h)));
@@ -109,7 +109,7 @@ describe("no payment provider code or credential is left in the Pharmacy (mandat
 describe("till methods and subjects (model A, channel pos)", () => {
   it("card, wallet, InstaPay and Fawry ask for a method family; cash, credit and loyalty never reach the gateway", () => {
     assert.deepEqual(TILL_METHOD_FAMILY, { CARD: "card", WALLET: "wallet", INSTAPAY: "bank_transfer", FAWRY: "cash_reference" });
-    for (const m of ["CASH", "CUSTOMER_CREDIT", "LOYALTY_POINTS", "KIOREX_PREPAID"]) assert.equal(TILL_METHOD_FAMILY[m], undefined, m);
+    for (const m of ["CASH", "CUSTOMER_CREDIT", "LOYALTY_POINTS", "KIORLY_PREPAID"]) assert.equal(TILL_METHOD_FAMILY[m], undefined, m);
   });
   it("a till subject is an opaque digest: no sale, dispensing or prescription id leaves the Pharmacy", () => {
     const id = saleSubjectId("org_ph_1", "disp:rx_123:pay:0");

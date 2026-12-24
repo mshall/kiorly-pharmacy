@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { FeatureFlagsService } from "./feature-flags.service";
 import { FLAG_DEFINITIONS } from "./feature-flag-keys";
 import { SafetyControlNotAFlagError, SAFETY_CONTROL_IDS } from "./safety-controls";
-import { CONTROL_PLANE_PRODUCT_KEY_HEADER } from "@kiorly/contracts";
+import { CONTROL_PLANE_PRODUCT_KEY_HEADER, signSnapshot } from "@kiorly/contracts";
 import { signSnapshotRequest } from "./flag-snapshot";
 
+const signed = (flags: object[], secret = "s") => { const b = snap(flags); return { ...b, signature: signSnapshot(secret, b as never) }; };
 const snap = (flags: object[]) => ({ product: "kiorly-pharmacy", version: 1, generatedAt: new Date().toISOString(), flags: flags as never });
 
 describe("feature flag evaluator (stub)", () => {
@@ -18,23 +19,23 @@ describe("feature flag evaluator (stub)", () => {
     const s = new FeatureFlagsService();
     s.setSnapshot(snap([{ key: "pharmacy.module", values: { global: "OFF" } }]));
     assert.deepEqual({ ...s.evaluate("pharmacy.module"), reason: undefined }, { key: "pharmacy.module", enabled: false, scope: "global", reason: undefined });
-    assert.equal(s.evaluate("pharmacy.kiorex_orders").scope, "dependency");
+    assert.equal(s.evaluate("pharmacy.kiorly_orders").scope, "dependency");
   });
 
   it("market and org OFF only affect that context", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot(snap([{ key: "pharmacy.kiorex_orders", values: { markets: { EG: "OFF" }, orgs: { o1: "OFF" } } }]));
-    assert.equal(s.evaluate("pharmacy.kiorex_orders", { market: "EG" }).scope, "market");
-    assert.equal(s.evaluate("pharmacy.kiorex_orders", { orgId: "o1" }).scope, "org");
-    assert.equal(s.isEnabled("pharmacy.kiorex_orders", { market: "SA", orgId: "o2" }), true);
+    s.setSnapshot(snap([{ key: "pharmacy.kiorly_orders", values: { markets: { EG: "OFF" }, orgs: { o1: "OFF" } } }]));
+    assert.equal(s.evaluate("pharmacy.kiorly_orders", { market: "EG" }).scope, "market");
+    assert.equal(s.evaluate("pharmacy.kiorly_orders", { orgId: "o1" }).scope, "org");
+    assert.equal(s.isEnabled("pharmacy.kiorly_orders", { market: "SA", orgId: "o2" }), true);
   });
 
   it("launch-locked flag is OFF without gate evidence, ON with it", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot(snap([{ key: "pharmacy.kiorex_orders", launchLocked: true, gateSatisfied: false }]));
-    assert.equal(s.evaluate("pharmacy.kiorex_orders").scope, "launch-locked");
-    s.setSnapshot(snap([{ key: "pharmacy.kiorex_orders", launchLocked: true, gateSatisfied: true }]));
-    assert.equal(s.isEnabled("pharmacy.kiorex_orders"), true);
+    s.setSnapshot(snap([{ key: "pharmacy.kiorly_orders", launchLocked: true, gateSatisfied: false }]));
+    assert.equal(s.evaluate("pharmacy.kiorly_orders").scope, "launch-locked");
+    s.setSnapshot(snap([{ key: "pharmacy.kiorly_orders", launchLocked: true, gateSatisfied: true }]));
+    assert.equal(s.isEnabled("pharmacy.kiorly_orders"), true);
   });
 
   it("safety controls can never be evaluated as flags (ADR-025)", () => {
@@ -52,7 +53,7 @@ describe("feature flag evaluator (stub)", () => {
     process.env.KIORLY_PRODUCT_KEY = "k";
     process.env.KIORLY_PRODUCT_SECRET = "s";
     const s = new FeatureFlagsService();
-    const ok = await s.refresh((async () => new Response(JSON.stringify(snap([])), { status: 200, headers: { etag: '"v1"' } })) as typeof fetch);
+    const ok = await s.refresh((async () => new Response(JSON.stringify(signed([])), { status: 200, headers: { etag: '"v1"' } })) as typeof fetch);
     assert.equal(ok, "updated");
     let sentEtag: string | null = null;
     const nm = await s.refresh((async (_u: unknown, init?: RequestInit) => { sentEtag = (init?.headers as Record<string, string>)["if-none-match"]; return new Response(null, { status: 304 }); }) as typeof fetch);
@@ -80,10 +81,10 @@ describe("feature flag evaluator (stub)", () => {
 describe("Kiorly flag aliases", () => {
   it("pharmacy.kiorly_orders resolves to the stored key and reports it", () => {
     const s = new FeatureFlagsService();
-    s.setSnapshot({ ...snap([{ key: "pharmacy.kiorex_orders", values: { orgs: { o1: "OFF" } } }]) });
+    s.setSnapshot({ ...snap([{ key: "pharmacy.kiorly_orders", values: { orgs: { o1: "OFF" } } }]) });
     const d = s.evaluate("pharmacy.kiorly_orders", { orgId: "o1" });
     assert.equal(d.enabled, false);
-    assert.equal(d.key, "pharmacy.kiorex_orders", "the OFF body keeps the stored key");
+    assert.equal(d.key, "pharmacy.kiorly_orders", "the OFF body keeps the stored key");
     assert.equal(s.isEnabled("pharmacy.kiorly_orders", { orgId: "o2" }), true);
   });
 });

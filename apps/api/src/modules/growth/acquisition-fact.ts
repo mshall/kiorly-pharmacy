@@ -39,9 +39,9 @@ type Counter = "orders" | "completed";
 /** Idempotent: the order row is claimed with a conditional update, so a replay or a concurrent call counts once. Returns whether this call counted. */
 export async function creditLinkOnce(tx: Prisma.TransactionClient, orgId: string, orderRowId: string, counter: Counter, at: Date = new Date()): Promise<boolean> {
   const field = counter === "orders" ? "acquisitionOrderCountedAt" : "acquisitionCompletedCountedAt";
-  const o = await tx.kiorexOrder.findFirst({ where: { id: orderRowId, orgId }, select: { acquisitionLinkId: true, acquisitionOrigin: true } });
+  const o = await tx.kiorlyOrder.findFirst({ where: { id: orderRowId, orgId }, select: { acquisitionLinkId: true, acquisitionOrigin: true } });
   if (!o || o.acquisitionOrigin !== "PROVIDER_LED" || !o.acquisitionLinkId) return false;
-  const claimed = await tx.kiorexOrder.updateMany({ where: { id: orderRowId, orgId, [field]: null }, data: { [field]: at } });
+  const claimed = await tx.kiorlyOrder.updateMany({ where: { id: orderRowId, orgId, [field]: null }, data: { [field]: at } });
   if (claimed.count !== 1) return false;
   await bumpLinkCounter(tx, { id: o.acquisitionLinkId, orgId }, counter, at);
   return true;

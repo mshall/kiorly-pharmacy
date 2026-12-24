@@ -32,7 +32,7 @@ describe("E34/E47 through the shared provider host (simulated adapters)", () => 
     const bad = await paper(Buffer.from(providerMalware.EICAR));
     assert.equal(bad.status, 422, JSON.stringify(bad.body)); assert.equal(bad.body.code, "UPLOAD_QUARANTINED");
     assert.equal(await t.prisma.prescription.count({ where: { orgId: f.orgId } }), before_ + 1, "the infected upload stored nothing");
-    const lic = await t.http.post("/api/v1/kiorex-connect/licence").set(owner()).send({ name: "licence.pdf", contentBase64: Buffer.from(providerMalware.EICAR).toString("base64") });
+    const lic = await t.http.post("/api/v1/kiorly-connect/licence").set(owner()).send({ name: "licence.pdf", contentBase64: Buffer.from(providerMalware.EICAR).toString("base64") });
     assert.equal(lic.status, 422, JSON.stringify(lic.body));
     const a = await audit(f.orgId, "malware_scan");
     assert.ok(a.length >= 3 && a.every((x) => x.provenance === "SIMULATED"), JSON.stringify(a));
