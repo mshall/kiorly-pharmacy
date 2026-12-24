@@ -72,7 +72,7 @@ export class CountStartDto {
   @IsIn(["CYCLE", "FULL"]) type!: "CYCLE" | "FULL";
   @IsOptional() @IsArray() @IsString({ each: true }) drugIds?: string[];
 }
-export class CountLineDto { @IsString() lotId!: string; @IsInt() @Min(0) qtyCounted!: number; }
+export class CountLineDto { @IsString() lotId!: string; @IsInt() @Min(0) qtyCounted!: number; /** Counted value the writer saw (null or absent = uncounted); compare-and-set, KUXF-05b. */ @IsOptional() @IsInt() @Min(0) baseQtyCounted?: number | null; }
 export class CountRecordDto { @IsArray() @ValidateNested({ each: true }) @Type(() => CountLineDto) lines!: CountLineDto[]; }
 export class TransferLineDto { @IsString() lotId!: string; @IsInt() @Min(1) quantity!: number; }
 export class TransferDto {
