@@ -5,6 +5,7 @@ import { pdfDocument } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { money } from "../../common/money";
+import { SALE_LINE_ORDER } from "../../common/sale-line-order";
 import type { AuthUser } from "../../auth/auth-user";
 
 type Lang = "ar" | "en";
@@ -51,7 +52,7 @@ export class DocumentsService {
   }
 
   async saleInvoice(u: AuthUser, saleId: string, lang: Lang) {
-    const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: u.orgId }, include: { lines: true, payments: true } });
+    const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: u.orgId }, include: { lines: { orderBy: SALE_LINE_ORDER }, payments: true } });
     if (!sale) throw notFound("Sale", saleId);
     const [tenant, branch, drugs] = await Promise.all([
       this.prisma.tenant.findUniqueOrThrow({ where: { id: u.orgId }, select: { name: true, settings: true } }),
