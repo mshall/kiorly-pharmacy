@@ -27,7 +27,7 @@ export function Analytics() {
     <Card className="mb-4"><div className="flex flex-wrap items-end gap-3">
       <Field label={t("wc.ana.from")}>{(id) => <Input id={id} type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} />}</Field>
       <Field label={t("wc.ana.to")} error={ok ? undefined : t("wc.ana.periodBad")}>{(id) => <Input id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} />}</Field>
-      <div className="flex gap-1">{[[6, "7"], [29, "30"], [89, "90"]].map(([d, l]) => <Button key={l} size="sm" variant="ghost" onClick={() => { setFrom(back(Number(d))); setTo(todayIso()); }}>{t("wc.ana.lastDays", { n: l })}</Button>)}</div>
+      <div className="flex flex-wrap gap-1">{[[6, "7"], [29, "30"], [89, "90"]].map(([d, l]) => <Button key={l} size="sm" variant="ghost" onClick={() => { setFrom(back(Number(d))); setTo(todayIso()); }}>{t("wc.ana.lastDays", { n: l })}</Button>)}</div>
     </div></Card>
     <Card className="p-0">
       <ListState q={q} isEmpty={!q.data} empty={<Empty>{t("wc.ana.noData")}</Empty>} />
