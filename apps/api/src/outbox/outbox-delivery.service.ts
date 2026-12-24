@@ -5,7 +5,7 @@ import { outboxRunner } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 import { PrismaOutboxStore } from "./prisma-outbox.store";
 import { OutboxBreaker, OutboxPermanentRefusal, isPermanentStatus, outboxBreakerKey, outboxIsParked, outboxPastHorizon, outboxResilienceConfig, outboxRetryDelayMs } from "./outbox-resilience";
-import { CircuitOpenError, guardedFetch } from "../common/outbound-breaker";
+import { CircuitOpenError, breakerNameFor, guardedFetch } from "../common/outbound-breaker";
 
 /** Claim lease of one delivery: a crashed worker's row is offered again after it (the engine default, unchanged). */
 const LEASE_MS = 120_000;
@@ -129,7 +129,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
       this.mockInbox.push({ eventId: ev.id, type: ev.type, body });
       if (this.mockInbox.length > 500) this.mockInbox.shift();
     } else {
-      const res = await guardedFetch("marketplace.outbox", t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
+      const res = await guardedFetch(breakerNameFor("marketplace.outbox", t.url), t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw isPermanentStatus(res.status) ? new OutboxPermanentRefusal(res.status, `Kiorly responded ${res.status}`) : new Error(`Kiorly responded ${res.status}`);
     }
   }
