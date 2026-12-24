@@ -38,6 +38,36 @@ describe("POS (KPPOS01-06)", () => {
     assert.doesNotMatch(html.text, /\bETA\b|e-?invoice|UUID|\bQR\b/i);
   });
 
+  it("sale lines are read back in the order they were priced (FEFO), whatever the physical row order is (W229)", async () => {
+    // Root cause of the one-off main CI failure at the FEFO assertion above: a SELECT without ORDER BY returns rows in physical
+    // order, and Postgres reuses free space on any page. The test forces that physical order itself, so it does not depend on table churn or timing.
+    const drug = await seedDrug(t, f, { price: "40.00" });
+    const early = await receive(t, f, { drugId: drug.id, expiryDays: 60, quantity: 3, lotNumber: "EARLY" });
+    const late = await receive(t, f, { drugId: drug.id, expiryDays: 400, quantity: 10, lotNumber: "LATE" });
+    const res = await t.http.post("/api/v1/pos/sales").set(cashier()).send({ idempotencyKey: key(), lines: [{ drugId: drug.id, quantity: 5 }], payments: [{ method: "CASH", amount: "200.00" }] });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const saleId: string = res.body.sale.id;
+    const lotsOf = (lines: Array<{ lotId: string; quantity: number }>) => lines.map((l) => [l.lotId, l.quantity]);
+    const expected = [[early.id, 3], [late.id, 2]];
+    assert.deepEqual(lotsOf(res.body.sale.lines), expected, "checkout response: FEFO order");
+    // Force the physical order: delete both rows and insert them again, the later lot first. New tuples are appended behind the dead ones, so an unordered read
+    // returns them in insertion order (a no-op UPDATE is not enough: a HOT update keeps the index entry on the old position). Bounded retry, explicit precondition.
+    const rows = await t.prisma.saleLine.findMany({ where: { saleId } });
+    const byLot = (lotId: string) => rows.find((r) => r.lotId === lotId)!;
+    const physicalLots = async () => (await t.prisma.$queryRaw<Array<{ lotId: string }>>`SELECT "lotId" FROM "SaleLine" WHERE "saleId" = ${saleId}`).map((r) => r.lotId);
+    for (let i = 0; i < 20 && (await physicalLots())[0] !== late.id; i++) {
+      await t.prisma.$transaction(async (tx) => {
+        await tx.saleLine.deleteMany({ where: { saleId } });
+        await tx.saleLine.create({ data: byLot(late.id) });
+        await tx.saleLine.create({ data: byLot(early.id) });
+      });
+    }
+    assert.deepEqual(await physicalLots(), [late.id, early.id], "precondition: an unordered read returns the lines reversed");
+    const again = await t.http.get(`/api/v1/pos/sales/${saleId}`).set(cashier());
+    assert.equal(again.status, 200);
+    assert.deepEqual(lotsOf(again.body.lines), expected, "GET sale: FEFO order, independent of physical row order");
+  });
+
   it("is idempotent on the idempotency key (replay returns the same sale, stock moves once)", async () => {
     const drug = await seedDrug(t, f, { price: "10.00" });
     const lot = await receive(t, f, { drugId: drug.id, quantity: 10 });
