@@ -16,6 +16,7 @@ import { KERNEL, type MarketPackPort } from "../../kernel-adapter/ports";
 import { renderInvoiceA4Html, renderReceiptHtml, type ReceiptLang } from "./receipt-template";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { adjustPoints, loyaltyConfig, pointsFor } from "../../common/loyalty";
+import { SALE_LINE_ORDER } from "../../common/sale-line-order";
 
 export interface SyncSaleInput extends Omit<CheckoutInput, "branchId" | "offline"> { clientCreatedAt: string }
 export type SyncResult = { idempotencyKey: string; status: "APPLIED" | "DUPLICATE" | "CONFLICT"; saleId?: string; reason?: string; conflictId?: string };
@@ -75,7 +76,7 @@ export class PosService {
   async returnItems(user: AuthUser, saleId: string, input: { lines: Array<{ saleLineId: string; quantity: number }>; reason: string; refundMethod: "CASH" | "CARD" | "INSTAPAY" | "FAWRY" | "WALLET" | "CUSTOMER_CREDIT"; approval?: ApprovalDto; idempotencyKey?: string }) {
     const approvedBy = await this.approvals.approver(user, "pos.refund_approve", input.approval);
     await requireSecondPerson(this.prisma, user.orgId, user.userId, approvedBy);
-    const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: user.orgId }, include: { lines: true, returns: true, payments: true } });
+    const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: user.orgId }, include: { lines: { orderBy: SALE_LINE_ORDER }, returns: true, payments: true } });
     if (!sale) throw notFound("Sale", saleId);
     const requestKey = input.idempotencyKey?.trim() || null;
     if (requestKey && sale.returns.some((r) => r.requestKey === requestKey)) return this.replayReturn(user, sale, requestKey, approvedBy);
@@ -129,7 +130,7 @@ export class PosService {
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "sale.return", entityType: "Sale", entityId: saleId, meta: { refund: money(refundTotal), approvedBy, reason: input.reason } } });
       return refundTotal;
     });
-    if (result === null) return this.replayReturn(user, (await this.prisma.sale.findFirstOrThrow({ where: { id: saleId }, include: { lines: true, returns: true, payments: true } })), requestKey!, approvedBy);
+    if (result === null) return this.replayReturn(user, (await this.prisma.sale.findFirstOrThrow({ where: { id: saleId }, include: { lines: { orderBy: SALE_LINE_ORDER }, returns: true, payments: true } })), requestKey!, approvedBy);
     await this.refundAtPsp(user, sale.payments, input.refundMethod, saleId, requestKey, result);
     return { refund: money(result), approvedBy, sale: await this.sales.getSale(user.orgId, saleId), replayed: false };
   }
@@ -156,7 +157,7 @@ export class PosService {
   async voidSale(user: AuthUser, saleId: string, reason: string, approval?: ApprovalDto) {
     const approvedBy = await this.approvals.approver(user, "pos.refund_approve", approval);
     await requireSecondPerson(this.prisma, user.orgId, user.userId, approvedBy);
-    const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: user.orgId }, include: { lines: true, payments: true, returns: true } });
+    const sale = await this.prisma.sale.findFirst({ where: { id: saleId, orgId: user.orgId }, include: { lines: { orderBy: SALE_LINE_ORDER }, payments: true, returns: true } });
     if (!sale) throw notFound("Sale", saleId);
     if (sale.status !== "COMPLETED") throw new DomainError("SALE_NOT_VOIDABLE", `Sale is ${sale.status}`, 409);
     if (sale.dispensingId) throw new DomainError("DISPENSED_SALE", "A dispensed Rx sale cannot be voided; dispensing is a regulated record", 409);

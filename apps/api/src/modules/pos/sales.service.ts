@@ -12,6 +12,7 @@ import { KERNEL, type MarketPackPort } from "../../kernel-adapter/ports";
 import { ApprovalService, type ApprovalDto } from "../../auth/approval.service";
 import type { AuthUser } from "../../auth/auth-user";
 import { allocateFefo, assertSellable } from "../inventory/lot-guard/lot-guard";
+import { SALE_LINE_ORDER } from "../../common/sale-line-order";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { earnForSale, loyaltyConfig, redeemPoints } from "../../common/loyalty";
 import { applyPromotions, type AppliedPromo } from "./promotions";
@@ -166,8 +167,8 @@ export class SalesService {
         soldAt: p.offline ? new Date(p.offline.clientCreatedAt) : new Date(),
       },
     });
-    for (const l of p.lines) {
-      await tx.saleLine.create({ data: { saleId: sale.id, drugId: l.drugId, lotId: l.lotId, quantity: l.quantity, unitPrice: l.unitPrice, discount: l.discount, vatRate: l.vatRate, vatAmount: l.vatAmount } });
+    for (const [lineNo, l] of p.lines.entries()) {
+      await tx.saleLine.create({ data: { saleId: sale.id, lineNo, drugId: l.drugId, lotId: l.lotId, quantity: l.quantity, unitPrice: l.unitPrice, discount: l.discount, vatRate: l.vatRate, vatAmount: l.vatAmount } });
       if (!p.stockAlreadyPosted) {
         await this.ledger.post(tx, { orgId: p.user.orgId, branchId: p.branchId, lotId: l.lotId, type: "SALE", quantity: l.quantity, performedBy: p.user.userId, refType: "Sale", refId: sale.id, approvedBy: l.negative ? p.approvedBy : undefined });
       }
@@ -314,7 +315,7 @@ export class SalesService {
   }
 
   async getSale(orgId: string, id: string) {
-    const sale = await this.prisma.sale.findFirst({ where: { id, orgId }, include: { lines: { include: { lot: { select: { lotNumber: true, expiryDate: true } } } }, payments: true, returns: true } });
+    const sale = await this.prisma.sale.findFirst({ where: { id, orgId }, include: { lines: { orderBy: SALE_LINE_ORDER, include: { lot: { select: { lotNumber: true, expiryDate: true } } } }, payments: true, returns: true } });
     if (!sale) throw notFound("Sale", id);
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: sale.lines.map((l) => l.drugId) } }, select: { id: true, brandName: true, brandNameAr: true, strength: true, rxOnly: true, controlledSchedule: true, coldChain: true } }); // the flags let the till show which lines cannot go back to stock before a return is tried
     const dm = new Map(drugs.map((d) => [d.id, d]));
