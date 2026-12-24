@@ -539,6 +539,8 @@ model PurchaseOrderLine {
   qtyOrdered      Int
   qtyReceived     Int     @default(0)
   unitCost        Decimal @db.Decimal(14, 2)
+  /// Position of the line within the purchase order as written. Reads order by (lineNo, id), never by physical row order. Rows from before this column are 0 and fall back to id.
+  lineNo          Int     @default(0)
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 
@@ -1313,6 +1315,8 @@ model GoodsReceiptLine {
   /// Cost price variance: the PO line cost and the previous receipt cost per base unit at receipt time.
   poUnitCost   Decimal? @db.Decimal(14, 2)
   prevUnitCost Decimal? @db.Decimal(14, 2)
+  /// Position of the line within the receipt as written. Reads order by (lineNo, id), never by physical row order. Rows from before this column are 0 and fall back to id.
+  lineNo       Int      @default(0)
 
   receipt GoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
 

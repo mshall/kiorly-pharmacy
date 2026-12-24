@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER, numbered } from "../../common/line-order";
 import { PoApprovalService } from "../purchasing/po-approval.service";
 import { SupplierLinkService } from "./supplier-link.service";
 import { PoMatchService } from "../purchasing/po-match.service";
@@ -90,17 +91,17 @@ export class SuppliersService {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.prisma.purchaseOrder.create({
-          data: { orgId: user.orgId, branchId: input.branchId, supplierId: input.supplierId, origin: input.origin ?? "MANUAL", notes: input.notes, createdBy: user.userId, poNumber: await this.nextPoNumber(user.orgId), totalCost: round2(total), lines: { create: input.lines } },
-          include: { lines: true },
+          data: { orgId: user.orgId, branchId: input.branchId, supplierId: input.supplierId, origin: input.origin ?? "MANUAL", notes: input.notes, createdBy: user.userId, poNumber: await this.nextPoNumber(user.orgId), totalCost: round2(total), lines: { create: numbered(input.lines) } },
+          include: { lines: { orderBy: LINE_ORDER } },
         });
       } catch (e) { if (attempt >= 3 || (e as { code?: string }).code !== "P2002") throw e; }
     }
   }
   async listPos(orgId: string, branchId?: string) {
-    return this.prisma.purchaseOrder.findMany({ where: { orgId, ...(branchId ? { branchId } : {}) }, include: { lines: true, supplier: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 100 });
+    return this.prisma.purchaseOrder.findMany({ where: { orgId, ...(branchId ? { branchId } : {}) }, include: { lines: { orderBy: LINE_ORDER }, supplier: { select: { name: true } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 });
   }
   async getPo(orgId: string, id: string) {
-    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: true, supplier: true } });
+    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: { orderBy: LINE_ORDER }, supplier: true } });
     if (!po) throw notFound("Purchase order", id);
     return po;
   }
