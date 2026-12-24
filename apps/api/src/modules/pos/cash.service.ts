@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money } from "../../common/money";
@@ -28,8 +29,8 @@ export class CashService {
     return rows.map((r) => ({ ...r, amount: money(r.amount) }));
   }
 
-  async totals(orgId: string, shiftId: string) {
-    const rows = await this.prisma.cashMovement.groupBy({ by: ["kind"], where: { orgId, shiftId }, _sum: { amount: true } });
+  async totals(orgId: string, shiftId: string, db: Pick<Prisma.TransactionClient, "cashMovement"> = this.prisma) {
+    const rows = await db.cashMovement.groupBy({ by: ["kind"], where: { orgId, shiftId }, _sum: { amount: true } });
     const g = (k: string) => D(rows.find((r) => r.kind === k)?._sum.amount ?? 0);
     return { cashIn: g("IN"), cashOut: g("OUT") };
   }
