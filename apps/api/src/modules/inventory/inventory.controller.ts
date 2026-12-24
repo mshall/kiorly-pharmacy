@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Inject, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { LINE_ORDER } from "../../common/line-order";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
@@ -64,7 +65,7 @@ export class InventoryController {
   @Get("receipts")
   @Perm("inventory.read")
   receipts(@CurrentUser() u: AuthUser, @Query() q: { branchId?: string }) {
-    return this.prisma.goodsReceipt.findMany({ where: { orgId: u.orgId, ...branchFilter(u, q.branchId) }, include: { lines: true }, orderBy: { receivedAt: "desc" }, take: 50 });
+    return this.prisma.goodsReceipt.findMany({ where: { orgId: u.orgId, ...branchFilter(u, q.branchId) }, include: { lines: { orderBy: LINE_ORDER } }, orderBy: [{ receivedAt: "desc" }, { id: "desc" }], take: 50 });
   }
 
   @Post("lots/:id/quarantine")
