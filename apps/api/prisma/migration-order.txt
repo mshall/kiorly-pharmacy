@@ -87,3 +87,4 @@
 20271231230000_sale_line_line_no
 20271231256100_po_gr_line_no
 20271231256200_dispensing_line_no
+20271231256300_stock_transfer_line_no
