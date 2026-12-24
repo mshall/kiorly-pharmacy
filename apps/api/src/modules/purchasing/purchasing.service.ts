@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER, numbered } from "../../common/line-order";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
 import { D, money, round2 } from "../../common/money";
@@ -41,7 +42,7 @@ export class PurchasingService {
 
   /** Cost price variance: every received line whose cost differs from the PO cost or from the previous receipt, newest first. */
   async costVariance(orgId: string, q: { from?: Date; to?: Date; minPct: number; branchId?: string }) {
-    const lines = await this.prisma.goodsReceiptLine.findMany({ where: { receipt: { orgId, ...(q.branchId ? { branchId: q.branchId } : {}), ...(q.from || q.to ? { receivedAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}) }, OR: [{ poUnitCost: { not: null } }, { prevUnitCost: { not: null } }] }, include: { receipt: { select: { receivedAt: true, supplierId: true, invoiceNo: true, purchaseOrderId: true } } }, orderBy: { receipt: { receivedAt: "desc" } }, take: 1000 });
+    const lines = await this.prisma.goodsReceiptLine.findMany({ where: { receipt: { orgId, ...(q.branchId ? { branchId: q.branchId } : {}), ...(q.from || q.to ? { receivedAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}) }, OR: [{ poUnitCost: { not: null } }, { prevUnitCost: { not: null } }] }, include: { receipt: { select: { receivedAt: true, supplierId: true, invoiceNo: true, purchaseOrderId: true } } }, orderBy: [{ receipt: { receivedAt: "desc" } }, { lineNo: "asc" }, { id: "asc" }], take: 1000 });
     const [drugs, sups] = await Promise.all([this.prisma.drug.findMany({ where: { id: { in: [...new Set(lines.map((l) => l.drugId))] } }, select: { id: true, brandName: true, brandNameAr: true } }), this.prisma.supplier.findMany({ where: { id: { in: [...new Set(lines.map((l) => l.receipt.supplierId).filter((x): x is string => !!x))] } }, select: { id: true, name: true } })]);
     const dm = new Map(drugs.map((d) => [d.id, d])), sm = new Map(sups.map((s) => [s.id, s.name]));
     const items = lines.map((l) => {
@@ -91,10 +92,10 @@ export class PurchasingService {
     return this.prisma.$transaction(async (tx) => {
       if (d.lines) {
         await tx.purchaseOrderLine.deleteMany({ where: { purchaseOrderId: id } });
-        await tx.purchaseOrderLine.createMany({ data: d.lines.map((l) => ({ purchaseOrderId: id, drugId: l.drugId, qtyOrdered: l.qtyOrdered, unitCost: l.unitCost })) });
+        await tx.purchaseOrderLine.createMany({ data: numbered(d.lines).map((l) => ({ purchaseOrderId: id, drugId: l.drugId, qtyOrdered: l.qtyOrdered, unitCost: l.unitCost, lineNo: l.lineNo })) });
       }
       const total = d.lines ? d.lines.reduce((a, l) => a.plus(D(l.unitCost).mul(l.qtyOrdered)), D(0)) : po.totalCost;
-      const r = await tx.purchaseOrder.update({ where: { id }, data: { ...(d.notes !== undefined ? { notes: d.notes } : {}), ...(d.expectedAt ? { expectedAt: new Date(d.expectedAt) } : {}), totalCost: round2(total) }, include: { lines: true } });
+      const r = await tx.purchaseOrder.update({ where: { id }, data: { ...(d.notes !== undefined ? { notes: d.notes } : {}), ...(d.expectedAt ? { expectedAt: new Date(d.expectedAt) } : {}), totalCost: round2(total) }, include: { lines: { orderBy: LINE_ORDER } } });
       await tx.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action: "po.update", entityType: "PurchaseOrder", entityId: id } });
       return r;
     }).then(async (r) => { await this.approvals.clearApprovals(u.orgId, id); return r; });
@@ -111,7 +112,7 @@ export class PurchasingService {
   }
 
   async poHtml(orgId: string, id: string, lang: "ar" | "en") {
-    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: true, supplier: true } });
+    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: { orderBy: LINE_ORDER }, supplier: true } });
     if (!po) throw notFound("Purchase order", id);
     const [tenant, branch, drugs] = await Promise.all([this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } }), this.prisma.branch.findUnique({ where: { id: po.branchId } }), this.prisma.drug.findMany({ where: { id: { in: po.lines.map((l) => l.drugId) } } })]);
     const dm = new Map(drugs.map((d) => [d.id, d])), rtl = lang === "ar";

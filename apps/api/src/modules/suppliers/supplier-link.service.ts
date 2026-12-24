@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER } from "../../common/line-order";
 import {
   SUPPLIER_LINK_TTL_DAYS, newSupplierLinkId, parseSupplierLink, signSupplierLink, supplierLinkExpiry, validateSupplierOrderResponse, validateSupplierOrderView, verifySupplierLink,
 } from "@kiorly/contracts";
@@ -177,7 +178,7 @@ export class SupplierLinkService {
   /** The order page data: contract-validated (business data only), fail closed if anything else would leave. Each view is audited and counted. */
   async view(token: string) {
     const link = await this.resolve(token);
-    const po = await this.prisma.purchaseOrder.findFirstOrThrow({ where: { id: link.purchaseOrderId, orgId: link.orgId }, include: { lines: true } });
+    const po = await this.prisma.purchaseOrder.findFirstOrThrow({ where: { id: link.purchaseOrderId, orgId: link.orgId }, include: { lines: { orderBy: LINE_ORDER } } });
     const [tenant, branch, drugs, answer] = await Promise.all([
       this.prisma.tenant.findUniqueOrThrow({ where: { id: link.orgId }, select: { name: true, marketCode: true } }),
       this.prisma.branch.findUniqueOrThrow({ where: { id: po.branchId }, select: { name: true, address: true, phone: true } }),

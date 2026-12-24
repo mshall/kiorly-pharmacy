@@ -1,4 +1,5 @@
 import { marketToday } from "../../common/dates";
+import { LINE_ORDER } from "../../common/line-order";
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -65,14 +66,14 @@ export class ReceivingService {
   async receive(user: AuthUser, input: ReceiptInput) {
     const { orgId } = user;
     if (input.idempotencyKey) {
-      const prior = await this.prisma.goodsReceipt.findUnique({ where: { orgId_idempotencyKey: { orgId, idempotencyKey: input.idempotencyKey } }, include: { lines: true } });
+      const prior = await this.prisma.goodsReceipt.findUnique({ where: { orgId_idempotencyKey: { orgId, idempotencyKey: input.idempotencyKey } }, include: { lines: { orderBy: LINE_ORDER } } });
       if (prior) return { ...prior, replayed: true };
     }
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
     const pack = this.packs.get(tenant.marketCode);
     const supplierId = input.supplierId ?? undefined;
     if (supplierId && !(await this.prisma.supplier.findFirst({ where: { id: supplierId, orgId } }))) throw notFound("Supplier", supplierId);
-    const po = input.purchaseOrderId ? await this.prisma.purchaseOrder.findFirst({ where: { id: input.purchaseOrderId, orgId, branchId: input.branchId }, include: { lines: true } }) : null;
+    const po = input.purchaseOrderId ? await this.prisma.purchaseOrder.findFirst({ where: { id: input.purchaseOrderId, orgId, branchId: input.branchId }, include: { lines: { orderBy: LINE_ORDER } } }) : null;
     if (input.purchaseOrderId && !po) throw notFound("Purchase order", input.purchaseOrderId);
     if (po && (po.status === "CANCELLED" || po.status === "RECEIVED")) throw new DomainError("PO_CLOSED", `Purchase order is ${po.status}`, 409);
     if (!input.lines.length) throw new DomainError("NO_LINES", "A receipt needs at least one line", 400);
@@ -102,7 +103,7 @@ export class ReceivingService {
       const tolerance = D((await this.modes.settings(orgId, tx)).costVarianceTolerancePct ?? 5);
       const variances: Array<{ drugId: string; poUnitCost: string | null; prevUnitCost: string | null; unitCost: string; pctVsPo: number | null; pctVsPrev: number | null }> = [];
       const outLines: Array<{ lotId: string; drugId: string; quantity: number; status: string }> = [];
-      for (const rawLine of input.lines) {
+      for (const [lineNo, rawLine] of input.lines.entries()) {
         const scan = rawLine.scan ? await this.resolveScan(orgId, rawLine.scan) : null;
         const drugId = rawLine.drugId ?? scan?.drug?.id;
         if (!drugId) throw new DomainError("DRUG_UNRESOLVED", "Line needs a drugId or a scan that matches the catalogue", 400);
@@ -152,7 +153,7 @@ export class ReceivingService {
         }
         await this.ledger.post(tx, { orgId, branchId: input.branchId, lotId: lot.id, type: "RECEIPT", quantity: line.quantity, performedBy: user.userId, refType: "GoodsReceipt", refId: receipt.id, reason: input.invoiceNo ? `Invoice ${input.invoiceNo}` : "Direct receipt" });
         if (drug.coldChain) await tx.coldChainReading.create({ data: { orgId, lotId: lot.id, temperatureC: line.temperatureC!, excursion, recordedBy: user.userId } });
-        await tx.goodsReceiptLine.create({ data: { receiptId: receipt.id, drugId, lotId: lot.id, quantity: line.quantity, unitCost: line.unitCost, poUnitCost: poLine?.unitCost, prevUnitCost: prev?.unitCost } });
+        await tx.goodsReceiptLine.create({ data: { receiptId: receipt.id, lineNo, drugId, lotId: lot.id, quantity: line.quantity, unitCost: line.unitCost, poUnitCost: poLine?.unitCost, prevUnitCost: prev?.unitCost } });
         total = total.plus(D(line.unitCost).mul(line.quantity));
         outLines.push({ lotId: lot.id, drugId, quantity: line.quantity, status: lot.status });
         if (po) {
