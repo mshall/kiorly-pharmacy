@@ -31,9 +31,9 @@ export class UomService {
   }
 
   /** Factor for (drug, unit name); 1 for the base unit / no unit. */
-  async factor(orgId: string, drugId: string, uom?: string | null): Promise<number> {
+  async factor(orgId: string, drugId: string, uom?: string | null, db: Pick<Prisma.TransactionClient, "uomConversion"> = this.prisma): Promise<number> {
     if (!uom) return 1;
-    const r = await this.prisma.uomConversion.findFirst({ where: { orgId, drugId, name: uom.trim().toLowerCase(), active: true } });
+    const r = await db.uomConversion.findFirst({ where: { orgId, drugId, name: uom.trim().toLowerCase(), active: true } });
     if (!r) throw new DomainError("UNKNOWN_UOM", `Unit "${uom}" is not defined for this drug`, 400, { drugId, uom });
     return r.factor;
   }

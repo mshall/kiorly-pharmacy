@@ -55,11 +55,11 @@ export class ReceivingService {
   ) {}
 
   /** KPINV01 scan -> {drug, lot, expiry} prefill. Looks up by GTIN in the tenant's visible catalogue. */
-  async resolveScan(orgId: string, code: string) {
+  async resolveScan(orgId: string, code: string, db: Pick<Prisma.TransactionClient, "drug"> = this.prisma) {
     const g = parseGs1(code);
     const gtin = g.gtin ?? (/^\d{8,14}$/.test(code.trim()) ? code.trim() : undefined);
     const candidates = gtin ? [gtin, gtin.replace(/^0+/, ""), gtin.padStart(14, "0")] : [];
-    const drug = gtin ? await this.prisma.drug.findFirst({ where: { gtin: { in: candidates }, OR: [{ orgId: null }, { orgId }] } }) : null;
+    const drug = gtin ? await db.drug.findFirst({ where: { gtin: { in: candidates }, OR: [{ orgId: null }, { orgId }] } }) : null;
     return { gtin: gtin ?? null, lotNumber: g.lot ?? null, expiryDate: g.expiry ?? null, drug };
   }
 
@@ -104,11 +104,11 @@ export class ReceivingService {
       const variances: Array<{ drugId: string; poUnitCost: string | null; prevUnitCost: string | null; unitCost: string; pctVsPo: number | null; pctVsPrev: number | null }> = [];
       const outLines: Array<{ lotId: string; drugId: string; quantity: number; status: string }> = [];
       for (const [lineNo, rawLine] of input.lines.entries()) {
-        const scan = rawLine.scan ? await this.resolveScan(orgId, rawLine.scan) : null;
+        const scan = rawLine.scan ? await this.resolveScan(orgId, rawLine.scan, tx) : null;
         const drugId = rawLine.drugId ?? scan?.drug?.id;
         if (!drugId) throw new DomainError("DRUG_UNRESOLVED", "Line needs a drugId or a scan that matches the catalogue", 400);
         // pack conversion: 1 box = N base units; cost per base unit = box cost / N
-        const factor = await this.uoms.factor(orgId, drugId, rawLine.uom);
+        const factor = await this.uoms.factor(orgId, drugId, rawLine.uom, tx);
         const line = factor === 1 ? rawLine : { ...rawLine, quantity: rawLine.quantity * factor, unitCost: D(rawLine.unitCost).div(factor).toDecimalPlaces(2).toString() };
         const drug = await tx.drug.findFirst({ where: { id: drugId, OR: [{ orgId: null }, { orgId }] } });
         if (!drug) throw notFound("Drug", drugId);

@@ -199,7 +199,7 @@ export class DispensingService {
         const { picks, shortage } = allocateFefo(lots, b.it.quantity);
         if (shortage > 0) throw new DomainError("INSUFFICIENT_STOCK", `Not enough sellable stock for ${b.drug.brandName} (short by ${shortage})`, 409, { drugId: b.drug.id, shortage });
         const price = (await this.prices.priceAt(orgId, input.branchId, b.drug.id, at, tx)) ?? D(0);
-        const vatRate = await this.sales.vatRateFor(orgId, b.drug);
+        const vatRate = await this.sales.vatRateFor(orgId, b.drug, tx);
         for (const p of picks) {
           takenByLot.set(p.lotId, (takenByLot.get(p.lotId) ?? 0) + p.quantity);
           await this.ledger.post(tx, { orgId, branchId: input.branchId, lotId: p.lotId, type: "RESERVE", quantity: p.quantity, performedBy: user.userId, refType: "Dispensing", refId: disp.id });
