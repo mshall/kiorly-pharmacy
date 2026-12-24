@@ -4,6 +4,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { FLAG_DEFINITIONS, isKnownFlagKey } from "./feature-flag-keys";
 import { type FlagSnapshot, signSnapshotRequest } from "./flag-snapshot";
 import { SafetyControlNotAFlagError, isSafetyControlKey } from "./safety-controls";
+import { applyLaunchLockedHold, cacheStateOf, parseGateSatisfiedMaxStaleMs, parseMaxStaleMs, type FlagCacheState } from "./flag-stale-bound";
 
 export interface FlagContext {
   orgId?: string;
@@ -34,6 +35,8 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
   private timer: NodeJS.Timeout | null = null;
   /** AH-C4 G3: bodies (fetched or persisted) rejected for a missing or invalid signature since boot. */
   rejectedSnapshots = 0;
+  /** AH-C4 G4: when the current snapshot was last confirmed by the origin (fetch, 304, push, or the persisted row). Null = never. */
+  private fetchedAt: Date | null = null;
 
   constructor(@Optional() @Inject(PrismaService) private readonly prisma?: PrismaService) {}
 
@@ -65,6 +68,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
         }
         this.snapshot = body;
         this.etag = row.etag;
+        this.fetchedAt = row.fetchedAt ?? null;
       }
     } catch (e) { this.log.warn(`could not restore flag snapshot: ${(e as Error).message}`); }
   }
@@ -73,6 +77,29 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
   setSnapshot(snapshot: FlagSnapshot | null, etag: string | null = null) {
     this.snapshot = snapshot;
     this.etag = etag;
+    this.fetchedAt = snapshot ? new Date() : null;
+  }
+
+  /** AH-C4 G4 (opt-in, `KIORLY_FLAGS_MAX_STALE_MS` unset = no bound): COLD / FRESH / EXPIRED, or UNMANAGED when no control plane is configured. */
+  cacheState(now = Date.now()): FlagCacheState {
+    return cacheStateOf({ managed: !!process.env.KIORLY_FLAGS_URL, hasSnapshot: this.snapshot != null, ageMs: this.ageMs(now), maxStaleMs: parseMaxStaleMs(process.env.KIORLY_FLAGS_MAX_STALE_MS) });
+  }
+
+  private ageMs(now: number): number | null { return this.fetchedAt ? now - this.fetchedAt.getTime() : null; }
+
+  /** Read-only status for diagnostics (no flag values). */
+  meta(now = Date.now()) {
+    const base = parseMaxStaleMs(process.env.KIORLY_FLAGS_MAX_STALE_MS);
+    const ext = parseGateSatisfiedMaxStaleMs(process.env.KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS, base);
+    const age = this.ageMs(now);
+    return { version: this.snapshot?.version ?? null, cacheState: this.cacheState(now), ageSeconds: age == null ? null : Math.floor(age / 1000), maxStaleSeconds: base == null ? null : Math.floor(base / 1000), gateSatisfiedMaxStaleSeconds: ext == null ? null : Math.floor(ext / 1000), rejectedSnapshots: this.rejectedSnapshots };
+  }
+
+  /** The snapshot as the evaluator sees it: the stored one, or (EXPIRED only) a copy with held launch-locked flags closed. */
+  private effectiveSnapshot(now = Date.now()): FlagSnapshot | null {
+    const base = parseMaxStaleMs(process.env.KIORLY_FLAGS_MAX_STALE_MS);
+    if (base == null) return this.snapshot; // default: untouched
+    return applyLaunchLockedHold(this.snapshot, { state: this.cacheState(now), ageMs: this.ageMs(now), extMs: parseGateSatisfiedMaxStaleMs(process.env.KIORLY_FLAGS_GATE_SATISFIED_MAX_STALE_MS, base), isLockedDefault: (k) => CODE_DEFAULTS[k]?.launchLocked === true });
   }
 
   getSnapshotVersion(): string | number | null { return this.snapshot?.version ?? null; }
@@ -95,7 +122,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       const headers: Record<string, string> = { ...signSnapshotRequest(key, secret, url.pathname) };
       if (this.etag) headers["if-none-match"] = this.etag;
       const res = await fetchImpl(url, { headers });
-      if (res.status === 304) return "not-modified";
+      if (res.status === 304) { this.fetchedAt = new Date(); return "not-modified"; }
       if (!res.ok) throw new Error(`snapshot HTTP ${res.status}`);
       const body = (await res.json()) as FlagSnapshot;
       // AH-C4 G3: an unsigned body is rejected like a badly signed one (the last good snapshot is kept).
@@ -105,6 +132,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
       }
       this.snapshot = body;
       this.etag = res.headers.get("etag");
+      this.fetchedAt = new Date();
       await this.persist().catch((e) => this.log.warn(`persist snapshot failed: ${(e as Error).message}`));
       return "updated";
     } catch (err) {
@@ -117,7 +145,7 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
     const key = requestedKey;
     if (isSafetyControlKey(key)) throw new SafetyControlNotAFlagError(key);
     if (!isKnownFlagKey(key)) throw new Error(`Unknown flag key "${key}"`);
-    const d = evaluateFlag(this.snapshot, key, { orgId: ctx.orgId, market: ctx.market, entitled: ctx.entitled }, CODE_DEFAULTS);
+    const d = evaluateFlag(this.effectiveSnapshot(), key, { orgId: ctx.orgId, market: ctx.market, entitled: ctx.entitled }, CODE_DEFAULTS);
     if (d.enabled) return { key, enabled: true, reason: d.reason };
     const scope: FlagDecision["scope"] =
       d.reason === "dependency_off" ? "dependency"
