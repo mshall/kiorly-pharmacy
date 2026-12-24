@@ -6,6 +6,7 @@ import type { PrismaClient } from "../src/generated/prisma/client";
 import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
 import { verifyLinkTouch } from "../src/modules/growth/link-touch";
 import { auth, bootApp, seedTenant, type Fixture, type TestApp } from "./helpers";
+import { OUTBOX_ORDER } from "./outbox-order";
 
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1";
 const CODE = /^[0-9A-HJKMNP-TV-Z]{8}$/;
@@ -21,7 +22,7 @@ describe("Growth provider links (pharmacy)", () => {
   const machine = (fx: Fixture, path: string) => { const s = signKiorlyRequest({ clientKey: fx.client.key, clientSecret: fx.client.secret, method: "GET", path, body: "" }); return t.http.get(path).set({ ...s.headers }); };
   /** supertest only fills `.text` for text and JSON types, so an SVG body is read as a string explicitly. */
   const getSvg = (path: string, who: Record<string, string>) => t.http.get(path).set(who).buffer(true).parse((res, cb) => { let d = ""; res.setEncoding("utf8"); res.on("data", (c: string) => (d += c)); res.on("end", () => cb(null, d)); });
-  const events = (orgId: string, type: string) => prisma.outboxEvent.findMany({ where: { orgId, type }, orderBy: { occurredAt: "asc" } });
+  const events = (orgId: string, type: string) => prisma.outboxEvent.findMany({ where: { orgId, type }, orderBy: OUTBOX_ORDER });
 
   it("owner creates an ORG link: 8-char code, short URL, audit row, signed ReferralLinkCreated with product PHARMACY that validates against the contract", async () => {
     const l = await mk({ ownerScope: "ORG", channelKind: "WEB_LINK" });
