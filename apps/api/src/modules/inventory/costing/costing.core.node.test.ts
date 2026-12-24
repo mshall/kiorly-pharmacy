@@ -32,6 +32,11 @@ describe("S06-R032 landed cost: charges are spread so the parts add up to the wh
     assert.deepEqual(r.map((x) => [x.id, x.extra.toFixed(2), x.landedTotal.toFixed(2), x.landedUnitCost.toFixed(2)]), [["a", "11.00", "111.00", "11.10"], ["b", "34.00", "334.00", "8.35"]]);
     assert.equal(r[0]!.extra.plus(r[1]!.extra).toFixed(2), "45.00", "extras add up to the charges");
   });
+  it("S06-R032 a charge split by weight follows the weights, parts add up, and a missing weight is refused", () => {
+    const r = allocateLanded([{ id: "a", qty: 10, value: "100.00", weight: "1.5" }, { id: "b", qty: 10, value: "100.00", weight: "4.5" }], [{ name: "air freight", amount: "60.00", basis: "WEIGHT" }]);
+    assert.deepEqual(r.map((x) => x.extra.toFixed(2)), ["15.00", "45.00"]);
+    assert.throws(() => allocateLanded([{ id: "a", qty: 1, value: 1, weight: 1 }, { id: "b", qty: 1, value: 1 }], [{ name: "f", amount: 1, basis: "WEIGHT" }]), RangeError);
+  });
   it("rejects an empty delivery, a negative charge and a zero quantity", () => {
     assert.throws(() => allocateLanded([], []), RangeError);
     assert.throws(() => allocateLanded([{ id: "a", qty: 1, value: 1 }], [{ name: "x", amount: -1, basis: "VALUE" }]), RangeError);

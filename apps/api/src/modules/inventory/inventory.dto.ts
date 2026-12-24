@@ -13,6 +13,19 @@ export class ReceiptLineDto {
   @IsOptional() @IsNumber() temperatureC?: number;
   @IsOptional() @IsString() uom?: string;
   @IsOptional() @IsString() locationId?: string;
+  /** Costing (G01 S06): free units the supplier adds on top of `quantity` (paid), in the same unit as `quantity`. */
+  @IsOptional() @IsInt() @Min(0) bonusQty?: number;
+  /** Trade discount on the paid units, percent 0 to 100. */
+  @IsOptional() @IsNumberString() discountPct?: string;
+  /** Total weight of the line in kg; needed when a landed charge is split by weight. */
+  @IsOptional() @IsNumberString() weightKg?: string;
+  /** CONSIGNED: held for the supplier, not owned until sold (needs a supplier). Default OWNED. */
+  @IsOptional() @IsIn(["OWNED", "CONSIGNED"]) ownership?: "OWNED" | "CONSIGNED";
+}
+export class LandedChargeDto {
+  @IsString() @MinLength(2) @MaxLength(60) name!: string;
+  @IsNumberString() amount!: string;
+  @IsIn(["VALUE", "QUANTITY", "WEIGHT"]) basis!: "VALUE" | "QUANTITY" | "WEIGHT";
 }
 export class ReceiptDto {
   @IsOptional() @IsString() branchId?: string;
@@ -23,6 +36,8 @@ export class ReceiptDto {
   @IsOptional() @IsString() @MaxLength(300) splitDeliveryReason?: string;
   @IsOptional() @ValidateNested() @Type(() => ApprovalDto) approval?: ApprovalDto;
   @IsOptional() @IsString() idempotencyKey?: string;
+  /** Freight, duty and handling on the delivery, added to the lot costs (not to the supplier invoice). */
+  @IsOptional() @IsArray() @ArrayMaxSize(20) @ValidateNested({ each: true }) @Type(() => LandedChargeDto) landedCharges?: LandedChargeDto[];
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @ValidateNested({ each: true }) @Type(() => ReceiptLineDto) lines!: ReceiptLineDto[];
 }
 export class ScanDto { @IsString() @MinLength(6) code!: string; }

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Inject, Param, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { ArrayMinSize, IsArray, IsIn, IsInt, IsNumberString, IsOptional, IsString, Min, MinLength, ValidateNested } from "class-validator";
+import { ArrayMinSize, IsArray, IsBoolean, IsIn, IsInt, IsNumberString, IsOptional, IsString, Min, MinLength, ValidateNested } from "class-validator";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
 import { SuppliersService } from "./suppliers.service";
@@ -17,6 +17,9 @@ class SupplierDto {
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsNumberString() creditLimit?: string;
   @IsOptional() @IsInt() @Min(0) leadTimeDays?: number;
+  /** Supplier terms (G01 S06): rebate percent (0 to 100) on invoiced goods, and whether it lowers the cost of the received lot. */
+  @IsOptional() @IsNumberString() rebatePct?: string;
+  @IsOptional() @IsBoolean() rebateInLotCost?: boolean;
 }
 class SupplierPatchDto {
   @IsOptional() @IsString() name?: string;
@@ -25,6 +28,8 @@ class SupplierPatchDto {
   @IsOptional() @IsString() paymentTerms?: string;
   @IsOptional() @IsNumberString() creditLimit?: string;
   @IsOptional() @IsInt() @Min(0) leadTimeDays?: number;
+  @IsOptional() @IsNumberString() rebatePct?: string;
+  @IsOptional() @IsBoolean() rebateInLotCost?: boolean;
   @IsOptional() active?: boolean;
 }
 class PayDto { @IsNumberString() amount!: string; @IsOptional() @IsString() note?: string; @IsOptional() @IsString() idempotencyKey?: string; }
