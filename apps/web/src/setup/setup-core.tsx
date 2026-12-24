@@ -171,7 +171,7 @@ export function SetupChecklist() {
                         {s.entities!.map((e) => (
                           <li key={e.id} className="kx-setup-row flex items-center gap-2 rounded-lg px-2 py-1.5" data-testid="setup-entity" data-entity={e.id} data-status={e.status} data-just-done={String(justDone.has(`${s.key}@${e.id}`))}>
                             <Badge status={e.status} small />
-                            <span className={`min-w-0 flex-1 truncate text-sm ${e.status === "pending" ? "font-medium" : "text-muted-foreground"}`}>{e.name}</span>
+                            <span className={`min-w-0 flex-1 text-sm [overflow-wrap:anywhere] ${e.status === "pending" ? "font-medium" : "text-muted-foreground"}`}>{e.name}</span>
                             {e.status === "pending" ? (<>
                               {!s.required && s.canPerform ? <button type="button" className={btn("ghost", "sm")} disabled={skip.isPending} onClick={() => skip.mutate({ key: s.key, entityId: e.id })} aria-label={`${t("setup.skip")}: ${label} - ${e.name}`}>{t("setup.skip")}</button> : null}
                               {s.canPerform ? <Link to={e.href} onClick={remember} aria-label={`${t("setup.open")}: ${label} - ${e.name}`} data-testid="setup-entity-cta" className={btn("outline", "sm")}>{t("setup.open")}</Link> : <button type="button" disabled className={btn("outline", "sm")}>{t("setup.open")}</button>}
