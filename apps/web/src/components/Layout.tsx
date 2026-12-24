@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button, Select, cn } from "@/components/ui";
-import { listQueue } from "@/lib/offline";
+import { posQueuedCount } from "@/lib/pos-offline-store";
 import { routeDeniedReason } from "@/lib/route-access";
 import { api } from "@/lib/api";
 import { SetupBar, SetupChecklist } from "@/setup/setup-core";
@@ -42,7 +42,7 @@ export function Layout() {
   const myWebsiteHref = can("settings.write") ? (import.meta.env.VITE_MY_WEBSITE_URL as string | undefined) : undefined;
   const [moreOpen, setMoreOpen] = useState(false);
   const unreadQ = useQuery({ queryKey: ["alerts-count"], queryFn: () => api<{ unread: number; critical: number }>("/notifications/unread-count"), enabled: can("notifications.read"), refetchInterval: 60_000 });
-  const queued = useQuery({ queryKey: ["offline-queue"], queryFn: () => listQueue().then((q) => q.length), refetchInterval: 5000 });
+  const queued = useQuery({ queryKey: ["offline-queue"], queryFn: () => posQueuedCount(me?.user.id ?? ""), enabled: !!me, refetchInterval: 5000 });
   const all: NavItem[] = [
     { to: "/", label: t("nav.dashboard"), icon: LayoutDashboard, group: "" },
     { to: "/guides", label: t("nav.guides"), icon: LifeBuoy, group: "" },

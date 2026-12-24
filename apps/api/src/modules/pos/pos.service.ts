@@ -19,7 +19,7 @@ import { adjustPoints, loyaltyConfig, pointsFor } from "../../common/loyalty";
 import { SALE_LINE_ORDER } from "../../common/sale-line-order";
 
 export interface SyncSaleInput extends Omit<CheckoutInput, "branchId" | "offline"> { clientCreatedAt: string }
-export type SyncResult = { idempotencyKey: string; status: "APPLIED" | "DUPLICATE" | "CONFLICT"; saleId?: string; reason?: string; conflictId?: string };
+export type SyncResult = { idempotencyKey: string; status: "APPLIED" | "DUPLICATE" | "CONFLICT"; saleId?: string; reason?: string; conflictId?: string; /** true: a manager already decided (the sale was discarded); the till keeps nothing to replay. */ resolved?: boolean };
 
 @Injectable()
 export class PosService {
@@ -191,6 +191,8 @@ export class PosService {
       if (dup) { results.push({ idempotencyKey: q.idempotencyKey, status: "DUPLICATE", saleId: dup.id }); continue; }
       const prior = await this.prisma.syncConflict.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey: q.idempotencyKey } } });
       if (prior && !prior.resolved) { results.push({ idempotencyKey: q.idempotencyKey, status: "CONFLICT", reason: prior.reason, conflictId: prior.id }); continue; }
+      // KUXF-05b POLICY-01: a resolved conflict without a sale is a manager DISCARD (FORCE creates the sale, caught as DUPLICATE above). It is final: never re-applied by a later replay.
+      if (prior && prior.resolved) { results.push({ idempotencyKey: q.idempotencyKey, status: "CONFLICT", reason: "DISCARDED: a manager discarded this sale", conflictId: prior.id, resolved: true }); continue; }
       try {
         const r = await this.sales.checkout(user, { ...q, branchId, lines: q.lines.map((l) => ({ drugId: l.drugId, quantity: l.quantity, discount: l.discount })), offline: { clientCreatedAt: q.clientCreatedAt } });
         results.push({ idempotencyKey: q.idempotencyKey, status: r.replayed ? "DUPLICATE" : "APPLIED", saleId: r.sale.id });

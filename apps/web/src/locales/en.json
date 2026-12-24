@@ -1085,7 +1085,7 @@
     "due": "Due",
     "change": "Change",
     "complete": "Complete sale",
-    "offlineCashOnly": "Only cash or customer credit can be taken offline.",
+    "offlineCashOnly": "Only cash can be taken offline. Card, wallet, store credit and loyalty need a connection.",
     "managerApproval": "Manager approval",
     "negativeStock": "Selling more than the stock on hand needs manager approval. It is recorded.",
     "refundApproval": "Returns and voids need manager approval.",
@@ -1206,7 +1206,18 @@
       "title": "Void sale {{receipt}}?",
       "body": "The whole sale is cancelled: every item goes back to stock and the payment is reversed on this shift. This cannot be undone.",
       "action": "Void sale"
-    }
+    },
+    "offlineItemOnline": "This item cannot be sold offline (prescription or controlled items need a connection).",
+    "parkedTitle": "{{count}} offline sale(s) need attention",
+    "parkedHelp": "These sales were rung up offline and the server did not accept them yet. They stay on this device until they are resolved. A manager decides in Sync conflicts.",
+    "parkedDiscarded": "A manager discarded this sale",
+    "parkedFailed": "The server refused this sale",
+    "parkedWaitingManager": "Waiting for a manager",
+    "parkedCheck": "Check again",
+    "parkedRemove": "Remove from this device",
+    "parkedRemoveTitle": "Remove this sale from the device?",
+    "parkedRemoveBody": "A manager already discarded it, so the server will not apply it. Removing it deletes the local copy only.",
+    "parkedRemoved": "Removed from this device"
   },
   "method": {
     "CASH": "Cash",
