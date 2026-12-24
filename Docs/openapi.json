@@ -2323,6 +2323,25 @@
         ]
       }
     },
+    "/api/v1/inventory/valuation": {
+      "get": {
+        "operationId": "InventoryController_valuation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
     "/api/v1/inventory/fefo": {
       "get": {
         "operationId": "InventoryController_fefo",

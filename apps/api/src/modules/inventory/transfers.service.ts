@@ -54,7 +54,7 @@ export class TransfersService {
         let dest = await tx.stockLot.findUnique({ where: { branchId_drugId_lotNumber: { branchId: t.toBranchId, drugId: l.drugId, lotNumber: src.lotNumber } } });
         if (!dest) {
           dest = await tx.stockLot.create({
-            data: { orgId: user.orgId, branchId: t.toBranchId, drugId: l.drugId, lotNumber: src.lotNumber, expiryDate: src.expiryDate, unitCost: src.unitCost, supplierId: src.supplierId, status: blocked ? src.status : "AVAILABLE", blockedReason: blocked ? src.blockedReason : null, blockedAt: blocked ? new Date() : null, recallNoticeId: src.recallNoticeId, statusBeforeBlock: blocked ? "AVAILABLE" : null },
+            data: { orgId: user.orgId, branchId: t.toBranchId, drugId: l.drugId, lotNumber: src.lotNumber, expiryDate: src.expiryDate, unitCost: src.unitCost, supplierId: src.supplierId, ownership: src.ownership, settleUnitCost: src.settleUnitCost, status: blocked ? src.status : "AVAILABLE", blockedReason: blocked ? src.blockedReason : null, blockedAt: blocked ? new Date() : null, recallNoticeId: src.recallNoticeId, statusBeforeBlock: blocked ? "AVAILABLE" : null },
           });
         }
         await this.ledger.post(tx, { orgId: user.orgId, branchId: t.toBranchId, lotId: dest.id, type: "TRANSFER_IN", quantity: l.quantity, performedBy: user.userId, refType: "StockTransfer", refId: t.id });

@@ -16,8 +16,9 @@ export function bonusLineCost(l: { paidQty: number; bonusQty: number; unitPrice:
   return { receivedQty, paid: round2(paid), effectiveUnitCost: round2(paid.div(receivedQty)) };
 }
 
-export type LandedBasis = "VALUE" | "QUANTITY";
-export interface LandedLine { id: string; qty: number; value: DecimalValue }
+export type LandedBasis = "VALUE" | "QUANTITY" | "WEIGHT";
+/** `weight` (any one unit, kept the same across lines) is only needed when a charge is split by WEIGHT. */
+export interface LandedLine { id: string; qty: number; value: DecimalValue; weight?: DecimalValue }
 export interface LandedCharge { name: string; amount: DecimalValue; basis: LandedBasis }
 
 /** Split `total` (2 dp) over `weights` so the shares add up exactly to `total` (largest remainder, ties by position). */
@@ -41,7 +42,8 @@ export function allocateLanded(lines: LandedLine[], charges: LandedCharge[]): Ar
   const extra = lines.map(() => D(0));
   for (const c of charges) {
     if (D(c.amount).isNeg()) throw new RangeError(`charge ${c.name} must not be negative`);
-    const shares = apportion(c.amount, lines.map((l) => (c.basis === "VALUE" ? l.value : l.qty)));
+    if (c.basis === "WEIGHT" && lines.some((l) => l.weight == null || D(l.weight).lte(0))) throw new RangeError(`charge ${c.name} is split by weight: every line needs a weight above zero`);
+    const shares = apportion(c.amount, lines.map((l) => (c.basis === "VALUE" ? l.value : c.basis === "WEIGHT" ? l.weight! : l.qty)));
     shares.forEach((s, i) => { extra[i] = extra[i]!.plus(s); });
   }
   return lines.map((l, i) => {

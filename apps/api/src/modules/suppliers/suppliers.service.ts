@@ -15,6 +15,9 @@ import { KERNEL, type EntitlementsPort } from "../../kernel-adapter/ports";
 
 export interface Suggestion { drugId: string; brandName: string; brandNameAr: string | null; position: number; minQty: number; maxQty: number; suggestedQty: number; method: "MIN_MAX" | "FORECAST"; supplierId: string | null; forecast?: { avgDailyDemand: number; explanation: string } }
 
+/** G01 S06 supplier terms: a rebate is a percentage between 0 and 100. */
+function assertRebate(v: string | undefined) { if (v != null && !(Number(v) >= 0 && Number(v) <= 100)) throw new DomainError("INVALID_REBATE", "rebatePct must be between 0 and 100", 400); }
+
 @Injectable()
 export class SuppliersService {
   constructor(
@@ -36,11 +39,13 @@ export class SuppliersService {
     if (!s) throw notFound("Supplier", id);
     return s;
   }
-  create(orgId: string, d: { name: string; phone?: string; email?: string; paymentTerms?: string; creditLimit?: string; leadTimeDays?: number }) {
+  create(orgId: string, d: { name: string; phone?: string; email?: string; paymentTerms?: string; creditLimit?: string; leadTimeDays?: number; rebatePct?: string; rebateInLotCost?: boolean }) {
+    assertRebate(d.rebatePct);
     return this.prisma.supplier.create({ data: { orgId, ...d } });
   }
   async update(orgId: string, id: string, d: Record<string, unknown>) {
     await this.get(orgId, id);
+    assertRebate(d.rebatePct as string | undefined);
     return this.prisma.supplier.update({ where: { id }, data: d });
   }
   async ledger(orgId: string, id: string) {
