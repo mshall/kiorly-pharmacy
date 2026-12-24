@@ -186,7 +186,7 @@ export class SalesService {
     }
     if (patientId && p.channel !== "KIORLY_ORDER") {
       // loyalty: redeem first (LOYALTY_POINTS tender), then accrue on the money actually paid
-      const cfg = loyaltyConfig(await this.modes.settings(p.user.orgId));
+      const cfg = loyaltyConfig(await this.modes.settings(p.user.orgId, tx));
       const loyaltyPaid = sum(p.payments.filter((x) => x.method === "LOYALTY_POINTS").map((x) => x.amount));
       if (loyaltyPaid.gt(0)) {
         const pts = loyaltyPaid.div(cfg.redeemValue).ceil().toNumber();

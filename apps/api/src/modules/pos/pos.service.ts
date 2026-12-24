@@ -122,7 +122,7 @@ export class PosService {
       }
       if (sale.patientId) {
         // loyalty: take back the points earned on the refunded value (never below zero)
-        const cfg = loyaltyConfig(await this.modes.settings(user.orgId));
+        const cfg = loyaltyConfig(await this.modes.settings(user.orgId, tx));
         const cust = await tx.patientRef.findUnique({ where: { id: sale.patientId }, select: { loyaltyPoints: true, loyaltyTier: true } });
         const pts = cust ? Math.min(pointsFor(refundTotal, cust.loyaltyTier, cfg), cust.loyaltyPoints) : 0;
         if (pts > 0) await adjustPoints(tx, { orgId: user.orgId, patientId: sale.patientId, points: -pts, note: `Return on ${sale.receiptNo ?? saleId}`, by: user.userId, kind: "RETURN" }, cfg);

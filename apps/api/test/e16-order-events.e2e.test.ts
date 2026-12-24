@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { signKiorlyRequest, validateEvent } from "@kiorly/contracts";
 import { auth, bootApp, key, ledgerOnHand, openShift, receive, seedDrug, seedTenant, type Fixture, type TestApp } from "./helpers";
+import { OUTBOX_ORDER } from "./outbox-order";
 
 describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
   let t: TestApp, f: Fixture;
@@ -46,7 +47,7 @@ describe("E16/E46 Kiorly order events: outbox, races, no PHI", () => {
     await t.http.post(`/api/v1/kiorly-orders/${b.o.id}/reject`).set(pharm()).send({ reason: "Out of stock", reasonCode: "OUT_OF_STOCK" });
     await t.http.post(`/api/v1/kiorly-orders/${b.o.id}/reject`).set(pharm()).send({ reason: "Out of stock", reasonCode: "OUT_OF_STOCK" });
 
-    const evA = await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: a.orderId }, orderBy: { occurredAt: "asc" } });
+    const evA = await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: a.orderId }, orderBy: OUTBOX_ORDER });
     assert.deepEqual(evA.map((e) => e.type), ["OrderReady", "OrderOutForDelivery", "DispenseCompleted"]);
     const evB = await t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: b.orderId } });
     assert.deepEqual(evB.map((e) => e.type), ["OrderRejected"]);
