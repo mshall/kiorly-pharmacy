@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import i18next from "i18next";
 import { I18nextProvider } from "react-i18next";
-import { KiorlyLogo, REGISTRY, resolveProduct } from "./kiorly-logo";
+import { KiorlyLogo, REGISTRY, resolveProduct } from "@kiorly/ui-components/brand";
 import { footSegments } from "./components/shared/foot-text";
 import { KIORLY_PRODUCT, KiorlyBrand, KiorlyFootText } from "./ui-kit";
 
