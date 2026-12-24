@@ -33,7 +33,7 @@ function LinePicker({ line, branchId, value, onChange }: { line: RxLine; branchI
   const isSubstitute = !!line.drugId && value.drugId !== line.drugId;
   return (
     <tr>
-      <Td className="font-medium">{line.drugName ?? line.activeIngredient}<div className="text-xs text-muted-foreground">{line.strength} · {line.directions}</div>{line.controlled && <Badge tone="bad">{t("cat.controlled")}</Badge>}</Td>
+      <Td className="font-medium">{line.drugName ?? line.activeIngredient}<div className="text-xs text-muted-foreground"><bdi>{line.strength}</bdi> · <bdi>{line.directions}</bdi></div>{line.controlled && <Badge tone="bad">{t("cat.controlled")}</Badge>}</Td>
       <Td>{remaining}/{line.quantity}</Td>
       <Td>
         {line.needsIdentification && !line.drugId ? (
@@ -311,7 +311,7 @@ export function RxDetail() {
             <dl className="mb-3 grid grid-cols-2 gap-2 text-sm"><dt className="text-muted-foreground">{t("rx.source")}</dt><dd>{t(`rxSource.${rx.source}`)}</dd><dt className="text-muted-foreground">{t("rx.prescriber")}</dt><dd>{rx.prescriberName} {rx.prescriberVerifiedBadge && "✔"}</dd><dt className="text-muted-foreground">{t("rx.validUntil")}</dt><dd>{fmtDate(rx.validUntil)}</dd>{rx.erxSigStatus && <><dt className="text-muted-foreground">{t("rx.signature")}</dt><dd data-testid="rx-signature" data-status={rx.erxSigStatus}>{t(`rx.sig.${rx.erxSigStatus}`)}{rx.erxTrustLevel ? ` (${rx.erxTrustLevel})` : ""}</dd></>}
               {!!rx.patient?.allergies?.length && <><dt className="text-muted-foreground">{t("rx.allergies")}</dt><dd className="text-danger">{rx.patient.allergies.join(", ")}</dd></>}</dl>
             <Table numeric={[1]} head={[t("common.product"), t("inv.qty"), t("rx.directions")]}>
-              {rx.lines.map((l) => <tr key={l.id}><Td className="font-medium">{l.drugName ?? l.activeIngredient} <span className="text-xs text-muted-foreground">{l.strength}</span><IdentifyMedicine rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED', 'EXPIRED', 'SUPERSEDED'].includes(rx.status)} onDone={refresh} /></Td><Td><QuantityConfirm rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED'].includes(rx.status)} onDone={refresh} /></Td><Td>{l.directions ?? "—"}</Td></tr>)}
+              {rx.lines.map((l) => <tr key={l.id}><Td className="font-medium">{l.drugName ?? l.activeIngredient} <span className="text-xs text-muted-foreground"><bdi>{l.strength}</bdi></span><IdentifyMedicine rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED', 'EXPIRED', 'SUPERSEDED'].includes(rx.status)} onDone={refresh} /></Td><Td><QuantityConfirm rxId={rx.id} line={l} canEdit={can("rx.validate") && !['DISPENSED', 'CANCELLED', 'REJECTED'].includes(rx.status)} onDone={refresh} /></Td><Td>{l.directions ? <bdi>{l.directions}</bdi> : "—"}</Td></tr>)}
             </Table>
             {issues && <ul className="mt-3 space-y-1" aria-label={t("rx.issues")}>{issues.map((i, k) => <li key={k} className="flex items-center gap-2 text-sm"><Badge tone={i.severity === "ERROR" ? "bad" : "warn"}>{i.severity === "ERROR" ? t("rx.error") : t("rx.warning")}</Badge>{i.message}</li>)}</ul>}
             <ErrorNote error={validate.error || reject.error} />
