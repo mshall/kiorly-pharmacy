@@ -90,6 +90,21 @@ describe("inventory (KPINV01-07)", () => {
     assert.equal(await ledgerOnHand(t.prisma, lot.id), 6);
   });
 
+  it("stock count lines are compare-and-set: a stale base is a 409 with the current value and never overwrites (KUXF-05b POLICY-02)", async () => {
+    const drug = await seedDrug(t, f);
+    const lot = await receive(t, f, { drugId: drug.id, quantity: 20 });
+    const c = await t.http.post("/api/v1/inventory/counts").set(auth(f.users.manager.token)).send({ type: "CYCLE", drugIds: [drug.id] });
+    const put = (lines: unknown[]) => t.http.put(`/api/v1/inventory/counts/${c.body.id}/lines`).set(auth(f.users.manager.token)).send({ lines });
+    assert.equal((await put([{ lotId: lot.id, qtyCounted: 17, baseQtyCounted: null }])).status, 200);
+    const stale = await put([{ lotId: lot.id, qtyCounted: 12, baseQtyCounted: null }]);
+    assert.equal(stale.status, 409, JSON.stringify(stale.body)); assert.equal(stale.body.code, "STOCK_COUNT_CONFLICT");
+    assert.deepEqual(stale.body.details.conflicts, [{ lotId: lot.id, base: null, current: 17, mine: 12 }]);
+    assert.equal((await t.http.get(`/api/v1/inventory/counts/${c.body.id}`).set(auth(f.users.manager.token))).body.lines[0].qtyCounted, 17);
+    assert.equal((await put([{ lotId: lot.id, qtyCounted: 14, baseQtyCounted: 17 }])).status, 200);
+    assert.equal((await put([{ lotId: lot.id, qtyCounted: 14, baseQtyCounted: 17 }])).status, 200, "replay of an applied write is a no-op");
+    await t.http.post(`/api/v1/inventory/counts/${c.body.id}/reject`).set(owner());
+  });
+
   it("stock count: variance needs approval by someone else, posts COUNT_VARIANCE movements", async () => {
     const drug = await seedDrug(t, f);
     const lot = await receive(t, f, { drugId: drug.id, quantity: 20 });

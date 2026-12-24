@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
-import { DomainError, notFound } from "../../common/errors";
+import { DomainError, conflict, notFound } from "../../common/errors";
+import { decideCountLines, type CountLineWrite } from "./count-cas";
 import { StockLedger } from "./stock-ledger.service";
 import type { AuthUser } from "../../auth/auth-user";
 
@@ -36,14 +37,35 @@ export class CountsService {
     return this.prisma.stockCount.findMany({ where: { orgId, ...(branchId ? { branchId } : {}) }, orderBy: { startedAt: "desc" }, take: 50 });
   }
 
-  async record(user: AuthUser, id: string, lines: Array<{ lotId: string; qtyCounted: number }>) {
+  /**
+   * KUXF-05b POLICY-02: compare-and-set, never last-write-wins. Each line names the counted value the writer saw (`baseQtyCounted`, absent = uncounted).
+   * If another counter changed the lot since, the whole request is refused with 409 STOCK_COUNT_CONFLICT (current value included) and nothing is written;
+   * the client parks it for a person. A replay of an already applied line is a no-op, so a lost response can be retried safely.
+   */
+  async record(user: AuthUser, id: string, lines: CountLineWrite[]) {
     const c = await this.prisma.stockCount.findFirst({ where: { id, orgId: user.orgId } });
     if (!c) throw notFound("Stock count", id);
     if (c.status !== "OPEN") throw new DomainError("COUNT_NOT_OPEN", "Count is not open", 409);
-    for (const l of lines) {
-      if (!Number.isInteger(l.qtyCounted) || l.qtyCounted < 0) throw new DomainError("INVALID_QUANTITY", "Counted quantity must be >= 0", 400);
-      const r = await this.prisma.stockCountLine.updateMany({ where: { stockCountId: id, lotId: l.lotId }, data: { qtyCounted: l.qtyCounted } });
-      if (!r.count) throw new DomainError("LOT_NOT_IN_COUNT", `Lot ${l.lotId} is not part of this count`, 409);
+    for (const l of lines) if (!Number.isInteger(l.qtyCounted) || l.qtyCounted < 0) throw new DomainError("INVALID_QUANTITY", "Counted quantity must be >= 0", 400);
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const rows = await tx.stockCountLine.findMany({ where: { stockCountId: id, lotId: { in: lines.map((l) => l.lotId) } }, select: { lotId: true, qtyCounted: true } });
+        const d = decideCountLines(new Map(rows.map((r) => [r.lotId, r.qtyCounted])), lines);
+        if (d.missing.length) throw new DomainError("LOT_NOT_IN_COUNT", `Lot ${d.missing[0]} is not part of this count`, 409);
+        if (d.conflicts.length) throw conflict("STOCK_COUNT_CONFLICT", "A counted value changed since you started; recount or review before saving", { conflicts: d.conflicts });
+        for (const a of d.apply) {
+          const r = await tx.stockCountLine.updateMany({ where: { stockCountId: id, lotId: a.lotId, qtyCounted: a.base }, data: { qtyCounted: a.qtyCounted } });
+          if (r.count !== 1) { // lost a race with another counter between the read and the conditional write
+            const now = await tx.stockCountLine.findMany({ where: { stockCountId: id, lotId: a.lotId }, select: { qtyCounted: true } });
+            throw conflict("STOCK_COUNT_CONFLICT", "A counted value changed since you started; recount or review before saving", { conflicts: [{ lotId: a.lotId, base: a.base, current: now[0]?.qtyCounted ?? null, mine: a.qtyCounted }] });
+          }
+        }
+      });
+    } catch (e) {
+      if (e instanceof DomainError && e.code === "STOCK_COUNT_CONFLICT") {
+        await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "count.line_conflict", entityType: "StockCount", entityId: id, meta: { lots: ((e.details as { conflicts: Array<{ lotId: string }> }).conflicts).map((x) => x.lotId) } } });
+      }
+      throw e;
     }
     return this.get(user.orgId, id);
   }
