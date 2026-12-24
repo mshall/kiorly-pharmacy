@@ -5,6 +5,7 @@ import { outboxRunner } from "@kiorly/engines";
 import { PrismaService } from "../prisma/prisma.service";
 import { PrismaOutboxStore } from "./prisma-outbox.store";
 import { OutboxBreaker, OutboxPermanentRefusal, isPermanentStatus, outboxBreakerKey, outboxIsParked, outboxPastHorizon, outboxResilienceConfig, outboxRetryDelayMs } from "./outbox-resilience";
+import { CircuitOpenError, breakerNameFor, guardedFetch } from "../common/outbound-breaker";
 
 /** Claim lease of one delivery: a crashed worker's row is offered again after it (the engine default, unchanged). */
 const LEASE_MS = 120_000;
@@ -84,6 +85,8 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
           this.breaker.success(bkey);
           res.sent++;
         } catch (e) {
+          // Marketplace circuit open (outbound-breaker): the receiver was never called, so no attempt is spent and the per-receiver breaker slot is freed; the row is offered again after its lease
+          if (e instanceof CircuitOpenError) { this.breaker.release(bkey); res.skippedByBreaker++; continue; }
           const text = (e instanceof Error ? e.message : String(e)).slice(0, 500);
           if (e instanceof OutboxPermanentRefusal) { // the receiver answered: it is up, the event is refused for good
             await this.store.markFailed(row.id, attempts, now, text, true);
@@ -126,7 +129,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
       this.mockInbox.push({ eventId: ev.id, type: ev.type, body });
       if (this.mockInbox.length > 500) this.mockInbox.shift();
     } else {
-      const res = await fetch(t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
+      const res = await guardedFetch(breakerNameFor("marketplace.outbox", t.url), t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw isPermanentStatus(res.status) ? new OutboxPermanentRefusal(res.status, `Kiorly responded ${res.status}`) : new Error(`Kiorly responded ${res.status}`);
     }
   }

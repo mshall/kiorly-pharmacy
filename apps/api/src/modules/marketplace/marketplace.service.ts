@@ -24,6 +24,7 @@ import { MarketplaceRxRecheck } from "../dispensing/kiorly-rx-recheck.service";
 import { acquisitionColumns, creditLinkOnce, parseAcquisitionBlock } from "../growth/acquisition-fact";
 import { randomBytes } from "node:crypto";
 import { UNNAMED_ORDER_PATIENT } from "../customers/patient-identity.contract";
+import { guardedFetch } from "../../common/outbound-breaker";
 
 /** E46 consumer name for the Kiorly order cancel callback (G-P1-05). */
 export const ORDER_CANCEL_CONSUMER = "kiorly.order.cancel";
@@ -444,7 +445,7 @@ export class MarketplaceService implements OnModuleInit {
     try {
       // P0-6: kxrx2 order tokens may be bound to one pharmacy; present our own id (the one Kiorly knows us by) as p
       const pharmacyId = await this.pharmacyId(this.prisma, orgId);
-      const res = await fetch(`${await this.kiorlyBase(orgId)}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(pharmacyId)}`, { signal: AbortSignal.timeout(5000) });
+      const res = await guardedFetch("marketplace.rx-verify", `${await this.kiorlyBase(orgId)}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(pharmacyId)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as { valid: boolean; status?: string; clinicId?: string; signedAt?: string }) : null;
     } catch {
       return null; // Kiorly unreachable: stay PENDING, the pharmacist can verify manually

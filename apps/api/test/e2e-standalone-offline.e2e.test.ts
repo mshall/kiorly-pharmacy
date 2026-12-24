@@ -72,6 +72,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     assert.equal(done.status, 201, "the counter never waits for Kiorly");
     const mine = () => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
     process.env.OUTBOX_BREAKER_THRESHOLD = "1000"; // this test is about the retry mechanics and the dead letter: the F-03 breaker has its own test (f03-outbox-long-outage.e2e.test.ts)
+    process.env.KIORLY_MP_BREAKER_THRESHOLD = "100"; // same for the marketplace circuit breaker (outbound-breaker.node.test.ts): eight failing sweeps must each spend an attempt
     for (let i = 0; i < 8; i++) {
       await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, status: "PENDING" }, data: { nextAttemptAt: new Date(0) } });
       await t.outbox.deliverDue(200);
@@ -85,7 +86,7 @@ describe("E2E: standalone and Kiorly offline", () => {
     await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, type: "OrderReady" }, data: { occurredAt: new Date(old), nextAttemptAt: new Date(0) } });
     await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, type: "DispenseCompleted" }, data: { occurredAt: new Date(old + 1000), nextAttemptAt: new Date(0) } });
     await t.outbox.deliverDue(200);
-    delete process.env.OUTBOX_DEAD_AFTER_MS; delete process.env.OUTBOX_BREAKER_THRESHOLD;
+    delete process.env.OUTBOX_DEAD_AFTER_MS; delete process.env.OUTBOX_BREAKER_THRESHOLD; delete process.env.KIORLY_MP_BREAKER_THRESHOLD;
     const dead = await mine();
     assert.deepEqual(dead.map((e) => [e.type, e.status]), [["OrderReady", "FAILED"], ["DispenseCompleted", "FAILED"]]);
     assert.ok(dead.every((e) => e.attempts >= 1 && !!e.lastError));
