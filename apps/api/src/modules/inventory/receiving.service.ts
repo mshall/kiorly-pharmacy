@@ -99,7 +99,7 @@ export class ReceivingService {
         data: { orgId, branchId: input.branchId, supplierId: supplierId ?? po?.supplierId ?? null, purchaseOrderId: po?.id, invoiceNo: invoiceNo || undefined, invoiceTotal: input.invoiceTotal, idempotencyKey: input.idempotencyKey, receivedBy: user.userId },
       });
       let total = D(0);
-      const tolerance = D((await this.modes.settings(orgId)).costVarianceTolerancePct ?? 5);
+      const tolerance = D((await this.modes.settings(orgId, tx)).costVarianceTolerancePct ?? 5);
       const variances: Array<{ drugId: string; poUnitCost: string | null; prevUnitCost: string | null; unitCost: string; pctVsPo: number | null; pctVsPrev: number | null }> = [];
       const outLines: Array<{ lotId: string; drugId: string; quantity: number; status: string }> = [];
       for (const rawLine of input.lines) {
