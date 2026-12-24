@@ -31,7 +31,8 @@ for (const m of MODES) {
     await page.route("**/api/v1/auth/me", async (route) => {
       const res = await route.fetch();
       const j = await res.json();
-      await route.fulfill({ response: res, json: { ...j, flags: { ...(j.flags ?? {}), "pharmacy.i18n_fr": true, "pharmacy.i18n_es": true } } });
+      const branches = process.env.A11Y_SINGLE_BRANCH === "1" ? (j.branches ?? []).slice(0, 1) : j.branches; // a one-branch pharmacy shows the branch as a label, not a select
+      await route.fulfill({ response: res, json: { ...j, branches, flags: { ...(j.flags ?? {}), "pharmacy.i18n_fr": true, "pharmacy.i18n_es": true } } });
     });
     // reduced motion: entrance animations (opacity) otherwise make axe report colour contrast as "needs review"; motion itself is not under test here
     await page.emulateMedia({ reducedMotion: "reduce" });

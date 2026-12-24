@@ -130,7 +130,7 @@ export function Layout() {
               <label className="flex min-w-0 flex-1 items-center gap-2 text-sm 2xl:flex-none">{t("common.branch")}
                 <Select aria-label={t("common.branch")} value={branchId ?? ""} onChange={(e) => setBranchId(e.target.value)} className="min-w-0 flex-1 2xl:w-44 2xl:flex-none">{me.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>
               </label>
-            ) : <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground 2xl:flex-none">{me?.branches.find((b) => b.id === branchId)?.name}</span>}
+            ) : <span className="min-w-0 flex-1 text-sm text-muted-foreground [overflow-wrap:anywhere] 2xl:flex-none 2xl:truncate">{me?.branches.find((b) => b.id === branchId)?.name}</span>}
             <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", online ? "bg-[hsl(var(--success)/0.12)] text-[hsl(var(--success))] ring-[hsl(var(--success)/0.25)]" : "bg-[hsl(var(--danger-text)/0.12)] text-[hsl(var(--danger-text))] ring-[hsl(var(--danger-text)/0.28)]")} data-testid="online-status"><span aria-hidden className={cn("size-1.5 rounded-full", online ? "bg-[hsl(var(--success))]" : "bg-[hsl(var(--danger-text))]")} />{online ? t("common.online") : t("common.offline")}</span>
             {!!queued.data && <span className="rounded-full bg-[hsl(var(--warning)/0.18)] px-2 py-0.5 text-xs font-semibold text-[hsl(var(--warning))]">{t("pos.queued", { count: queued.data })}</span>}
           </div>
