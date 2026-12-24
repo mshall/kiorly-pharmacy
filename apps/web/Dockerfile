@@ -14,6 +14,8 @@ COPY packages ./packages
 COPY vendor ./vendor
 RUN npm ci
 COPY apps/web ./apps/web
+# KFB guide articles are bundled into the Help page at build time (import.meta.glob); scripts/check-guides-bundled.mjs fails the build if they are missing.
+COPY Docs/guides/pharmacy/articles ./Docs/guides/pharmacy/articles
 ARG VITE_KIORLY_HOME_URL=""
 ARG VITE_MY_WEBSITE_URL=""
 ARG VITE_SESSION_IDLE_MINUTES=""

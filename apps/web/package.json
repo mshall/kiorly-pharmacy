@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/check-csp.mjs",
+    "build": "tsc -b && vite build && node scripts/check-csp.mjs && node scripts/check-guides-bundled.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "check:dev-test-users": "node scripts/check-no-dev-test-users.mjs",
@@ -18,7 +18,7 @@
   "dependencies": {
     "@fontsource-variable/jost": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
-    "@kiorly/ui-components": "file:../../vendor/kiorly-ui-components-0.5.1.tgz",
+    "@kiorly/ui-components": "file:../../vendor/kiorly-ui-components-0.10.0.tgz",
     "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

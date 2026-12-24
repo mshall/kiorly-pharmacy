@@ -58,7 +58,19 @@
     "loading": "Loading",
     "change": "Change"
   },
+  "guides": {
+    "title": "Guides",
+    "subtitle": "Step-by-step help for the work you do in Kiorly Pharmacy.",
+    "search": "Search guides",
+    "draft": "Draft translation",
+    "fallback": "Shown in English",
+    "needsFeature": "Needs a feature your pharmacy has not turned on",
+    "open": "Open this screen",
+    "results": "Guides found: {{count}}",
+    "empty": "No guide matches your search."
+  },
   "nav": {
+    "guides": "Guides",
     "main": "Main navigation",
     "growth": "Growth & links",
     "dashboard": "Dashboard",

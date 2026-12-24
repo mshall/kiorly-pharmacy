@@ -18,7 +18,7 @@ import { FindMedicine } from "@/components/find-medicine";
 import { CommandPalette, RailToggle, useDensity, useRail } from "@/brand/cards/ShellKit";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, ThemeToggle } from "@/brand/ui-kit";
-import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, Globe, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, Globe, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge, LifeBuoy } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -45,6 +45,7 @@ export function Layout() {
   const queued = useQuery({ queryKey: ["offline-queue"], queryFn: () => listQueue().then((q) => q.length), refetchInterval: 5000 });
   const all: NavItem[] = [
     { to: "/", label: t("nav.dashboard"), icon: LayoutDashboard, group: "" },
+    { to: "/guides", label: t("nav.guides"), icon: LifeBuoy, group: "" },
     { to: "/pos", label: t("nav.pos"), perm: "pos.sell", icon: ShoppingCart, group: "counter" },
     { to: "/customers", label: t("nav.customers"), perm: "customer.read", icon: Users, group: "counter" },
     { to: "/forms", label: t("nav.forms"), perm: "customer.read", flag: "pharmacy.digital_forms", icon: ClipboardList, group: "counter" },
