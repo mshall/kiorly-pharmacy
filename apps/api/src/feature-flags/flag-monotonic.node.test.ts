@@ -58,7 +58,7 @@ describe("V20.2 s11 monotonic snapshot versions (Pharmacy)", () => {
   });
 
   it("the operator override KIORLY_FLAGS_ACCEPT_VERSION_RESET=kiorly-pharmacy accepts a lower version; another product name does nothing", async () => {
-    process.env.KIORLY_FLAGS_ACCEPT_VERSION_RESET = "kiorly-pharmacy";
+    process.env.KIORLY_FLAGS_ACCEPT_VERSION_RESET = "kiorly-lab";
     const a = new FeatureFlagsService();
     assert.equal(await a.refresh(serve(() => snap(8, true))), "updated");
     assert.equal(await a.refresh(serve(() => snap(1, false))), "failed");
