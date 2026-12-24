@@ -1380,6 +1380,8 @@ model StockTransferLine {
   drugId     String
   lotId      String
   quantity   Int
+  /// Position of the line within the transfer as requested. Reads order by (lineNo, id), never by physical row order. Rows from before this column are 0 and fall back to id.
+  lineNo     Int    @default(0)
 
   transfer StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
 
