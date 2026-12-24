@@ -25,7 +25,7 @@ function Insight({ name, rep }: { name: Name; rep: Report }) {
   const rows = rep.rows;
   const [now] = useState(() => Date.now());
   if (!rows.length) return null;
-  let body: ReactNode = null;
+  let body: ReactNode;
   if (name === "sales-daily") {
     const gross = rows.reduce((a, r) => a + num(r.gross), 0), sales = rows.reduce((a, r) => a + num(r.sales), 0), vat = rows.reduce((a, r) => a + num(r.vat), 0);
     const best = rows.reduce((b, r) => (num(r.gross) > num(b.gross) ? r : b), rows[0]!);
