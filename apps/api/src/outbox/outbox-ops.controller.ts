@@ -10,8 +10,8 @@ import { PrismaOutboxStore } from "./prisma-outbox.store";
 class OutboxReplayDto { @IsArray() @ArrayMinSize(1) @ArrayMaxSize(50) @IsString({ each: true }) eventIds!: string[]; }
 
 /**
- * E46 (G-P1-05) outbound dead-letter queue: an outbox event that failed MAX_ATTEMPTS deliveries is FAILED and is never retried on its own. An operator of THIS
- * organisation lists them and replays named ones: only FAILED rows of the caller's organisation are reset to PENDING (attempts 0, due now); Kiorly de-duplicates
+ * E46 (G-P1-05) outbound dead-letter queue: an outbox event that kept failing past the retry horizon (OUTBOX_DEAD_AFTER_MS, default 72 h, F-03) or was refused for good (4xx) is FAILED and is never retried on its own. An operator of THIS
+ * organisation lists them and replays named ones: only FAILED rows of the caller's organisation are reset to PENDING (attempts 0, due now, a fresh horizon); Kiorly de-duplicates
  * on eventId, so a replay never applies twice. Every replay is audited with the ids and how many were reset. Payloads are not returned (they carry no PHI, but the
  * list is an operations view, not a data export).
  */

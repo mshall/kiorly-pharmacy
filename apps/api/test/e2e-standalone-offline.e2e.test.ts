@@ -1,7 +1,7 @@
 // Pharmacy E2E: standalone operation and Kiorly offline (2 Dec 2026 closure). The Pharmacy is a system of record that works without Kiorly:
 //  - STANDALONE tenant: walk-in sale, paper prescription dispense and supplier PO to goods receipt all work; Kiorly events and machine calls are refused; no outbox row;
 //  - INTEGRATED tenant with Kiorly unreachable (KIORLY_MODE=real against a closed port): a Kiorly order still completes at the counter, its events wait in
-//    the outbox with backoff, dead-letter after the maximum attempts, and when Kiorly is back an audited replay delivers each event exactly once.
+//    the outbox with backoff, dead-letter after the retry horizon (F-03, was: the maximum attempts), and when Kiorly is back an audited replay delivers each event exactly once.
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -71,13 +71,24 @@ describe("E2E: standalone and Kiorly offline", () => {
     const done = await t.http.post(`/api/v1/dispensings/${acc.body.dispensing.id}/complete`).set(ph).send({ idempotencyKey: key() });
     assert.equal(done.status, 201, "the counter never waits for Kiorly");
     const mine = () => t.prisma.outboxEvent.findMany({ where: { orgId: f.orgId, aggregateId: orderId }, orderBy: { occurredAt: "asc" } });
+    process.env.OUTBOX_BREAKER_THRESHOLD = "1000"; // this test is about the retry mechanics and the dead letter: the F-03 breaker has its own test (f03-outbox-long-outage.e2e.test.ts)
     for (let i = 0; i < 8; i++) {
       await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, status: "PENDING" }, data: { nextAttemptAt: new Date(0) } });
       await t.outbox.deliverDue(200);
     }
+    // F-03: 8 failed attempts no longer dead-letter an event (that was about 4 minutes of outage): the head is parked and still PENDING, its follower waits behind it
+    const parked = await mine();
+    assert.deepEqual(parked.map((e) => [e.type, e.status, e.attempts]), [["OrderReady", "PENDING", 8], ["DispenseCompleted", "PENDING", 0]]);
+    // only the wall-clock horizon (OUTBOX_DEAD_AFTER_MS, default 72 h) dead-letters: here it is shortened to 5 minutes and the events are 2 hours old
+    process.env.OUTBOX_DEAD_AFTER_MS = String(5 * 60_000);
+    const old = Date.now() - 2 * 3_600_000; // keep their order: OrderReady first
+    await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, type: "OrderReady" }, data: { occurredAt: new Date(old), nextAttemptAt: new Date(0) } });
+    await t.prisma.outboxEvent.updateMany({ where: { orgId: f.orgId, aggregateId: orderId, type: "DispenseCompleted" }, data: { occurredAt: new Date(old + 1000), nextAttemptAt: new Date(0) } });
+    await t.outbox.deliverDue(200);
+    delete process.env.OUTBOX_DEAD_AFTER_MS; delete process.env.OUTBOX_BREAKER_THRESHOLD;
     const dead = await mine();
     assert.deepEqual(dead.map((e) => [e.type, e.status]), [["OrderReady", "FAILED"], ["DispenseCompleted", "FAILED"]]);
-    assert.ok(dead.every((e) => e.attempts === 8 && !!e.lastError));
+    assert.ok(dead.every((e) => e.attempts >= 1 && !!e.lastError));
     // Kiorly is back: a local receiver that counts deliveries per event id
     const got = new Map<string, number>();
     const srv: Server = createServer((req, res) => { const id = String(req.headers["x-kiorly-event-id"] ?? ""); got.set(id, (got.get(id) ?? 0) + 1); req.resume(); req.on("end", () => { res.writeHead(200); res.end("{}"); }); });
