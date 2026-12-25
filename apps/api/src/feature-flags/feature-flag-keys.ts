@@ -70,11 +70,13 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   /** W436 (follow-up of W404): the other two kill switches the staff app reads from the bootstrap `flags` map. Module, default ON, no lock, no gate. Owned here until the shared contracts catalogue carries them. */
   { key: "kuxf.deep_links", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Apps that adopted the shared deep-link resolver open Home for incoming open links (the sign-in redirect keeps its own handling); in-app navigation and notification taps are unchanged" , defaultEnabled: true, owner: "pharmacy" },
   { key: "kuxf.barcode", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Camera and hardware scanning is unavailable and the scan control falls back to typing the code; QR images, GS1 parsing and code routing keep working; no data is hidden or removed" , defaultEnabled: true, owner: "pharmacy" },
+  { key: "kuxf.wallet", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Add-to-wallet entry is hidden and the app shows the in-app code; passes already in the wallet and stored data are never discarded" , defaultEnabled: true, owner: "pharmacy" },
+  { key: "kuxf.nfc", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "NFC read entry is hidden and manual entry remains available; stored handles and data are never discarded" , defaultEnabled: true, owner: "pharmacy" },
   { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorly marketplace invitation eligibility evaluate after local customer create; registration never blocked" , defaultEnabled: true, owner: "pharmacy" },
 ];
 
 /** KUXF kill switches the staff app reads from `GET /mobile/bootstrap` `flags` (absent or true = ON, only an explicit false switches a capability off). */
-export const KUXF_KILL_SWITCH_KEYS = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
+export const KUXF_KILL_SWITCH_KEYS = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline", "kuxf.wallet", "kuxf.nfc"] as const;
 
 export const FLAG_KEYS = FLAG_DEFINITIONS.map((f) => f.key);
 export type FlagKey = string;
