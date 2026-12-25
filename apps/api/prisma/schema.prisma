@@ -687,6 +687,8 @@ model StockCountLine {
   qtyExpected  Int
   /// null until counted.
   qtyCounted   Int?
+  /// When the shelf was counted (G01 S06 R040). null for lines counted before this column existed.
+  countedAt    DateTime?
 
   stockCount StockCount @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
 

@@ -18,6 +18,8 @@ import { earnForSale, loyaltyConfig, redeemPoints } from "../../common/loyalty";
 import { applyPromotions, type AppliedPromo } from "./promotions";
 
 type Tx = Prisma.TransactionClient;
+/** An offline sale may be stamped slightly ahead by a till clock; anything beyond this is refused (G01 S06 R013). */
+const OFFLINE_CLOCK_SKEW_MS = 5 * 60_000;
 
 export interface CartLine { drugId: string; quantity: number; lotId?: string; discount?: string }
 export interface PaymentInput { method: PaymentMethod; amount: string; walletRef?: string; /** P07: required with method INSURANCE. */ insurance?: InsuranceTender }
@@ -251,6 +253,7 @@ export class SalesService {
 
     const shiftId = await this.resolveShift(user, input.branchId, input.shiftId, !!input.offline);
     const at = input.offline ? new Date(input.offline.clientCreatedAt) : new Date();
+    if (input.offline && (Number.isNaN(at.getTime()) || at.getTime() > Date.now() + OFFLINE_CLOCK_SKEW_MS)) throw new DomainError("OFFLINE_TIME_IN_FUTURE", "An offline sale cannot be dated in the future", 409);
     let approvedBy: string | undefined;
     let priced: PricedLine[];
     let promos: AppliedPromo[] = [];
@@ -262,8 +265,9 @@ export class SalesService {
         priced = await this.priceCart(this.prisma, user, input.branchId, input.lines, at, true);
       } else throw e;
     }
+    // G01 S06 R013: the manual-discount limit holds offline too (an unapproved big discount is parked for a manager, never silently applied); only promotions need the server
+    await this.guardManualDiscount(user, priced, input.approval);
     if (!input.offline) {
-      await this.guardManualDiscount(user, priced, input.approval);
       const pr = await this.applyPromos(this.prisma, user, input.branchId, priced, input.couponCodes ?? [], at);
       if (pr.unusedCoupons.length) throw new DomainError("INVALID_COUPON", `Coupon not valid for this cart: ${pr.unusedCoupons.join(", ")}`, 409, { coupons: pr.unusedCoupons });
       priced = pr.lines; promos = pr.applied;
@@ -292,12 +296,13 @@ export class SalesService {
       }, { timeout: 20_000 });
       return { sale: await this.getSale(user.orgId, sale.id), change: money(change), replayed: false };
     } catch (e) {
-      // compensate captured PSP payments if the sale could not be recorded
-      for (const p of payments) if (p.reference && p.method !== "CASH") await this.psp.refund({ orgId: user.orgId, reference: p.reference, amount: money(p.amount), idempotencyKey: `${input.idempotencyKey}:compensate` }).catch(() => undefined);
+      // G01 S06 R007: a parallel duplicate of this key that committed first OWNS the captured payment (the PSP replays one charge per key), so it is replayed, never refunded
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
         const dup = await this.prisma.sale.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey: input.idempotencyKey } } });
         if (dup) return { sale: await this.getSale(user.orgId, dup.id), change: "0.00", replayed: true };
       }
+      // compensate captured PSP payments if the sale could not be recorded
+      for (const p of payments) if (p.reference && p.method !== "CASH") await this.psp.refund({ orgId: user.orgId, reference: p.reference, amount: money(p.amount), idempotencyKey: `${input.idempotencyKey}:compensate` }).catch(() => undefined);
       throw e;
     }
   }
