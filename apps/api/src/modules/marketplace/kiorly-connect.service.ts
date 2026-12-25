@@ -8,7 +8,7 @@ import { open as unseal, seal } from "../../common/secret-box";
 import { PrismaService } from "../../prisma/prisma.service";
 import { StorageAdapter } from "../../platform/adapters/storage.adapter";
 import { MarketplaceService } from "./marketplace.service";
-import { MARKETPLACE_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, marketplaceHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorly-connect.core";
+import { MARKETPLACE_TERMS_VERSION, canRequest, deriveStatusToken, intakeHeaders, intakeUrl, isEnrolmentCode, marketplaceConfigured, marketplaceHost, newClientKey, newIntakeNonce, newSecret, progressPct, publicApiBase, validatePayoutLabel, type ConnectStatus } from "./kiorly-connect.core";
 import { computePharmacySteps, pharmacyProviderAdvice } from "./kiorly-connect.logic";
 import { guardedFetch } from "../../common/outbound-breaker";
 
@@ -99,6 +99,7 @@ export class MarketplaceConnectService {
 
   /** Issues a fresh HMAC client + webhook secret for Kiorly, switches the pharmacy to INTEGRATED and submits the signed request. Secrets leave this method ONCE (rotation response) and are never logged. */
   async request(u: AuthUser, o: { rotate?: boolean; contactEmail?: string; enrolmentCode?: string } = {}) {
+    if (!marketplaceConfigured()) throw conflict("KIORLY_NOT_CONFIGURED", "Kiorly connection is not configured for this deployment");
     const state = await this.get(u.orgId, { pull: false });
     const d0 = this.doc((await this.tenant(u.orgId)).settings);
     if (state.legacy) throw conflict("ALREADY_CONNECTED", "This pharmacy is already connected");
