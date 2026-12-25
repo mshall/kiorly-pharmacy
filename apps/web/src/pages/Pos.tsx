@@ -16,8 +16,8 @@ import { useOnline } from "@/components/Layout";
 import { drugName, fmtDateTime, fmtMoney } from "@/lib/format";
 import { loadCatalogue, saveCatalogue, searchOffline, type OfflineItem } from "@/lib/offline";
 import { isOfflineError, offlineMessage } from "@kiorly/offline";
-import { enqueuePosSale, flushPosQueue, type PosSale } from "@/lib/pos-offline-core";
-import { listPosOps, migrateLegacyPosQueue, posQueue, setPosOfflineEnabled } from "@/lib/pos-offline-store";
+import { enqueuePosSale, flushPosQueue, reportPosTombstones, type PosSale } from "@/lib/pos-offline-core";
+import { listPosOps, migrateLegacyPosQueue, posQueue, posTombstones, setPosOfflineEnabled } from "@/lib/pos-offline-store";
 import { ParkedSales } from "@/pages/pos/OfflineSales";
 import { printHtml } from "@/lib/print";
 import { useToast } from "@/lib/toast";
@@ -58,6 +58,10 @@ export function Pos() {
   const shiftQ = useQuery({ queryKey: ["shift", branchId], queryFn: () => api<Shift | null>("/pos/shifts/current", { query: { branchId } }), enabled: !!branchId && online, retry: false });
   const shift = shiftQ.data ?? null;
   const queueQ = useQuery({ queryKey: ["offline-queue-full", owner], queryFn: () => listPosOps(owner), enabled: !!owner, refetchInterval: 4000 });
+  const tombQ = useQuery({ queryKey: ["offline-tombstones", owner], queryFn: () => posTombstones().list(owner), enabled: !!owner, refetchInterval: 4000 });
+  // manager approval for discarding a refused offline sale, as a promise (staff holding pos.refund_approve are not asked)
+  const [parkedAsk, setParkedAsk] = useState<{ message: string; resolve: (a: { email: string; password: string } | null) => void } | null>(null);
+  const askParkedApproval = (message: string) => new Promise<{ email: string; password: string } | null>((resolve) => setParkedAsk({ message, resolve }));
   const pendingCount = (queueQ.data ?? []).filter((o) => o.status === "pending").length;
   useEffect(() => { setPosOfflineEnabled(flag("kuxf.offline")); }, [flag]);
   // sales an older build stored in the plain queue move into the durable queue once, before anything else touches it
@@ -135,7 +139,12 @@ export function Pos() {
 
   // --- sync
   const sync = useMutation({
-    mutationFn: async () => flushPosQueue(posQueue(), owner, (body) => api<{ results: Array<{ idempotencyKey: string; status: string; reason?: string; conflictId?: string; resolved?: boolean }> }>("/pos/sync", { body })),
+    mutationFn: async () => {
+      const res = await flushPosQueue(posQueue(), owner, (body) => api<{ results: Array<{ idempotencyKey: string; status: string; reason?: string; conflictId?: string; resolved?: boolean }> }>("/pos/sync", { body }));
+      // a discarded sale stays sealed on this device until a successful sync says the server holds the decision
+      if (!res.offline) await reportPosTombstones(posTombstones(), owner, (body) => api("/pos/sync", { body })).catch(() => 0);
+      return res;
+    },
     onSuccess: (res) => { toast(t("pos.synced", { ok: res.sent, conflicts: res.conflicts + res.failed }), res.conflicts + res.failed ? "err" : "ok"); void qc.invalidateQueries({ queryKey: ["offline-queue"] }); void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); void qc.invalidateQueries({ queryKey: ["dashboard"] }); void refreshBundle(); },
   });
   useEffect(() => { if (online && pendingCount > 0 && !sync.isPending) sync.mutate(); /* auto-sync when connectivity returns */ // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,7 +183,8 @@ export function Pos() {
         </div>
       </div>
       <ErrorNote error={sync.error} />
-      <ParkedSales ops={queueQ.data ?? []} owner={owner} onChanged={() => { void qc.invalidateQueries({ queryKey: ["offline-queue"] }); void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); }} />
+      <ParkedSales ops={queueQ.data ?? []} owner={owner} tombstones={tombQ.data ?? []} askApproval={askParkedApproval} onChanged={() => { void qc.invalidateQueries({ queryKey: ["offline-queue"] }); void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); void qc.invalidateQueries({ queryKey: ["offline-tombstones"] }); }} />
+      {parkedAsk && <ApprovalModal onClose={() => { parkedAsk.resolve(null); setParkedAsk(null); }} message={parkedAsk.message} onApprove={(a) => { parkedAsk.resolve(a); setParkedAsk(null); }} />}
       {online && shiftQ.isError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[hsl(var(--danger-text)/0.3)] bg-[hsl(var(--danger-text)/0.08)] p-3 text-sm text-[hsl(var(--danger-text))]"><span>{t("pos.shiftLoadFailed")} {errorMessage(shiftQ.error, t as never)}</span><Button size="sm" variant="outline" onClick={() => void shiftQ.refetch()}>{t("common.retry")}</Button></div>}
       {needShift && <p role="alert" className="rounded-lg border border-[hsl(var(--warning)/0.4)] bg-[hsl(var(--warning)/0.14)] p-3 text-sm">{t("pos.needShift")}</p>}
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
