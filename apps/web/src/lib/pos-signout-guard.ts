@@ -3,7 +3,7 @@
  * Rule: signing out NEVER removes anything from the device queue. When sales are still unsent the cashier is told how many and for how much,
  * can export them, or signs out anyway knowing they stay encrypted on this device for the next sign-in of the same person.
  */
-export interface UnsentOp { status: string; idempotencyKey: string; body: unknown; error?: string; serverState?: unknown; createdAt?: string }
+export interface UnsentOp { status: string; idempotencyKey: string; body?: unknown; error?: string; serverState?: unknown; createdAt?: string }
 export interface UnsentLegacy { idempotencyKey: string; total: string; clientCreatedAt?: string }
 export interface UnsentSummary { count: number; totalMinor: number; total: string; pending: number; failed: number; conflict: number; legacy: number; /** a stored total that could not be read as a number is counted as 0 here and flagged */ unreadableTotals: number }
 
