@@ -56,7 +56,7 @@ describe("feature flag evaluator (stub)", () => {
     const ok = await s.refresh((async () => new Response(JSON.stringify(signed([])), { status: 200, headers: { etag: '"v1"' } })) as typeof fetch);
     assert.equal(ok, "updated");
     let sentEtag: string | null = null;
-    const nm = await s.refresh((async (_u: unknown, init?: RequestInit) => { sentEtag = (init?.headers as Record<string, string>)["if-none-match"]; return new Response(null, { status: 304 }); }) as typeof fetch);
+    const nm = await s.refresh((async (_u: unknown, init?: RequestInit) => { const h = init?.headers as Record<string, string>; sentEtag = h[Object.keys(h).find((k) => k.toLowerCase() === "if-none-match") ?? ""] ?? null; return new Response(null, { status: 304 }); }) as typeof fetch);
     assert.equal(nm, "not-modified");
     assert.equal(sentEtag, '"v1"');
     const bad = await s.refresh((async () => { throw new Error("down"); }) as typeof fetch);

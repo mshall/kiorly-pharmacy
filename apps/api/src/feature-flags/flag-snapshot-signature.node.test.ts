@@ -54,24 +54,27 @@ describe("AH-C4 G3 pharmacy snapshot signature", () => {
   });
 
   it("restores a persisted copy whose signature verifies", async () => {
-    const s = new FeatureFlagsService(withPrisma({ body: signedBody(8), etag: '"v8"' }));
+    const s = new FeatureFlagsService(withPrisma({ body: signedBody(8), etag: '"v8"', fetchedAt: new Date() }));
     await s.restore();
     assert.equal(s.getSnapshotVersion(), 8);
   });
 
   it("ignores an unsigned, tampered or wrong-secret persisted copy (starts cold)", async () => {
-    for (const row of [body(9), { ...signedBody(9), version: 10 }, signedBody(9, "other-secret")]) {
-      const s = new FeatureFlagsService(withPrisma({ body: row, etag: '"x"' }));
+    // the shared consumer counts a persisted copy with no signature as a rejected restore (restoreRejected), a failed verification also as a rejected signature
+    for (const [row, signatureRejects] of [[body(9), 0], [{ ...signedBody(9), version: 10 }, 1], [signedBody(9, "other-secret"), 1]] as const) {
+      const s = new FeatureFlagsService(withPrisma({ body: row, etag: '"x"', fetchedAt: new Date() }));
       await s.restore();
       assert.equal(s.getSnapshotVersion(), null);
-      assert.equal(s.rejectedSnapshots, 1);
+      assert.equal(s.rejectedSnapshots, signatureRejects);
+      assert.equal(s.lkgStatus().counters.restoreRejected, 1);
     }
   });
 
-  it("without a configured secret the persisted copy cannot be checked and is kept (unchanged)", async () => {
+  it("D-PHA-1: without a configured secret the persisted copy cannot be checked and is IGNORED (was: kept unverified)", async () => {
     delete process.env.KIORLY_PRODUCT_SECRET;
-    const s = new FeatureFlagsService(withPrisma({ body: body(11), etag: null }));
+    const s = new FeatureFlagsService(withPrisma({ body: body(11), etag: null, fetchedAt: new Date() }));
     await s.restore();
-    assert.equal(s.getSnapshotVersion(), 11);
+    assert.equal(s.getSnapshotVersion(), null);
+    assert.equal(s.lkgStatus().counters.restoreRejected, 1);
   });
 });

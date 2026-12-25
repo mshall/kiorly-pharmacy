@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { signSnapshot } from "@kiorly/contracts";
+import { FlagSnapshotConsumer } from "@kiorly/flag-snapshot";
 import { FeatureFlagsService } from "./feature-flags.service";
 import { FLAG_DEFINITIONS } from "./feature-flag-keys";
-import { degradedView, lkgBackoffMs, lkgPolicy, lkgState, readLkgStatus } from "./flag-lkg";
+import { lkgPolicy, lkgState, readLkgStatus } from "./flag-lkg";
+import { pharmacyFlagConfig } from "./pharmacy-flag-snapshot.factory";
 
 const PRODUCT = "kiorly-pharmacy";
 const SECRET = "lkg_test_secret";
@@ -22,7 +24,7 @@ const sign = (body: Record<string, unknown>) => ({ ...body, signature: signSnaps
 const snapshot = (version: number, extra: Record<string, unknown>[] = [], gate = true) =>
   sign({
     product: PRODUCT, version, generatedAt: new Date().toISOString(),
-    flags: [{ key: LOCKED, launchLocked: true, gateSatisfied: gate }, { key: OFF_KEY, values: { global: "OFF" } }, ...extra],
+    flags: [{ key: LOCKED, launchLocked: true, gateSatisfied: gate, values: {} }, { key: OFF_KEY, values: { global: "OFF" } }, ...extra],
   });
 
 /** In-memory FlagSnapshotCache, the shape the service uses. */
@@ -75,19 +77,42 @@ describe("LKG pure policy", () => {
     assert.equal(lkgState({ ...b, lastRefreshOk: false, now: 7000 }), "expired");
     assert.equal(lkgState({ ...b, lastConfirmedAt: null }), "expired");
   });
-  it("backoff doubles and is capped", () => {
-    const p = { backoffBaseMs: 5000, backoffMaxMs: 300_000 };
-    assert.deepEqual([0, 1, 2, 3, 20].map((n) => lkgBackoffMs(n, p)), [0, 5000, 10_000, 20_000, 300_000]);
+  // W240: back-off and the degraded view are now the shared consumer's; the same cases run against it, configured exactly as the service configures it.
+  it("backoff doubles and is capped (shared consumer, exponential mode as configured for Pharmacy)", async () => {
+    let t = 1_000_000;
+    let calls: number = 0;
+    const cfg = { ...pharmacyFlagConfig({ KIORLY_FLAGS_URL: "http://127.0.0.1:1/api/v1/control/v1/flags/snapshot", KIORLY_PRODUCT_KEY: "k", KIORLY_PRODUCT_SECRET: SECRET }) };
+    const c = new FlagSnapshotConsumer({ store: { load: async () => null, save: async () => {} }, config: cfg, runtime: { now: () => t, log: () => {}, fetch: (async () => { calls++; throw new Error("down"); }) as typeof fetch } });
+    const attempts: number[] = [];
+    await c.tick();
+    assert.equal(calls, 1);
+    attempts.push(t);
+    for (let i = 0; i < 9; i++) {
+      const before: number = calls;
+      for (let waited = 0; calls === before && waited <= 400_000; waited += 1000) { t += 1000; await c.tick(); }
+      assert.equal(calls, before + 1, `attempt ${i + 2} reached the network`);
+      attempts.push(t);
+    }
+    const delays = attempts.slice(1).map((a, i) => a - attempts[i]!);
+    assert.deepEqual(delays.slice(0, 3), [5000, 10_000, 20_000]);
+    assert.ok(delays.every((d) => d <= 300_000) && delays.at(-1) === 300_000, "capped at 5 min");
   });
-  it("degraded view never opens anything and does not mutate its input", () => {
-    const src = { flags: [{ key: "a", launchLocked: true, gateSatisfied: true }, { key: "b" }, { key: "c", expiresAt: "2026-01-02T00:00:00Z" }, { key: "d", expiresAt: "2025-01-01T00:00:00Z" }] as { key: string; launchLocked?: boolean; gateSatisfied?: boolean; expiresAt?: string }[] };
+  it("degraded view never opens anything and does not mutate its input (shared consumer; D-PHA-2: an expiry that had already passed at the last confirmation is held too)", () => {
+    const src = { product: "kiorly-pharmacy", version: 1, generatedAt: "2026-01-01T00:00:00.000Z", signature: "x", flags: [{ key: "a", launchLocked: true, gateSatisfied: true, values: {} }, { key: "b", values: {} }, { key: "c", values: { global: "OFF" }, expiresAt: "2026-01-02T00:00:00Z" }, { key: "d", values: { global: "OFF" }, expiresAt: "2025-01-01T00:00:00Z" }] };
     const copy = JSON.stringify(src);
     const last = Date.parse("2026-01-01T00:00:00Z");
-    const stale = degradedView(src, { state: "stale", lastConfirmedAt: last, codeLocked: () => false });
+    let t = last;
+    const cfg = pharmacyFlagConfig({ KIORLY_FLAGS_URL: "http://127.0.0.1:1/api/v1/control/v1/flags/snapshot", KIORLY_PRODUCT_KEY: "k", KIORLY_PRODUCT_SECRET: SECRET, FLAGS_POLL_ENABLED: "true" });
+    const c = new FlagSnapshotConsumer({ store: { load: async () => null, save: async () => {} }, config: cfg, runtime: { now: () => t, log: () => {} }, isLaunchLockedDefault: (k) => k === "b" });
+    c.setSnapshotForTests(src as never);
+    assert.equal(c.effectiveSnapshot(t), c.getSnapshot(), "fresh: the stored snapshot, untouched");
+    t = last + 3_600_000; // stale: unconfirmed for an hour, inside the 24 h bound
+    const stale = c.effectiveSnapshot(t)!;
     assert.equal(stale.flags[0]!.gateSatisfied, true, "stale keeps a satisfied gate");
     assert.equal("expiresAt" in stale.flags[2]!, false, "a restriction live at last confirmation stays in force");
-    assert.equal(stale.flags[3]!.expiresAt, "2025-01-01T00:00:00Z", "already expired before confirmation: unchanged");
-    const exp = degradedView(src, { state: "expired", lastConfirmedAt: last, codeLocked: (k) => k === "b" });
+    assert.equal("expiresAt" in stale.flags[3]!, false, "D-PHA-2: an expiry already past at the last confirmation is held too (was: unchanged)");
+    t = last + 30 * 3_600_000; // expired
+    const exp = c.effectiveSnapshot(t)!;
     assert.deepEqual([exp.flags[0]!.gateSatisfied, exp.flags[1]!.launchLocked, exp.flags[1]!.gateSatisfied], [false, true, false]);
     assert.equal(JSON.stringify(src), copy);
   });
@@ -172,6 +197,7 @@ describe("last-known-good flag cache: control-plane-down drill", () => {
     const past = new Date(Date.now() - 60_000).toISOString();
     db.row = { product: PRODUCT, version: "1", etag: null, body: snapshot(1, [{ key: TIMED_KEY, values: { global: "OFF" }, expiresAt: past }]), fetchedAt: new Date(Date.now() - 3_600_000) };
     process.env.KIORLY_FLAGS_LKG_MAX_AGE_MS = "86400000";
+    process.env.KIORLY_FLAGS_URL = "http://127.0.0.1:1/api/v1/control/v1/flags/snapshot"; // a polling deployment has a control plane (W240: without one the cache is UNMANAGED, D-PSV-1 rule)
     const s = make(db); await restore(s);
     assert.equal(s.lkgState(), "stale");
     assert.equal(s.isEnabled(TIMED_KEY), false, "expired after last confirmation: not opened on stale data");
@@ -182,7 +208,7 @@ describe("last-known-good flag cache: control-plane-down drill", () => {
   it("a cached row that fails its signature or names another product is discarded", async () => {
     const db = fakePrisma();
     const tampered = snapshot(1) as unknown as { flags: Record<string, unknown>[] };
-    tampered.flags[0] = { key: LOCKED, launchLocked: true, gateSatisfied: true, note: "edited" };
+    tampered.flags[0] = { key: LOCKED, launchLocked: true, gateSatisfied: true, values: {}, note: "edited" };
     db.row = { product: PRODUCT, version: "1", etag: null, body: tampered, fetchedAt: new Date() };
     const s = make(db); await restore(s);
     assert.equal(s.getSnapshotVersion(), null);

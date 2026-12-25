@@ -1,5 +1,5 @@
 /**
- * AH-C4 / V20.2 s11: the last-known-good cache (flag-lkg.ts) and the stale bound (flag-stale-bound.ts) act as ONE mechanism.
+ * AH-C4 / V20.2 s11: the last-known-good cache and the stale bound act as ONE mechanism (shared @kiorly/flag-snapshot consumer, configured in pharmacy-flag-snapshot.factory.ts).
  * Offline, synthetic signed snapshots; no real flag read or flipped. Founder policy under test: a flag an administrator switched OFF never turns
  * ON by itself (outage, lapsed expiry, restart); launch-locked flags keep their protective hold; ordinary flags keep the code default ON.
  */
@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { signSnapshot } from "@kiorly/contracts";
 import { FeatureFlagsService } from "./feature-flags.service";
-import { resolveMaxStaleMs } from "./flag-stale-bound";
+import { resolveMaxStaleMs } from "./pharmacy-flag-snapshot.factory";
 
 const SECRET = "synthetic-secret";
 const HOUR = 3_600_000;
