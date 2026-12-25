@@ -209,6 +209,35 @@ export class PosService {
     return results;
   }
 
+  /**
+   * W424: a manager-approved, final discard of an offline sale the device could not get accepted (the request itself was refused, 4xx). It is recorded as a resolved
+   * SyncConflict without a sale, which the sync above already treats as final (a replay is never applied). A sale the server already applied is never discarded.
+   */
+  async discardFailedSale(user: AuthUser, branchId: string, idempotencyKey: string, reason: string, approval?: ApprovalDto) {
+    const approvedBy = await this.approvals.approver(user, "pos.refund_approve", approval);
+    return this.prisma.$transaction(async (tx) => {
+      if (await tx.sale.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey } } })) throw new DomainError("SALE_ALREADY_APPLIED", "The server already applied this sale; it cannot be discarded", 409);
+      const prior = await tx.syncConflict.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey } } });
+      if (prior?.resolved) return { discarded: true, conflictId: prior.id, idempotencyKey };
+      const c = prior
+        ? await tx.syncConflict.update({ where: { id: prior.id }, data: { resolved: true, resolvedBy: approvedBy } })
+        : await tx.syncConflict.create({ data: { orgId: user.orgId, branchId, idempotencyKey, reason: `DISCARDED_FAILED: ${reason.slice(0, 300)}`, payload: {} as Prisma.InputJsonValue, resolved: true, resolvedBy: approvedBy } });
+      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "pos.sync_failed_discard", entityType: "SyncConflict", entityId: c.id, meta: { approvedBy, reason: reason.slice(0, 300), hadConflict: !!prior } } });
+      return { discarded: true, conflictId: c.id, idempotencyKey };
+    });
+  }
+
+  /** W424: per key, does the server hold a final discard (resolved conflict, no sale) in this tenant? The device drops its tombstone only on `true`. */
+  async acknowledgeDiscards(orgId: string, keys: string[]) {
+    const uniq = [...new Set(keys)];
+    const [conflicts, sales] = await Promise.all([
+      this.prisma.syncConflict.findMany({ where: { orgId, idempotencyKey: { in: uniq }, resolved: true }, select: { idempotencyKey: true } }),
+      this.prisma.sale.findMany({ where: { orgId, idempotencyKey: { in: uniq } }, select: { idempotencyKey: true } }),
+    ]);
+    const decided = new Set(conflicts.map((c) => c.idempotencyKey)); const applied = new Set(sales.map((s) => s.idempotencyKey));
+    return uniq.map((idempotencyKey) => ({ idempotencyKey, acknowledged: decided.has(idempotencyKey) && !applied.has(idempotencyKey) }));
+  }
+
   conflicts(orgId: string, includeResolved = false) {
     return this.prisma.syncConflict.findMany({ where: { orgId, ...(includeResolved ? {} : { resolved: false }) }, orderBy: { createdAt: "desc" }, take: 100 });
   }
