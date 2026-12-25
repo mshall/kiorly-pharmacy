@@ -65,6 +65,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.i18n_es", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Spanish is not offered; receipts and pages stay Arabic or English" , defaultEnabled: true, owner: "pharmacy" },
   /** PASSPORT_SCALE_01 ps-09: branded public page /p/:slug. Launch-locked, OFF until the control plane marks the gate satisfied (never by migration). TODO(contracts): add to shared catalogue. */
   { key: "pharmacy.passport_portal", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "The staff routes answer 403 FEATURE_DISABLED and every public page answers the same 404 as an unknown slug; the storefront and the rest of the pharmacy work as today" , defaultEnabled: true, owner: "pharmacy" },
+  /** KUXF-05 / W396 (W424): kill switch of the offline queue (new offline sales). Ships ON; an absent value is ON and only an explicit OFF disables. OFF never discards anything already stored. Owned here until the shared contracts catalogue carries the same key. */
+  { key: "kuxf.offline", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new offline sale is queued (the till says so); sales already stored on a device still replay and are never discarded" , defaultEnabled: true, owner: "pharmacy" },
   { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorly marketplace invitation eligibility evaluate after local customer create; registration never blocked" , defaultEnabled: true, owner: "pharmacy" },
 ];
 

@@ -10,6 +10,9 @@
  */
 import { createOfflineQueue, createOperationRegistry, OfflineError, type ErrorClassification, type KeyValueStore, type OfflineQueue, type QueuedOp, type VaultPort } from "@kiorly/offline";
 
+/** Kill switch `kuxf.offline` as the till reads it from `me.flags`: absent (or no flags yet) is ON, only an explicit false is OFF. */
+export const posOfflineFlagOn = (flags: Record<string, boolean | undefined> | undefined): boolean => flags?.["kuxf.offline"] !== false;
+
 export const POS_PRODUCT = "pharmacy" as const;
 export const POS_QUEUE_KEY = "kiorly-pos-offline-queue-v1";
 export const POS_SYNC_PATH = "/pos/sync";
