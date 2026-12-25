@@ -95,7 +95,7 @@ export async function handler(event = {}) {
   const steps = [];
   let handoff = null;
   if (wanted.includes("migrate") && process.env.SEED_MIGRATE !== "false") {
-    const s = run("migrate", ["npx", "prisma", "migrate", "deploy"], env);
+    const s = run("migrate", ["npx", "prisma7", "migrate", "deploy"], env);
     steps.push({ name: s.name, exit: s.exit });
     if (s.exit !== 0) return { ok: false, steps };
   }
