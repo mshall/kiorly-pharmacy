@@ -8,7 +8,7 @@ import type { FlagSnapshot } from "../src/feature-flags/flag-snapshot";
  * `kuxf.offline`; class Module, default ON, no lock, no gate). The app treats an absent key as ON and only an explicit false as OFF, so a switched-off
  * key has to be reported as false. Real Postgres, synthetic data.
  */
-const KUXF = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
+const KUXF = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline", "kuxf.wallet", "kuxf.nfc"] as const;
 const snap = (flags: Array<{ key: string; values: object }>): FlagSnapshot => ({ product: "kiorly-pharmacy", version: Date.now(), generatedAt: new Date().toISOString(), flags: flags.map((f) => ({ class: "Module", scopes: ["global", "market", "org"], dependsOn: [], launchLocked: false, gateSatisfied: false, ...f })) } as unknown as FlagSnapshot);
 
 describe("Pharmacy staff bootstrap carries the kuxf.* kill switches", () => {
