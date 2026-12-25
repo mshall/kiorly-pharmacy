@@ -70,6 +70,9 @@ export async function listPosOps(owner: string) { return (await posQueue().loadQ
 /** Sales waiting on this device for the header chip: durable queue plus anything an older build left to migrate. */
 export async function posQueuedCount(owner: string): Promise<number> { return (await listPosOps(owner)).length + (await listLegacyQueue()).length; }
 
+/** Everything a sign-out would leave behind on this device for this cashier (W424): the durable queue plus anything an older build left in the plain store. Read-only. */
+export async function posUnsentForSignOut(owner: string) { return { ops: await listPosOps(owner), legacy: await listLegacyQueue() }; }
+
 /**
  * Moves sales an older build stored in the plain `queue` object store into the durable queue. A sale leaves the old store only after the new queue has saved it
  * (enqueue persists before it returns), and a re-run after a crash finds the same idempotency key and does not queue it twice. Returns how many were moved.
