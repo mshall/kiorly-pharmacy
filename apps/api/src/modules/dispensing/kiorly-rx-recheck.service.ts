@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { kiorlyPeerBase } from "../../common/kiorly-peer";
 import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
@@ -71,7 +72,8 @@ export class MarketplaceRxRecheck {
     try {
       const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId } });
       const client = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
-      const base = (client?.kiorlyBaseUrl ?? process.env.KIORLY_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+      const base = kiorlyPeerBase("rx-verify", client?.kiorlyBaseUrl); // W484: null in production with no host configured: no verdict (fail closed as before), nothing is sent
+      if (!base) return null;
       const res = await guardedFetch("marketplace.rx-verify", `${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(tenant.externalOrgId ?? tenant.id)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as MarketplaceVerdict) : null;
     } catch {
