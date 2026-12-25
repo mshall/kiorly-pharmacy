@@ -67,8 +67,14 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.passport_portal", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "The staff routes answer 403 FEATURE_DISABLED and every public page answers the same 404 as an unknown slug; the storefront and the rest of the pharmacy work as today" , defaultEnabled: true, owner: "pharmacy" },
   /** KUXF-05 / W396 (W424): kill switch of the offline queue (new offline sales). Ships ON; an absent value is ON and only an explicit OFF disables. OFF never discards anything already stored. Owned here until the shared contracts catalogue carries the same key. */
   { key: "kuxf.offline", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new offline sale is queued (the till says so); sales already stored on a device still replay and are never discarded" , defaultEnabled: true, owner: "pharmacy" },
+  /** W436 (follow-up of W404): the other two kill switches the staff app reads from the bootstrap `flags` map. Module, default ON, no lock, no gate. Owned here until the shared contracts catalogue carries them. */
+  { key: "kuxf.deep_links", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Apps that adopted the shared deep-link resolver open Home for incoming open links (the sign-in redirect keeps its own handling); in-app navigation and notification taps are unchanged" , defaultEnabled: true, owner: "pharmacy" },
+  { key: "kuxf.barcode", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Camera and hardware scanning is unavailable and the scan control falls back to typing the code; QR images, GS1 parsing and code routing keep working; no data is hidden or removed" , defaultEnabled: true, owner: "pharmacy" },
   { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorly marketplace invitation eligibility evaluate after local customer create; registration never blocked" , defaultEnabled: true, owner: "pharmacy" },
 ];
+
+/** KUXF kill switches the staff app reads from `GET /mobile/bootstrap` `flags` (absent or true = ON, only an explicit false switches a capability off). */
+export const KUXF_KILL_SWITCH_KEYS = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
 
 export const FLAG_KEYS = FLAG_DEFINITIONS.map((f) => f.key);
 export type FlagKey = string;
