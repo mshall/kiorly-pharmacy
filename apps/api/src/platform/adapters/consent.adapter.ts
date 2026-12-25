@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
+import { kiorlyPeerBase } from "../../common/kiorly-peer";
 import { PrismaService } from "../../prisma/prisma.service";
 import { open } from "../../common/secret-box";
 import type { MarketplaceConn } from "../../providers/kiorly-consent-registry";
@@ -23,7 +24,9 @@ export class ConsentVerifier {
     if (!orgId || !this.prisma) return null;
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
     if (!c?.webhookSecretEnc) return null;
-    return { baseUrl: c.kiorlyBaseUrl ?? process.env.KIORLY_BASE_URL ?? "http://localhost:4000", clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
+    const baseUrl = kiorlyPeerBase("passport", c.kiorlyBaseUrl); // W484: null in production with no host configured (no loopback)
+    if (!baseUrl) return null;
+    return { baseUrl, clientKey: c.key, clientSecret: open(c.webhookSecretEnc) };
   };
 
   async verify(token: string | undefined | null, ctx: { patientRef: string; clinicId?: string; orgId?: string }): Promise<ConsentCheck> {

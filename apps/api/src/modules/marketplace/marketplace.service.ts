@@ -1,4 +1,5 @@
 import { PatientIdentityService } from "../customers/patient-identity";
+import { kiorlyPeerBase } from "../../common/kiorly-peer";
 import { listingPause } from "./kiorly-front-door.core";
 import { PushService } from "../mobile/push.service";
 import { Optional, Inject, Injectable, OnModuleInit } from "@nestjs/common";
@@ -440,16 +441,18 @@ export class MarketplaceService implements OnModuleInit {
   }
 
   /** Where Kiorly lives for this tenant (Rx token verification). */
-  private async kiorlyBase(orgId: string): Promise<string> {
+  private async kiorlyBase(orgId: string): Promise<string | null> {
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
-    return (c?.kiorlyBaseUrl ?? process.env.KIORLY_BASE_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+    return kiorlyPeerBase("rx-verify", c?.kiorlyBaseUrl); // W484: null in production with no host configured
   }
 
   private async verifyWithKiorly(orgId: string, token: string): Promise<{ valid: boolean; status?: string; clinicId?: string; signedAt?: string } | null> {
     try {
+      const base = await this.kiorlyBase(orgId);
+      if (!base) return null; // W484: no Kiorly host configured: stay PENDING for manual verification, nothing is sent
       // P0-6: kxrx2 order tokens may be bound to one pharmacy; present our own id (the one Kiorly knows us by) as p
       const pharmacyId = await this.pharmacyId(this.prisma, orgId);
-      const res = await guardedFetch("marketplace.rx-verify", `${await this.kiorlyBase(orgId)}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(pharmacyId)}`, { signal: AbortSignal.timeout(5000) });
+      const res = await guardedFetch("marketplace.rx-verify", `${base}/api/v1/rx/verify?t=${encodeURIComponent(token)}&p=${encodeURIComponent(pharmacyId)}`, { signal: AbortSignal.timeout(5000) });
       return res.ok ? ((await res.json()) as { valid: boolean; status?: string; clinicId?: string; signedAt?: string }) : null;
     } catch {
       return null; // Kiorly unreachable: stay PENDING, the pharmacist can verify manually

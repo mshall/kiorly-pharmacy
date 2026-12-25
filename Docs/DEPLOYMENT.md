@@ -48,6 +48,7 @@ All three are public (no token) and live under the API prefix (`API_PREFIX`, sec
 | `WEB_APP_URL` | local default outside production | Where the browser goes after a handoff login (this product's own web). |
 | `PUBLIC_BASE_URL` | none | Public base used in links the API emits. |
 | `KIORLY_BASE_URL`, `KIORLY_API_BASE_URL`, `KIORLY_WEBHOOK_URL`, `KIORLY_FLAGS_URL` | local defaults | Where the Kiorly platform lives (webhooks, flags, signed statement route). |
+| `KIORLY_MARKETPLACE_BASE_URL`, `KIORLY_PASSPORT_BASE_URL`, `KIORLY_RX_VERIFY_BASE_URL`, `KIORLY_OUTBOX_BASE_URL` | unset | Optional per-peer hosts (W484): Marketplace connect and leads, Passport scan and consent, Rx token verify, outbox. Each falls back to the tenant's stored host, then `KIORLY_BASE_URL` / `KIORLY_API_URL`. In production with none configured the pharmacy answers a typed refusal (`KIORLY_NOT_CONFIGURED`, `PASSPORT_NOT_CONNECTED`, Rx verify stays PENDING) and never calls a loopback host. |
 
 | Machine API `/marketplace/v1/*` | fixed path | The Kiorly machine API (HMAC signed, partner contract) is **outside** `API_PREFIX` and not configurable, because the signed path is part of the contract. A CDN rule `/api/*` therefore does not reach it: route `/marketplace/*` to the API as well (the web image already does), or let Kiorly call the API host directly (`partner base URL = <api host>`, path `/marketplace/v1` appended). It never needs CORS (server to server). |
 

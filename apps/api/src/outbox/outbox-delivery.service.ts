@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { kiorlyOutboxUrl } from "../common/kiorly-peer";
 import { PARTNER_WEBHOOK_PATH, signWebhook, verifyWebhook, WEBHOOK_HEADERS } from "@kiorly/contracts";
 import { open } from "../common/secret-box";
 import { outboxRunner } from "@kiorly/engines";
@@ -51,10 +52,10 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
   /** Per-tenant delivery target; env values are the single-tenant dev fallback. */
-  private async target(orgId: string): Promise<{ secret: string; url: string; clientKey?: string }> {
+  private async target(orgId: string): Promise<{ secret: string; url: string | null; clientKey?: string }> {
     const c = await this.prisma.integrationClient.findFirst({ where: { orgId, active: true }, orderBy: { createdAt: "asc" } });
     const secret = c?.webhookSecretEnc ? open(c.webhookSecretEnc) : (process.env.KIORLY_WEBHOOK_SECRET ?? "kx_dev_pharmacy_webhook_secret");
-    const url = c?.kiorlyBaseUrl ? `${c.kiorlyBaseUrl.replace(/\/+$/, "")}${PARTNER_WEBHOOK_PATH.pharmacy}` : (process.env.KIORLY_WEBHOOK_URL ?? `http://localhost:4000${PARTNER_WEBHOOK_PATH.pharmacy}`);
+    const url = kiorlyOutboxUrl(PARTNER_WEBHOOK_PATH.pharmacy, c?.kiorlyBaseUrl); // W484: null in production with no host configured
     return { secret, url, clientKey: c?.key };
   }
 
@@ -122,6 +123,8 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
   private async send(ev: outboxRunner.OutboxRow): Promise<void> {
     const body = JSON.stringify(ev.payload);
     const t = await this.target(ev.orgId);
+    // W484: nothing is signed or sent without a configured host; a retryable typed error (the row stays, no loopback call)
+    if (marketplaceMode() === "real" && !t.url) throw new Error("KIORLY_NOT_CONFIGURED: no Kiorly outbox host is configured for this deployment");
     const signed = signWebhook({ secret: t.secret, eventType: ev.type, eventId: ev.id, body, clientKey: t.clientKey });
     if (marketplaceMode() === "mock") {
       const ok = verifyWebhook({ secret: t.secret, body, timestamp: signed.timestamp, signature: signed.signature });
@@ -129,7 +132,7 @@ export class OutboxDeliveryService implements OnModuleInit, OnModuleDestroy {
       this.mockInbox.push({ eventId: ev.id, type: ev.type, body });
       if (this.mockInbox.length > 500) this.mockInbox.shift();
     } else {
-      const res = await guardedFetch(breakerNameFor("marketplace.outbox", t.url), t.url, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
+      const res = await guardedFetch(breakerNameFor("marketplace.outbox", t.url!), t.url!, { method: "POST", headers: signed.headers, body, signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw isPermanentStatus(res.status) ? new OutboxPermanentRefusal(res.status, `Kiorly responded ${res.status}`) : new Error(`Kiorly responded ${res.status}`);
     }
   }
