@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button, Select, cn } from "@/components/ui";
 import { posQueuedCount } from "@/lib/pos-offline-store";
+import { useGuardedSignOut } from "@/components/SignOutGuard";
 import { routeDeniedReason } from "@/lib/route-access";
 import { api } from "@/lib/api";
 import { SetupBar, SetupChecklist } from "@/setup/setup-core";
@@ -35,7 +36,8 @@ export function useOnline(): boolean {
 export function Layout() {
   const { t } = useTranslation();
   usePageTitle(t("app.docTitle"));
-  const { me, can, flag, logout, branchId, setBranchId } = useAuth();
+  const { me, can, flag, branchId, setBranchId } = useAuth();
+  const signOut = useGuardedSignOut();
   const switchHref = switchWorkspaceHref(homeUrlFromEnv({ VITE_KIORLY_HOME_URL: import.meta.env.VITE_KIORLY_HOME_URL as string | undefined, DEV: import.meta.env.DEV, localDefault: import.meta.env.DEV ? LOCAL_HOME_URL : undefined }));
   const online = useOnline();
   // the provider website workspace lives in Kiorly; only people who may change settings get the link, and the server checks every action
@@ -143,9 +145,10 @@ export function Layout() {
           <div id="topbar-more" className={cn("order-4 w-full flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-2 motion-safe:animate-in motion-safe:fade-in 2xl:order-4 2xl:flex 2xl:w-auto 2xl:border-0 2xl:pt-0", moreOpen ? "flex" : "hidden")} data-testid="topbar-more-panel">
             <span className="hidden text-sm sm:inline">{me?.user.displayName} · {me ? t(`roles.${me.user.role}`) : ""}</span>
             {switchHref ? <a href={switchHref} data-testid="switch-workspace" className="inline-flex h-8 items-center rounded-lg px-2 text-sm font-medium text-primary underline-offset-4 hover:underline">{t("auth.switchWorkspace")}</a> : null}
-            <Button variant="outline" size="sm" onClick={logout}>{t("auth.logout")}</Button>
+            <Button variant="outline" size="sm" onClick={signOut.request}>{t("auth.logout")}</Button>
           </div>
         </header>
+        {signOut.dialog}
         <main id="main" tabIndex={-1} className="p-4 md:p-6">
           <SetupBar onEntity={setBranchId} />
           {pathname === "/" && !routeDenied ? <SetupChecklist /> : null}
