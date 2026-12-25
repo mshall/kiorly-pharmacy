@@ -4,7 +4,7 @@
  * If WebCrypto is missing (an insecure origin) the vault says it does not encrypt and the queue refuses to store a sale (typed OFFLINE_VAULT_UNENCRYPTED): the till shows it, nothing is saved in the clear.
  */
 import type { KeyValueStore, VaultPort } from "@kiorly/offline";
-import { createPosOfflineQueue, enqueuePosSale, type PosQueue, type PosSale } from "./pos-offline-core";
+import { createPosOfflineQueue, createPosTombstones, enqueuePosSale, type PosQueue, type PosSale, type PosTombstones } from "./pos-offline-core";
 import { openPosDb, removeQueued, listQueue as listLegacyQueue } from "./offline";
 
 const KV = "kv";
@@ -65,6 +65,9 @@ export const setPosOfflineEnabled = (on: boolean) => { offlineEnabled = on; };
 export function posQueue(): PosQueue {
   return (queue ??= createPosOfflineQueue({ storage: idbStore, vault: createWebVault(), isEnabled: () => offlineEnabled }));
 }
+let tombstones: PosTombstones | null = null;
+/** Discarded sales kept (sealed) until a sync reports them (W424). Same store and vault as the queue. */
+export function posTombstones(): PosTombstones { return (tombstones ??= createPosTombstones({ storage: idbStore, vault: createWebVault() })); }
 /** The signed-in cashier's queued sales, any status (pending, parked, failed). */
 export async function listPosOps(owner: string) { return (await posQueue().loadQueue()).filter((o) => o.owner === owner); }
 /** Sales waiting on this device for the header chip: durable queue plus anything an older build left to migrate. */

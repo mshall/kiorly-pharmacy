@@ -1227,7 +1227,15 @@
     "parkedRemove": "Supprimer de cet appareil",
     "parkedRemoveTitle": "Supprimer cette vente de l’appareil ?",
     "parkedRemoveBody": "Un responsable l’a déjà annulée, le serveur ne l’appliquera pas. La suppression n’efface que la copie locale.",
-    "parkedRemoved": "Supprimée de cet appareil"
+    "parkedRemoved": "Supprimée de cet appareil",
+    "discardFailed": "Écarter la vente",
+    "discardFailedTitle": "Écarter cette vente refusée ?",
+    "discardFailedBody": "Le serveur a refusé cette vente et elle ne peut pas être corrigée ici. Un responsable approuve et le serveur l’enregistre comme définitive. Une copie chiffrée reste sur cet appareil jusqu’à la prochaine synchronisation.",
+    "discardFailedApproval": "Un responsable doit approuver l’abandon de cette vente refusée.",
+    "discardFailedDone": "Vente écartée ; une copie chiffrée reste jusqu’à confirmation du serveur",
+    "discardFailedError": "Non écartée. La vente est toujours sur cet appareil.",
+    "discardedKeptTitle": "Ventes écartées conservées sur cet appareil",
+    "discardedKept": "{{count}} vente(s) écartée(s) conservée(s) chiffrée(s) sur cet appareil jusqu’à la prochaine synchronisation."
   },
   "method": {
     "CASH": "Espèces",

@@ -62,6 +62,14 @@ class SyncSaleDto {
 class SyncDto {
   @IsOptional() @IsString() branchId?: string;
   @IsArray() @ArrayMaxSize(500) @ValidateNested({ each: true }) @Type(() => SyncSaleDto) sales!: SyncSaleDto[];
+  /** Keys of sales this device discarded (W424): the answer says, per key, whether the server holds that final decision, so the device can drop its local tombstone. */
+  @IsOptional() @IsArray() @ArrayMaxSize(100) @IsString({ each: true }) @MinLength(8, { each: true }) discardedKeys?: string[];
+}
+class DiscardFailedDto {
+  @IsOptional() @IsString() branchId?: string;
+  @IsString() @MinLength(8) idempotencyKey!: string;
+  @IsString() @MinLength(3) reason!: string;
+  @IsOptional() @ValidateNested() @Type(() => ApprovalDto) approval?: ApprovalDto;
 }
 class ResolveDto {
   @IsIn(["FORCE", "DISCARD"]) action!: "FORCE" | "DISCARD";
@@ -166,7 +174,14 @@ export class PosController {
   void(@CurrentUser() u: AuthUser, @Param("id") id: string, @Body() d: VoidDto) { return this.pos.voidSale(u, id, d.reason, d.approval); }
 
   @Post("sync") @Perm("pos.sell")
-  async sync(@CurrentUser() u: AuthUser, @Body() d: SyncDto) { return { results: await this.pos.sync(u, await resolveBranchId(this.prisma, u, d.branchId), d.sales) }; }
+  async sync(@CurrentUser() u: AuthUser, @Body() d: SyncDto) {
+    const results = await this.pos.sync(u, await resolveBranchId(this.prisma, u, d.branchId), d.sales);
+    return d.discardedKeys?.length ? { results, discardAcks: await this.pos.acknowledgeDiscards(u.orgId, d.discardedKeys) } : { results };
+  }
+
+  /** W424: the till could not get this offline sale accepted (a 4xx). A manager's approval makes the discard final on the server; a later replay of the key is never applied. */
+  @Post("sync/discard-failed") @Perm("pos.sell")
+  async discardFailed(@CurrentUser() u: AuthUser, @Body() d: DiscardFailedDto) { return this.pos.discardFailedSale(u, await resolveBranchId(this.prisma, u, d.branchId), d.idempotencyKey, d.reason, d.approval); }
 
   @Get("sync/conflicts") @Perm("pos.refund_approve")
   conflicts(@CurrentUser() u: AuthUser) { return this.pos.conflicts(u.orgId); }

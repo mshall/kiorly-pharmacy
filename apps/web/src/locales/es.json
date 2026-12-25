@@ -1227,7 +1227,15 @@
     "parkedRemove": "Quitar de este dispositivo",
     "parkedRemoveTitle": "¿Quitar esta venta del dispositivo?",
     "parkedRemoveBody": "Un responsable ya la descartó, el servidor no la aplicará. Quitarla solo borra la copia local.",
-    "parkedRemoved": "Quitada de este dispositivo"
+    "parkedRemoved": "Quitada de este dispositivo",
+    "discardFailed": "Descartar venta",
+    "discardFailedTitle": "¿Descartar esta venta rechazada?",
+    "discardFailedBody": "El servidor rechazó esta venta y no se puede corregir aquí. Un responsable aprueba y el servidor la registra como definitiva. Una copia cifrada queda en este dispositivo hasta la próxima sincronización.",
+    "discardFailedApproval": "Un responsable debe aprobar descartar esta venta rechazada.",
+    "discardFailedDone": "Venta descartada; queda una copia cifrada hasta que el servidor confirme",
+    "discardFailedError": "No descartada. La venta sigue en este dispositivo.",
+    "discardedKeptTitle": "Ventas descartadas guardadas en este dispositivo",
+    "discardedKept": "{{count}} venta(s) descartada(s) guardada(s) cifrada(s) en este dispositivo hasta la próxima sincronización."
   },
   "method": {
     "CASH": "Efectivo",

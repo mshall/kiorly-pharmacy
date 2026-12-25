@@ -1227,7 +1227,15 @@
     "parkedRemove": "Remove from this device",
     "parkedRemoveTitle": "Remove this sale from the device?",
     "parkedRemoveBody": "A manager already discarded it, so the server will not apply it. Removing it deletes the local copy only.",
-    "parkedRemoved": "Removed from this device"
+    "parkedRemoved": "Removed from this device",
+    "discardFailed": "Discard sale",
+    "discardFailedTitle": "Discard this refused sale?",
+    "discardFailedBody": "The server refused this sale and it cannot be fixed here. A manager approves the discard and the server records it as final. An encrypted copy stays on this device until the next sync confirms it.",
+    "discardFailedApproval": "A manager must approve discarding this refused sale.",
+    "discardFailedDone": "Sale discarded; an encrypted copy stays until the server confirms",
+    "discardFailedError": "Not discarded. The sale is still on this device.",
+    "discardedKeptTitle": "Discarded sales kept on this device",
+    "discardedKept": "{{count}} discarded sale(s) are kept encrypted on this device until the next sync confirms them."
   },
   "method": {
     "CASH": "Cash",
