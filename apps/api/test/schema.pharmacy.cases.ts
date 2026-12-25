@@ -13,6 +13,7 @@ export const schemaSmoke = {
   ],
   /** Child/reference tables that inherit tenancy through a parent FK. */
   unscoped: [
+    "CountryAccountingPolicy", // D-FIN-PERIOD-CLOSE-1: global country accounting registry (no tenant data)
     "Tenant", "SubstitutionGroup", "PurchaseOrderLine", "StockCountLine", "PrescriptionLine", "DispensingLine",
     "SafetyCheckResult", "SaleLine", "SalePayment", "SaleReturn", "FlagSnapshotCache", "RfqLine", "RfqQuote", "RfqQuoteLine", "GoodsReceiptLine", "StockTransferLine", "KiorlyOrderLine", "InboundEvent", "ProviderWebhookEvent", "PassportRevocation", "LogoutTokenSeen", "HandoffCode", "RateLimitBucket", "PlanPrice", "DemoMarker",
     "MedSyncItem", // P03 child of MedSyncPlan (orgId on the plan, cascade delete)
