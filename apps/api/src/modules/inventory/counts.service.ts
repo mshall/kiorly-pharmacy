@@ -54,7 +54,7 @@ export class CountsService {
         if (d.missing.length) throw new DomainError("LOT_NOT_IN_COUNT", `Lot ${d.missing[0]} is not part of this count`, 409);
         if (d.conflicts.length) throw conflict("STOCK_COUNT_CONFLICT", "A counted value changed since you started; recount or review before saving", { conflicts: d.conflicts });
         for (const a of d.apply) {
-          const r = await tx.stockCountLine.updateMany({ where: { stockCountId: id, lotId: a.lotId, qtyCounted: a.base }, data: { qtyCounted: a.qtyCounted } });
+          const r = await tx.stockCountLine.updateMany({ where: { stockCountId: id, lotId: a.lotId, qtyCounted: a.base }, data: { qtyCounted: a.qtyCounted, countedAt: new Date() } });
           if (r.count !== 1) { // lost a race with another counter between the read and the conditional write
             const now = await tx.stockCountLine.findMany({ where: { stockCountId: id, lotId: a.lotId }, select: { qtyCounted: true } });
             throw conflict("STOCK_COUNT_CONFLICT", "A counted value changed since you started; recount or review before saving", { conflicts: [{ lotId: a.lotId, base: a.base, current: now[0]?.qtyCounted ?? null, mine: a.qtyCounted }] });
@@ -75,27 +75,39 @@ export class CountsService {
     if (c.status !== "OPEN") throw new DomainError("COUNT_NOT_OPEN", "Count is not open", 409);
     const missing = c.lines.filter((l) => l.qtyCounted == null).length;
     if (missing && c.type === "FULL") throw new DomainError("UNCOUNTED_LINES", `${missing} lot(s) have not been counted`, 409, { missing });
-    await this.prisma.stockCount.update({ where: { id }, data: { status: "PENDING_APPROVAL" } });
+    const moved = await this.prisma.stockCount.updateMany({ where: { id, orgId: user.orgId, status: "OPEN" }, data: { status: "PENDING_APPROVAL" } });
+    if (moved.count !== 1) throw new DomainError("COUNT_NOT_OPEN", "Count is not open", 409);
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "count.submit", entityType: "StockCount", entityId: id } });
     return this.get(user.orgId, id);
   }
 
-  /** Approval posts COUNT_VARIANCE movements. The approver must differ from the counter unless they are the owner. */
+  /**
+   * Approval posts COUNT_VARIANCE movements. The approver must differ from the counter unless they are the owner.
+   * G01 S06 R040: the pharmacy keeps selling while it counts. The shelf figure is compared with what the lot held WHEN IT WAS COUNTED (snapshot at start plus the stock movements
+   * posted since the count started, up to the moment the line was counted), so a sale or a receipt in between is never adjusted a second time. The count is closed by one
+   * conditional update inside the same transaction, so two approvals racing post the variances once.
+   */
   async approve(user: AuthUser, id: string, witness?: { id: string; name: string }) {
     const c = await this.get(user.orgId, id);
     if (c.status !== "PENDING_APPROVAL") throw new DomainError("COUNT_NOT_PENDING", "Count is not awaiting approval", 409);
     if (c.startedBy === user.userId && user.role !== "OWNER") throw new DomainError("SELF_APPROVAL", "Variance must be approved by someone other than the counter", 403);
     await this.prisma.$transaction(async (tx) => {
+      const closed = await tx.stockCount.updateMany({ where: { id, orgId: user.orgId, status: "PENDING_APPROVAL" }, data: { status: "APPROVED", approvedBy: user.userId, closedAt: new Date() } });
+      if (closed.count !== 1) throw new DomainError("COUNT_NOT_PENDING", "Count is not awaiting approval", 409);
       let posted = 0;
       for (const l of c.lines) {
         if (l.qtyCounted == null) continue;
-        const variance = l.qtyCounted - l.qtyExpected;
+        let expected = l.qtyExpected;
+        if (l.countedAt) {
+          const since = await tx.stockMovement.aggregate({ where: { lotId: l.lotId, orgId: user.orgId, type: { notIn: ["RESERVE", "RELEASE_RESERVATION"] }, occurredAt: { gt: c.startedAt, lte: l.countedAt } }, _sum: { qtyDelta: true } });
+          expected += since._sum.qtyDelta ?? 0;
+        }
+        const variance = l.qtyCounted - expected;
         if (variance === 0) continue;
         const lot = await this.ledger.lockLot(tx, l.lotId, user.orgId);
         await this.ledger.post(tx, { orgId: user.orgId, branchId: lot.branchId, lotId: l.lotId, type: "COUNT_VARIANCE", quantity: variance, performedBy: user.userId, approvedBy: user.userId, reason: `Count ${c.type} variance`, witness, refType: "StockCount", refId: id });
         posted++;
       }
-      await tx.stockCount.update({ where: { id }, data: { status: "APPROVED", approvedBy: user.userId, closedAt: new Date() } });
       await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "count.approve", entityType: "StockCount", entityId: id, meta: { variancesPosted: posted } } });
     });
     return this.get(user.orgId, id);
@@ -105,7 +117,8 @@ export class CountsService {
     const c = await this.prisma.stockCount.findFirst({ where: { id, orgId: user.orgId } });
     if (!c) throw notFound("Stock count", id);
     if (c.status !== "PENDING_APPROVAL" && c.status !== "OPEN") throw new DomainError("COUNT_NOT_PENDING", "Count cannot be rejected", 409);
-    await this.prisma.stockCount.update({ where: { id }, data: { status: "REJECTED", closedAt: new Date(), approvedBy: user.userId } });
+    const moved = await this.prisma.stockCount.updateMany({ where: { id, orgId: user.orgId, status: { in: ["PENDING_APPROVAL", "OPEN"] } }, data: { status: "REJECTED", closedAt: new Date(), approvedBy: user.userId } });
+    if (moved.count !== 1) throw new DomainError("COUNT_NOT_PENDING", "Count cannot be rejected", 409);
     await this.prisma.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "count.reject", entityType: "StockCount", entityId: id } });
     return this.get(user.orgId, id);
   }

@@ -181,6 +181,8 @@ export class InventoryService {
 
   /** KPINV04 return-to-supplier: RETURN_TO_SUPPLIER movement + supplier credit (balance goes down). */
   async returnToSupplier(user: AuthUser, input: { lotId: string; quantity: number; reason: string; creditAmount?: string; witness?: { id: string; name: string } }) {
+    // G01 S06 R029: a credit is money back from the supplier; a negative figure would turn the return into a charge and distort the payable
+    if (input.creditAmount != null && D(input.creditAmount).isNeg()) throw new DomainError("INVALID_CREDIT", "The credit amount cannot be negative", 400);
     return this.prisma.$transaction(async (tx) => {
       const lot = await this.ledger.lockLot(tx, input.lotId, user.orgId);
       if (!lot.supplierId) throw new DomainError("NO_SUPPLIER", "Lot has no supplier to return to", 409);
