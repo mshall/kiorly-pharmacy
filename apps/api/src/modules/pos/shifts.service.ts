@@ -39,11 +39,11 @@ export class ShiftsService {
   }
 
   /** Z-report: sales by tender, returns, voids, VAT lines (for the accountant — never submitted to any authority), expected cash. */
-  async zReport(orgId: string, shiftId: string, until?: Date) {
-    const shift = await this.prisma.shift.findFirst({ where: { id: shiftId, orgId } });
+  async zReport(orgId: string, shiftId: string, until?: Date, db: Pick<Prisma.TransactionClient, "shift" | "sale" | "customerCreditEntry" | "cashMovement"> = this.prisma) {
+    const shift = await db.shift.findFirst({ where: { id: shiftId, orgId } });
     if (!shift) throw notFound("Shift", shiftId);
     const end = until ?? shift.closedAt ?? new Date();
-    const sales = await this.prisma.sale.findMany({ where: { orgId, shiftId }, include: { payments: true, returns: true } });
+    const sales = await db.sale.findMany({ where: { orgId, shiftId }, include: { payments: true, returns: true } });
     const completed = sales.filter((s) => s.status !== "VOIDED");
     const voided = sales.filter((s) => s.status === "VOIDED");
     const byMethod: Record<string, string> = {};
@@ -51,9 +51,9 @@ export class ShiftsService {
     const returns = sales.flatMap((s) => s.returns);
     const cashRefunds = sum(returns.filter((r) => r.refundMethod === "CASH").map((r) => r.refund));
     const cashSales = sum(completed.flatMap((s) => s.payments.filter((p) => p.method === "CASH").map((p) => p.amount)));
-    const creditPayments = await this.prisma.customerCreditEntry.aggregate({ where: { orgId, kind: "PAYMENT", createdAt: { gte: shift.openedAt, lte: end }, note: { startsWith: `cash:${shift.branchId}` } }, _sum: { amount: true } });
+    const creditPayments = await db.customerCreditEntry.aggregate({ where: { orgId, kind: "PAYMENT", createdAt: { gte: shift.openedAt, lte: end }, note: { startsWith: `cash:${shift.branchId}` } }, _sum: { amount: true } });
     const collected = D(creditPayments._sum.amount ?? 0).abs();
-    const drawer = await this.cash.totals(orgId, shiftId);
+    const drawer = await this.cash.totals(orgId, shiftId, db);
     const expectedCash = round2(D(shift.openingFloat).plus(cashSales).minus(cashRefunds).plus(collected).plus(drawer.cashIn).minus(drawer.cashOut));
     return {
       shiftId, branchId: shift.branchId, openedAt: shift.openedAt, closedAt: shift.closedAt, openingFloat: money(shift.openingFloat),
@@ -76,7 +76,7 @@ export class ShiftsService {
     const { closed, variance, alert } = await this.prisma.$transaction(async (tx) => {
       const [row] = await tx.$queryRaw<Array<{ status: string }>>(Prisma.sql`SELECT status::text AS status FROM "Shift" WHERE id = ${id} AND "orgId" = ${user.orgId} FOR UPDATE`);
       if (row?.status !== "OPEN") throw new DomainError("SHIFT_CLOSED", "Shift already closed", 409);
-      const z = await this.zReport(user.orgId, id, new Date());
+      const z = await this.zReport(user.orgId, id, new Date(), tx);
       const variance = round2(D(countedCash).minus(z.expectedCash));
       const alert = variance.abs().gt(threshold);
       const closed = await tx.shift.update({

@@ -11,9 +11,9 @@ export function OrgIdentityBar({ name, planLabel, className }: { name: string; p
   const { t } = useTranslation();
   const title = [name, planLabel ? `${t("topbar.plan")}: ${planLabel}` : null].filter(Boolean).join(" · ");
   return (
-    <div className={cn("flex h-9 min-w-0 max-w-full items-center gap-2 rounded-lg border border-border/70 bg-muted/40 px-2 shadow-sm sm:gap-2.5 sm:px-2.5", className)} title={title} aria-label={title} data-testid="header-org-identity">
+    <div className={cn("flex h-9 min-w-0 max-w-full items-center gap-2 max-sm:h-auto max-sm:min-h-9 max-sm:py-1 rounded-lg border border-border/70 bg-muted/40 px-2 shadow-sm sm:gap-2.5 sm:px-2.5", className)} title={title} role="group" aria-label={title} data-testid="header-org-identity">
       <span className="grid size-6 shrink-0 place-items-center rounded-md bg-primary/10 text-primary ring-1 ring-inset ring-primary/20" aria-hidden><Building2 className="size-3.5" /></span>
-      <span className="min-w-0 truncate text-xs font-semibold tracking-tight text-foreground sm:text-sm">{name}</span>
+      <span className="min-w-0 text-xs font-semibold tracking-tight text-foreground max-sm:[overflow-wrap:anywhere] sm:truncate sm:text-sm">{name}</span>
       {planLabel ? (
         <>
           <span className="h-4 w-px shrink-0 bg-border/80" aria-hidden />

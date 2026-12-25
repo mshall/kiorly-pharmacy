@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
 import { Button, ErrorNote, Field, Input } from "@/components/ui";
 import { KiorlyBrandLockup, KiorlyFootText, KxControlPair, Pulse, ThemeToggle } from "@/brand/ui-kit";
-import { KiorlyLogo } from "@/brand/kiorly-logo";
+import { KiorlyLogo } from "@kiorly/ui-components/brand";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { fetchAuthConfig, startPassportSignIn, stashOwnerClaim } from "@/lib/passport";
 import { currentNavigationType, readHandoff, wantsPassportAutostart, withoutHandoff } from "@/lib/kiorly-home";

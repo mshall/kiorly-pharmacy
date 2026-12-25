@@ -28,7 +28,7 @@ export class InventoryAnalyticsService {
       WHERE m."orgId" = ${orgId} AND m."branchId" = ${branchId} AND m.type IN ('SALE','DISPENSE','RETURN_FROM_CUSTOMER') AND m."occurredAt" >= now() - (${days}::int * interval '1 day')
       GROUP BY l."drugId"`;
     const stock = await this.prisma.$queryRaw<Array<{ drugId: string; onHand: bigint; value: string; lastReceived: Date | null }>>`
-      SELECT "drugId", COALESCE(SUM("qtyOnHand"),0) AS "onHand", COALESCE(SUM("qtyOnHand" * "unitCost"),0) AS value, MAX("receivedAt") AS "lastReceived" FROM "StockLot" WHERE "orgId" = ${orgId} AND "branchId" = ${branchId} GROUP BY "drugId"`;
+      SELECT "drugId", COALESCE(SUM("qtyOnHand"),0) AS "onHand", COALESCE(SUM("qtyOnHand" * "unitCost") FILTER (WHERE "ownership" = 'OWNED'),0) AS value, MAX("receivedAt") AS "lastReceived" FROM "StockLot" WHERE "orgId" = ${orgId} AND "branchId" = ${branchId} GROUP BY "drugId"`;
     const ids = [...new Set([...sales.map((s) => s.drugId), ...stock.map((s) => s.drugId)])];
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: ids } }, select: { id: true, brandName: true, brandNameAr: true, strength: true, category: true } });
     const dm = new Map(drugs.map((d) => [d.id, d])), sm = new Map(sales.map((s) => [s.drugId, s])), st = new Map(stock.map((s) => [s.drugId, s]));

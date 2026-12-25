@@ -1,20 +1,28 @@
 /**
- * POS offline support (KPPOS01): IndexedDB holds (a) the catalogue bundle for lookups and (b) a queue of sales rung up offline.
- * Every queued sale carries its own idempotencyKey, so replaying the queue (POST /pos/sync) is safe. The server re-validates
- * lots/prices at sync time and turns anything unsatisfiable into a manager-resolved conflict (never a silent drop).
+ * POS offline support (KPPOS01): IndexedDB holds the catalogue bundle for lookups. Sales rung up offline NO LONGER use the `queue` store here:
+ * they go through the shared durable queue (`pos-offline-core.ts`, KUXF-05b). `queueSale` is gone; `listQueue` and `removeQueued` stay only so
+ * `migrateLegacyPosQueue` can move what an older build stored (a sale leaves this store only after the new queue has saved it).
  */
 export interface OfflineItem { id: string; brandName: string; brandNameAr: string | null; gtin: string | null; strength: string; dosageForm: string; available: number; price: string }
 export interface QueuedSale { idempotencyKey: string; clientCreatedAt: string; lines: Array<{ drugId: string; quantity: number }>; payments: Array<{ method: string; amount: string }>; customerAccountId?: string; total: string; label: string }
 
 const DB = "kiorly-pos";
-function open(): Promise<IDBDatabase> {
+/** Version 2 adds the `kv` store of the durable sale queue; the existing stores (and any legacy queued sale) are kept as they are. */
+export function openPosDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open(DB, 1);
-    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("queue", { keyPath: "idempotencyKey" }); d.createObjectStore("catalogue", { keyPath: "id" }); d.createObjectStore("meta"); };
+    const r = indexedDB.open(DB, 2);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      if (!d.objectStoreNames.contains("queue")) d.createObjectStore("queue", { keyPath: "idempotencyKey" });
+      if (!d.objectStoreNames.contains("catalogue")) d.createObjectStore("catalogue", { keyPath: "id" });
+      if (!d.objectStoreNames.contains("meta")) d.createObjectStore("meta");
+      if (!d.objectStoreNames.contains("kv")) d.createObjectStore("kv");
+    };
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
 }
+const open = openPosDb;
 async function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
   const db = await open();
   return new Promise((resolve, reject) => {
@@ -25,7 +33,6 @@ async function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectS
   });
 }
 
-export const queueSale = (s: QueuedSale) => tx("queue", "readwrite", (st) => { st.put(s); });
 export const listQueue = async (): Promise<QueuedSale[]> => ((await tx<QueuedSale[]>("queue", "readonly", (st) => st.getAll())) ?? []).sort((a, b) => a.clientCreatedAt.localeCompare(b.clientCreatedAt));
 export const removeQueued = (key: string) => tx("queue", "readwrite", (st) => { st.delete(key); });
 export async function saveCatalogue(items: OfflineItem[], generatedAt: string): Promise<void> {

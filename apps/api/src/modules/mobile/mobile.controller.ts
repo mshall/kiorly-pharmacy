@@ -7,6 +7,7 @@ import type { AuthUser } from "../../auth/auth-user";
 import { PermissionsService } from "../../auth/permissions.service";
 import { TenantModeService } from "../../tenancy/tenant-mode.service";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
+import { KUXF_KILL_SWITCH_KEYS } from "../../feature-flags/feature-flag-keys";
 import { forbidden } from "../../common/errors";
 import { MobileEntitlementService } from "./mobile-entitlement.service";
 import { MobileDevicesService } from "./mobile-devices.service";
@@ -67,6 +68,8 @@ export class MobileController {
       /** Basic orgs only: what this role would get on PRO (locked tiles), my latest upgrade request, open requests for the owner. */
       upgrade: e.enabled ? null : await this.upgrade.bootstrapBlock(u, roleModules.filter((m) => m.enabled).map((m) => m.key)),
       device,
+      /** KUXF kill switches (W436): the staff app reads them from here; only an explicit false switches a capability off. Never gates anything else. */
+      flags: Object.fromEntries(KUXF_KILL_SWITCH_KEYS.map((k) => [k, this.flags.isEnabled(k, { orgId: u.orgId, market: u.market })])),
     };
   }
 

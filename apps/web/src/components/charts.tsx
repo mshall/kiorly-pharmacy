@@ -27,14 +27,14 @@ export function Columns({ data, format, ariaLabel, height = 180 }: { data: Array
       <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col justify-between text-[10px] text-muted-foreground" style={{ height }}>
         {[1, 0.5, 0].map((f) => <div key={f} className="flex items-center gap-2"><span className="kx-num w-12 shrink-0 text-end">{format(max * f)}</span><span className="h-px flex-1 bg-border/70" /></div>)}
       </div>
-      <div className="flex items-end gap-1 ps-14" style={{ height }} dir="ltr">
+      <div className="flex items-end gap-1 ps-14 pe-2" style={{ height }} dir="ltr">
         {data.map((d, i) => (
           <div key={i} className="group relative flex h-full flex-1 items-end" title={`${d.label}: ${format(d.value)}`}>
             <div className="kx-bar w-full rounded-t-md bg-linear-to-t from-(--kx-indigo-800) to-(--kx-ocean-600) opacity-90 transition-opacity group-hover:opacity-100" style={{ height: `${Math.max(2, (d.value / max) * 100)}%`, animationDelay: `${Math.min(i * 12, 240)}ms` }} />
           </div>
         ))}
       </div>
-      <div className="mt-2 flex gap-1 ps-14 text-[10px] text-muted-foreground" dir="ltr">{data.map((d, i) => <div key={i} className="flex-1 text-center">{i % every === 0 ? d.label : ""}</div>)}</div>
+      <div className="mt-2 flex gap-1 ps-14 pe-2 text-[10px] text-muted-foreground" dir="ltr">{data.map((d, i) => <div key={i} className="min-w-0 flex-1 text-center">{i % every === 0 ? d.label : ""}</div>)}</div>
     </div>
   );
 }
@@ -46,7 +46,7 @@ export function HBars({ rows, format, ariaLabel, marker }: { rows: Array<{ label
     <div role="img" aria-label={ariaLabel} className="space-y-2.5">
       {rows.map((r, i) => (
         <div key={i} className="grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-sm max-sm:grid-cols-[minmax(0,7rem)_1fr_auto]">
-          <span className="truncate" title={r.label}>{r.label}{r.sub && <span className="ms-1 text-xs text-muted-foreground">{r.sub}</span>}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]" title={r.label}>{r.label}{r.sub && <span className="ms-1 text-xs text-muted-foreground">{r.sub}</span>}</span>
           <span className="relative h-3 rounded-full bg-muted/70" dir="ltr">
             <span className="kx-hbar absolute inset-y-0 inset-s-0 rounded-full" style={{ width: `${Math.max(1.5, (r.value / max) * 100)}%`, background: r.tone === "bad" ? "hsl(var(--danger-text))" : r.tone === "warn" ? "hsl(var(--warning))" : `linear-gradient(90deg, var(--kx-indigo-800), var(--kx-ocean-600))`, animationDelay: `${i * 30}ms` }} />
             {r.marker !== undefined && <span aria-hidden className="absolute -inset-y-1 w-0.5 rounded bg-foreground/70" style={{ left: `${(r.marker / max) * 100}%` }} title={marker} />}

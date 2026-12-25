@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Button, Select, cn } from "@/components/ui";
-import { listQueue } from "@/lib/offline";
+import { posQueuedCount } from "@/lib/pos-offline-store";
+import { useGuardedSignOut } from "@/components/SignOutGuard";
 import { routeDeniedReason } from "@/lib/route-access";
 import { api } from "@/lib/api";
 import { SetupBar, SetupChecklist } from "@/setup/setup-core";
@@ -18,7 +19,7 @@ import { FindMedicine } from "@/components/find-medicine";
 import { CommandPalette, RailToggle, useDensity, useRail } from "@/brand/cards/ShellKit";
 import "@/features/topbar/topbar-strings";
 import { KiorlyBrandLockup, KxControlPair, ThemeToggle } from "@/brand/ui-kit";
-import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, Globe, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge } from "lucide-react";
+import { BadgeCheck, BarChart3, Bell, Bike, ClipboardList, HeartPulse, EllipsisVertical, BookLock, ScrollText, Landmark, Ticket, BookOpen, ShieldCheck, Boxes, Inbox, LayoutDashboard, LineChart, Link2, Lock, MessageSquareHeart, Megaphone, PackagePlus, Pill, Scale, ScanLine, Settings, Globe, ShieldPlus, Store, ShoppingCart, Truck, Users, type LucideIcon, Gauge, LifeBuoy } from "lucide-react";
 
 interface NavItem { to: string; label: string; perm?: string; flag?: string; icon: LucideIcon; group: "" | "counter" | "clinical" | "stock" | "money" | "admin" }
 
@@ -35,16 +36,18 @@ export function useOnline(): boolean {
 export function Layout() {
   const { t } = useTranslation();
   usePageTitle(t("app.docTitle"));
-  const { me, can, flag, logout, branchId, setBranchId } = useAuth();
+  const { me, can, flag, branchId, setBranchId } = useAuth();
+  const signOut = useGuardedSignOut();
   const switchHref = switchWorkspaceHref(homeUrlFromEnv({ VITE_KIORLY_HOME_URL: import.meta.env.VITE_KIORLY_HOME_URL as string | undefined, DEV: import.meta.env.DEV, localDefault: import.meta.env.DEV ? LOCAL_HOME_URL : undefined }));
   const online = useOnline();
   // the provider website workspace lives in Kiorly; only people who may change settings get the link, and the server checks every action
   const myWebsiteHref = can("settings.write") ? (import.meta.env.VITE_MY_WEBSITE_URL as string | undefined) : undefined;
   const [moreOpen, setMoreOpen] = useState(false);
   const unreadQ = useQuery({ queryKey: ["alerts-count"], queryFn: () => api<{ unread: number; critical: number }>("/notifications/unread-count"), enabled: can("notifications.read"), refetchInterval: 60_000 });
-  const queued = useQuery({ queryKey: ["offline-queue"], queryFn: () => listQueue().then((q) => q.length), refetchInterval: 5000 });
+  const queued = useQuery({ queryKey: ["offline-queue"], queryFn: () => posQueuedCount(me?.user.id ?? ""), enabled: !!me, refetchInterval: 5000 });
   const all: NavItem[] = [
     { to: "/", label: t("nav.dashboard"), icon: LayoutDashboard, group: "" },
+    { to: "/guides", label: t("nav.guides"), icon: LifeBuoy, group: "" },
     { to: "/pos", label: t("nav.pos"), perm: "pos.sell", icon: ShoppingCart, group: "counter" },
     { to: "/customers", label: t("nav.customers"), perm: "customer.read", icon: Users, group: "counter" },
     { to: "/forms", label: t("nav.forms"), perm: "customer.read", flag: "pharmacy.digital_forms", icon: ClipboardList, group: "counter" },
@@ -130,7 +133,7 @@ export function Layout() {
               <label className="flex min-w-0 flex-1 items-center gap-2 text-sm 2xl:flex-none">{t("common.branch")}
                 <Select aria-label={t("common.branch")} value={branchId ?? ""} onChange={(e) => setBranchId(e.target.value)} className="min-w-0 flex-1 2xl:w-44 2xl:flex-none">{me.branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select>
               </label>
-            ) : <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground 2xl:flex-none">{me?.branches.find((b) => b.id === branchId)?.name}</span>}
+            ) : <span className="min-w-0 flex-1 text-sm text-muted-foreground [overflow-wrap:anywhere] 2xl:flex-none 2xl:truncate">{me?.branches.find((b) => b.id === branchId)?.name}</span>}
             <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset", online ? "bg-[hsl(var(--success)/0.12)] text-[hsl(var(--success))] ring-[hsl(var(--success)/0.25)]" : "bg-[hsl(var(--danger-text)/0.12)] text-[hsl(var(--danger-text))] ring-[hsl(var(--danger-text)/0.28)]")} data-testid="online-status"><span aria-hidden className={cn("size-1.5 rounded-full", online ? "bg-[hsl(var(--success))]" : "bg-[hsl(var(--danger-text))]")} />{online ? t("common.online") : t("common.offline")}</span>
             {!!queued.data && <span className="rounded-full bg-[hsl(var(--warning)/0.18)] px-2 py-0.5 text-xs font-semibold text-[hsl(var(--warning))]">{t("pos.queued", { count: queued.data })}</span>}
           </div>
@@ -142,9 +145,10 @@ export function Layout() {
           <div id="topbar-more" className={cn("order-4 w-full flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-2 motion-safe:animate-in motion-safe:fade-in 2xl:order-4 2xl:flex 2xl:w-auto 2xl:border-0 2xl:pt-0", moreOpen ? "flex" : "hidden")} data-testid="topbar-more-panel">
             <span className="hidden text-sm sm:inline">{me?.user.displayName} · {me ? t(`roles.${me.user.role}`) : ""}</span>
             {switchHref ? <a href={switchHref} data-testid="switch-workspace" className="inline-flex h-8 items-center rounded-lg px-2 text-sm font-medium text-primary underline-offset-4 hover:underline">{t("auth.switchWorkspace")}</a> : null}
-            <Button variant="outline" size="sm" onClick={logout}>{t("auth.logout")}</Button>
+            <Button variant="outline" size="sm" onClick={signOut.request}>{t("auth.logout")}</Button>
           </div>
         </header>
+        {signOut.dialog}
         <main id="main" tabIndex={-1} className="p-4 md:p-6">
           <SetupBar onEntity={setBranchId} />
           {pathname === "/" && !routeDenied ? <SetupChecklist /> : null}

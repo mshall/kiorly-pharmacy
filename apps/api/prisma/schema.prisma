@@ -93,6 +93,12 @@ enum StockMovementType {
   COUNT_VARIANCE
 }
 
+/// Who owns the stock on the shelf (G01 S06): OWNED counts as an asset and is payable on receipt; CONSIGNED is held for the supplier and is payable only when sold.
+enum LotOwnership {
+  OWNED
+  CONSIGNED
+}
+
 enum PurchaseOrderStatus {
   DRAFT
   SENT
@@ -492,6 +498,9 @@ model Supplier {
   leadTimeDays Int      @default(2)
   active       Boolean  @default(true)
   createdAt    DateTime @default(now())
+  /// Supplier terms (G01 S06 R023): a rebate on invoiced goods, and whether it lowers the cost of the received lot.
+  rebatePct       Decimal @default(0) @db.Decimal(5, 2)
+  rebateInLotCost Boolean @default(false)
 
   purchaseOrders PurchaseOrder[]
   lots           StockLot[]
@@ -539,6 +548,8 @@ model PurchaseOrderLine {
   qtyOrdered      Int
   qtyReceived     Int     @default(0)
   unitCost        Decimal @db.Decimal(14, 2)
+  /// Position of the line within the purchase order as written. Reads order by (lineNo, id), never by physical row order. Rows from before this column are 0 and fall back to id.
+  lineNo          Int     @default(0)
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 
@@ -592,6 +603,10 @@ model StockLot {
   /// Shelf / fridge / safe the lot sits in.
   locationId        String?
   createdAt         DateTime   @default(now())
+  /// OWNED or CONSIGNED (held for the supplier; no asset, no payable until sold).
+  ownership         LotOwnership @default(OWNED)
+  /// Consigned lots only: what the supplier is owed for each unit sold (price after discount and bonus, before rebate and landed charges).
+  settleUnitCost    Decimal?   @db.Decimal(14, 2)
 
   drug            Drug               @relation(fields: [drugId], references: [id])
   supplier        Supplier?          @relation(fields: [supplierId], references: [id])
@@ -672,6 +687,8 @@ model StockCountLine {
   qtyExpected  Int
   /// null until counted.
   qtyCounted   Int?
+  /// When the shelf was counted (G01 S06 R040). null for lines counted before this column existed.
+  countedAt    DateTime?
 
   stockCount StockCount @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
 
@@ -969,6 +986,8 @@ model DispensingLine {
   substitutionAuthority String[]
   unitPrice             Decimal @default(0) @db.Decimal(14, 2)
   vatRate               Decimal @default(0) @db.Decimal(5, 4)
+  /// Position of the line within the dispensing as written (cart order, FEFO lots in allocation order). Reads order by (lineNo, id), never by physical row order; the sale made on completion is priced in this order. Rows from before this column are 0 and fall back to id.
+  lineNo                Int     @default(0)
 
   dispensing Dispensing @relation(fields: [dispensingId], references: [id], onDelete: Cascade)
   lot        StockLot   @relation(fields: [lotId], references: [id])
@@ -1296,6 +1315,10 @@ model GoodsReceipt {
   idempotencyKey  String?
   receivedBy      String
   receivedAt      DateTime @default(now())
+  /// Costing wiring (G01 S06): landed charges added to the lots and whether any costing input was used.
+  landedTotal     Decimal  @default(0) @db.Decimal(14, 2)
+  costingApplied  Boolean  @default(false)
+  landedCharges   Json?
 
   lines GoodsReceiptLine[]
 
@@ -1313,6 +1336,17 @@ model GoodsReceiptLine {
   /// Cost price variance: the PO line cost and the previous receipt cost per base unit at receipt time.
   poUnitCost   Decimal? @db.Decimal(14, 2)
   prevUnitCost Decimal? @db.Decimal(14, 2)
+  /// Position of the line within the receipt as written. Reads order by (lineNo, id), never by physical row order. Rows from before this column are 0 and fall back to id.
+  lineNo       Int      @default(0)
+  /// Costing: units paid for (quantity above is everything that arrived, paid plus bonus), discount, rebate taken into the lot cost, landed share and the total cost taken into stock.
+  paidQty        Int?
+  bonusQty       Int          @default(0)
+  discountPct    Decimal?     @db.Decimal(5, 2)
+  rebateAmount   Decimal      @default(0) @db.Decimal(14, 2)
+  landedExtra    Decimal      @default(0) @db.Decimal(14, 2)
+  capitalisedCost Decimal?    @db.Decimal(14, 2)
+  weightKg       Decimal?     @db.Decimal(12, 3)
+  ownership      LotOwnership @default(OWNED)
 
   receipt GoodsReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
 
@@ -1380,6 +1414,8 @@ model StockTransferLine {
   drugId     String
   lotId      String
   quantity   Int
+  /// Position of the line within the transfer as requested. Reads order by (lineNo, id), never by physical row order. Rows from before this column are 0 and fall back to id.
+  lineNo     Int    @default(0)
 
   transfer StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
 

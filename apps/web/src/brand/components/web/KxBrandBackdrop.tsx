@@ -1,7 +1,7 @@
 // Shared brand-panel surface for the sign-in pages (Clinic, Lab, Pharmacy; Kiorly Home draws the same recipe in CSS). Vendored by _brand/scripts/vendor-kiorly.cjs; edit HERE.
-// Replaces the old indigo-to-ocean gradient: a calm SOLID indigo (deep indigo in dark mode) with a hairline grid that fades out, and the founder's waveform bars as a very faint watermark (geometry from the founder icon SVG via kiorly-logo/model, never redrawn).
+// Replaces the old indigo-to-ocean gradient: a calm SOLID indigo (deep indigo in dark mode) with a hairline grid that fades out, and the founder's waveform bars as a very faint watermark (geometry from the founder icon SVG via @kiorly/ui-components/brand, never redrawn).
 import * as React from "react";
-import { buildLogo } from "../../kiorly-logo/model";
+import { buildLogo } from "@kiorly/ui-components/brand";
 
 /** Drop as the FIRST child of a `relative overflow-hidden` panel; put content in a sibling with `relative`. */
 export function KxBrandBackdrop({ className }: { className?: string }) {

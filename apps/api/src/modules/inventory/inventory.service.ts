@@ -181,15 +181,21 @@ export class InventoryService {
 
   /** KPINV04 return-to-supplier: RETURN_TO_SUPPLIER movement + supplier credit (balance goes down). */
   async returnToSupplier(user: AuthUser, input: { lotId: string; quantity: number; reason: string; creditAmount?: string; witness?: { id: string; name: string } }) {
+    // G01 S06 R029: a credit is money back from the supplier; a negative figure would turn the return into a charge and distort the payable
+    if (input.creditAmount != null && D(input.creditAmount).isNeg()) throw new DomainError("INVALID_CREDIT", "The credit amount cannot be negative", 400);
     return this.prisma.$transaction(async (tx) => {
       const lot = await this.ledger.lockLot(tx, input.lotId, user.orgId);
       if (!lot.supplierId) throw new DomainError("NO_SUPPLIER", "Lot has no supplier to return to", 409);
-      const credit = round2(input.creditAmount != null ? D(input.creditAmount) : D(lot.unitCost).mul(input.quantity));
+      // consigned stock was never booked as owed: sending unsold units back credits nothing (G01 S06 R025)
+      const consigned = lot.ownership === "CONSIGNED";
+      const credit = consigned ? D(0) : round2(input.creditAmount != null ? D(input.creditAmount) : D(lot.unitCost).mul(input.quantity));
       const ret = await tx.supplierReturn.create({ data: { orgId: user.orgId, branchId: lot.branchId, supplierId: lot.supplierId, lotId: lot.id, quantity: input.quantity, creditAmount: credit, reason: input.reason, createdBy: user.userId } });
       await this.ledger.post(tx, { orgId: user.orgId, branchId: lot.branchId, lotId: lot.id, type: "RETURN_TO_SUPPLIER", quantity: input.quantity, performedBy: user.userId, reason: input.reason, refType: "SupplierReturn", refId: ret.id, witness: input.witness });
-      await tx.supplierLedgerEntry.create({ data: { orgId: user.orgId, supplierId: lot.supplierId, type: "RETURN_CREDIT", amount: credit.neg(), refType: "SupplierReturn", refId: ret.id, createdBy: user.userId } });
-      await tx.supplier.update({ where: { id: lot.supplierId }, data: { balance: { decrement: credit } } });
-      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "inventory.return_to_supplier", entityType: "SupplierReturn", entityId: ret.id, meta: { lotId: lot.id, quantity: input.quantity, credit: money(credit) } } });
+      if (!consigned) {
+        await tx.supplierLedgerEntry.create({ data: { orgId: user.orgId, supplierId: lot.supplierId, type: "RETURN_CREDIT", amount: credit.neg(), refType: "SupplierReturn", refId: ret.id, createdBy: user.userId } });
+        await tx.supplier.update({ where: { id: lot.supplierId }, data: { balance: { decrement: credit } } });
+      }
+      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "inventory.return_to_supplier", entityType: "SupplierReturn", entityId: ret.id, meta: { lotId: lot.id, quantity: input.quantity, credit: money(credit), ...(consigned ? { consigned: true } : {}) } } });
       return ret;
     });
   }

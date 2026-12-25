@@ -57,6 +57,7 @@ const PAGES = {
   KiorlyFrontDoor: () => import("@/pages/KiorlyFrontDoor").then((x) => ({ default: x.KiorlyFrontDoor })),
   GrowthPage: () => import("@/features/growth/GrowthPage").then((x) => ({ default: x.GrowthPage })),
   Plan: () => import("@/pages/Plan").then((x) => ({ default: x.Plan })),
+  Guides: () => import("@/pages/Guides").then((x) => ({ default: x.Guides })),
 } as const;
 const SupplierOrder = lazy(PAGES.SupplierOrder);
 const PassportPortalPage = lazy(() => import("@/features/passport-portal/PassportPortalPage").then((m) => ({ default: m.PassportPortalPage })));
@@ -83,6 +84,7 @@ const MarketplaceConnect = lazy(PAGES.KiorlyConnect);
 const MarketplaceFrontDoor = lazy(PAGES.KiorlyFrontDoor);
 const GrowthPage = lazy(PAGES.GrowthPage);
 const Plan = lazy(PAGES.Plan);
+const Guides = lazy(PAGES.Guides);
 /** Signed-in staff only: public pages (sign-in, the supplier order page) never download the back office. */
 function PrefetchPages() {
   useEffect(() => { const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }; const id = w.requestIdleCallback ? w.requestIdleCallback(prefetchPages) : window.setTimeout(prefetchPages, 3000); return () => { if (!w.requestIdleCallback) clearTimeout(id); }; }, []);
@@ -146,6 +148,7 @@ export function App() {
                 <Route path="purchasing" element={<Purchasing />} />
                 <Route path="reports" element={<Reports />} />
                 <Route path="plan" element={<Plan />} />
+                <Route path="guides" element={<Guides />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="serials" element={<Serials />} />
                 <Route path="delivery" element={<Delivery />} />

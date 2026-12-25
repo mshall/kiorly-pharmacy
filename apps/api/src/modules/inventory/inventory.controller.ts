@@ -1,4 +1,6 @@
+import { ValuationService } from "./costing/valuation.service";
 import { Body, Controller, Get, Inject, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { LINE_ORDER } from "../../common/line-order";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Perm } from "../../auth/decorators";
 import type { AuthUser } from "../../auth/auth-user";
@@ -28,6 +30,7 @@ export class InventoryController {
     @Inject(TransfersService) private readonly transfers: TransfersService,
     @Inject(ApprovalService) private readonly approvals: ApprovalService,
     @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ValuationService) private readonly valuations: ValuationService,
   ) {}
 
   @Get("lots")
@@ -43,6 +46,13 @@ export class InventoryController {
   async stock(@CurrentUser() u: AuthUser, @Query() q: { branchId?: string; q?: string; lowOnly?: string; page?: string; pageSize?: string }) {
     const { skip, take } = pageArgs(q, 200);
     return this.inv.stock(u.orgId, await resolveBranchId(this.prisma, u, q.branchId), { q: q.q, lowOnly: q.lowOnly === "true", skip, take });
+  }
+
+  /** G01 S06: owned versus consigned stock value and the weighted average cost, for a branch and/or a drug. */
+  @Get("valuation")
+  @Perm("inventory.read")
+  valuation(@CurrentUser() u: AuthUser, @Query() q: { branchId?: string; drugId?: string }) {
+    return this.valuations.valuation(u.orgId, { ...branchFilter(u, q.branchId), drugId: q.drugId });
   }
 
   @Get("fefo")
@@ -64,7 +74,7 @@ export class InventoryController {
   @Get("receipts")
   @Perm("inventory.read")
   receipts(@CurrentUser() u: AuthUser, @Query() q: { branchId?: string }) {
-    return this.prisma.goodsReceipt.findMany({ where: { orgId: u.orgId, ...branchFilter(u, q.branchId) }, include: { lines: true }, orderBy: { receivedAt: "desc" }, take: 50 });
+    return this.prisma.goodsReceipt.findMany({ where: { orgId: u.orgId, ...branchFilter(u, q.branchId) }, include: { lines: { orderBy: LINE_ORDER } }, orderBy: [{ receivedAt: "desc" }, { id: "desc" }], take: 50 });
   }
 
   @Post("lots/:id/quarantine")

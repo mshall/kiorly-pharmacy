@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { KernelEntitlements, PlanCatalog, orderFee, toDecimal, toMinor, type CreditWalletPort, type EntitlementSubject, type SettlementPort, type WalletEntry } from "@kiorly/commerce-kernel";
+import type { Prisma } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
 import type { Capability, MarketPack, MarketPackPort } from "../ports";
 
@@ -83,16 +84,20 @@ export function orderFeeBps(env: NodeJS.ProcessEnv = process.env): number {
 export class PrismaSettlement implements SettlementPort {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
   async recordFulfilledOrder(i: { orgId: string; orderRef: string; orderValueMinor: number; currency: string }) {
+    return this.recordFulfilledOrderIn(this.prisma, i);
+  }
+  /**
+   * Same entry on the CALLER's client. The dispense hook runs inside the dispensing transaction: a write through the shared pool there needs a second connection while the
+   * transaction holds one (W256: pool-wide stall at pool-size concurrency), and would commit even if the dispense rolls back. Duplicate-safe without aborting the caller's
+   * transaction (`skipDuplicates` = ON CONFLICT DO NOTHING; a unique-violation error would poison it).
+   */
+  async recordFulfilledOrderIn(db: Pick<Prisma.TransactionClient, "settlementEntry">, i: { orgId: string; orderRef: string; orderValueMinor: number; currency: string }) {
     const bps = orderFeeBps();
     const feeMinor = orderFee(i.orderValueMinor, bps);
-    try {
-      await this.prisma.settlementEntry.create({ data: { orgId: i.orgId, orderRef: i.orderRef, orderValue: toDecimal(i.orderValueMinor, i.currency), feeRate: (bps / 10_000).toFixed(4), feeAmount: toDecimal(feeMinor, i.currency), currency: i.currency } });
-      return { created: true, feeMinor, feeRateBps: bps };
-    } catch (e) {
-      if (!isUnique(e)) throw e;
-      const ex = await this.prisma.settlementEntry.findUniqueOrThrow({ where: { orgId_orderRef: { orgId: i.orgId, orderRef: i.orderRef } } });
-      return { created: false, feeMinor: toMinor(ex.feeAmount.toFixed(2), ex.currency), feeRateBps: Math.round(Number(ex.feeRate.toFixed(4)) * 10_000) };
-    }
+    const made = await db.settlementEntry.createMany({ data: [{ orgId: i.orgId, orderRef: i.orderRef, orderValue: toDecimal(i.orderValueMinor, i.currency), feeRate: (bps / 10_000).toFixed(4), feeAmount: toDecimal(feeMinor, i.currency), currency: i.currency }], skipDuplicates: true });
+    if (made.count === 1) return { created: true, feeMinor, feeRateBps: bps };
+    const ex = await db.settlementEntry.findUniqueOrThrow({ where: { orgId_orderRef: { orgId: i.orgId, orderRef: i.orderRef } } });
+    return { created: false, feeMinor: toMinor(ex.feeAmount.toFixed(2), ex.currency), feeRateBps: Math.round(Number(ex.feeRate.toFixed(4)) * 10_000) };
   }
   async totals(orgId: string, currency: string) {
     const r = await this.prisma.settlementEntry.aggregate({ where: { orgId, currency }, _sum: { feeAmount: true, orderValue: true }, _count: true });

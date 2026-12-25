@@ -69,7 +69,7 @@ export class ReportsService {
     const rows = await this.prisma.$queryRaw<Array<{ brandName: string; onHand: bigint; cost: string; retail: string | null }>>`
       SELECT d."brandName", SUM(l."qtyOnHand") AS "onHand", SUM(l."qtyOnHand" * l."unitCost") AS cost,
         SUM(l."qtyOnHand" * (SELECT pb.price FROM "PriceBookEntry" pb WHERE pb."drugId" = l."drugId" AND pb."orgId" = l."orgId" AND (pb."branchId" IS NULL OR pb."branchId" = l."branchId") AND pb."effectiveFrom" <= now() AND (pb."effectiveTo" IS NULL OR pb."effectiveTo" > now()) ORDER BY pb."branchId" NULLS LAST, pb."effectiveFrom" DESC LIMIT 1)) AS retail
-      FROM "StockLot" l JOIN "Drug" d ON d.id = l."drugId" WHERE l."orgId" = ${p.orgId} AND l."qtyOnHand" > 0 AND (${p.branchId ?? null}::text IS NULL OR l."branchId" = ${p.branchId ?? null})
+      FROM "StockLot" l JOIN "Drug" d ON d.id = l."drugId" WHERE l."orgId" = ${p.orgId} AND l."qtyOnHand" > 0 AND l."ownership" = 'OWNED' AND (${p.branchId ?? null}::text IS NULL OR l."branchId" = ${p.branchId ?? null})
       GROUP BY d."brandName" ORDER BY cost DESC`;
     return { name: "stock-valuation", title: "Stock valuation", columns: [{ key: "brandName", label: "Product" }, { key: "onHand", label: "On hand" }, { key: "cost", label: "Cost value" }, { key: "retail", label: "Retail value" }], rows: rows.map((r) => ({ brandName: r.brandName, onHand: Number(r.onHand), cost: money(r.cost), retail: r.retail == null ? null : money(r.retail) })) };
   }

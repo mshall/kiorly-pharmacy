@@ -19,7 +19,7 @@ import { adjustPoints, loyaltyConfig, pointsFor } from "../../common/loyalty";
 import { SALE_LINE_ORDER } from "../../common/sale-line-order";
 
 export interface SyncSaleInput extends Omit<CheckoutInput, "branchId" | "offline"> { clientCreatedAt: string }
-export type SyncResult = { idempotencyKey: string; status: "APPLIED" | "DUPLICATE" | "CONFLICT"; saleId?: string; reason?: string; conflictId?: string };
+export type SyncResult = { idempotencyKey: string; status: "APPLIED" | "DUPLICATE" | "CONFLICT"; saleId?: string; reason?: string; conflictId?: string; /** true: a manager already decided (the sale was discarded); the till keeps nothing to replay. */ resolved?: boolean };
 
 @Injectable()
 export class PosService {
@@ -122,7 +122,7 @@ export class PosService {
       }
       if (sale.patientId) {
         // loyalty: take back the points earned on the refunded value (never below zero)
-        const cfg = loyaltyConfig(await this.modes.settings(user.orgId));
+        const cfg = loyaltyConfig(await this.modes.settings(user.orgId, tx));
         const cust = await tx.patientRef.findUnique({ where: { id: sale.patientId }, select: { loyaltyPoints: true, loyaltyTier: true } });
         const pts = cust ? Math.min(pointsFor(refundTotal, cust.loyaltyTier, cfg), cust.loyaltyPoints) : 0;
         if (pts > 0) await adjustPoints(tx, { orgId: user.orgId, patientId: sale.patientId, points: -pts, note: `Return on ${sale.receiptNo ?? saleId}`, by: user.userId, kind: "RETURN" }, cfg);
@@ -191,6 +191,8 @@ export class PosService {
       if (dup) { results.push({ idempotencyKey: q.idempotencyKey, status: "DUPLICATE", saleId: dup.id }); continue; }
       const prior = await this.prisma.syncConflict.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey: q.idempotencyKey } } });
       if (prior && !prior.resolved) { results.push({ idempotencyKey: q.idempotencyKey, status: "CONFLICT", reason: prior.reason, conflictId: prior.id }); continue; }
+      // KUXF-05b POLICY-01: a resolved conflict without a sale is a manager DISCARD (FORCE creates the sale, caught as DUPLICATE above). It is final: never re-applied by a later replay.
+      if (prior && prior.resolved) { results.push({ idempotencyKey: q.idempotencyKey, status: "CONFLICT", reason: "DISCARDED: a manager discarded this sale", conflictId: prior.id, resolved: true }); continue; }
       try {
         const r = await this.sales.checkout(user, { ...q, branchId, lines: q.lines.map((l) => ({ drugId: l.drugId, quantity: l.quantity, discount: l.discount })), offline: { clientCreatedAt: q.clientCreatedAt } });
         results.push({ idempotencyKey: q.idempotencyKey, status: r.replayed ? "DUPLICATE" : "APPLIED", saleId: r.sale.id });
@@ -205,6 +207,35 @@ export class PosService {
       }
     }
     return results;
+  }
+
+  /**
+   * W424: a manager-approved, final discard of an offline sale the device could not get accepted (the request itself was refused, 4xx). It is recorded as a resolved
+   * SyncConflict without a sale, which the sync above already treats as final (a replay is never applied). A sale the server already applied is never discarded.
+   */
+  async discardFailedSale(user: AuthUser, branchId: string, idempotencyKey: string, reason: string, approval?: ApprovalDto) {
+    const approvedBy = await this.approvals.approver(user, "pos.refund_approve", approval);
+    return this.prisma.$transaction(async (tx) => {
+      if (await tx.sale.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey } } })) throw new DomainError("SALE_ALREADY_APPLIED", "The server already applied this sale; it cannot be discarded", 409);
+      const prior = await tx.syncConflict.findUnique({ where: { orgId_idempotencyKey: { orgId: user.orgId, idempotencyKey } } });
+      if (prior?.resolved) return { discarded: true, conflictId: prior.id, idempotencyKey };
+      const c = prior
+        ? await tx.syncConflict.update({ where: { id: prior.id }, data: { resolved: true, resolvedBy: approvedBy } })
+        : await tx.syncConflict.create({ data: { orgId: user.orgId, branchId, idempotencyKey, reason: `DISCARDED_FAILED: ${reason.slice(0, 300)}`, payload: {} as Prisma.InputJsonValue, resolved: true, resolvedBy: approvedBy } });
+      await tx.auditLog.create({ data: { orgId: user.orgId, actorId: user.userId, action: "pos.sync_failed_discard", entityType: "SyncConflict", entityId: c.id, meta: { approvedBy, reason: reason.slice(0, 300), hadConflict: !!prior } } });
+      return { discarded: true, conflictId: c.id, idempotencyKey };
+    });
+  }
+
+  /** W424: per key, does the server hold a final discard (resolved conflict, no sale) in this tenant? The device drops its tombstone only on `true`. */
+  async acknowledgeDiscards(orgId: string, keys: string[]) {
+    const uniq = [...new Set(keys)];
+    const [conflicts, sales] = await Promise.all([
+      this.prisma.syncConflict.findMany({ where: { orgId, idempotencyKey: { in: uniq }, resolved: true }, select: { idempotencyKey: true } }),
+      this.prisma.sale.findMany({ where: { orgId, idempotencyKey: { in: uniq } }, select: { idempotencyKey: true } }),
+    ]);
+    const decided = new Set(conflicts.map((c) => c.idempotencyKey)); const applied = new Set(sales.map((s) => s.idempotencyKey));
+    return uniq.map((idempotencyKey) => ({ idempotencyKey, acknowledged: decided.has(idempotencyKey) && !applied.has(idempotencyKey) }));
   }
 
   conflicts(orgId: string, includeResolved = false) {

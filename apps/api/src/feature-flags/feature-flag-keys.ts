@@ -38,6 +38,8 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.supplier_order_link", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Purchase orders go to the supplier exactly as today; no link is issued and the public order page answers FEATURE_DISABLED" , defaultEnabled: true, owner: "pharmacy" },
   /** Contracts 1.51.0, Kiorly Pay WS5: till card and wallet payments, customer-credit pay links, refunds and SaaS renewals through the Kiorly Pay product API. Launch-locked, catalogued. */
   { key: "pharmacy.kiorly_pay", cls: "Integration", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No new card, wallet or link payment goes through Kiorly Pay (mock works as today; real refuses new gateway payments); cash and terminal recording stay local; payments already made stay serviceable" , defaultEnabled: true, owner: "pharmacy" },
+  /** G01 S06 (W317): goods receipt applies bonus units, supplier rebate, landed cost, weighted-average lot cost and consignment ownership. Ships ON. OFF: costing inputs on a receipt are refused (FEATURE_DISABLED) and receipts book at the invoiced unit cost exactly as before; consigned lots already received keep settling when sold. Not a safety control: stock status, expiry and FEFO never depend on it. */
+  { key: "pharmacy.receiving_costing", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Receipts with bonus units, landed charges, weights or consignment are refused; receipts book at the invoiced unit cost as before; no weighted-average blending of a repeated lot", defaultEnabled: true, owner: "pharmacy" },
   { key: "pharmacy.insurer_claims", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "Cash/self-pay only" , defaultEnabled: true, owner: "pharmacy" },
   /** Vertical world-class programme (contracts 1.56.0, wave 2). Module flags ship ON; pharmacy.storefront is launch-locked OFF (NH-PH-004). */
   { key: "pharmacy.serial_scan", cls: "Module", dependsOn: ["pharmacy.module"], launchLocked: false, offBehaviour: "No serial scanning; receiving and dispensing work without serial records; recorded packs stay readable" , defaultEnabled: true, owner: "pharmacy" },
@@ -63,8 +65,16 @@ export const FLAG_DEFINITIONS: readonly FlagDefinition[] = [
   { key: "pharmacy.i18n_es", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "Spanish is not offered; receipts and pages stay Arabic or English" , defaultEnabled: true, owner: "pharmacy" },
   /** PASSPORT_SCALE_01 ps-09: branded public page /p/:slug. Launch-locked, OFF until the control plane marks the gate satisfied (never by migration). TODO(contracts): add to shared catalogue. */
   { key: "pharmacy.passport_portal", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "The staff routes answer 403 FEATURE_DISABLED and every public page answers the same 404 as an unknown slug; the storefront and the rest of the pharmacy work as today" , defaultEnabled: true, owner: "pharmacy" },
+  /** KUXF-05 / W396 (W424): kill switch of the offline queue (new offline sales). Ships ON; an absent value is ON and only an explicit OFF disables. OFF never discards anything already stored. Owned here until the shared contracts catalogue carries the same key. */
+  { key: "kuxf.offline", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "No new offline sale is queued (the till says so); sales already stored on a device still replay and are never discarded" , defaultEnabled: true, owner: "pharmacy" },
+  /** W436 (follow-up of W404): the other two kill switches the staff app reads from the bootstrap `flags` map. Module, default ON, no lock, no gate. Owned here until the shared contracts catalogue carries them. */
+  { key: "kuxf.deep_links", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Apps that adopted the shared deep-link resolver open Home for incoming open links (the sign-in redirect keeps its own handling); in-app navigation and notification taps are unchanged" , defaultEnabled: true, owner: "pharmacy" },
+  { key: "kuxf.barcode", cls: "Module", dependsOn: [], launchLocked: false, offBehaviour: "Camera and hardware scanning is unavailable and the scan control falls back to typing the code; QR images, GS1 parsing and code routing keep working; no data is hidden or removed" , defaultEnabled: true, owner: "pharmacy" },
   { key: "pharmacy.marketplace_acquisition", cls: "Launch-locked", dependsOn: ["pharmacy.module"], launchLocked: true, offBehaviour: "No Kiorly marketplace invitation eligibility evaluate after local customer create; registration never blocked" , defaultEnabled: true, owner: "pharmacy" },
 ];
+
+/** KUXF kill switches the staff app reads from `GET /mobile/bootstrap` `flags` (absent or true = ON, only an explicit false switches a capability off). */
+export const KUXF_KILL_SWITCH_KEYS = ["kuxf.deep_links", "kuxf.barcode", "kuxf.offline"] as const;
 
 export const FLAG_KEYS = FLAG_DEFINITIONS.map((f) => f.key);
 export type FlagKey = string;

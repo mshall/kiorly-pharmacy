@@ -32,6 +32,7 @@
     "seed:mobile:dist": "node dist-seed/prisma/demo/seed-mobile.js"
   },
   "dependencies": {
+    "@kiorly/barcode": "file:../../vendor/kiorly-barcode-0.2.1.tgz",
     "@kiorly/contracts": "file:../../vendor/kiorly-contracts-2.0.0.tgz",
     "@kiorly/engines": "file:../../vendor/kiorly-engines-1.0.0.tgz",
     "@kiorly/erx-core": "file:../../vendor/kiorly-erx-core-0.6.0.tgz",
@@ -69,7 +70,7 @@
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/supertest": "^7.2.1",
-    "fast-check": "^4.11.1",
+    "fast-check": "^5.0.1",
     "prisma": "^7.10.1",
     "supertest": "^7.3.2",
     "tsx": "^4.23.16",

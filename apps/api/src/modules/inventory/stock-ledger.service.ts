@@ -3,6 +3,7 @@ import { Prisma, type PrismaClient, type StockMovementType, type StockLot } from
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError } from "../../common/errors";
 import { allocateFefo, assertSellable, type PickLine } from "./lot-guard/lot-guard";
+import { D, round2 } from "../../common/money";
 
 type Tx = Prisma.TransactionClient;
 type Db = PrismaClient | Tx;
@@ -34,6 +35,8 @@ export interface PostMovement {
 
 /** Controlled-medicine movements that must be countersigned (decreases and corrections; receipts and dispensing have their own controls). */
 const WITNESS_REQUIRED: ReadonlySet<StockMovementType> = new Set(["ADJUSTMENT", "COUNT_VARIANCE", "EXPIRY_WRITE_OFF", "RECALL_WRITE_OFF", "RETURN_TO_SUPPLIER", "TRANSFER_OUT"]);
+/** G01 S06 R025: units sold from (or returned by a customer to) a CONSIGNED lot are what the supplier is owed for; nothing else about a consigned lot creates a payable. */
+const CONSIGNMENT_SETTLES: ReadonlySet<StockMovementType> = new Set(["SALE", "DISPENSE", "RETURN_FROM_CUSTOMER"]);
 const NOT_STOCK: ReadonlySet<StockMovementType> = new Set(["RESERVE", "RELEASE_RESERVATION"]);
 
 /** E26: transaction-scoped advisory lock on a lot identity (branch, drug, lot number); released at commit or rollback. Taken before find-or-create of a lot row. */
@@ -96,6 +99,13 @@ export class StockLedger {
         managerApprovalBy: m.approvedBy, performedBy: m.performedBy,
       },
     });
+    if (CONSIGNMENT_SETTLES.has(m.type) && lot.ownership === "CONSIGNED" && lot.supplierId && lot.settleUnitCost != null) {
+      // one entry per movement, keyed by the movement: a replay of the same movement can never owe twice. Same transaction as the stock change.
+      const owed = round2(D(lot.settleUnitCost).mul(Math.abs(qtyDelta)));
+      const sold = qtyDelta < 0;
+      await tx.supplierLedgerEntry.create({ data: { orgId: m.orgId, supplierId: lot.supplierId, type: sold ? "INVOICE" : "RETURN_CREDIT", amount: sold ? owed : owed.neg(), refType: "StockMovement", refId: row.id, note: sold ? "Consignment: units sold" : "Consignment: units returned by a customer", idempotencyKey: `consign:${row.id}`, createdBy: m.performedBy } });
+      await tx.supplier.update({ where: { id: lot.supplierId }, data: { balance: sold ? { increment: owed } : { decrement: owed } } });
+    }
     if (controlled) {
       // controlled-substance register: running balance per branch + drug, written in the same transaction as the movement
       const bal = await tx.stockLot.aggregate({ where: { orgId: m.orgId, branchId: m.branchId, drugId: lot.drugId }, _sum: { qtyOnHand: true } });

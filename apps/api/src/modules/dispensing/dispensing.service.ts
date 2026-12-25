@@ -1,4 +1,6 @@
 import { assertDispensingPatient, nidHash, validateNationalIdOrThrow } from "../customers/patient-identity";
+import { LINE_ORDER } from "../../common/line-order";
+import { PRESCRIPTION_LINE_ORDER } from "../../common/sale-line-order";
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma, type PaymentMethod } from "../../generated/prisma/client";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -77,7 +79,7 @@ export class DispensingService {
     const pack = this.packs.get(tenant.marketCode);
 
     const rx = input.prescriptionId
-      ? await this.prisma.prescription.findFirst({ where: { id: input.prescriptionId, orgId }, include: { lines: true } })
+      ? await this.prisma.prescription.findFirst({ where: { id: input.prescriptionId, orgId }, include: { lines: { orderBy: PRESCRIPTION_LINE_ORDER } } })
       : null;
     if (input.prescriptionId && !rx) throw notFound("Prescription", input.prescriptionId);
     if (rx) {
@@ -191,18 +193,19 @@ export class DispensingService {
       await tx.safetyCheckResult.createMany({ data: results.map((r) => ({ dispensingId: disp.id, kind: r.kind, outcome: r.outcome, detail: r.detail, overridable: r.overridable })) });
       // KPINV02 FEFO reservation across lots (all-or-nothing)
       const takenByLot = new Map<string, number>();
+      let lineNo = 0;
       for (const b of bound) {
         const lots = (await tx.stockLot.findMany({ where: { orgId, branchId: input.branchId, drugId: b.drug.id, status: { in: ["AVAILABLE", "RESERVED"] }, qtyOnHand: { gt: 0 } } })).map((l) => ({ ...l, qtyReserved: l.qtyReserved + (takenByLot.get(l.id) ?? 0) }));
         const { picks, shortage } = allocateFefo(lots, b.it.quantity);
         if (shortage > 0) throw new DomainError("INSUFFICIENT_STOCK", `Not enough sellable stock for ${b.drug.brandName} (short by ${shortage})`, 409, { drugId: b.drug.id, shortage });
         const price = (await this.prices.priceAt(orgId, input.branchId, b.drug.id, at, tx)) ?? D(0);
-        const vatRate = await this.sales.vatRateFor(orgId, b.drug);
+        const vatRate = await this.sales.vatRateFor(orgId, b.drug, tx);
         for (const p of picks) {
           takenByLot.set(p.lotId, (takenByLot.get(p.lotId) ?? 0) + p.quantity);
           await this.ledger.post(tx, { orgId, branchId: input.branchId, lotId: p.lotId, type: "RESERVE", quantity: p.quantity, performedBy: user.userId, refType: "Dispensing", refId: disp.id });
           await tx.dispensingLine.create({
             data: {
-              dispensingId: disp.id, drugId: b.drug.id, lotId: p.lotId, quantity: p.quantity, prescriptionLineId: b.line?.id, unitPrice: price, vatRate,
+              dispensingId: disp.id, lineNo: lineNo++, drugId: b.drug.id, lotId: p.lotId, quantity: p.quantity, prescriptionLineId: b.line?.id, unitPrice: price, vatRate,
               substitutedFromDrugId: b.substitution?.fromDrugId, substitutionConsent: !!b.substitution, substitutionDecidedBy: b.substitution?.decidedBy, substitutionReason: b.substitution?.reason, substitutionAuthority: b.substitution?.authority ?? [],
             },
           });
@@ -216,7 +219,7 @@ export class DispensingService {
   }
 
   async get(orgId: string, id: string) {
-    const d = await this.prisma.dispensing.findFirst({ where: { id, orgId }, include: { lines: { include: { lot: { select: { lotNumber: true, expiryDate: true, status: true } } } }, safetyChecks: { orderBy: { checkedAt: "asc" } }, controlledLog: true, prescription: { include: { patient: { select: { id: true, displayName: true } } } } } });
+    const d = await this.prisma.dispensing.findFirst({ where: { id, orgId }, include: { lines: { orderBy: LINE_ORDER, include: { lot: { select: { lotNumber: true, expiryDate: true, status: true } } } }, safetyChecks: { orderBy: { checkedAt: "asc" } }, controlledLog: true, prescription: { include: { patient: { select: { id: true, displayName: true } } } } } });
     if (!d) throw notFound("Dispensing", id);
     const drugs = await this.prisma.drug.findMany({ where: { id: { in: d.lines.map((l) => l.drugId) } }, select: { id: true, brandName: true, brandNameAr: true, strength: true, controlledSchedule: true, rxOnly: true } });
     const dm = new Map(drugs.map((x) => [x.id, x]));
@@ -225,7 +228,7 @@ export class DispensingService {
 
   async list(orgId: string, q: { branchId?: string; status?: string; skip: number; take: number }) {
     const where: Prisma.DispensingWhereInput = { orgId, ...(q.branchId ? { branchId: q.branchId } : {}), ...(q.status ? { status: q.status as never } : {}) };
-    const [items, total] = await Promise.all([this.prisma.dispensing.findMany({ where, include: { lines: true, safetyChecks: true, prescription: { select: { id: true, source: true } } }, orderBy: { createdAt: "desc" }, skip: q.skip, take: q.take }), this.prisma.dispensing.count({ where })]);
+    const [items, total] = await Promise.all([this.prisma.dispensing.findMany({ where, include: { lines: { orderBy: LINE_ORDER }, safetyChecks: true, prescription: { select: { id: true, source: true } } }, orderBy: { createdAt: "desc" }, skip: q.skip, take: q.take }), this.prisma.dispensing.count({ where })]);
     return { items, total };
   }
 
@@ -320,7 +323,7 @@ export class DispensingService {
   /** Releases the current reservations and re-picks FEFO lots (after a recall/quarantine hit a reserved lot). Clears any sign-off. */
   async repick(user: AuthUser, id: string) {
     await this.prisma.$transaction(async (tx) => {
-      const d = await tx.dispensing.findFirst({ where: { id, orgId: user.orgId }, include: { lines: true } });
+      const d = await tx.dispensing.findFirst({ where: { id, orgId: user.orgId }, include: { lines: { orderBy: LINE_ORDER } } });
       if (!d) throw notFound("Dispensing", id);
       if (!["RESERVED", "SIGNED_OFF"].includes(d.status)) throw new DomainError("BAD_STATE", `Dispensing is ${d.status}`, 409);
       const byDrug = new Map<string, { qty: number; lines: typeof d.lines }>();
@@ -331,6 +334,7 @@ export class DispensingService {
       }
       await tx.dispensing.update({ where: { id }, data: { status: "VALIDATED", pharmacistId: null, signedOffAt: null } });
       await tx.dispensingLine.deleteMany({ where: { dispensingId: id } });
+      let nextLineNo = 0;
       for (const [drugId, e] of byDrug) {
         const lots = await tx.stockLot.findMany({ where: { orgId: user.orgId, branchId: d.branchId, drugId, status: { in: ["AVAILABLE", "RESERVED"] }, qtyOnHand: { gt: 0 } } });
         const { picks, shortage } = allocateFefo(lots, e.qty);
@@ -338,7 +342,7 @@ export class DispensingService {
         const template = e.lines[0]!;
         for (const p of picks) {
           await this.ledger.post(tx, { orgId: user.orgId, branchId: d.branchId, lotId: p.lotId, type: "RESERVE", quantity: p.quantity, performedBy: user.userId, refType: "Dispensing", refId: id });
-          await tx.dispensingLine.create({ data: { dispensingId: id, drugId, lotId: p.lotId, quantity: p.quantity, prescriptionLineId: template.prescriptionLineId, unitPrice: template.unitPrice, vatRate: template.vatRate, substitutedFromDrugId: template.substitutedFromDrugId, substitutionConsent: template.substitutionConsent, substitutionDecidedBy: template.substitutionDecidedBy } });
+          await tx.dispensingLine.create({ data: { dispensingId: id, lineNo: nextLineNo++, drugId, lotId: p.lotId, quantity: p.quantity, prescriptionLineId: template.prescriptionLineId, unitPrice: template.unitPrice, vatRate: template.vatRate, substitutedFromDrugId: template.substitutedFromDrugId, substitutionConsent: template.substitutionConsent, substitutionDecidedBy: template.substitutionDecidedBy } });
         }
       }
       await tx.dispensing.update({ where: { id }, data: { status: "RESERVED" } });

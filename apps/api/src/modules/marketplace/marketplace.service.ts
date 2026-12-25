@@ -14,6 +14,7 @@ import { DispensingService } from "../dispensing/dispensing.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { toMinor as kernelToMinor } from "@kiorly/commerce-kernel";
 import { KERNEL, type MarketPackPort, type SettlementPort } from "../../kernel-adapter/ports";
+import type { PrismaSettlement } from "../../kernel-adapter/kernel/pharmacy-kernel";
 import { isMarketplaceExposable } from "../catalogue/kiorly-projection";
 import { NotificationsService } from "../../platform/adapters/notifications.service";
 import { directionsOf, mapPrescriber, mapQuantity, mapValidity, rxValidityDaysFor, skuCoveredBySignedLines, type ErxPrescriberIn, type SignedRxLine } from "../prescriptions/erx-intake.core";
@@ -85,7 +86,10 @@ export class MarketplaceService implements OnModuleInit {
       }, tx);
       // money path: idempotent settlement entry per fulfilled order (kernel seam)
       const { currency } = this.packs.get((await tx.tenant.findUniqueOrThrow({ where: { id: c.orgId }, select: { marketCode: true } })).marketCode);
-      await this.settlement.recordFulfilledOrder({ orgId: c.orgId, orderRef: order.externalOrderId, orderValueMinor: kernelToMinor(c.saleTotal, currency), currency });
+      const entry = { orgId: c.orgId, orderRef: order.externalOrderId, orderValueMinor: kernelToMinor(c.saleTotal, currency), currency };
+      // inside the dispensing transaction: write on its client when the settlement adapter can (the Pharmacy one can), never through the shared pool
+      if ("recordFulfilledOrderIn" in this.settlement && typeof this.settlement.recordFulfilledOrderIn === "function") await (this.settlement as unknown as PrismaSettlement).recordFulfilledOrderIn(tx, entry);
+      else await this.settlement.recordFulfilledOrder(entry);
     });
   }
 

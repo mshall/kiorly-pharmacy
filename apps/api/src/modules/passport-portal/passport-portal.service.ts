@@ -4,7 +4,7 @@ import { AuditService } from "../../audit/audit.service";
 import { DomainError, conflict, notFound } from "../../common/errors";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import { PrismaService } from "../../prisma/prisma.service";
-import QRCode from "qrcode";
+import { portalQrSvg } from "./portal-qr";
 import { isHexColor, isHttpsOrigin, isPortalLogoPath, publicProjection, publicQrUrl, publicWebBase, validateSlug, type PortalRow, type PortalService } from "./portal-profile.core";
 
 export const PASSPORT_PORTAL_FLAG = "pharmacy.passport_portal";
@@ -68,6 +68,6 @@ export class PassportPortalService {
     const p = await this.publicPortal(slug);
     const base = publicWebBase(env);
     if (!p || !base) return null;
-    return QRCode.toString(publicQrUrl(base, slug, "qr"), { type: "svg", errorCorrectionLevel: "M", margin: 4 });
+    return portalQrSvg(publicQrUrl(base, slug, "qr"));
   }
 }

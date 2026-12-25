@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { allocateFefo, assertSellable, fefoOrder, isSellable, lotBlockReason, type PickCandidate } from "./lot-guard";
 import { DomainError } from "../../../common/errors";
 

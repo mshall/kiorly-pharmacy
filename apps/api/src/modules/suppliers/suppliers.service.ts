@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER, numbered } from "../../common/line-order";
 import { PoApprovalService } from "../purchasing/po-approval.service";
 import { SupplierLinkService } from "./supplier-link.service";
 import { PoMatchService } from "../purchasing/po-match.service";
@@ -13,6 +14,9 @@ import { ForecastingService } from "../forecasting/forecasting.service";
 import { KERNEL, type EntitlementsPort } from "../../kernel-adapter/ports";
 
 export interface Suggestion { drugId: string; brandName: string; brandNameAr: string | null; position: number; minQty: number; maxQty: number; suggestedQty: number; method: "MIN_MAX" | "FORECAST"; supplierId: string | null; forecast?: { avgDailyDemand: number; explanation: string } }
+
+/** G01 S06 supplier terms: a rebate is a percentage between 0 and 100. */
+function assertRebate(v: string | undefined) { if (v != null && !(Number(v) >= 0 && Number(v) <= 100)) throw new DomainError("INVALID_REBATE", "rebatePct must be between 0 and 100", 400); }
 
 @Injectable()
 export class SuppliersService {
@@ -35,11 +39,13 @@ export class SuppliersService {
     if (!s) throw notFound("Supplier", id);
     return s;
   }
-  create(orgId: string, d: { name: string; phone?: string; email?: string; paymentTerms?: string; creditLimit?: string; leadTimeDays?: number }) {
+  create(orgId: string, d: { name: string; phone?: string; email?: string; paymentTerms?: string; creditLimit?: string; leadTimeDays?: number; rebatePct?: string; rebateInLotCost?: boolean }) {
+    assertRebate(d.rebatePct);
     return this.prisma.supplier.create({ data: { orgId, ...d } });
   }
   async update(orgId: string, id: string, d: Record<string, unknown>) {
     await this.get(orgId, id);
+    assertRebate(d.rebatePct as string | undefined);
     return this.prisma.supplier.update({ where: { id }, data: d });
   }
   async ledger(orgId: string, id: string) {
@@ -90,17 +96,17 @@ export class SuppliersService {
     for (let attempt = 0; ; attempt++) {
       try {
         return await this.prisma.purchaseOrder.create({
-          data: { orgId: user.orgId, branchId: input.branchId, supplierId: input.supplierId, origin: input.origin ?? "MANUAL", notes: input.notes, createdBy: user.userId, poNumber: await this.nextPoNumber(user.orgId), totalCost: round2(total), lines: { create: input.lines } },
-          include: { lines: true },
+          data: { orgId: user.orgId, branchId: input.branchId, supplierId: input.supplierId, origin: input.origin ?? "MANUAL", notes: input.notes, createdBy: user.userId, poNumber: await this.nextPoNumber(user.orgId), totalCost: round2(total), lines: { create: numbered(input.lines) } },
+          include: { lines: { orderBy: LINE_ORDER } },
         });
       } catch (e) { if (attempt >= 3 || (e as { code?: string }).code !== "P2002") throw e; }
     }
   }
   async listPos(orgId: string, branchId?: string) {
-    return this.prisma.purchaseOrder.findMany({ where: { orgId, ...(branchId ? { branchId } : {}) }, include: { lines: true, supplier: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 100 });
+    return this.prisma.purchaseOrder.findMany({ where: { orgId, ...(branchId ? { branchId } : {}) }, include: { lines: { orderBy: LINE_ORDER }, supplier: { select: { name: true } } }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 100 });
   }
   async getPo(orgId: string, id: string) {
-    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: true, supplier: true } });
+    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: { orderBy: LINE_ORDER }, supplier: true } });
     if (!po) throw notFound("Purchase order", id);
     return po;
   }

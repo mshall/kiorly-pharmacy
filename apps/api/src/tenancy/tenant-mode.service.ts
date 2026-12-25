@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import type { Prisma } from "../generated/prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 
 export type OperatingMode = "STANDALONE" | "INTEGRATED";
@@ -33,8 +34,9 @@ export interface TenantSettings {
 export class TenantModeService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  async settings(orgId: string): Promise<TenantSettings> {
-    const t = await this.prisma.tenant.findUnique({ where: { id: orgId }, select: { settings: true } });
+  /** Pass the transaction client when called from inside a transaction: a read through the shared pool needs a second connection while the transaction holds one (W256: pool-wide stall). */
+  async settings(orgId: string, db: Pick<Prisma.TransactionClient, "tenant"> = this.prisma): Promise<TenantSettings> {
+    const t = await db.tenant.findUnique({ where: { id: orgId }, select: { settings: true } });
     return (t?.settings ?? {}) as TenantSettings;
   }
 

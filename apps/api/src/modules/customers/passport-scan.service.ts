@@ -47,7 +47,7 @@ export class PassportScanService {
     @Inject(PatientIdentityService) private readonly identity: PatientIdentityService, @Inject(CustomerRegistryService) private readonly registry: CustomerRegistryService,
   ) {}
 
-  private audit(u: AuthUser, action: string, entityId: string, meta: Prisma.InputJsonValue) { return this.prisma.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType: "Customer", entityId, meta } }); }
+  private audit(u: AuthUser, action: string, entityId: string, meta: Prisma.InputJsonValue, db: Pick<Prisma.TransactionClient, "auditLog"> = this.prisma) { return db.auditLog.create({ data: { orgId: u.orgId, actorId: u.userId, action, entityType: "Customer", entityId, meta } }); }
 
   /** This tenant's Kiorly integration client (the same credentials that sign the outbox). Mock mode needs none. */
   private async conn(orgId: string): Promise<PassportConn | null> {
@@ -110,7 +110,7 @@ export class PassportScanService {
       if (!c) throw notFound("Customer", d.customerId);
       if (taken && taken.id !== c.id) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorly marketplace patient is already linked to another customer", { customerId: taken.id });
       if (c.kiorlyPassportRef && c.kiorlyPassportRef !== d.kiorlyPatientRef) throw conflict("CUSTOMER_LINKED_TO_OTHER_PASSPORT", "This customer is already linked to a different Kiorly marketplace patient");
-      if (!c.kiorlyPassportRef) { await this.prisma.$transaction(async (tx) => { await tx.patientRef.update({ where: { id: c.id }, data: { kiorlyPassportRef: d.kiorlyPatientRef } }); await this.audit(u, "customer.passport_link", c.id, { via: "passport" }); }); }
+      if (!c.kiorlyPassportRef) { await this.prisma.$transaction(async (tx) => { await tx.patientRef.update({ where: { id: c.id }, data: { kiorlyPassportRef: d.kiorlyPatientRef } }); await this.audit(u, "customer.passport_link", c.id, { via: "passport" }, tx); }); }
       return { action: "LINK", customerId: c.id, customerNo: c.customerNo, alreadyLinked: !!c.kiorlyPassportRef };
     }
     if (taken) throw conflict("PASSPORT_REF_ALREADY_LINKED", "This Kiorly marketplace patient is already a customer here: open the existing record", { customerId: taken.id });

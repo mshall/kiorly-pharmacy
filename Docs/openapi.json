@@ -2323,6 +2323,25 @@
         ]
       }
     },
+    "/api/v1/inventory/valuation": {
+      "get": {
+        "operationId": "InventoryController_valuation",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
     "/api/v1/inventory/fefo": {
       "get": {
         "operationId": "InventoryController_fefo",
@@ -3902,6 +3921,35 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SyncDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pos"
+        ]
+      }
+    },
+    "/api/v1/pos/sync/discard-failed": {
+      "post": {
+        "operationId": "PosController_discardFailed",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscardFailedDto"
               }
             }
           }
@@ -17003,6 +17051,10 @@
         "properties": {}
       },
       "SyncDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "DiscardFailedDto": {
         "type": "object",
         "properties": {}
       },

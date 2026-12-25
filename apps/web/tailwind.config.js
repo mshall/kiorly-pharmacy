@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 
 export default {
-  presets: [require("./src/brand/tailwind-preset.cjs")],
+  presets: [require("@kiorly/ui-components/tailwind-preset")],
   darkMode: ["class"],
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {

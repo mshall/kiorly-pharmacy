@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { hasUnresolvedBlock, ingredientsOf, runSafetyChecks, type EngineItem, type CheckResult } from "./rx-safety-engine";
 import { INTERACTION_RULES } from "./interaction-dataset";
 

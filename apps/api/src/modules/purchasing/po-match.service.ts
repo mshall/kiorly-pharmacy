@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { LINE_ORDER } from "../../common/line-order";
 import { makerChecker } from "@kiorly/engines";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainError, notFound } from "../../common/errors";
@@ -21,9 +22,9 @@ export class PoMatchService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async report(orgId: string, id: string) {
-    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: true } });
+    const po = await this.prisma.purchaseOrder.findFirst({ where: { id, orgId }, include: { lines: { orderBy: LINE_ORDER } } });
     if (!po) throw notFound("Purchase order", id);
-    const receipts = await this.prisma.goodsReceipt.findMany({ where: { orgId, purchaseOrderId: id }, include: { lines: true }, orderBy: { receivedAt: "asc" } });
+    const receipts = await this.prisma.goodsReceipt.findMany({ where: { orgId, purchaseOrderId: id }, include: { lines: { orderBy: LINE_ORDER } }, orderBy: [{ receivedAt: "asc" }, { id: "asc" }] });
     const result = threeWayMatch(po.lines.map((l) => ({ drugId: l.drugId, qtyOrdered: l.qtyOrdered, unitCost: l.unitCost })), receipts.map((r) => ({ invoiceNo: r.invoiceNo, invoiceTotal: r.invoiceTotal, lines: r.lines.map((l) => ({ drugId: l.drugId, quantity: l.quantity, unitCost: l.unitCost })) })));
     const tenant = await this.prisma.tenant.findUniqueOrThrow({ where: { id: orgId }, select: { settings: true } });
     return {
