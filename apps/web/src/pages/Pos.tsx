@@ -16,7 +16,7 @@ import { useOnline } from "@/components/Layout";
 import { drugName, fmtDateTime, fmtMoney } from "@/lib/format";
 import { loadCatalogue, saveCatalogue, searchOffline, type OfflineItem } from "@/lib/offline";
 import { isOfflineError, offlineMessage } from "@kiorly/offline";
-import { enqueuePosSale, flushPosQueue, type PosSale } from "@/lib/pos-offline-core";
+import { enqueuePosSale, flushPosQueue, posOfflineFlagOn, type PosSale } from "@/lib/pos-offline-core";
 import { listPosOps, migrateLegacyPosQueue, posQueue, setPosOfflineEnabled } from "@/lib/pos-offline-store";
 import { ParkedSales } from "@/pages/pos/OfflineSales";
 import { printHtml } from "@/lib/print";
@@ -59,7 +59,7 @@ export function Pos() {
   const shift = shiftQ.data ?? null;
   const queueQ = useQuery({ queryKey: ["offline-queue-full", owner], queryFn: () => listPosOps(owner), enabled: !!owner, refetchInterval: 4000 });
   const pendingCount = (queueQ.data ?? []).filter((o) => o.status === "pending").length;
-  useEffect(() => { setPosOfflineEnabled(flag("kuxf.offline")); }, [flag]);
+  useEffect(() => { setPosOfflineEnabled(posOfflineFlagOn(me?.flags)); }, [me?.flags]);
   // sales an older build stored in the plain queue move into the durable queue once, before anything else touches it
   useEffect(() => { if (owner && branchId) void migrateLegacyPosQueue(posQueue(), owner, branchId).then((n) => { if (n) void qc.invalidateQueries({ queryKey: ["offline-queue-full"] }); }).catch(() => undefined); }, [owner, branchId, qc]);
   const results = useMemo(() => searchOffline(items, q), [items, q]);
