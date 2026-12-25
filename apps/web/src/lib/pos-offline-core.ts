@@ -8,19 +8,27 @@
  * - the server refusing a sale (conflict) PARKS it: it stays on the device, is shown to the cashier, and is never sent again until a person asks to check again;
  * - a rejected request (4xx) is `failed` and shown, not retried forever; network loss and an expired session stop the flush and keep everything pending.
  */
-import { createOfflineQueue, createOperationRegistry, OfflineError, type ErrorClassification, type KeyValueStore, type OfflineQueue, type QueuedOp, type VaultPort } from "@kiorly/offline";
+import { createOfflineQueue, createOperationRegistry, OfflineError, type ErrorClassification, type KeyValueStore, type OfflineQueue, type QueuedOp, type OperationEntry, type VaultPort } from "@kiorly/offline";
+import { cashOfflineFlagOn, classifyCashSyncError, createCashOperationRegistry } from "@kiorly/offline/cash";
+
+export { parseDecimalMinor as cashDecimalToMinor, formatMinorUnits as cashMinorToDecimal, createCashRecognitionState, applyCashSyncToRecognition, summarizeTenantCash, reconcileOfflineCashDrawer } from "@kiorly/offline/cash";
+export type { CashRecognitionState, CashRecognitionEvent, CashRecognitionResult } from "@kiorly/offline/cash";
 
 /** Kill switch `kuxf.offline` as the till reads it from `me.flags`: absent (or no flags yet) is ON, only an explicit false is OFF. */
-export const posOfflineFlagOn = (flags: Record<string, boolean | undefined> | undefined): boolean => flags?.["kuxf.offline"] !== false;
+export const posOfflineFlagOn = (flags: Record<string, boolean | undefined> | undefined): boolean => cashOfflineFlagOn(flags);
 
 export const POS_PRODUCT = "pharmacy" as const;
 export const POS_QUEUE_KEY = "kiorly-pos-offline-queue-v1";
 export const POS_SYNC_PATH = "/pos/sync";
 
-export const POS_OPERATIONS = createOperationRegistry([
+const BASE_POS_OPERATIONS: readonly OperationEntry[] = [
   { kind: "pos.sale.cash", opClass: "D" },
   { kind: "pos.sale.legacy", opClass: "D" },
   { kind: "payment.take", opClass: "E", category: "payment" },
+];
+export const POS_OPERATIONS = createOperationRegistry([
+  ...BASE_POS_OPERATIONS,
+  ...createCashOperationRegistry().list().filter((e) => !BASE_POS_OPERATIONS.some((b) => b.kind === e.kind)),
 ]);
 
 export interface PosSale {
@@ -40,12 +48,10 @@ export class PosSyncConflict extends Error {
 }
 
 export function classifyPosError(e: unknown): ErrorClassification {
-  const x = (e && typeof e === "object" ? e : {}) as { isNetwork?: unknown; isConflict?: unknown; status?: unknown; code?: unknown; details?: unknown; message?: unknown };
-  if (x.isNetwork === true || x.status === 0) return { kind: "network" };
-  if (x.status === 401) return { kind: "network" }; // expired session: stop and keep everything pending for the next sign-in, never burn attempts or drop a sale
-  if (x.isConflict === true) return { kind: "conflict", code: typeof x.code === "string" ? x.code : "POS_SYNC_CONFLICT", details: x.details ?? null };
-  if (x.status === 429 || (typeof x.status === "number" && x.status >= 500)) return { kind: "retryable", message: typeof x.code === "string" ? x.code : "SERVER_ERROR" };
-  return { kind: "rejected", message: typeof x.code === "string" ? x.code : "REJECTED" };
+  const c = classifyCashSyncError(e);
+  const raw = (e && typeof e === "object" ? e : {}) as { code?: unknown };
+  if (c.kind === "conflict" && typeof raw.code !== "string") return { ...c, code: "POS_SYNC_CONFLICT" };
+  return c;
 }
 
 export function createPosOfflineQueue(cfg: { storage: KeyValueStore; vault: VaultPort; isEnabled?: () => boolean; now?: () => Date; maxAttempts?: number; allowPlaintextStore?: boolean }): PosQueue {
