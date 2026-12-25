@@ -6,6 +6,6 @@ const url = process.env.TEST_DATABASE_URL ?? (process.env.CI ? process.env.DATAB
 const env = { ...process.env, DATABASE_URL: url, NODE_ENV: "test", SWAGGER_ENABLED: "false", JOBS_ENABLED: "false", SIGNIN_RATE_PER_IP_PER_MINUTE: process.env.SIGNIN_RATE_PER_IP_PER_MINUTE ?? "100000" }; // the per-address sign-in limiter (30/min, Postgres counters) would throttle the many fixture logins of one test process
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { stdio: "inherit", env }); if (r.status !== 0) process.exit(r.status ?? 1); };
 
-run("npx", ["prisma", "migrate", "deploy"]);
+run("npx", ["prisma7", "migrate", "deploy"]);
 const files = process.argv.slice(2);
 run("node", ["--require", "@swc-node/register", "--test", "--test-concurrency=1", ...(files.length ? files : ["test/**/*.e2e.test.ts"])]);

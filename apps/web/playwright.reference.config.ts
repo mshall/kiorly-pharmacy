@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * National medicine list (ADR-063): a PRIVATE stack (own database, API on 3292, Vite on 5292) plus a fake signed feed on 4292 (TEST data only).
- *   createdb refcat_pharmacy_e2e; DATABASE_URL=... npx prisma migrate deploy && npm run seed && npm run seed:demo   (in apps/api)
+ *   createdb refcat_pharmacy_e2e; DATABASE_URL=... npx prisma7 migrate deploy && npm run seed && npm run seed:demo   (in apps/api)
  *   npx playwright test -c playwright.reference.config.ts
  * Never uses the founder's ports.
  */
