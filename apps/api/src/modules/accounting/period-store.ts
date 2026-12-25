@@ -39,3 +39,28 @@ export function toChainRow(t: PeriodTransitionChainRowLike): auditChain.ChainRow
 export function nextTransitionHash(prevHash: string, t: PeriodTransitionChainRowLike): string {
   return auditChain.chainStep(prevHash, toChainRow(t));
 }
+
+/** U7 transition writer: append-only PeriodTransition rows with the audit hash chain and idempotent replay. */
+export interface PeriodTransitionWrite extends PeriodTransitionChainRows {
+  id: string; orgId: string; periodId: string; fromState: string | null; toState: string; event: string;
+  actor: string; actorRole: string; reason?: string | null; idempotencyKey: string; version: number;
+  readinessRunId?: string | null; approvalId?: string | null; requestId?: string | null;
+}
+interface PeriodTransitionChainRows { actorId?: string | null; entityType?: string; entityId?: string; meta?: unknown; at?: Date }
+export interface PeriodTransitionDb {
+  periodTransition: {
+    findFirst(args: any): Promise<any>;
+    create(args: any): Promise<any>;
+  };
+}
+export async function appendPeriodTransition(db: PeriodTransitionDb, t: PeriodTransitionWrite): Promise<{ replayed: boolean; hash: string }> {
+  const seen = await db.periodTransition.findFirst({ where: { orgId: t.orgId, idempotencyKey: t.idempotencyKey } });
+  if (seen) return { replayed: true, hash: seen.hash };
+  const prev = await db.periodTransition.findFirst({ where: { orgId: t.orgId, periodId: t.periodId }, orderBy: { at: 'desc' } });
+  const hashPrev: string = prev?.hash ?? PERIOD_TRANSITION_GENESIS;
+  const at = t.at ?? new Date();
+  const chain = toChainRow({ id: t.id, orgId: t.orgId, actorId: t.actorId ?? t.actor, action: t.event, entityType: t.entityType ?? 'AccountingPeriod', entityId: t.entityId ?? t.periodId, meta: t.meta ?? null, at });
+  const hash = auditChain.chainStep(hashPrev, chain);
+  await db.periodTransition.create({ data: { ...t, hashPrev, hash, at } });
+  return { replayed: false, hash };
+}
