@@ -3940,6 +3940,35 @@
         ]
       }
     },
+    "/api/v1/pos/sync/discard-failed": {
+      "post": {
+        "operationId": "PosController_discardFailed",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscardFailedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "pos"
+        ]
+      }
+    },
     "/api/v1/pos/sync/conflicts": {
       "get": {
         "operationId": "PosController_conflicts",
@@ -17022,6 +17051,10 @@
         "properties": {}
       },
       "SyncDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "DiscardFailedDto": {
         "type": "object",
         "properties": {}
       },
