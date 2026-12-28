@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "One entry per file, exact per-signal counts. Generated once from the DC-01 inventory (Clinic _docs/document-capture/INVENTORY.md rows PH-01 to PH-04) and the real tree at adoption (W583-D2, Q-219); entries are only ever removed or lowered. MIGRATE_TO_SDK expiry 2027-06-30 per the coordinator decision 20261226T1005Z (one programme date; remove the row early when the screen moves). Rules: Clinic _docs/document-capture/FITNESS_RULE.md",
+  "entries": [
+    {"id":"PH-04a","file":"apps/web/src/features/catalogue-maintenance/ImportCatalogueWizard.tsx","signals":{"FILE_INPUT":1},"class":"DATA_IMPORT","owner":"DC-10","expiry":null,"expiryRef":"exempt: catalogue data file (csv, tsv, txt, xlsx), not paper; inventory PH-04"},
+    {"id":"PH-02","file":"apps/web/src/pages/KiorlyConnect.tsx","signals":{"FILE_INPUT":1},"class":"MIGRATE_TO_SDK","owner":"DC-10","expiry":"2027-06-30","expiryRef":"tracker PH-02 (DC-10): pharmacy licence document moves to the SDK web adapter"},
+    {"id":"PH-01","file":"apps/web/src/pages/RxQueue.tsx","signals":{"FILE_INPUT":1},"class":"MIGRATE_TO_SDK","owner":"DC-10","expiry":"2027-06-30","expiryRef":"tracker PH-01 (DC-10): paper prescription scan moves to the SDK web adapter (prescription mode)"},
+    {"id":"PH-04b","file":"apps/web/src/pages/settings/SettingsMore.tsx","signals":{"FILE_INPUT":1},"class":"DATA_IMPORT","owner":"DC-10","expiry":null,"expiryRef":"exempt: settings data import read as text (csv, txt), not paper; inventory PH-04"}
+  ]
+}
