@@ -1,0 +1,6 @@
+{
+  "repo": "kiorly-pharmacy",
+  "roots": ["apps", "packages"],
+  "sdkHomes": [],
+  "ignoreFiles": []
+}
