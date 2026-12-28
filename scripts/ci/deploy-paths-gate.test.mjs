@@ -165,6 +165,7 @@ test("gate fails open: direct push, non-push trigger, root commit, bad rev, not 
 test("gate sees both sides of a rename (source moved under Docs deploys)", () => {
   const r = tempRepo();
   try {
+    mkdirSync(join(r.dir, "Docs"));
     r.git(["mv", "apps/api/src/main.ts", "Docs/main.ts"]);
     const sha = r.commit("chore: move (#14)");
     const res = gate({ cwd: r.dir, rev: sha, triggerEvent: "push" });
