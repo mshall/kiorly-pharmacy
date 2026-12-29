@@ -28,14 +28,73 @@ env:
   WEB_DISTRIBUTION_ID: E3G9V72X5CEJC2
 
 jobs:
-  build-push:
-    # Deploy when manually dispatched, or when CI on main finished green.
-    # (workflow_run.event is usually push; also allow workflow_dispatch of CI.)
+  # Q-417: skip build, push, CDN sync and release when a GitHub PR merge to main changed only docs or tests (scripts/ci/deploy-paths-gate.mjs).
+  # workflow_run ignores top-level `paths:`, so the triggering commit is classified here. Fails open: any error, a missing or
+  # failed job, missing last-deployed sha, or an empty output deploys; only an explicit deploy=false skips. Range is last deployed sha..HEAD (never drops a superseded pending code run). workflow_dispatch always deploys.
+  changes:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main' &&
        (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      deploy: ${{ steps.gate.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'workflow_run'
+        continue-on-error: true
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 50
+          persist-credentials: false
+
+      # Q-630: baseline is the newest run reaching build-push ONLY if it cleanly completed build-push AND release (workflow_run on main).
+      # Uses the built sha artifact, never outer run headSha; any newer failed/manual/running/corrupt build run yields empty sha (fail open deploy).
+      - name: Resolve last deployed main commit
+        id: prev
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          RESOLVED="$(bash scripts/ci/resolve-last-deployed-sha.sh || printf 'sha=\n')"
+          case "$RESOLVED" in
+            sha=*) printf '%s\n' "$RESOLVED" >> "$GITHUB_OUTPUT" ;;
+            *) printf 'sha=\n' >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: Classify changed paths
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          FROM_SHA: ${{ steps.prev.outputs.sha }}
+          TRIGGER_EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          if [ "$EVENT_NAME" != "workflow_run" ]; then
+            printf 'deploy=true\nreason=%s always deploys\n' "$EVENT_NAME" >> "$GITHUB_OUTPUT"
+          elif [ -z "$FROM_SHA" ]; then
+            printf 'deploy=true\nreason=no verified last deployed run sha; fail open deploys\n' >> "$GITHUB_OUTPUT"
+          elif ! node scripts/ci/deploy-paths-gate.mjs --rev "$HEAD_SHA" --from-rev "$FROM_SHA" --trigger-event "$TRIGGER_EVENT" --github-output; then
+            printf 'deploy=true\nreason=gate script failed\n' >> "$GITHUB_OUTPUT"
+          fi
+          grep -E '^(deploy|reason)=' "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY" || true
+
+  build-push:
+    needs: changes
+    # Deploy when manually dispatched, or when CI on main finished green.
+    # (workflow_run.event is usually push; also allow workflow_dispatch of CI.)
+    if: >-
+      !cancelled() && needs.changes.outputs.deploy != 'false' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30   # observed max 7 min (last 15 runs); was 90
     outputs:
@@ -64,6 +123,21 @@ jobs:
           SHA="$(git rev-parse HEAD)"
           echo "short_sha=${SHA:0:8}" >> "$GITHUB_OUTPUT"
           echo "Deploying $SHA (${SHA:0:8})"
+
+      # Q-630: persist the exact commit checked out and built above so later runs diff from the real built sha, not outer run headSha.
+      - name: Record exact built commit sha
+        run: |
+          set -euo pipefail
+          mkdir -p "${{ runner.temp }}/deploy-built-sha"
+          git rev-parse HEAD > "${{ runner.temp }}/deploy-built-sha/built-sha.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: deploy-built-sha
+          path: ${{ runner.temp }}/deploy-built-sha/built-sha.txt
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -108,7 +182,8 @@ jobs:
           scripts/sync-static-site.sh apps/web/dist "$WEB_BUCKET" "$WEB_DISTRIBUTION_ID"
 
   release:
-    needs: build-push
+    needs: [changes, build-push]
+    if: ${{ !cancelled() && needs.changes.outputs.deploy != 'false' && needs.build-push.result == 'success' }}
     uses: mshall/kiorly-workspace/.github/workflows/kx-test-release.yml@9ecb475350001bd7ea97e1eee60c5d5cb6b6e4be
     with:
       tags: pharmacy-api=${{ needs.build-push.outputs.short_sha }}
