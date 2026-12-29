@@ -225,3 +225,65 @@ test("CLI exits 0 and prints the decision", () => {
   assert.equal(q.status, 0);
   assert.equal(JSON.parse(q.stdout).deploy, false);
 });
+
+test("fromRev range covers an undeployed intermediate code merge (A/B/C superseded pending run sequence)", () => {
+  const r = tempRepo();
+  try {
+    const base = r.commit("docs: base deployed (#20)");
+    r.write("apps/api/src/feature-b.ts", "export const b = 1;\n");
+    const bSha = r.commit("feat: code b (#21)");
+    r.write("Docs/C.md", "docs c\n");
+    const cSha = r.commit("docs: docs c (#22)");
+    assert.notEqual(bSha, base);
+    // Without the last-deployed range the docs-only tip alone would wrongly skip (the bug).
+    assert.equal(gate({ cwd: r.dir, rev: cSha, triggerEvent: "push" }).deploy, false);
+    const ranged = gate({ cwd: r.dir, rev: cSha, fromRev: base, triggerEvent: "push" });
+    assert.equal(ranged.deploy, true);
+    assert.ok(ranged.files.includes("apps/api/src/feature-b.ts"));
+    assert.ok(ranged.files.includes("Docs/C.md"));
+
+    // Pure docs range since last deployed still skips via gate and via CLI --from-rev.
+    r.write("Docs/D.md", "docs d\n");
+    const dSha = r.commit("docs: docs d (#23)");
+    assert.equal(gate({ cwd: r.dir, rev: dSha, fromRev: cSha, triggerEvent: "push" }).deploy, false);
+    const cli = spawnSync(process.execPath, [SCRIPT, "--rev", dSha, "--from-rev", cSha, "--trigger-event", "push"], { cwd: r.dir, encoding: "utf8" });
+    assert.equal(cli.status, 0);
+    assert.equal(JSON.parse(cli.stdout).deploy, false);
+  } finally {
+    r.cleanup();
+  }
+});
+
+test("fromRev bad, missing, non-ancestor or equal to rev fails open to deploy", () => {
+  const r = tempRepo();
+  try {
+    r.write("Docs/A.md", "a\n");
+    const aSha = r.commit("docs: a (#24)");
+    r.write("Docs/B.md", "b\n");
+    const bSha = r.commit("docs: b (#25)");
+    assert.equal(gate({ cwd: r.dir, rev: bSha, fromRev: "not-a-sha", triggerEvent: "push" }).deploy, true);
+    assert.equal(gate({ cwd: r.dir, rev: bSha, fromRev: "0".repeat(40), triggerEvent: "push" }).deploy, true);
+    assert.equal(gate({ cwd: r.dir, rev: aSha, fromRev: bSha, triggerEvent: "push" }).deploy, true); // descendant, not ancestor
+    assert.equal(gate({ cwd: r.dir, rev: aSha, fromRev: aSha, triggerEvent: "push" }).deploy, true); // empty range -> fail open
+    // shallow clone missing fromRev object -> fail open
+    const shallowDir = mkdtempSync(join(tmpdir(), "deploy-gate-shallow-"));
+    try {
+      rmSync(shallowDir, { recursive: true, force: true });
+      execFileSync("git", ["clone", "-q", "--depth", "1", `file://${r.dir}`, shallowDir], { encoding: "utf8" });
+      const shallowHead = execFileSync("git", ["rev-parse", "HEAD"], { cwd: shallowDir, encoding: "utf8" }).trim();
+      assert.equal(gate({ cwd: shallowDir, rev: shallowHead, fromRev: aSha, triggerEvent: "push" }).deploy, true);
+    } finally {
+      rmSync(shallowDir, { recursive: true, force: true });
+    }
+  } finally {
+    r.cleanup();
+  }
+});
+
+test("workflow resolves last deployed sha with actions: read and passes --from-rev", () => {
+  const yaml = readFileSync(fileURLToPath(new URL("../../.github/workflows/deploy-kx-test.yml", import.meta.url)), "utf8");
+  assert.match(yaml, /actions: read/);
+  assert.match(yaml, /fetch-depth: 50/);
+  assert.match(yaml, /--from-rev "\$FROM_SHA"/);
+  assert.match(yaml, /build-push" and \.conclusion == "success"/);
+});

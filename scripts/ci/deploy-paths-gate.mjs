@@ -4,13 +4,15 @@
  *
  * Fails open. It answers deploy=false only when BOTH hold:
  *  - the triggering commit came from a GitHub PR merge (web-flow committer; a squash commit ending in `(#N)` or a two-parent
- *    `Merge pull request #N from ...`), so `<sha>^1..<sha>` is the whole push. A direct push can carry several commits and is always deployed;
+ *    `Merge pull request #N from ...`); with `--from-rev <lastDeployedSha>` the changed paths are the whole range
+ *    `<fromRev>..<rev>` so a docs-only merge that superseded a pending code run still deploys the range's code commits.
+ *    Without `--from-rev` the range is `<rev>^1..<rev>`. A direct push or an unknown/non-ancestor fromRev always deploys;
  *  - every changed path (renames split into delete + add) is on SKIP_RULES and on none of DEPLOY_RULES.
  * Anything else (error, missing parent or shallow history, empty list, odd path, other trigger) is deploy=true.
  * Scope: the deploy-kx-test workflow only; CI, security and PR checks never read it.
  *
  * Usage (always exits 0; prints {"deploy","reason"} as JSON; --github-output appends deploy= and reason= to $GITHUB_OUTPUT):
- *   node scripts/ci/deploy-paths-gate.mjs --rev <sha> --trigger-event <workflow_run.event> [--github-output]
+ *   node scripts/ci/deploy-paths-gate.mjs --rev <sha> [--from-rev <lastDeployedSha>] --trigger-event <workflow_run.event> [--github-output]
  *   node scripts/ci/deploy-paths-gate.mjs --files-from <file|-> [--github-output]
  * Node built-ins only; runs on the runner's preinstalled Node (20+).
  */
@@ -79,7 +81,7 @@ export function classifyCommit({ parents, committerEmail, subject } = {}) {
  * @param {{cwd?: string, rev?: string, triggerEvent?: string, exec?: typeof execFileSync}} opts
  * @returns {{deploy: boolean, reason: string, files: string[]}}
  */
-export function gate({ cwd = process.cwd(), rev, triggerEvent, exec = execFileSync } = {}) {
+export function gate({ cwd = process.cwd(), rev, fromRev, triggerEvent, exec = execFileSync } = {}) {
   try {
     if (triggerEvent !== "push") return { ...deploy(`CI was triggered by ${triggerEvent || "an unknown event"}, not a push`), files: [] };
     if (typeof rev !== "string" || !SHA.test(rev)) return { ...deploy("no valid commit sha"), files: [] };
@@ -88,7 +90,16 @@ export function gate({ cwd = process.cwd(), rev, triggerEvent, exec = execFileSy
     const [committerEmail, subject] = git("log", "-1", "--format=%ce%x00%s", rev).replace(/\n$/, "").split("\0");
     const shape = classifyCommit({ parents, committerEmail, subject });
     if (!shape.eligible) return { ...deploy(shape.reason), files: [] };
-    const files = git("diff", "--no-renames", "--name-only", "-z", `${rev}^1`, rev).split("\0").filter(Boolean);
+    let base = `${rev}^1`;
+    if (fromRev !== undefined && fromRev !== null && String(fromRev).trim() !== "") {
+      const f = String(fromRev).trim();
+      if (!SHA.test(f)) return { ...deploy("invalid from-rev sha (fail open)"), files: [] };
+      try { git("merge-base", "--is-ancestor", f, rev); } catch {
+        return { ...deploy("from-rev is not an ancestor of rev or missing from local history (fail open)"), files: [] };
+      }
+      base = f;
+    }
+    const files = git("diff", "--no-renames", "--name-only", "-z", base, rev).split("\0").filter(Boolean);
     return { ...classifyPaths(files), files };
   } catch (err) {
     return { ...deploy(`gate error: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}`), files: [] };
@@ -100,7 +111,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--github-output") args.githubOutput = true;
-    else if (a === "--rev" || a === "--trigger-event" || a === "--files-from") {
+    else if (a === "--rev" || a === "--from-rev" || a === "--trigger-event" || a === "--files-from") {
       if (i + 1 >= argv.length) throw new Error(`${a} needs a value`);
       args[a.slice(2)] = argv[++i];
     } else throw new Error(`unknown argument ${a}`);
@@ -117,7 +128,7 @@ export function main(argv = process.argv.slice(2), env = process.env) {
       const src = args["files-from"];
       result = classifyPaths(readFileSync(src === "-" ? 0 : src, "utf8").split(/\r?\n/));
     } else if (args.rev !== undefined) {
-      result = gate({ rev: args.rev, triggerEvent: args["trigger-event"] });
+      result = gate({ rev: args.rev, fromRev: args["from-rev"], triggerEvent: args["trigger-event"] });
     } else {
       result = deploy("no --rev or --files-from given");
     }

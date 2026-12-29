@@ -30,7 +30,7 @@ env:
 jobs:
   # Q-417: skip build, push, CDN sync and release when a GitHub PR merge to main changed only docs or tests (scripts/ci/deploy-paths-gate.mjs).
   # workflow_run ignores top-level `paths:`, so the triggering commit is classified here. Fails open: any error, a missing or
-  # failed job, or an empty output deploys; only an explicit deploy=false skips. workflow_dispatch always deploys.
+  # failed job, missing last-deployed sha, or an empty output deploys; only an explicit deploy=false skips. Range is last deployed sha..HEAD (never drops a superseded pending code run). workflow_dispatch always deploys.
   changes:
     if: >-
       github.event_name == 'workflow_dispatch' ||
@@ -41,6 +41,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     outputs:
       deploy: ${{ steps.gate.outputs.deploy }}
     steps:
@@ -49,19 +50,43 @@ jobs:
         continue-on-error: true
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-          fetch-depth: 2
+          fetch-depth: 50
           persist-credentials: false
+
+      # Q-630: find the last run that actually built and released (not a docs-skipped run). Any lookup failure yields an empty sha and fails open to deploy.
+      - name: Resolve last deployed main commit
+        id: prev
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          LIST="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-kx-test.yml --branch main --event workflow_run --status success --limit 20 --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"' 2>/dev/null || true)"
+          for ROW in $LIST; do
+            case "$ROW" in *' '*) ;; *) continue;; esac
+            RUN_ID="${ROW%% *}"
+            RUN_SHA="${ROW#* }"
+            JOBS="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs 2>/dev/null || true)"
+            if printf '%s' "$JOBS" | jq -e '([.jobs[] | select(.name == "build-push" and .conclusion == "success")] | length > 0) and ([.jobs[] | select(.name == "release" or (.name | startswith("release /"))) and .conclusion == "success")] | length > 0)' >/dev/null 2>&1; then
+              printf 'sha=%s\n' "$RUN_SHA" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          printf 'sha=\n' >> "$GITHUB_OUTPUT"
 
       - name: Classify changed paths
         id: gate
         env:
           EVENT_NAME: ${{ github.event_name }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          FROM_SHA: ${{ steps.prev.outputs.sha }}
           TRIGGER_EVENT: ${{ github.event.workflow_run.event }}
         run: |
           if [ "$EVENT_NAME" != "workflow_run" ]; then
             printf 'deploy=true\nreason=%s always deploys\n' "$EVENT_NAME" >> "$GITHUB_OUTPUT"
-          elif ! node scripts/ci/deploy-paths-gate.mjs --rev "$HEAD_SHA" --trigger-event "$TRIGGER_EVENT" --github-output; then
+          elif [ -z "$FROM_SHA" ]; then
+            printf 'deploy=true\nreason=no verified last deployed run sha; fail open deploys\n' >> "$GITHUB_OUTPUT"
+          elif ! node scripts/ci/deploy-paths-gate.mjs --rev "$HEAD_SHA" --from-rev "$FROM_SHA" --trigger-event "$TRIGGER_EVENT" --github-output; then
             printf 'deploy=true\nreason=gate script failed\n' >> "$GITHUB_OUTPUT"
           fi
           grep -E '^(deploy|reason)=' "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY" || true
