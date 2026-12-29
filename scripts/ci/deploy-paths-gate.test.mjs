@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -280,10 +280,168 @@ test("fromRev bad, missing, non-ancestor or equal to rev fails open to deploy", 
   }
 });
 
-test("workflow resolves last deployed sha with actions: read and passes --from-rev", () => {
+const RESOLVER = join(dirname(fileURLToPath(import.meta.url)), "resolve-last-deployed-sha.sh");
+const FILTER = join(dirname(fileURLToPath(import.meta.url)), "last-deployed-filter.jq");
+const HEX_A = "a".repeat(40);
+const HEX_B = "b".repeat(40);
+const HEX_C = "c".repeat(40);
+const bothJobs = (releaseName = "release / release") => ({
+  jobs: [
+    { name: "build-push", conclusion: "success" },
+    { name: releaseName, conclusion: "success" },
+  ],
+});
+
+function runResolver({ runIds = [], jobsById = {}, artifacts = {}, listFails = false, unsetRepo = false } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "resolver-"));
+  try {
+    const bin = join(dir, "bin");
+    const fix = join(dir, "fix");
+    mkdirSync(bin);
+    mkdirSync(fix);
+    writeFileSync(join(fix, "runs.txt"), runIds.join("\n") + (runIds.length ? "\n" : ""));
+    for (const [id, jobs] of Object.entries(jobsById)) {
+      writeFileSync(join(fix, `jobs-${id}.json`), JSON.stringify(jobs));
+    }
+    for (const [id, content] of Object.entries(artifacts)) {
+      writeFileSync(join(fix, `artifact-${id}.txt`), content);
+    }
+    const stub = join(bin, "gh");
+    writeFileSync(
+      stub,
+      `#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+const a = process.argv.slice(2);
+const dir = process.env.FAKE_GH_DIR;
+if (a[0] === "run" && a[1] === "list") {
+  if (process.env.FAKE_GH_LIST_FAIL === "1") process.exit(1);
+  const ids = fs.readFileSync(path.join(dir, "runs.txt"), "utf8").split(/[^0-9]+/).filter(Boolean).map((n) => ({ databaseId: Number(n) }));
+  process.stdout.write(JSON.stringify(ids));
+  process.exit(0);
+}
+if (a[0] === "run" && a[1] === "view") {
+  const f = path.join(dir, "jobs-" + a[2] + ".json");
+  if (!fs.existsSync(f)) process.exit(1);
+  process.stdout.write(fs.readFileSync(f, "utf8"));
+  process.exit(0);
+}
+if (a[0] === "run" && a[1] === "download") {
+  const src = path.join(dir, "artifact-" + a[2] + ".txt");
+  const di = a.indexOf("--dir");
+  if (!fs.existsSync(src) || di < 0) process.exit(1);
+  fs.mkdirSync(a[di + 1], { recursive: true });
+  fs.copyFileSync(src, path.join(a[di + 1], "built-sha.txt"));
+  process.exit(0);
+}
+process.exit(2);
+`,
+    );
+    chmodSync(stub, 0o755);
+    const env = {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH}`,
+      FAKE_GH_DIR: fix,
+      GITHUB_REPOSITORY: "mshall/kiorly-pharmacy",
+    };
+    if (listFails) env.FAKE_GH_LIST_FAIL = "1";
+    if (unsetRepo) delete env.GITHUB_REPOSITORY;
+    const p = spawnSync("bash", [RESOLVER], { env, encoding: "utf8" });
+    const line = (p.stdout || "").trim();
+    assert.equal(p.status, 0, `resolver exit nonzero: ${p.stderr}`);
+    assert.match(line, /^sha=([0-9a-fA-F]{40})?$/, `unexpected resolver stdout: ${JSON.stringify(p.stdout)} stderr=${p.stderr}`);
+    return line.slice(4);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("resolver jq filter file compiles with system jq and matches build-push plus release job shapes", () => {
+  const ok = spawnSync("jq", ["-e", "-f", FILTER], { input: JSON.stringify(bothJobs("release / release")), encoding: "utf8" });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout.trim(), "true");
+  const okPlain = spawnSync("jq", ["-e", "-f", FILTER], { input: JSON.stringify(bothJobs("release")), encoding: "utf8" });
+  assert.equal(okPlain.status, 0, okPlain.stderr);
+  const noRelease = spawnSync("jq", ["-e", "-f", FILTER], {
+    input: JSON.stringify({ jobs: [{ name: "build-push", conclusion: "success" }, { name: "release / release", conclusion: "skipped" }] }),
+    encoding: "utf8",
+  });
+  assert.equal(noRelease.status, 1, noRelease.stderr);
+  assert.equal(noRelease.stdout.trim(), "false");
+});
+
+test("resolver returns exact artifact built sha, skips non-releasing runs, never uses outer run headSha", () => {
+  const sha = runResolver({
+    runIds: [101, 102, 103],
+    jobsById: {
+      101: { jobs: [{ name: "build-push", conclusion: "success" }] },
+      102: bothJobs(),
+      103: bothJobs(),
+    },
+    artifacts: { 101: HEX_A, 102: HEX_B, 103: HEX_C },
+  });
+  assert.equal(sha, HEX_B);
+  const src = readFileSync(RESOLVER, "utf8");
+  const codeOnly = src.split("\n").filter((l) => !l.trim().startsWith("#")).join("\n");
+  assert.equal(codeOnly.includes("headSha"), false, "resolver must not read outer headSha");
+});
+
+test("IR dropped-code sequence: outer tip B vs built A — range from resolved built A still deploys code B", () => {
+  const r = tempRepo();
+  try {
+    r.write("apps/api/src/feature-a.ts", "export const a = 1;\n");
+    const shaA = r.commit("feat: code a (#30)");
+    r.write("apps/api/src/feature-b.ts", "export const b = 1;\n");
+    const shaB = r.commit("feat: code b (#31)");
+    r.write("Docs/C.md", "docs c\n");
+    const shaC = r.commit("docs: docs c (#32)");
+    // Old bug: outer headSha of the deploy run that built A was main tip B, so B..C sees docs only and skips.
+    const wrongRange = gate({ cwd: r.dir, rev: shaC, fromRev: shaB, triggerEvent: "push" });
+    assert.equal(wrongRange.deploy, false, "sanity: outer-tip range is the dropping bug");
+
+    const resolved = runResolver({
+      runIds: [201],
+      jobsById: { 201: bothJobs() },
+      artifacts: { 201: shaA + "\n" },
+    });
+    assert.equal(resolved, shaA);
+    const fixed = gate({ cwd: r.dir, rev: shaC, fromRev: resolved, triggerEvent: "push" });
+    assert.equal(fixed.deploy, true);
+    assert.equal(fixed.files.includes("apps/api/src/feature-a.ts"), false, "file A is unchanged since deployed shaA");
+    assert.ok(fixed.files.includes("apps/api/src/feature-b.ts"));
+    assert.ok(fixed.files.includes("Docs/C.md"));
+  } finally {
+    r.cleanup();
+  }
+});
+
+test("resolver fails open with empty sha on missing/malformed artifact or gh errors and never falls back to headSha", () => {
+  const base = { runIds: [301], jobsById: { 301: bothJobs() } };
+  assert.equal(runResolver({ ...base }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 301: "abc123\n" } }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 301: "z".repeat(40) + "\n" } }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 301: HEX_A + " extra\n" } }), "");
+  // Falls back to an older verified built sha when the newest run's artifact is unreadable.
+  const older = runResolver({
+    runIds: [301, 302],
+    jobsById: { 301: bothJobs(), 302: bothJobs() },
+    artifacts: { 301: "bad", 302: HEX_C },
+  });
+  assert.equal(older, HEX_C);
+  assert.equal(runResolver({ ...base, listFails: true }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 301: HEX_A }, unsetRepo: true }), "");
+});
+
+test("workflow calls tested resolver, records exact built sha artifact and runs gate tests in CI", () => {
   const yaml = readFileSync(fileURLToPath(new URL("../../.github/workflows/deploy-kx-test.yml", import.meta.url)), "utf8");
   assert.match(yaml, /actions: read/);
   assert.match(yaml, /fetch-depth: 50/);
   assert.match(yaml, /--from-rev "\$FROM_SHA"/);
-  assert.match(yaml, /build-push" and \.conclusion == "success"/);
+  assert.match(yaml, /scripts\/ci\/resolve-last-deployed-sha\.sh/);
+  assert.match(yaml, /actions\/upload-artifact@[0-9a-f]{40}/);
+  assert.match(yaml, /name: deploy-built-sha/);
+  assert.match(yaml, /if-no-files-found: error/);
+  assert.equal(yaml.includes("startswith(\"release /\")"), false, "jq filter belongs in the tested .jq file, not inline YAML");
+  const ciYml = readFileSync(fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)), "utf8");
+  assert.match(ciYml, /node --test scripts\/ci\/deploy-paths-gate\.test\.mjs/);
 });

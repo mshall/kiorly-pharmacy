@@ -33,6 +33,8 @@ jobs:
         uses: mshall/kiorly-workspace/.github/actions/changes@88d1e5c71857eff6a2c2fd537da72728a1a9774f
         with:
           docs-regex: '(^|/)[^/]+\.md$'
+      - name: Deploy paths gate unit tests (pure node, offline)
+        run: node --test scripts/ci/deploy-paths-gate.test.mjs
 
   ci:
     needs: changes

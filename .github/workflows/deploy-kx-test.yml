@@ -53,7 +53,8 @@ jobs:
           fetch-depth: 50
           persist-credentials: false
 
-      # Q-630: find the last run that actually built and released (not a docs-skipped run). Any lookup failure yields an empty sha and fails open to deploy.
+      # Q-630: find the last run that actually built and released (not a docs-skipped run). Uses the exact sha recorded by build-push
+      # (deploy-built-sha artifact), never the outer run headSha. Any lookup failure yields an empty sha and fails open to deploy.
       - name: Resolve last deployed main commit
         id: prev
         if: github.event_name == 'workflow_run'
@@ -61,18 +62,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          LIST="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-kx-test.yml --branch main --event workflow_run --status success --limit 20 --json databaseId,headSha --jq '.[] | "\(.databaseId) \(.headSha)"' 2>/dev/null || true)"
-          for ROW in $LIST; do
-            case "$ROW" in *' '*) ;; *) continue;; esac
-            RUN_ID="${ROW%% *}"
-            RUN_SHA="${ROW#* }"
-            JOBS="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs 2>/dev/null || true)"
-            if printf '%s' "$JOBS" | jq -e '([.jobs[] | select(.name == "build-push" and .conclusion == "success")] | length > 0) and ([.jobs[] | select(.name == "release" or (.name | startswith("release /"))) and .conclusion == "success")] | length > 0)' >/dev/null 2>&1; then
-              printf 'sha=%s\n' "$RUN_SHA" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          printf 'sha=\n' >> "$GITHUB_OUTPUT"
+          RESOLVED="$(bash scripts/ci/resolve-last-deployed-sha.sh || printf 'sha=\n')"
+          case "$RESOLVED" in
+            sha=*) printf '%s\n' "$RESOLVED" >> "$GITHUB_OUTPUT" ;;
+            *) printf 'sha=\n' >> "$GITHUB_OUTPUT" ;;
+          esac
 
       - name: Classify changed paths
         id: gate
@@ -129,6 +123,20 @@ jobs:
           SHA="$(git rev-parse HEAD)"
           echo "short_sha=${SHA:0:8}" >> "$GITHUB_OUTPUT"
           echo "Deploying $SHA (${SHA:0:8})"
+
+      # Q-630: persist the exact commit checked out and built above so later runs diff from the real built sha, not outer run headSha.
+      - name: Record exact built commit sha
+        run: |
+          set -euo pipefail
+          mkdir -p "${{ runner.temp }}/deploy-built-sha"
+          git rev-parse HEAD > "${{ runner.temp }}/deploy-built-sha/built-sha.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: deploy-built-sha
+          path: ${{ runner.temp }}/deploy-built-sha/built-sha.txt
+          if-no-files-found: error
+          retention-days: 30
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
