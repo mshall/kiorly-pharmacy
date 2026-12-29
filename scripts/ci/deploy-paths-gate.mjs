@@ -7,7 +7,9 @@
  *    `Merge pull request #N from ...`); with `--from-rev <lastDeployedSha>` the changed paths are the whole range
  *    `<fromRev>..<rev>` so a docs-only merge that superseded a pending code run still deploys the range's code commits.
  *    Without `--from-rev` the range is `<rev>^1..<rev>`. A direct push or an unknown/non-ancestor fromRev always deploys;
- *  - every changed path (renames split into delete + add) is on SKIP_RULES and on none of DEPLOY_RULES.
+ *    With `--from-rev`, paths are the UNION of paths touched by each commit in `<fromRev>..<rev>` (`git log -m`), never just the net
+ *    tree diff, so code applied then reverted still triggers a deploy of current HEAD rather than cancelling out.
+ *  - every changed path is on SKIP_RULES and on none of DEPLOY_RULES.
  * Anything else (error, missing parent or shallow history, empty list, odd path, other trigger) is deploy=true.
  * Scope: the deploy-kx-test workflow only; CI, security and PR checks never read it.
  *
@@ -99,7 +101,10 @@ export function gate({ cwd = process.cwd(), rev, fromRev, triggerEvent, exec = e
       }
       base = f;
     }
-    const files = git("diff", "--no-renames", "--name-only", "-z", base, rev).split("\0").filter(Boolean);
+    // Union of per-commit touched paths (git log -m --no-renames): net tree diff O..R would cancel applied-then-reverted code and skip its revert deploy.
+    // -m is conservative on merge commits (diffs against every parent, so extra paths can only over-deploy, never under-deploy). -z avoids quoting.
+    const raw = git("log", "-m", "--no-renames", "--name-only", "-z", "--format=", `${base}..${rev}`).split("\0").filter((s) => s.trim() !== "");
+    const files = [...new Set(raw)];
     return { ...classifyPaths(files), files };
   } catch (err) {
     return { ...deploy(`gate error: ${err instanceof Error ? err.message.split("\n")[0] : String(err)}`), files: [] };

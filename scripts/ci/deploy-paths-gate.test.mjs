@@ -176,7 +176,7 @@ test("gate sees both sides of a rename (source moved under Docs deploys)", () =>
   }
 });
 
-test("gate on a GitHub PR merge commit diffs against the first parent", () => {
+test("gate on a GitHub PR merge commit uses conservative per-commit union (over-deploys rather than drops code)", () => {
   const r = tempRepo();
   try {
     r.git(["checkout", "-q", "-b", "feature"]);
@@ -188,7 +188,27 @@ test("gate on a GitHub PR merge commit diffs against the first parent", () => {
     r.git(["merge", "-q", "--no-ff", "feature", "-m", "Merge pull request #16 from mshall/feature"], { GIT_COMMITTER_EMAIL: "noreply@github.com" });
     const merge = r.git(["rev-parse", "HEAD"]);
     const res = gate({ cwd: r.dir, rev: merge, triggerEvent: "push" });
-    assert.deepEqual(res.files, ["Docs/C.md"]);
+    // git log -m diffs a merge against every parent, so main's feature y touched in parent2 is also listed: over-deploys, never skips.
+    assert.equal(res.deploy, true);
+    assert.ok(res.files.includes("Docs/C.md"));
+  } finally {
+    r.cleanup();
+  }
+});
+
+test("docs-only PR merge with unchanged main paths still skips cleanly under per-commit union", () => {
+  const r = tempRepo();
+  try {
+    r.git(["checkout", "-q", "-b", "docs-branch"]);
+    r.write("Docs/OnlyDocs.md", "only docs\n");
+    r.write("README.md", "# r docs\n");
+    r.commit("docs: guide update", "a@example.com");
+    r.git(["checkout", "-q", "main"]);
+    r.git(["merge", "-q", "--no-ff", "docs-branch", "-m", "Merge pull request #17 from mshall/docs-branch"], { GIT_COMMITTER_EMAIL: "noreply@github.com" });
+    const merge = r.git(["rev-parse", "HEAD"]);
+    const res = gate({ cwd: r.dir, rev: merge, triggerEvent: "push" });
+    assert.ok(res.files.includes("Docs/OnlyDocs.md"));
+    assert.ok(res.files.every((f) => f.startsWith("Docs/") || f === "README.md"));
     assert.equal(res.deploy, false);
   } finally {
     r.cleanup();
@@ -254,6 +274,30 @@ test("fromRev range covers an undeployed intermediate code merge (A/B/C supersed
   }
 });
 
+test("IR 1300Z applied-then-reverted code with revert note does NOT cancel out to docs-only (union of commit paths deploys)", () => {
+  const r = tempRepo();
+  try {
+    const oSha = r.git(["rev-parse", "HEAD"]); // O: released baseline
+    r.write("apps/api/src/main.ts", "export const riskyA = 1;\n");
+    const aSha = r.commit("fix: risky code A (#40)"); // A: applied to kx-test (build-push pushed, even if release later failed)
+    r.write("apps/api/src/main.ts", "export {};\n"); // revert A back to exact O content
+    r.write("Docs/revert-note.md", "revert note\n"); // revert PR also carries a docs note
+    const rSha = r.commit("revert: risky code A (#41)");
+    assert.ok(aSha !== oSha && rSha !== aSha);
+
+    // Net tree diff O..R contains only the docs note — the old net-diff behaviour wrongly returned deploy=false.
+    const netFiles = r.git(["diff", "--no-renames", "--name-only", oSha, rSha]).split("\n").filter(Boolean);
+    assert.deepEqual(netFiles, ["Docs/revert-note.md"]);
+
+    const res = gate({ cwd: r.dir, rev: rSha, fromRev: oSha, triggerEvent: "push" });
+    assert.equal(res.deploy, true);
+    assert.ok(res.files.includes("apps/api/src/main.ts"));
+    assert.ok(res.files.includes("Docs/revert-note.md"));
+  } finally {
+    r.cleanup();
+  }
+});
+
 test("fromRev bad, missing, non-ancestor or equal to rev fails open to deploy", () => {
   const r = tempRepo();
   try {
@@ -292,14 +336,14 @@ const bothJobs = (releaseName = "release / release") => ({
   ],
 });
 
-function runResolver({ runIds = [], jobsById = {}, artifacts = {}, listFails = false, unsetRepo = false } = {}) {
+function runResolver({ runs = [], jobsById = {}, artifacts = {}, listFails = false, unsetRepo = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "resolver-"));
   try {
     const bin = join(dir, "bin");
     const fix = join(dir, "fix");
     mkdirSync(bin);
     mkdirSync(fix);
-    writeFileSync(join(fix, "runs.txt"), runIds.join("\n") + (runIds.length ? "\n" : ""));
+    writeFileSync(join(fix, "runs.json"), JSON.stringify(runs));
     for (const [id, jobs] of Object.entries(jobsById)) {
       writeFileSync(join(fix, `jobs-${id}.json`), JSON.stringify(jobs));
     }
@@ -316,8 +360,7 @@ const a = process.argv.slice(2);
 const dir = process.env.FAKE_GH_DIR;
 if (a[0] === "run" && a[1] === "list") {
   if (process.env.FAKE_GH_LIST_FAIL === "1") process.exit(1);
-  const ids = fs.readFileSync(path.join(dir, "runs.txt"), "utf8").split(/[^0-9]+/).filter(Boolean).map((n) => ({ databaseId: Number(n) }));
-  process.stdout.write(JSON.stringify(ids));
+  process.stdout.write(fs.readFileSync(path.join(dir, "runs.json"), "utf8"));
   process.exit(0);
 }
 if (a[0] === "run" && a[1] === "view") {
@@ -356,6 +399,17 @@ process.exit(2);
   }
 }
 
+const runMeta = (id, updatedAt, over = {}) => ({
+  databaseId: id, event: "workflow_run", status: "completed", conclusion: "success", updatedAt, ...over,
+});
+const skippedBuildJobs = () => ({
+  jobs: [
+    { name: "changes", conclusion: "success" },
+    { name: "build-push", conclusion: "skipped" },
+    { name: "release", conclusion: "skipped" },
+  ],
+});
+
 test("resolver jq filter file compiles with system jq and matches build-push plus release job shapes", () => {
   const ok = spawnSync("jq", ["-e", "-f", FILTER], { input: JSON.stringify(bothJobs("release / release")), encoding: "utf8" });
   assert.equal(ok.status, 0, ok.stderr);
@@ -370,14 +424,10 @@ test("resolver jq filter file compiles with system jq and matches build-push plu
   assert.equal(noRelease.stdout.trim(), "false");
 });
 
-test("resolver returns exact artifact built sha, skips non-releasing runs, never uses outer run headSha", () => {
+test("resolver returns clean built-sha artifact from newest clean deploy and ignores docs-skip runs that never reached build-push", () => {
   const sha = runResolver({
-    runIds: [101, 102, 103],
-    jobsById: {
-      101: { jobs: [{ name: "build-push", conclusion: "success" }] },
-      102: bothJobs(),
-      103: bothJobs(),
-    },
+    runs: [runMeta(101, "2026-12-29T12:00:03Z"), runMeta(102, "2026-12-29T12:00:02Z"), runMeta(103, "2026-12-29T12:00:01Z")],
+    jobsById: { 101: skippedBuildJobs(), 102: bothJobs(), 103: bothJobs() },
     artifacts: { 101: HEX_A, 102: HEX_B, 103: HEX_C },
   });
   assert.equal(sha, HEX_B);
@@ -386,50 +436,54 @@ test("resolver returns exact artifact built sha, skips non-releasing runs, never
   assert.equal(codeOnly.includes("headSha"), false, "resolver must not read outer headSha");
 });
 
-test("IR dropped-code sequence: outer tip B vs built A — range from resolved built A still deploys code B", () => {
-  const r = tempRepo();
-  try {
-    r.write("apps/api/src/feature-a.ts", "export const a = 1;\n");
-    const shaA = r.commit("feat: code a (#30)");
-    r.write("apps/api/src/feature-b.ts", "export const b = 1;\n");
-    const shaB = r.commit("feat: code b (#31)");
-    r.write("Docs/C.md", "docs c\n");
-    const shaC = r.commit("docs: docs c (#32)");
-    // Old bug: outer headSha of the deploy run that built A was main tip B, so B..C sees docs only and skips.
-    const wrongRange = gate({ cwd: r.dir, rev: shaC, fromRev: shaB, triggerEvent: "push" });
-    assert.equal(wrongRange.deploy, false, "sanity: outer-tip range is the dropping bug");
-
-    const resolved = runResolver({
-      runIds: [201],
-      jobsById: { 201: bothJobs() },
-      artifacts: { 201: shaA + "\n" },
+test("resolver fails OPEN (empty sha) over an intervening failed/partial/running deploy instead of bridging to older clean baseline", () => {
+  // IR sequence: O released cleanly, newer A reached build-push (pushed image/CDN) but release failed -> baseline must fail open.
+  for (const bad of [
+    { meta: runMeta(201, "2026-12-29T12:00:03Z", { conclusion: "failure" }), jobs: { jobs: [{ name: "build-push", conclusion: "success" }, { name: "release / release", conclusion: "failure" }] } },
+    { meta: runMeta(201, "2026-12-29T12:00:03Z", { conclusion: "failure" }), jobs: { jobs: [{ name: "build-push", conclusion: "failure" }, { name: "release / release", conclusion: "skipped" }] } },
+    { meta: runMeta(201, "2026-12-29T12:00:03Z", { status: "in_progress", conclusion: "" }), jobs: { jobs: [{ name: "build-push", conclusion: "success" }, { name: "release / release", conclusion: "" }] } },
+    { meta: runMeta(201, "2026-12-29T12:00:03Z", { conclusion: "cancelled" }), jobs: { jobs: [{ name: "build-push", conclusion: "cancelled" }, { name: "release / release", conclusion: "skipped" }] } },
+  ]) {
+    const sha = runResolver({
+      runs: [bad.meta, runMeta(202, "2026-12-29T12:00:01Z")],
+      jobsById: { 201: bad.jobs, 202: bothJobs() },
+      artifacts: { 201: HEX_A, 202: HEX_C },
     });
-    assert.equal(resolved, shaA);
-    const fixed = gate({ cwd: r.dir, rev: shaC, fromRev: resolved, triggerEvent: "push" });
-    assert.equal(fixed.deploy, true);
-    assert.equal(fixed.files.includes("apps/api/src/feature-a.ts"), false, "file A is unchanged since deployed shaA");
-    assert.ok(fixed.files.includes("apps/api/src/feature-b.ts"));
-    assert.ok(fixed.files.includes("Docs/C.md"));
-  } finally {
-    r.cleanup();
+    assert.equal(sha, "", "must fail open, never reuse older baseline over an uncertain deploy");
   }
 });
 
-test("resolver fails open with empty sha on missing/malformed artifact or gh errors and never falls back to headSha", () => {
-  const base = { runIds: [301], jobsById: { 301: bothJobs() } };
-  assert.equal(runResolver({ ...base }), "");
-  assert.equal(runResolver({ ...base, artifacts: { 301: "abc123\n" } }), "");
-  assert.equal(runResolver({ ...base, artifacts: { 301: "z".repeat(40) + "\n" } }), "");
-  assert.equal(runResolver({ ...base, artifacts: { 301: HEX_A + " extra\n" } }), "");
-  // Falls back to an older verified built sha when the newest run's artifact is unreadable.
-  const older = runResolver({
-    runIds: [301, 302],
-    jobsById: { 301: bothJobs(), 302: bothJobs() },
-    artifacts: { 301: "bad", 302: HEX_C },
+test("resolver fails OPEN after manual workflow_dispatch deploy reaching build-push (manual rollback/branch deploy)", () => {
+  const sha = runResolver({
+    runs: [runMeta(211, "2026-12-29T12:00:03Z", { event: "workflow_dispatch" }), runMeta(212, "2026-12-29T12:00:01Z")],
+    jobsById: { 211: bothJobs(), 212: bothJobs() },
+    artifacts: { 211: HEX_A, 212: HEX_C },
   });
-  assert.equal(older, HEX_C);
+  assert.equal(sha, "");
+});
+
+test("resolver orders candidates by updatedAt so a re-run of an older run is seen at re-run time", () => {
+  // Stub returns 301 first (older updatedAt, clean) and 302 second (newer updatedAt because it was re-run later, now failed):
+  // script must sort by updatedAt desc and examine 302 first -> fail open empty sha.
+  const sha = runResolver({
+    runs: [
+      runMeta(301, "2026-12-29T11:00:01Z"),
+      runMeta(302, "2026-12-29T12:30:00Z", { conclusion: "failure" }),
+    ],
+    jobsById: { 301: bothJobs(), 302: { jobs: [{ name: "build-push", conclusion: "success" }, { name: "release", conclusion: "failure" }] } },
+    artifacts: { 301: HEX_A, 302: HEX_B },
+  });
+  assert.equal(sha, "");
+});
+
+test("resolver fails open with empty sha on missing/malformed artifact on newest build run, gh errors and unset repo", () => {
+  const base = { runs: [runMeta(401, "2026-12-29T12:00:01Z")], jobsById: { 401: bothJobs() } };
+  assert.equal(runResolver({ ...base }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 401: "abc123\n" } }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 401: "z".repeat(40) + "\n" } }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 401: HEX_A + " extra\n" } }), "");
   assert.equal(runResolver({ ...base, listFails: true }), "");
-  assert.equal(runResolver({ ...base, artifacts: { 301: HEX_A }, unsetRepo: true }), "");
+  assert.equal(runResolver({ ...base, artifacts: { 401: HEX_A }, unsetRepo: true }), "");
 });
 
 test("workflow calls tested resolver, records exact built sha artifact and runs gate tests in CI", () => {
@@ -441,6 +495,7 @@ test("workflow calls tested resolver, records exact built sha artifact and runs 
   assert.match(yaml, /actions\/upload-artifact@[0-9a-f]{40}/);
   assert.match(yaml, /name: deploy-built-sha/);
   assert.match(yaml, /if-no-files-found: error/);
+  assert.match(yaml, /overwrite: true/);
   assert.equal(yaml.includes("startswith(\"release /\")"), false, "jq filter belongs in the tested .jq file, not inline YAML");
   const ciYml = readFileSync(fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)), "utf8");
   assert.match(ciYml, /node --test scripts\/ci\/deploy-paths-gate\.test\.mjs/);

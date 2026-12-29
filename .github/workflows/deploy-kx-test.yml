@@ -53,8 +53,8 @@ jobs:
           fetch-depth: 50
           persist-credentials: false
 
-      # Q-630: find the last run that actually built and released (not a docs-skipped run). Uses the exact sha recorded by build-push
-      # (deploy-built-sha artifact), never the outer run headSha. Any lookup failure yields an empty sha and fails open to deploy.
+      # Q-630: baseline is the newest run reaching build-push ONLY if it cleanly completed build-push AND release (workflow_run on main).
+      # Uses the built sha artifact, never outer run headSha; any newer failed/manual/running/corrupt build run yields empty sha (fail open deploy).
       - name: Resolve last deployed main commit
         id: prev
         if: github.event_name == 'workflow_run'
@@ -136,6 +136,7 @@ jobs:
           name: deploy-built-sha
           path: ${{ runner.temp }}/deploy-built-sha/built-sha.txt
           if-no-files-found: error
+          overwrite: true
           retention-days: 30
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
