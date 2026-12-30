@@ -125,7 +125,7 @@ jobs:
     # Both gates fail open (empty/missing output deploys); release skips automatically when build-push skips.
     # (workflow_run.event is usually push; also allow workflow_dispatch of CI.)
     if: >-
-      !cancelled() && needs.changes.outputs.deploy != 'false' && needs.gate.outputs.proceed != 'false' &&
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.deploy != 'false' && needs.gate.outputs.proceed != 'false' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main' &&
