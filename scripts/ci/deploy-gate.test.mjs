@@ -213,6 +213,7 @@ test("workflow wiring: gate job least privilege, build-push gated on changes and
   const build = jobs.get("build-push");
   const needsLine = /^ {4}needs: .+$/m.exec(build)?.[0] ?? "";
   assert.ok(needsLine.includes("changes") && needsLine.includes("gate"), `build-push needs must include changes and gate, got ${needsLine}`);
+  assert.match(build, /needs\.changes\.result == 'success'/);
   assert.match(build, /needs\.changes\.outputs\.deploy != 'false'/);
   assert.match(build, /needs\.gate\.outputs\.proceed != 'false'/);
   assert.doesNotMatch(build, /needs\.gate\.outputs\.proceed == 'true'/, "gate output must fail open (empty/missing output proceeds), never == 'true'");
