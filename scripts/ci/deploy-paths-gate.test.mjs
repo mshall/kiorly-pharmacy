@@ -486,6 +486,25 @@ test("resolver fails open with empty sha on missing/malformed artifact on newest
   assert.equal(runResolver({ ...base, artifacts: { 401: HEX_A }, unsetRepo: true }), "");
 });
 
+test("resolver fails OPEN (empty sha) when a listed run jobs view fails or is malformed, never bridging past unreadable run", () => {
+  const cleanOlder = { 502: bothJobs() };
+  const runs = [runMeta(501, "2026-12-29T12:00:03Z"), runMeta(502, "2026-12-29T12:00:01Z")];
+  // gh run view exits nonzero / file missing on newest run 501
+  assert.equal(runResolver({ runs, jobsById: { ...cleanOlder }, artifacts: { 502: HEX_C } }), "");
+  // gh run view returns empty jobs object or empty array on newest run 501
+  assert.equal(runResolver({ runs, jobsById: { 501: {}, 502: bothJobs() }, artifacts: { 502: HEX_C } }), "");
+  assert.equal(runResolver({ runs, jobsById: { 501: { jobs: [] }, 502: bothJobs() }, artifacts: { 502: HEX_C } }), "");
+  // unreadable older run also fails open even after a newer skipped-build run was legitimately ignored
+  assert.equal(
+    runResolver({
+      runs: [runMeta(503, "2026-12-29T12:00:04Z"), runMeta(504, "2026-12-29T12:00:03Z"), runMeta(505, "2026-12-29T12:00:01Z")],
+      jobsById: { 503: skippedBuildJobs(), 505: bothJobs() },
+      artifacts: { 505: HEX_C },
+    }),
+    "",
+  );
+});
+
 test("workflow calls tested resolver, records exact built sha artifact and runs gate tests in CI", () => {
   const yaml = readFileSync(fileURLToPath(new URL("../../.github/workflows/deploy-kx-test.yml", import.meta.url)), "utf8");
   assert.match(yaml, /actions: read/);

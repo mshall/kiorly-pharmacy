@@ -85,12 +85,47 @@ jobs:
           fi
           grep -E '^(deploy|reason)=' "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY" || true
 
+  gate:
+    # Q-456 (deploy dedupe design section 2.2): state-only stale/duplicate gate in the same concurrency group.
+    # Fails OPEN like changes: build-push tests proceed != 'false', so a failed/timed-out/skipped gate (empty output) still deploys.
+    # Manual dispatch skips gate steps entirely (empty proceed output -> build-push proceeds); rollback never waits on gate work.
+    # Accepted scope note (IR review): resolver lists --branch main only, so non-main-branch dispatches are outside baseline; main-branch dispatches fail open.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      proceed: ${{ steps.g.outputs.proceed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Deploy stale and duplicate gate
+        id: g
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_SHA: ${{ github.event_name == 'workflow_dispatch' && (inputs.ref || github.sha) || github.event.workflow_run.head_sha }}
+          REPO: ${{ github.repository }}
+        run: node scripts/ci/deploy-gate.mjs
+
   build-push:
-    needs: changes
-    # Deploy when manually dispatched, or when CI on main finished green.
+    needs: [changes, gate]
+    # Deploy when manually dispatched, or when CI on main finished green AND changes deploys AND gate does not explicitly say proceed=false.
+    # Both gates fail open (empty/missing output deploys); release skips automatically when build-push skips.
     # (workflow_run.event is usually push; also allow workflow_dispatch of CI.)
     if: >-
-      !cancelled() && needs.changes.outputs.deploy != 'false' &&
+      !cancelled() && needs.changes.outputs.deploy != 'false' && needs.gate.outputs.proceed != 'false' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main' &&
