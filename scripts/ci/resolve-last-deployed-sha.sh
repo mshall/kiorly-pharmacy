@@ -2,10 +2,11 @@
 # Resolve the exact commit sha of the most recent CLEAN deploy run that built and released on main.
 # Prints one line `sha=<40 hex>` or `sha=` (empty means fail open to deploy in deploy-kx-test.yml). Always exits 0.
 # Only runs that actually reached build-push (build-push job present and not skipped) can be a baseline or force fail-open.
-# If the newest such run (ordered by updatedAt, so re-runs are considered at re-run time) is not a completed, successful
-# workflow_run with green build-push AND release AND a valid 40-hex deploy-built-sha artifact — e.g. release or build failed,
-# cancelled or still running, manual workflow_dispatch deploy (rollback/branch ref), or missing/corrupt artifact — it
-# fails OPEN immediately (sha=) and NEVER bridges back to an older baseline over an uncertain deploy state.
+# If a listed run's jobs cannot be fetched or parsed (empty, non-array or empty jobs array) OR the newest run reaching
+# build-push (ordered by updatedAt, so re-runs are considered at re-run time) is not a completed, successful workflow_run
+# with green build-push AND release AND a valid 40-hex deploy-built-sha artifact — e.g. release or build failed, cancelled
+# or still running, manual workflow_dispatch deploy (rollback/branch ref), or missing/corrupt artifact — it fails OPEN
+# immediately (sha=) and NEVER bridges back to an older baseline over an unreadable or uncertain deploy state.
 # Never uses the deploy run's outer headSha (default-branch tip at run creation); only the artifact built-sha is read.
 set -uo pipefail
 
@@ -24,7 +25,10 @@ while IFS= read -r RUN_ID; do
     ''|*[!0-9]*) continue ;;
   esac
   JOBS="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json jobs 2>/dev/null || true)"
-  [ -n "$JOBS" ] || continue
+  if [ -z "$JOBS" ] || ! printf '%s' "$JOBS" | jq -e '(.jobs | type == "array") and (.jobs | length > 0)' >/dev/null 2>&1; then
+    printf 'sha=\n'
+    exit 0
+  fi
 
   REACHED_BUILD="$(printf '%s' "$JOBS" | jq -r '([.jobs[]? | select(.name == "build-push" and ((.conclusion // "") != "skipped"))] | length > 0)' 2>/dev/null || printf 'false\n')"
   [ "$REACHED_BUILD" = "true" ] || continue
