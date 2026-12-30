@@ -204,12 +204,18 @@ test("workflow wiring: gate job least privilege, build-push gated on changes and
   assert.match(gate, /fetch-depth: 0/);
   assert.match(gate, /proceed: \$\{\{ steps\.g\.outputs\.proceed \}\}/);
   assert.match(gate, /node scripts\/ci\/deploy-gate\.mjs/);
+  const gateSteps = gate.split(/\n {6}- /).slice(1);
+  assert.ok(gateSteps.length >= 2, "gate has checkout and script steps");
+  for (const st of gateSteps.slice(0, 2)) {
+    assert.match(st, /if: github\.event_name != 'workflow_dispatch'/, "gate work steps skip on manual dispatch so rollback never depends on checkout or gate script");
+  }
 
   const build = jobs.get("build-push");
   const needsLine = /^ {4}needs: .+$/m.exec(build)?.[0] ?? "";
   assert.ok(needsLine.includes("changes") && needsLine.includes("gate"), `build-push needs must include changes and gate, got ${needsLine}`);
   assert.match(build, /needs\.changes\.outputs\.deploy != 'false'/);
-  assert.match(build, /needs\.gate\.outputs\.proceed == 'true'/);
+  assert.match(build, /needs\.gate\.outputs\.proceed != 'false'/);
+  assert.doesNotMatch(build, /needs\.gate\.outputs\.proceed == 'true'/, "gate output must fail open (empty/missing output proceeds), never == 'true'");
   assert.match(build, /node scripts\/launch-block\/launch-guard\.mjs --target kx-test:pharmacy/);
 
   const changes = jobs.get("changes");
