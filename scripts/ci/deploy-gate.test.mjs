@@ -13,10 +13,10 @@ const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
 const SHA_C = "c".repeat(40);
 
-function withTempDir(fn) {
+async function withTempDir(fn) {
   const dir = mkdtempSync(join(tmpdir(), "pharmacy-deploy-gate-test-"));
   try {
-    return fn(dir);
+    return await fn(dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -80,8 +80,8 @@ test("decide: missing or unparsable ref sha fails open to proceed", () => {
   }
 });
 
-test("isProperAncestor: linear ancestry, self excluded, unrelated branch and unknown sha false", () => {
-  withTempDir((dir) => {
+test("isProperAncestor: linear ancestry, self excluded, unrelated branch and unknown sha false", async () => {
+  await withTempDir((dir) => {
     const { c1, c2, c3, side } = gitInit(dir);
     assert.equal(isProperAncestor(c1, c3, { cwd: dir }), true);
     assert.equal(isProperAncestor(c2, c3, { cwd: dir }), true);
@@ -168,8 +168,8 @@ test("runGate: every baseline or state doubt fails open to proceed and never thr
   assert.equal(rBadRef.proceed, true);
 });
 
-test("runGate: real default resolver script fails open offline when repository unset and exits 0 via CLI", () => {
-  withTempDir((dir) => {
+test("runGate: real default resolver script fails open offline when repository unset and exits 0 via CLI", async () => {
+  await withTempDir((dir) => {
     const outFile = join(dir, "cli-out");
     const res = spawnSync(process.execPath, [SCRIPT], {
       cwd: dir,

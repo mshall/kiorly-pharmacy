@@ -35,6 +35,8 @@ jobs:
           docs-regex: '(^|/)[^/]+\.md$'
       - name: Deploy paths gate unit tests (pure node, offline)
         run: node --test scripts/ci/deploy-paths-gate.test.mjs
+      - name: Deploy stale/duplicate gate unit tests (pure node, offline)
+        run: node --test scripts/ci/deploy-gate.test.mjs
 
   ci:
     needs: changes
