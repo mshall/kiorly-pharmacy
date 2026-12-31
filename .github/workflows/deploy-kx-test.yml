@@ -6,6 +6,9 @@ on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
+    # Q-457: only CI runs on main can deploy (the job `if`s below already required head_branch == 'main'); without this
+    # filter every PR CI completion started a Deploy run that skipped every job.
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
